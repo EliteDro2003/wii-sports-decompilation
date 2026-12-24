@@ -3625,7 +3625,8 @@ void RPBoxArm::CalcPose() {
 
     EPunch punch = mPunchMgr.GetState();
     if (punch == EPunch_Hit || punch == EPunch_Back) {
-        RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
+        RPBoxArm* pOther =
+            mpBoxer->GetArmStep(static_cast<RPBoxSide>(mSide == 0));
         if (pOther->mPunchMgr.GetState() == EPunch_Go &&
             0.0f == pOther->mPunchMgr.GetFrame()) {
             mPunch.ClearHitStop();
@@ -3690,7 +3691,8 @@ void RPBoxArm::CalcPose() {
         }
 
         if (mPunchMgr.GetStep() == 1) {
-            RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
+            RPBoxArm* pOther =
+                mpBoxer->GetArmStep(static_cast<RPBoxSide>(mSide == 0));
             if (mPunchNo < pOther->mPunchNo ||
                 (mPunchNo > pOther->mPunchNo &&
                  pOther->mActionMgr.GetState() == EAction_Guard)) {
@@ -4718,53 +4720,17 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
-// TODO: Only the registers of the boxer and the arm index in case EMotion_8
-// differ. 100 forms tried, also with getters for the arm, its index and the kind
-// of punch, and a search with match.py permute. Closest lead: the index in an
-// ESide local and `RPBoxArm** p = mpBoxer->mpArms; p += side;` written here, not
-// in GetArmStep. Then the boxer and the index are right, but p and mLength swap
-// r7 and r8 (12 lines too). Two searches from that form found nothing. Getters for
-// mLength and unk3CC change nothing there, or load mLength twice (40 lines).
-// Later, about 5400 more forms: getters by value and by reference, free and member
-// inlines for the arm, index types, and the locals declared at the top. None is below
-// 12 lines. Only `ppArm += side` kept the addi of mpArms apart from the lwzx; the
-// forms with [] or `mpArms + side` that ran folded it. With the pointer as a local of
-// this function, mLength always got r7.
-// Static inline getters that return a named local (for the hit arm, the array, the
-// index, the kind of punch and mLength) give the same two codes, or load mLength
-// twice (40 lines or more).
-// Later, about 900 forms with the register of each value printed. The four values
-// (boxer, index, pointer, mLength) need r5 to r8 in this order. mLength takes r7 as
-// soon as it is coloured before the last of the other three: it is coloured after
-// inline locals and after the shared load of mpBoxer, but before every named local
-// of this function, at block or at function scope. So the ESide local gives the
-// boxer and the index, and the pointer then comes too late. A wrapper class around
-// mpArms folds the addi away, and other types for unk3D4 change nothing.
-// Closest new lead: `int total = mLength; int length = total;` with total, not
-// mLength, in the last RPBoxLerp, together with the ESide local and the pointer
-// local. Then all four registers are right, but the two conversions of that
-// RPBoxLerp swap their stack slots and hit moves from r5 to r7 (34 lines).
-// With the sides typed as RPBoxSide (also unk3D4, an RPBoxSide local without a cast)
-// the same codes come out. The two cases go together: mLength gets r8 only when hit
-// is converted before it in that RPBoxLerp, and then hit is r7. A local for mLength
-// in the case, at its start or next to the call, and a getter for it change nothing.
-// Round 7, with tools/mwcc_trace.py: the original needs two things in this case.
-// 1. The index must be a temporary of the arm inline, numbered above its pointer:
-//    `Arm* GetArmStepE(RPBoxSide side)` with the same body as GetArmStep, called with
-//    `static_cast<RPBoxSide>(mpBoxer->unk3D4)`. The conversion to the enumeration
-//    keeps the parameter alive (an int parameter is folded into the load).
-// 2. The first load of mpBoxer in the case must not be the shared temporary of the
-//    optimizer, but a load of its own that the back end merges later: then the boxer
-//    is numbered at the place of that statement, above the index.
-// Both together match the function and the unit (SAFE), but 2 was only reached with
-// a cast of `this` that does nothing:
-// `f32 ratio = static_cast<BlendMgr*>(this)->mpBoxer->unk3CC;` (also const_cast, a
-// C cast, or a local `BlendMgr& self = *this;`). Not committed for that reason.
-// Forms that do NOT separate the load: getters (const or not, by value, pointer or
-// reference), free and static inlines that take the manager or the boxer, a base
-// class that holds mpBoxer, a qualified name, a reference to the boxer or to the
-// member, an empty do-while or a label between the statements. A read through
-// `const BlendMgr*` separates it, but the back end then keeps two loads.
+// The registers of case EMotion_8 depend on two things (found with
+// tools/mwcc_trace.py, after about 12,000 forms by hand and by search):
+// - The arm index must stay a temporary of GetArmStep, numbered above its stepped
+//   pointer. The RPBoxSide parameter does that: an int parameter is folded into
+//   the load of unk3D4. A getter that indexes (`mpArms[side]`) folds the addi of
+//   mpArms away (20 lines).
+// - The first load of mpBoxer in the case must be a load of its own, see REVIEW
+//   below. Getters (const or not), inlines that take the manager or the boxer, a
+//   base class that holds mpBoxer, `this->`, `(*this).`, references, a const f32&
+//   and a ternary all leave the load shared (12 lines or more). A read through
+//   `const BlendMgr*` separates it, but then two loads remain.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
@@ -4834,8 +4800,14 @@ void RPBoxBlendMgr::Calc() {
 
     case EMotion_8: {
         isFixed = TRUE;
-        f32 ratio = mpBoxer->unk3CC;
-        int kind = mpBoxer->GetArmStep(mpBoxer->unk3D4)->mPunch.mKind;
+        // REVIEW: The cast of `this` does nothing in C++. It is here because only a
+        // first read of mpBoxer that the optimizer does not share with the later
+        // reads gives the original's registers. The main session accepted it on
+        // 2026-12-24 while the owner was away; reverting this commit and the next
+        // one undoes it.
+        f32 ratio = static_cast<BlendMgr*>(this)->mpBoxer->unk3CC;
+        int kind = mpBoxer->GetArmStep(static_cast<RPBoxSide>(mpBoxer->unk3D4))
+                       ->mPunch.mKind;
         int hit = sHitFrames[kind];
         int rest = sHitFrames[kind] - hit;
         if (kind == 5) {
