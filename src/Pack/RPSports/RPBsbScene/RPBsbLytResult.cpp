@@ -4,8 +4,8 @@
 #include <Pack/RPSystem.h>
 
 // NOTE: Name unknown. Mounts a file of the archive in the accessor.
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 // Every pane of the layout
 static const char* const sPaneNames[] = {
@@ -33,7 +33,7 @@ bool RPBsbLytResult::IsFinished() const {
 }
 
 void RPBsbLytResult::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "results.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "results.arc", mpAccessor);
 
     mpLytWin = RPSysLayout::create(NULL, mpAccessor, "resultsW_00.brlyt");
     mpAnmMc = mpLytWin->createAnmObj(NULL, mpAccessor, "resultsW_00.brlmc");

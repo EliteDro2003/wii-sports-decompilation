@@ -14,8 +14,15 @@ RPUtlLytFrameBase::RPUtlLytFrameBase() {
     mpAccessor = RPSysLytResAccessor::create(NULL);
 }
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor) {
+/**
+ * @brief Mounts a layout archive that is a file of another archive
+ *
+ * @param pArchive Archive that contains the layout archive
+ * @param pName File name of the layout archive
+ * @param pAccessor Resource accessor to mount it on
+ */
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor) {
     pAccessor->mountArchive(
         RPSysResourceManager::GetFileFromArchive(pArchive, pName, NULL), NULL);
 }

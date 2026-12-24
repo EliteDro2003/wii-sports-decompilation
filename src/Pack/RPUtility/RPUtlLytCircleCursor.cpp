@@ -5,8 +5,8 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 static nw4r::math::VEC2 sDefaultVec2A(1000.0f, 1000.0f);
 static nw4r::math::VEC2 sDefaultVec2B(1.0f, 1.0f);
@@ -20,7 +20,8 @@ void RPUtlLytFrameCursorCircleStripped(nw4r::math::VEC2* pScale) {
 }
 
 void RPUtlLytFrameCursorCircle::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "cCursorCircle.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "cCursorCircle.arc",
+                                      mpAccessor);
 
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "cCursorCircle_00.brlyt");
     mpFramePanes[0] = mpLayout->findWindow("W_cursor_00");

@@ -20,7 +20,9 @@
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
 // Mounts an archive that is inside another archive (in RPUtility)
-extern "C" void fn_801C4034(void* pLoader, const char* pName, void* pArc);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(void* pLoader,
+                                                  const char* pName,
+                                                  void* pArc);
 
 RPBowLayoutManager* gBowLayoutManager;
 
@@ -126,12 +128,15 @@ void RPBowLayoutManagerCreate(RPBowLayoutManager* pSet, u8 mainView,
 void RPBowLayoutManagerLoadResource(RPBowLayoutManager* pSet,
                                     void* pLocalArchive, void* pStaticArchive,
                                     void* pMessage) {
-    fn_801C4034(pLocalArchive, "bowling.arc",
-                pSet->pAccessors[RPBowLayoutManager::EAccessor_Bowling]);
-    fn_801C4034(pStaticArchive, "playerIntroduction.arc",
-                pSet->pAccessors[RPBowLayoutManager::EAccessor_PlayerIntro]);
-    fn_801C4034(pLocalArchive, "BwgGlfScorecard.arc",
-                pSet->pAccessors[RPBowLayoutManager::EAccessor_Scorecard]);
+    RPUtlLayoutSimpleBaseMountArchive(
+        pLocalArchive, "bowling.arc",
+        pSet->pAccessors[RPBowLayoutManager::EAccessor_Bowling]);
+    RPUtlLayoutSimpleBaseMountArchive(
+        pStaticArchive, "playerIntroduction.arc",
+        pSet->pAccessors[RPBowLayoutManager::EAccessor_PlayerIntro]);
+    RPUtlLayoutSimpleBaseMountArchive(
+        pLocalArchive, "BwgGlfScorecard.arc",
+        pSet->pAccessors[RPBowLayoutManager::EAccessor_Scorecard]);
 
     for (int i = 0; i < RPBowLayoutManager::ELayout_Max; i++) {
         if (i == RPBowLayoutManager::ELayout_BwgGlfScorecard) {

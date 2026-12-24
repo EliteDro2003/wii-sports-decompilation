@@ -16,6 +16,13 @@ void RPUtlGameResourceMgr::DestroyInstance() {
 
 RPUtlGameResourceMgr::~RPUtlGameResourceMgr() {}
 
+/**
+ * @brief Loads the archives of the current scene
+ * @details The static archives are already in memory. This only looks them up.
+ *
+ * @param pStageName Stage archive name, or NULL for a scene without a stage
+ * archive. The entry of the stage archive then stays as it is.
+ */
 void RPUtlGameResourceMgr::Load(const char* pStageName) {
     mpArchives[EArchive_GameCommon] =
         RPSysResourceManager::LoadGameCommonArchive();
@@ -33,6 +40,12 @@ void RPUtlGameResourceMgr::Load(const char* pStageName) {
         RPSysResourceManager::GetInstance()->GetStaticLocalArchive();
 }
 
+/**
+ * @brief Gets a file from one of the archives
+ *
+ * @param pName File name
+ * @param archive Archive type
+ */
 void* RPUtlGameResourceMgr::GetFile(const char* pName, EArchive archive) {
     return RPSysResourceManager::GetFileFromArchive(mpArchives[archive], pName,
                                                     NULL);

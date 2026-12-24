@@ -21,8 +21,8 @@
 #define INPUT_WAIT_FRAME 10
 
 // Mounts an archive by name (in RPUtility, no header yet)
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 RPGolCourseSelectScene::~RPGolCourseSelectScene() {}
 
@@ -50,7 +50,7 @@ void RPGolCourseSelectScene::Configure() {
  */
 void RPGolCourseSelectScene::LoadResource() {
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
-    fn_801C4034(pLocal, "golf.arc", mpResAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pLocal, "golf.arc", mpResAccessor);
 
     mpLayout =
         RPSysLayout::create(NULL, mpResAccessor, "glfSelectCourse_00.brlyt");
