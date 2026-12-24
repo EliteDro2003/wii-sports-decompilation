@@ -77,7 +77,7 @@ public:
         if (i == mpCurrentPlayer - pPlayers && !unk33C) {
             return TRUE;
         }
-        if (pPlayer->mIsHoleOut || pPlayers[i].IsGiveUp()) {
+        if (pPlayer->mIsHoleOut || pPlayers[i].HasPenalty()) {
             return FALSE;
         }
         return TRUE;
@@ -167,7 +167,7 @@ private:
      * @brief Tests whether the current player aims on the green
      */
     BOOL IsAimGreen() const {
-        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsUnk74();
+        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsAddress();
     }
     /**
      * @brief Tests whether the line of the shot is shown

@@ -224,7 +224,7 @@ void RPGolPlayerManager::PreCalc() {
 
         if (unk33D) {
             if (mpCurrentPlayer->IsSwingReady()) {
-                if (!mpCurrentPlayer->IsUnk74()) {
+                if (!mpCurrentPlayer->IsAddress()) {
                     mpCurrentPlayer->Turn(left, right);
 
                     if (pController->downTrigger(EGG::cCORE_BUTTON_1) &&
@@ -334,7 +334,7 @@ BOOL RPGolPlayerManager::IsGaugeHidden() {
 void RPGolPlayerManager::UpdateLayout() {
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
 
-    pArg->mIsHideInfo = mpCurrentPlayer->IsUnk74();
+    pArg->mIsHideInfo = mpCurrentPlayer->IsAddress();
     pArg->mIsFeet = mpCurrentPlayer->IsOnGreen();
     pArg->SetPinDistance(mpCurrentPlayer->GetPinDistanceXZ());
     pArg->mWindSpeed = RPGolFieldManager::GetInstance()->GetWindSpeed();
@@ -443,7 +443,7 @@ void RPGolPlayerManager::SetupExplain() {
     }
 
     for (int i = 0; i < mPlayerNum; i++) {
-        if (!mPlayers[i].unk38) {
+        if (!mPlayers[i].mIsLowSkill) {
             unk4F0 = false;
             return;
         }

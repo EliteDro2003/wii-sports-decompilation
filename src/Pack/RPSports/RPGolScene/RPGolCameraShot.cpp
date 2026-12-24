@@ -42,7 +42,7 @@ static inline f32 Lerp(f32 from, f32 to, f32 t) {
  * @brief Changes the side of an angle for a left-handed player
  */
 static inline f32 MirrorAngle(f32 rad) {
-    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk80) {
+    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mHand) {
         rad = -rad;
     }
     return rad;
@@ -244,7 +244,7 @@ void RPGolCameraShot::UpdatePlayerView() {
         back = 22.0f;
     }
 
-    if (pPlayer->unk80) {
+    if (pPlayer->mHand) {
         side = -side;
     }
 

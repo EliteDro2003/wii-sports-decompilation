@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolPlayer.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Gol_sound.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPGolScene/RPGolAvatar.h>
 #include <Pack/RPSports/RPGolScene/RPGolBall.h>
@@ -35,8 +36,30 @@ static inline f32 DegToRad(f32 deg) {
     return NW4R_MATH_DEG_TO_RAD(deg);
 }
 
-//! Largest angle of the posture animations
+//! Largest angle of the posture animations, up or down
 static f32 sMaxPosture = DegToRad(30.0f);
+
+//! Factor from radians to degrees
+static const f32 RAD_TO_DEG = 57.29578f;
+
+//! Height of a ball on a tee, above the position of the tee
+static const f32 TEE_HEIGHT = 0.45f;
+//! Distance from the ball at which a tree is near
+static const f32 NEAR_TREE_DISTANCE = 200.0f;
+//! Highest skill level of a player who gets help with the controls
+static const f32 LOW_SKILL_LEVEL = 80.0f;
+
+//! Distance that the player stands back before the address
+static const f32 STEP_BACK_DISTANCE = 3.0f;
+//! Radius of the sphere that finds the ground below the player
+static const f32 FOOT_RADIUS = 1.0f;
+//! Change of mAddressRate per frame: the step to the ball takes 6 frames
+static const f32 ADDRESS_SPEED = 0.167f;
+
+//! Change of the turning speed per frame, in radians
+static const f32 TURN_ACCEL = 0.00035f;
+//! Largest turning speed, in radians per frame
+static const f32 TURN_SPEED_MAX = 0.02f;
 
 static inline BOOL IsStrokeMode() {
     int mode = RPGolConfig::GetInstance()->GetMode();
@@ -90,7 +113,8 @@ static inline void SetBallAttr(RPGolBall* pBall, const u16& rAttr) {
  */
 static inline void StartLostSe() {
     if (IsStrokeMode()) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x39u);
+        RPSndAudioMgr::GetInstance()->startSystemSe(
+            static_cast<unsigned int>(SE_TR_OB_SoundEffect));
     }
 }
 
@@ -104,6 +128,11 @@ EGG::CoreController* RPGolPlayer::GetController() const {
     return EGG::CoreControllerMgr::instance()->getNthController(mChannel);
 }
 
+/**
+ * @brief Creates the avatar and the face picture of a player
+ *
+ * @param player Player (0-3)
+ */
 void RPGolPlayer::Create(int player) {
     RPSportsPlayer* pPlayer =
         RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
@@ -127,7 +156,7 @@ void RPGolPlayer::Create(int player) {
     RPSysKokeshiIcon* pIcon = new RPSysKokeshiIcon(&info);
     mpFaceImage = pIcon->GetResTIMG();
 
-    unk80 = pPlayer->GetHandPrimary();
+    mHand = pPlayer->GetHandPrimary();
     mChannel = RPSportsPlayerMgr::GetInstance()->GetChannel(player);
     mpSound->mRemoteFlag = 1 << mChannel;
 }
@@ -152,6 +181,11 @@ inline void RPGolPlayer::AimAt(const RPGolVec3& rDir) {
 
 /**
  * @brief Turns the player to the pin, with a small random error
+ *
+ * The error is at most 0.2 degrees to each side, and is mostly close to that
+ * value on the right side. A putt has no error.
+ *
+ * @param noError Whether to aim exactly at the pin
  */
 inline void RPGolPlayer::AimAtPin(BOOL noError) {
     AimAt(RPGolFieldManager::GetInstance()->GetPinPos() - mBallPos);
@@ -159,6 +193,7 @@ inline void RPGolPlayer::AimAtPin(BOOL noError) {
     if (!noError && !IsPutt()) {
         f32 error =
             1.0f - 2.0f * RPGolMathTrig::fn_802A3CF4(0.95f, RandF(1.0f));
+        // A positive angle is to the left
         mShotAngle += DegToRad(0.2f * error);
         RPGolMath::FromAngle(&mShotDir, mShotAngle);
     }
@@ -166,6 +201,11 @@ inline void RPGolPlayer::AimAtPin(BOOL noError) {
     UpdateSideDir();
 }
 
+/**
+ * @brief Moves the player to the tee, and clears the score of the hole
+ *
+ * @param player Player (0-3)
+ */
 void RPGolPlayer::Reset(int player) {
     RPSportsPlayer* pPlayer =
         RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
@@ -179,7 +219,7 @@ void RPGolPlayer::Reset(int player) {
     mBallPos = RPGolFieldManager::GetInstance()->GetTeePos();
     if (RPGolFieldManager::GetInstance()->IsCommonTee()) {
         mGroundAttr = RPGolKColManager::EAttribute_Tee;
-        mBallPos.y += 0.45f;
+        mBallPos.y += TEE_HEIGHT;
     } else {
         RPGolVec2 xz;
         RPGolMath::GetXZ(&xz, mBallPos);
@@ -198,16 +238,23 @@ void RPGolPlayer::Reset(int player) {
     }
 
     mIsMapZoomed = false;
-    unk38 = pPlayer->GetSkillLevel(0) <= 80.0f;
-    mpAvatar->SetReverseCulling(unk80);
+    mIsLowSkill = pPlayer->GetSkillLevel(0) <= LOW_SKILL_LEVEL;
+    mpAvatar->SetReverseCulling(mHand);
 
     SetupStance(FALSE);
 
     mNextPos = mBallPos;
     mNextAttr = mGroundAttr;
-    unk7C = 1;
+    mNextScore = 1;
 }
 
+/**
+ * @brief Moves the player and the ball to the current tee of a training event
+ *
+ * @param keepPos Whether to keep the position and the direction of the last
+ * shot
+ * @param noError Whether to aim exactly at the pin
+ */
 void RPGolPlayer::SetupTee(BOOL keepPos, BOOL noError) {
     if (!keepPos) {
         mBallPos = RPGolFieldManager::GetInstance()->GetTeePos();
@@ -228,6 +275,14 @@ void RPGolPlayer::SetupTee(BOOL keepPos, BOOL noError) {
     CalcStance(TRUE);
 }
 
+/**
+ * @brief Moves the player and the ball to the start of the next shot
+ *
+ * The player aims along the tee, or at the pin. For the first shot after Reset
+ * and for a repeated shot, the direction stays.
+ *
+ * @param retry Whether the last shot does not count. No caller sets it.
+ */
 void RPGolPlayer::SetupShot(BOOL retry) {
     if (retry) {
         SetResult(FALSE, retry);
@@ -235,7 +290,7 @@ void RPGolPlayer::SetupShot(BOOL retry) {
         mGroundAttr = mNextAttr;
         SetBallAttr(mpBall, mGroundAttr);
     } else {
-        mScore = unk7C;
+        mScore = mNextScore;
         mBallPos = mNextPos;
         mGroundAttr = mNextAttr;
         mpBall->GetPos() = mBallPos;
@@ -243,7 +298,7 @@ void RPGolPlayer::SetupShot(BOOL retry) {
 
         switch (mResult) {
         case EResult_None:
-        case EResult_GiveUp:
+        case EResult_Again:
             break;
 
         default:
@@ -263,26 +318,33 @@ void RPGolPlayer::SetupShot(BOOL retry) {
             mStanceRate = 1.0f;
         }
 
-        unk34 = true;
-        unk35 = false;
+        mIsWaitPose = true;
+        mIsQuickEnd = false;
     }
 
     SetupStance(retry);
 }
 
+//! The ball is hit: until the next shot, swings are only for practice
 void RPGolPlayer::ResetSwing() {
     mpSwing->StartPractice();
 }
 
+/**
+ * @brief Puts the player next to the ball and gets the swing ready
+ *
+ * @param retry Whether the last shot does not count. This keeps the swing, and
+ * the player moves smoothly.
+ */
 void RPGolPlayer::SetupStance(BOOL retry) {
     if (!retry) {
         RPGolFieldManager::GetInstance()->CalcGrid();
     }
 
     if (!retry) {
-        unk74 = 0.0f;
-        unk90 = 0.0f;
-        mpSwing->Reset(unk80);
+        mAddressRate = 0.0f;
+        mSwingRate = 0.0f;
+        mpSwing->Reset(mHand);
         mpAvatar->ResetBlend();
     }
 
@@ -290,94 +352,138 @@ void RPGolPlayer::SetupStance(BOOL retry) {
     FindStance(&pos);
     SetStance(pos, !retry);
 
-    unk70 = RPGolFieldManager::GetInstance()->CountNearTrees(mBallPos, 200.0f);
+    mNearTreeNum = RPGolFieldManager::GetInstance()->CountNearTrees(
+        mBallPos, NEAR_TREE_DISTANCE);
 
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-    pArg->mSide = unk80 == 0;
+    pArg->mSide = mHand == RPSportsPlayerData::EHand_Right;
     pArg->mIsWindVisible = !IsOnGreen();
 
-    for (int i = 0; i < 8; i++) {
-        mSeState[i] = 0;
+    for (int i = 0; i < ESe_Max; i++) {
+        mSeState[i] = ESeState_None;
     }
 }
 
+/**
+ * @brief Starts a sound about the shot, at most once per shot
+ *
+ * It does nothing once the pity or the disappointment has a state.
+ *
+ * @param se Sound (ESe)
+ */
 void RPGolPlayer::StartSe(int se) {
-    if (mSeState[se] >= 3 || mSeState[4] != 0 || mSeState[5] != 0) {
+    if (mSeState[se] >= ESeState_Started ||
+        mSeState[ESe_Pity] != ESeState_None ||
+        mSeState[ESe_Disappoint] != ESeState_None) {
         return;
     }
 
     PlaySe(se);
-    mSeState[se] = 3;
+    mSeState[se] = ESeState_Started;
 }
 
+/**
+ * @brief Requests a sound about the shot, for StartRequestedSe
+ *
+ * It does nothing once the pity or the disappointment has a state.
+ *
+ * @param se Sound (ESe)
+ */
 void RPGolPlayer::RequestSe(int se) {
-    if (mSeState[se] >= 2 || mSeState[4] != 0 || mSeState[5] != 0) {
+    if (mSeState[se] >= ESeState_Requested ||
+        mSeState[ESe_Pity] != ESeState_None ||
+        mSeState[ESe_Disappoint] != ESeState_None) {
         return;
     }
 
-    mSeState[se] = 2;
+    mSeState[se] = ESeState_Requested;
 }
 
+/**
+ * @brief Requests a sound about the shot, for StartLowSe
+ *
+ * It does nothing once the pity or the disappointment has a state.
+ *
+ * @param se Sound (ESe)
+ */
 void RPGolPlayer::RequestLowSe(int se) {
-    if (mSeState[se] >= 1 || mSeState[4] != 0 || mSeState[5] != 0) {
+    if (mSeState[se] >= ESeState_LowRequested ||
+        mSeState[ESe_Pity] != ESeState_None ||
+        mSeState[ESe_Disappoint] != ESeState_None) {
         return;
     }
 
-    mSeState[se] = 1;
+    mSeState[se] = ESeState_LowRequested;
 }
 
+/**
+ * @brief Plays a sound about the shot, unless another one keeps it silent
+ *
+ * The pity and the disappointment keep the other sounds silent. After the
+ * expectation, only the applause, the big cheer and the disappointment play.
+ *
+ * @param se Sound (ESe)
+ */
 void RPGolPlayer::PlaySe(int se) {
-    if (se != 4 && se != 5) {
-        if (mSeState[4] != 0 || mSeState[5] != 0) {
+    if (se != ESe_Pity && se != ESe_Disappoint) {
+        if (mSeState[ESe_Pity] != ESeState_None ||
+            mSeState[ESe_Disappoint] != ESeState_None) {
             return;
         }
-    } else if (se != 4 && mSeState[5] != 0) {
+    } else if (se != ESe_Pity && mSeState[ESe_Disappoint] != ESeState_None) {
         return;
     }
 
-    if (mSeState[6] != 0 && se != 3 && se != 0 && se != 5) {
+    if (mSeState[ESe_Expect] != ESeState_None && se != ESe_BigCheer &&
+        se != ESe_Applause && se != ESe_Disappoint) {
         return;
     }
 
     switch (se) {
-    case 0:
-        mpSound->Start(0x59);
+    case ESe_Applause:
+        mpSound->Start(SE_TR_Kansei_Hakushu);
         break;
-    case 1:
-        mpSound->Start(0x5A);
+    case ESe_Admire:
+        mpSound->Start(SE_TR_Kansei_Kanshin);
         break;
-    case 2:
-        mpSound->Start(0x5B);
+    case ESe_Cheer:
+        mpSound->Start(SE_TR_Kansei_Shukufuku);
         break;
-    case 3:
-        mpSound->Start(0x60);
+    case ESe_BigCheer:
+        mpSound->Start(SE_TR_Kansei_ShukufukuBig);
         break;
-    case 4:
-        mpSound->Start(0x5C);
+    case ESe_Pity:
+        mpSound->Start(SE_TR_Kansei_Zannen);
         break;
-    case 5:
-        mpSound->Start(0x5D);
+    case ESe_Disappoint:
+        mpSound->Start(SE_TR_Kansei_Rakutan);
         break;
-    case 6:
-        mpSound->Start(0x5F);
+    case ESe_Expect:
+        mpSound->Start(SE_TR_Kansei_Kitai);
         break;
-    case 7:
-        mpSound->Start(0x5E);
+    case ESe_HoleInOne:
+        mpSound->Start(SE_TR_Kansei_HoleInOne);
         break;
     }
 }
 
+/**
+ * @brief Starts the sounds of RequestSe, at the end of the shot
+ */
 void RPGolPlayer::StartRequestedSe() {
-    for (int i = 0; i < 8; i++) {
-        if (mSeState[i] == 2) {
+    for (int i = 0; i < ESe_Max; i++) {
+        if (mSeState[i] == ESeState_Requested) {
             PlaySe(i);
         }
     }
 }
 
+/**
+ * @brief Starts the sounds of RequestLowSe, when the result is shown
+ */
 void RPGolPlayer::StartLowSe() {
-    for (int i = 0; i < 8; i++) {
-        if (mSeState[i] == 1) {
+    for (int i = 0; i < ESe_Max; i++) {
+        if (mSeState[i] == ESeState_LowRequested) {
             PlaySe(i);
         }
     }
@@ -386,31 +492,47 @@ void RPGolPlayer::StartLowSe() {
 /**
  * @brief Finds the point where the player stands
  *
- * @return Whether the point touches the ground
+ * @param rAimPos Point that the player addresses
+ * @param[out] pFoot Point FOOT_RADIUS above the ground. Without ground, it has
+ * the height of rAimPos.
+ * @param[out] pNormal Normal of the ground, or NULL. Unset without ground.
+ * @param[out] pAngle Angle from rAimPos to the point, in radians, or NULL.
+ * Unset without ground.
+ * @return Whether there is ground
  */
-inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
+inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rAimPos, RPGolVec3* pFoot,
                                   RPGolVec3* pNormal, f32* pAngle) const {
     f32 length =
         RPGolClubManager::GetInstance()->GetClub()->GetStanceDistance();
     // Direction from the ball to the player
-    RPGolVec2 dir = unk80 ? mSideDir : -mSideDir;
+    RPGolVec2 dir = mHand ? mSideDir : -mSideDir;
 
     if (RPGolKColManager::GetInstance()->FindSlope(
-            rBallPos, dir, length, DegToRad(85.0f), DegToRad(-85.0f), 1.0f,
-            RPGolKColManager::MASK_GROUND, pFoot, pNormal, NULL, pAngle)) {
+            rAimPos, dir, length, DegToRad(85.0f), DegToRad(-85.0f),
+            FOOT_RADIUS, RPGolKColManager::MASK_GROUND, pFoot, pNormal, NULL,
+            pAngle)) {
         return TRUE;
     }
 
-    *pFoot = rBallPos;
+    *pFoot = rAimPos;
     pFoot->x += dir.x * length;
     pFoot->z += dir.y * length;
     return FALSE;
 }
 
-void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
+/**
+ * @brief Finds the point that the player addresses
+ *
+ * This is the ball during the address. Before it, the point is a step closer
+ * to the player, so that the player stands back. The search for the point does
+ * not go below the slope of the ground between the two places for the feet.
+ *
+ * @param[out] pAimPos Center of a ball at that point
+ */
+void RPGolPlayer::FindStance(RPGolVec3* pAimPos) const {
     RPGolKColManager* pCol = RPGolKColManager::GetInstance();
     BOOL valid = TRUE;
-    RPGolVec2 dir = unk80 ? mSideDir : -mSideDir;
+    RPGolVec2 dir = mHand ? mSideDir : -mSideDir;
 
     RPGolVec3 pos;
     RPGolVec3 near;
@@ -423,9 +545,9 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
         valid = FALSE;
     }
 
-    pCol->FindSlope(mBallPos, dir, 3.0f, DegToRad(85.0f), DegToRad(-85.0f),
-                    RPGolBall::GetRadius(), RPGolKColManager::MASK_GROUND,
-                    &pos, NULL, NULL, NULL);
+    pCol->FindSlope(mBallPos, dir, STEP_BACK_DISTANCE, DegToRad(85.0f),
+                    DegToRad(-85.0f), RPGolBall::GetRadius(),
+                    RPGolKColManager::MASK_GROUND, &pos, NULL, NULL, NULL);
     if (!FindFoot(pos, &far, NULL, NULL)) {
         valid = FALSE;
     }
@@ -433,17 +555,28 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     f32 slope = 0.0f;
     if (valid) {
         slope = RPGolUtlInline::Clamp(
-            -(57.29578f * RPGolMath::GetSlope(-dir, near - far)),
+            -(RAD_TO_DEG * RPGolMath::GetSlope(-dir, near - far)),
             -85.0f, 85.0f);
     }
 
-    pCol->FindSlope(mBallPos, dir, Approach(3.0f, 0.0f, unk74),
-                    DegToRad(85.0f), DegToRad(slope),
-                    RPGolBall::GetRadius(), RPGolKColManager::MASK_GROUND,
-                    pBallPos, NULL, NULL, NULL);
+    pCol->FindSlope(mBallPos, dir,
+                    Approach(STEP_BACK_DISTANCE, 0.0f, mAddressRate),
+                    DegToRad(85.0f), DegToRad(slope), RPGolBall::GetRadius(),
+                    RPGolKColManager::MASK_GROUND, pAimPos, NULL, NULL, NULL);
 }
 
-void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
+/**
+ * @brief Computes the position, the orientation and the posture of the body
+ *
+ * The posture animations make up for ground that is higher or lower than the
+ * ball. The body takes over what they cannot reach. Without ground the player
+ * stands upright, along mSideDir. This is the direction to the ball for a
+ * right-handed player.
+ *
+ * @param rAimPos Point that the player addresses
+ * @param force Whether to jump there. If not, the body moves smoothly.
+ */
+void RPGolPlayer::SetStance(const RPGolVec3& rAimPos, BOOL force) {
     RPGolClub* pClub = RPGolClubManager::GetInstance()->GetClub();
     f32 length = pClub->GetStanceDistance();
     f32 lean = DegToRad(pClub->GetPostureAngle());
@@ -454,19 +587,25 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     RPGolVec3 normal;
     f32 angle;
 
-    if (FindFoot(rBallPos, &footPos, &normal, &angle)) {
-        RPGolVec3 dir = rBallPos - footPos;
+    if (FindFoot(rAimPos, &footPos, &normal, &angle)) {
+        // Stand on the ground and look along the line to the ball
+        RPGolVec3 dir = rAimPos - footPos;
         RPGolUtlVec::Normalize(dir, &dir);
         RPGolUtlMtx::FromDirUp(&body, dir, normal);
 
+        // Angle of that line on level ground
         f32 arm =
             NW4R_MATH_PI / 2.0f -
-            RPGolMathTrig::Acos((1.0f - RPGolBall::GetRadius()) / length);
+            RPGolMathTrig::Acos((FOOT_RADIUS - RPGolBall::GetRadius()) /
+                                length);
 
+        // Slope of the line on this ground
         RPGolVec2 levelZ(-body.x.z, body.x.x);
         f32 slope = RPGolUtlVec::GetAngle(
             body.z, RPGolVec3(levelZ.x, 0.0f, levelZ.y), body.x);
 
+        // The posture takes the angle of the club and the difference of the
+        // two slopes. The rest goes into the lean of the body.
         f32 posture;
         f32 diff;
         f32 base;
@@ -475,8 +614,10 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
         posture =
             RPGolUtlInline::Clamp(lean + diff, -sMaxPosture, sMaxPosture);
         lean += base - posture;
-        unkC0 = 57.29578f * posture;
+        mPosture = RAD_TO_DEG * posture;
 
+        // Go half of the way back to upright on ground that slopes along the
+        // shot
         RPGolVec2 levelX(body.z.z, -body.z.x);
         f32 roll = RPGolUtlVec::GetAngle(
             body.x, RPGolVec3(levelX.x, 0.0f, levelX.y), body.z);
@@ -486,18 +627,21 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
                                    Approach(roll, 0.0f, 0.5f));
         RPGolUtlMtx::Rotate(&body, mtx);
 
+        // The feet stay flat on the ground
         RPGolDir ground;
         RPGolUtlMtx::FromUpDir(&ground, normal, body.z);
         RPGolUtlMtx::MultTranspose(&foot, ground, body);
 
-        footPos.AddScaled(body.y, -1.0f);
+        footPos.AddScaled(body.y, -FOOT_RADIUS);
     } else {
-        footPos.y -= 1.0f - RPGolBall::GetRadius();
+        footPos.y -= FOOT_RADIUS - RPGolBall::GetRadius();
         RPGolUtlMtx::FromDirXZ(&body, mSideDir);
         foot.SetIdentity();
     }
 
-    if (force || 0.0f != unk74) {
+    // Without force, the rotations move by 30% of the way per frame. So does
+    // the height while the player stands back from the ball.
+    if (force || 0.0f != mAddressRate) {
         mAvatarPos = footPos;
     } else {
         mAvatarPos.x = footPos.x;
@@ -506,30 +650,42 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     }
 
     if (force) {
-        RPGolUtlMtx::ToQuat(body, &unkA0);
+        RPGolUtlMtx::ToQuat(body, &mBodyQuat);
     } else {
         nw4r::math::QUAT quat;
         RPGolUtlMtx::ToQuat(body, &quat);
-        nw4r::math::C_QUATSlerp(&unkA0, &unkA0, &quat, 0.3f);
-        PSQUATNormalize(unkA0, unkA0);
+        nw4r::math::C_QUATSlerp(&mBodyQuat, &mBodyQuat, &quat, 0.3f);
+        PSQUATNormalize(mBodyQuat, mBodyQuat);
     }
 
     if (force) {
-        RPGolUtlMtx::ToQuat(foot, &unkB0);
+        RPGolUtlMtx::ToQuat(foot, &mFootQuat);
     } else {
         nw4r::math::QUAT quat;
         RPGolUtlMtx::ToQuat(foot, &quat);
-        nw4r::math::C_QUATSlerp(&unkB0, &unkB0, &quat, 0.3f);
-        PSQUATNormalize(unkB0, unkB0);
+        nw4r::math::C_QUATSlerp(&mFootQuat, &mFootQuat, &quat, 0.3f);
+        PSQUATNormalize(mFootQuat, mFootQuat);
     }
 }
 
+/**
+ * @brief Puts the player at the right place for the direction and the address
+ *
+ * @param force Whether to jump there. If not, the body moves smoothly.
+ */
 void RPGolPlayer::CalcStance(BOOL force) {
     RPGolVec3 pos;
     FindStance(&pos);
     SetStance(pos, force);
 }
 
+/**
+ * @brief Updates the pose of the avatar and holds the ambient sounds
+ *
+ * The avatar blends between its wait and swing animations. For a putt, the
+ * share of the wait animations is smaller close to the pin. In the practice
+ * after the shot it grows with the distance that the ball has gone.
+ */
 void RPGolPlayer::Calc() {
     f32 rate = 1.0f;
     if (IsPutter()) {
@@ -545,9 +701,10 @@ void RPGolPlayer::Calc() {
         rate = CalcStanceRate(dist);
     }
 
-    if (unk34) {
+    if (mIsWaitPose) {
         mStanceRate += 0.03f * (rate - mStanceRate);
-    } else if (unk35) {
+    } else if (mIsQuickEnd) {
+        // The club hit the ball
         mStanceRate *= IsPutter() ? 0.9f : 0.64f;
     } else {
         mStanceRate *= 0.9f;
@@ -557,18 +714,21 @@ void RPGolPlayer::Calc() {
     CalcStance(FALSE);
 
     RPGolPose pose;
-    RPGolUtlMtx::FromQuat(&pose.dir, unkB0);
+    RPGolUtlMtx::FromQuat(&pose.dir, mFootQuat);
     mpAvatar->SetFootMtx(pose.ToMtx());
 
     pose.pos = mAvatarPos;
-    RPGolUtlMtx::FromQuat(&pose.dir, unkA0);
+    RPGolUtlMtx::FromQuat(&pose.dir, mBodyQuat);
     mpAvatar->Calc(pose, IsOnGreen());
 
     HoldAmbientSe();
 }
 
+/**
+ * @brief Updates the models (also while the game is stopped)
+ */
 void RPGolPlayer::CalcModel() {
-    mpAvatar->CalcModel(RPGolClubManager::GetModel(FALSE), unk80);
+    mpAvatar->CalcModel(RPGolClubManager::GetModel(FALSE), mHand);
 
     if (!RPGolPlayerManager::IsGaugeHidden()) {
         mpSwing->StartEffect();
@@ -578,9 +738,18 @@ void RPGolPlayer::CalcModel() {
     }
 }
 
-void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
-    if (giveUp) {
-        mResult = EResult_GiveUp;
+/**
+ * @brief Sets the result of the shot, and the start and the score of the next
+ * one
+ *
+ * @param again Whether to play the same shot again. The start of the next shot
+ * and the score then stay.
+ * @param retry Whether the shot does not count. The result is then always
+ * EResult_Normal.
+ */
+void RPGolPlayer::SetResult(BOOL again, BOOL retry) {
+    if (again) {
+        mResult = EResult_Again;
         return;
     }
 
@@ -604,12 +773,14 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
         }
     }
 
+    // Find the start of the next shot. It stays the same after a ball out of
+    // bounds, or in the water without a place to drop it.
     BOOL findGround = TRUE;
     if (RPGolConfig::IsTraining()) {
         mNextPos = RPGolFieldManager::GetInstance()->GetTeePos();
         if (RPGolConfig::GetInstance()->IsTarget()) {
             mNextAttr = RPGolKColManager::EAttribute_Tee;
-            mNextPos.y += 0.45f;
+            mNextPos.y += TEE_HEIGHT;
         }
     } else {
         switch (mResult) {
@@ -634,19 +805,21 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
         }
     }
 
+    // Count the stroke, and one more as a penalty
     if (IsStrokeMode() && !retry) {
         switch (mResult) {
         case EResult_OB:
         case EResult_Water:
-            unk7C = mScore + 2;
+            mNextScore = mScore + 2;
             break;
 
         default:
-            unk7C = mScore + 1;
+            mNextScore = mScore + 1;
             break;
         }
     }
 
+    // Put the ball on the ground
     if (findGround && !RPGolConfig::GetInstance()->IsTarget()) {
         RPGolKColManager* pCol = RPGolKColManager::GetInstance();
         RPGolVec2 xz;
@@ -658,12 +831,20 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
     }
 }
 
+/**
+ * @brief Turns the player around the ball while a button is held
+ *
+ * The turn gets faster, up to TURN_SPEED_MAX.
+ *
+ * @param left Whether the button to the left is held
+ * @param right Whether the button to the right is held
+ */
 void RPGolPlayer::Turn(BOOL left, BOOL right) {
     if (left) {
         if (mTurnSpeed < 0.0f) {
             mTurnSpeed = 0.0f;
         }
-        mTurnSpeed = StepUp(mTurnSpeed, 0.00035f, 0.02f);
+        mTurnSpeed = StepUp(mTurnSpeed, TURN_ACCEL, TURN_SPEED_MAX);
         mShotAngle += mTurnSpeed;
         RPGolMath::FromAngle(&mShotDir, mShotAngle);
         UpdateSideDir();
@@ -675,7 +856,7 @@ void RPGolPlayer::Turn(BOOL left, BOOL right) {
         if (mTurnSpeed > 0.0f) {
             mTurnSpeed = 0.0f;
         }
-        mTurnSpeed = StepDown(mTurnSpeed, 0.00035f, -0.02f);
+        mTurnSpeed = StepDown(mTurnSpeed, TURN_ACCEL, -TURN_SPEED_MAX);
         mShotAngle += mTurnSpeed;
         RPGolMath::FromAngle(&mShotDir, mShotAngle);
         UpdateSideDir();
@@ -685,58 +866,80 @@ void RPGolPlayer::Turn(BOOL left, BOOL right) {
 
     if (left || right) {
         mpSound->holdSound(
-            static_cast<u32>(0xB5),
-            1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
+            static_cast<u32>(SE_LV_Common_click_CTSP),
+            1 << RPGolPlayerManager::GetInstance()
+                     ->GetCurrentPlayer()
+                     ->mChannel);
         mpSound->holdSound(
-            static_cast<u32>(0xB6),
-            1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
+            static_cast<u32>(SE_LV_Common_click_TVSP),
+            1 << RPGolPlayerManager::GetInstance()
+                     ->GetCurrentPlayer()
+                     ->mChannel);
     }
 }
 
+/**
+ * @brief Updates the swing from the controller
+ *
+ * After the shot, the avatar goes back to its wait animations. This starts
+ * after the follow-through of a putt, or when any other shot has passed its
+ * highest point.
+ *
+ * @return Whether the club hits the ball, or its place in a practice swing
+ */
 BOOL RPGolPlayer::CalcSwing() {
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
     if (mpSwing->mIsPractice) {
         if (IsPutter()) {
             if (mpSwing->IsFinish()) {
-                unk34 = true;
-                unk35 = false;
+                mIsWaitPose = true;
+                mIsQuickEnd = false;
             }
         } else if (pBall->IsPredicted() &&
                    pBall->mFrame > pBall->mHighestFrame) {
-            unk34 = true;
-            unk35 = false;
+            mIsWaitPose = true;
+            mIsQuickEnd = false;
         }
     }
 
     if (mpSwing->Calc(static_cast<RPSysCoreController*>(GetController()),
-                      &unk90)) {
-        unk34 = false;
-        unk35 = true;
+                      &mSwingRate)) {
+        mIsWaitPose = false;
+        mIsQuickEnd = true;
         return TRUE;
     }
     return FALSE;
 }
 
+/**
+ * @brief Moves the player to the ball or a step back
+ *
+ * @param address Whether to go to the ball
+ * @return Always true
+ */
 BOOL RPGolPlayer::CalcAddress(BOOL address) {
     if (address) {
-        if (0.0f == unk74) {
+        if (0.0f == mAddressRate) {
             mpAvatar->StartReadySe();
         }
-        unk74 = StepUp(unk74, 0.167f, 1.0f);
+        mAddressRate = StepUp(mAddressRate, ADDRESS_SPEED, 1.0f);
     } else {
-        if (1.0f == unk74) {
+        if (1.0f == mAddressRate) {
             mpAvatar->StartUnreadySe();
         }
-        unk74 = StepDown(unk74, 0.167f, 0.0f);
+        mAddressRate = StepDown(mAddressRate, ADDRESS_SPEED, 0.0f);
     }
     return TRUE;
 }
 
+/**
+ * @brief Gives the place in the swing and the posture to the avatar
+ */
 void RPGolPlayer::CalcSwingPose() {
-    mpAvatar->SetSwingFrame(unk90 * GetSwingFrameNum());
+    mpAvatar->SetSwingFrame(mSwingRate * GetSwingFrameNum());
 
-    f32 rate = 1.0f - unkC0 / 30.0f;
+    f32 rate = 1.0f - mPosture / 30.0f;
     if (rate > 1.0f) {
         mpAvatar->SetBlendWeight(rate - 1.0f, 2.0f - rate, 0.0f);
     } else {
@@ -758,64 +961,74 @@ void RPGolPlayer::OnChangeClub() {
 }
 
 /**
- * @brief Holds the sounds of the place where the ball lies
+ * @brief Holds the ambient sounds for the start of the shot and the course
  */
 void RPGolPlayer::HoldAmbientSe() {
     switch (mGroundAttr) {
     case RPGolKColManager::EAttribute_Tee:
-        mpSound->holdSound(static_cast<u32>(0x62));
+        mpSound->holdSound(static_cast<u32>(SE_LV_Env_TeeShot));
         break;
 
     case RPGolKColManager::EAttribute_Green:
     case RPGolKColManager::EAttribute_GreenEdge:
-        mpSound->holdSound(static_cast<u32>(0x63));
+        mpSound->holdSound(static_cast<u32>(SE_LV_Env_Green));
         break;
 
     case RPGolKColManager::EAttribute_Rough:
-        if (unk70 >= 3) {
-            mpSound->holdSound(static_cast<u32>(0x61));
+        if (mNearTreeNum >= 3) {
+            mpSound->holdSound(static_cast<u32>(SE_LV_Env_ForestShot));
             break;
         }
         // Fall through
 
     default:
-        mpSound->holdSound(static_cast<u32>(0x64));
+        mpSound->holdSound(static_cast<u32>(SE_LV_Env_Other));
         break;
     }
 
     if (RPGolConfig::IsRiverField()) {
-        mpSound->holdSound(static_cast<u32>(0x65));
+        mpSound->holdSound(static_cast<u32>(SE_LV_Env2_River));
     }
     if (RPGolConfig::IsSeaField()) {
-        mpSound->holdSound(static_cast<u32>(0x66));
+        mpSound->holdSound(static_cast<u32>(SE_LV_Env2_Sea));
     }
 }
 
 /**
- * @brief Gets the width of the stance for a putt
+ * @brief Gets the share of the wait animations for a putt
+ *
+ * @param dist Distance on the ground. The share is 1 from 25 units on.
  */
 f32 RPGolPlayer::CalcStanceRate(f32 dist) const {
     return RPGolUtlInline::Clamp(
         RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 25.0f, dist), 0.0f, 1.0f);
 }
 
+//! Gets the distance from the start of the shot to the pin
 f32 RPGolPlayer::GetPinDistance() const {
     const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
     return nw4r::math::FSqrt(nw4r::math::VEC3DistSq(&mBallPos, &rPin));
 }
 
+//! Gets the distance from the start of the shot to the pin, seen from above
 f32 RPGolPlayer::GetPinDistanceXZ() const {
     return DistXZ(mBallPos, RPGolFieldManager::GetInstance()->GetPinPos());
 }
 
+/**
+ * @brief Tests whether the next stroke is at least three times the par
+ */
 BOOL RPGolPlayer::IsMaxScore() const {
-    return unk7C >= RPGolConfig::GetCurrentPar() * 3;
+    return mNextScore >= RPGolConfig::GetCurrentPar() * 3;
 }
 
 void RPGolPlayer::SetHoleOut() {
     mIsHoleOut = true;
 }
 
+/**
+ * @brief Ends the hole with a score of three times the par
+ */
 void RPGolPlayer::SetMaxScore() {
     mIsHoleOut = true;
     mScore = RPGolConfig::GetCurrentPar() * 3;
@@ -825,7 +1038,12 @@ void RPGolPlayer::FinishSwing() {
     mpSwing->Finish();
 }
 
-void RPGolPlayer::EndStance(bool enable) {
-    unk35 = enable;
-    unk34 = false;
+/**
+ * @brief Starts the change from the wait to the swing animations
+ *
+ * @param quick Whether to change as fast as after a shot. No caller sets it.
+ */
+void RPGolPlayer::EndStance(bool quick) {
+    mIsQuickEnd = quick;
+    mIsWaitPose = false;
 }

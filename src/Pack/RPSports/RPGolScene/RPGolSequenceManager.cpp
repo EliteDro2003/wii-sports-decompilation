@@ -117,7 +117,7 @@ void RPGolSequenceManager::StartGuide(bool open) {
                 ->GetTrainingPlayCount() == 0;
 
     if (open &&
-        (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk38 ||
+        (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mIsLowSkill ||
          first)) {
         pManager->mGuideState = EGuide_Open;
     } else {
@@ -158,7 +158,7 @@ void RPGolSequenceManager::CalcGuide() {
 
     switch (pManager->mGuideState) {
     case EGuide_Idle:
-        if (!RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk38) {
+        if (!RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mIsLowSkill) {
             break;
         }
         if (++pManager->mGuideTimer > 900) {

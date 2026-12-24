@@ -488,7 +488,7 @@ void RPGolSequenceTarget::CalcWind() {
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
 
     if (RPGolSequenceManager::IsGuideIdle() && mWindTimer > 0) {
-        if (!GetPlayer()->IsUnk74()) {
+        if (!GetPlayer()->IsAddress()) {
             if (mWindTimer-- == 90) {
                 unk12C = true;
                 pArg->mIsWindChanged = true;
