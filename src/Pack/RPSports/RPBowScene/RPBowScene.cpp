@@ -275,7 +275,7 @@ void RPBowResourceManagerLoad(RPBowResourceManager* pMgr);
 void RPBowCtrlInit(RPBowAim* pMgr);
 void RPBowLaneResetBuffer();
 void RPBowScoreCalcInit(RPBowGameScore* pScore);
-void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
+void RPBowSequenceStandardInit(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
@@ -599,7 +599,7 @@ void RPBowScene::OnLoadResource() {
     }
 
     // Give each game flow the parts that it uses
-    fn_8032F2B8(mpSequences[ESequence_Standard], this, mpControllers,
+    RPBowSequenceStandardInit(mpSequences[ESequence_Standard], this, mpControllers,
                 mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
                 mpGameScore, mpAim, mpLaneManager, mpAccAnalyzer, mpNpcManager);
     fn_803380DC(mpSequences[ESequence_Nagitaoshi], this, mpControllers,

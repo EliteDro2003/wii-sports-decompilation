@@ -717,7 +717,7 @@ First check `const`: see [const and references](#const-and-references).
 ### Operands of add, subf, and and compares
 
 - **`add` operand order.** `add r5, r6, r30` (entry pointer first) needed a pointer local, `GXColor* pColors = pEntry->colors; pColors[idx] = c;`. Indexing `pEntry->colors[idx]` directly reversed the operands.
-- **An inline getter can flip the index `add` operands.** In `fn_8032E528`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
+- **An inline getter can flip the index `add` operands.** In `RPBowSequenceStandardUpdateNextPlayer`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
 - `s32 index = num - 1; arr[index]` gives `add rX, num, this`. `arr[num - 1]` gives `add rX, this, num`.
 - `for (i = 0; i < 1; i++)` gives the `add rD, index, base` operand order.
 - `add r0, r0, r4` for offset plus base needs integer addition, `offset + (u32)base`. A `u32 offset` changes the `add` order in index math.
@@ -732,7 +732,7 @@ First check `const`: see [const and references](#const-and-references).
 - **The right side of a comparison or `|` can run first.** `a() > b()`, `a().f() < b().f()` and `a() | b()` call `b` first. Use two locals for left first.
 - `if (a != (last = b)) { prev = last; }` loads `a` first. Plain `a != b` followed by `prev = b` loads `b` first.
 - `1.0f == member` inside an inline bool getter gives the original load order. Returning the float from a getter does not.
-- **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` and `0.0f == send` give `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `fn_8032E71C` needed.
+- **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` and `0.0f == send` give `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `RPBowSequenceStandardUpdateIntro` needed.
 - For two interleaved curve lookups, compute both frame values first and access the table directly, not through a pointer local.
 - Swapping two independent declarations can fix a single moved `addi`.
 - `mSide == side`, with `side` a local set before the `if`, gives the reverse `cmpw` operands of `GetSide() == side`.
@@ -1108,7 +1108,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
 - **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowDebugObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
 - **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
-- **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `fn_8032C144` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID. An `int` argument is ambiguous between the two; a typed variable or constant picks one.
+- **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `RPBowSequenceStandardUpdateFailedThrow` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID. An `int` argument is ambiguous between the two; a typed variable or constant picks one.
 - **The vtable pointer goes to 0x0 even when data members are declared before the first virtual.** A vtable pointer at 0x4 behind a plain member means that a non-polymorphic base holds that member (`RPSportsBuildTimeViewer`). In one of the wipe and 3D text units, declaring members before the first virtual did put it last. The cause of that contradiction is not known.
 - **A class whose first base is non-polymorphic and whose polymorphic base sits at 0xC gets its own vtable pointer after the bases,** and a vtable with two (0, 0) headers (8 bytes larger).
 - **A vtable split into two symbols can be one class with two polymorphic bases.** A 0x18-byte "vtable" with a `@12@` destructor thunk right after a class's vtable is the second half of that class's own vtable (a base such as `IRPSysHostIOSocket` at 0xC). Check the constructor, or its inlined copies, for "vtable + offset" stores before inventing a separate class (`RPSportsLytBwgGlfScorecard`).
