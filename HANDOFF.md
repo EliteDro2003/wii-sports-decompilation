@@ -10,7 +10,7 @@ _Last updated: 2026-12-24_
 Written on 2026-12-24, after round 7. Start here.
 
 - **State.** `master` is built and checked: 99.51% matched, 99.01% linked, hash OK. 2026-12-23 started at 71.66% and 55.71%.
-- **Not all pushed.** `origin/master` has round 5. The commits of rounds 6 and 7 (2026-12-24) are only on the local `master`. The owner decides about each push.
+- **Pushed.** Rounds 6 and 7 were pushed on 2026-12-24 (`cbc42568`). The owner decides about each push.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
 - **What is left:** 6 functions in 3 units. The three curves in `ef_animcurve` (differing lines: U8 10, F32 14, Rotate 20), `RPTnsMiiManager::CreateVs` (8) and `LoadResourceTraining` (4), and `DBInitInterrupts` (8). `.sync/notes.md` has the leads of each one: read them first, tens of thousands of forms are already tried.
 - **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `fn_80320EFC`, `RPBoxCtrlCpu::Think`, `fn_80318EB0` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
@@ -408,7 +408,7 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 Newest first. One entry per working session: what changed, what's next.
 
 - **2026-12-24 (round 7: the tracer)**
-  - Matched code went from 99.03% to 99.51%, linked code from 94.87% to 99.01%, open functions from 13 to 6. Every landing passed the hash check and the report gate with no function lost. Not pushed.
+  - Matched code went from 99.03% to 99.51%, linked code from 94.87% to 99.01%, open functions from 13 to 6. Every landing passed the hash check and the report gate with no function lost. Pushed.
   - New tools, own code: `tools/mwcc_trace.py` (registers, instruction order with `--sched`, the optimizer's log with `--frontend`) and `tools/mwcc_sim.py` (replay of the colouring with another numbering). They run the compiler under the Windows debug API and need no install. Checked on 844 colouring passes and 44,581 scheduler picks, none unexplained.
   - Matched and linked: `RPGolKCol`, `RPBowCtrl`, `RPBoxCtrlCpu`, `RPBowObjManager`, `RPBoxBoxer`, `WPADHIDParser` and `RPBoxPosition`. The decisions to check are under "Added in round 7" in the review section. Closer: `CreateVs` (195 lines to 8) and the U8 curve (24 to 10).
   - The three curves: the scheduler trace shows that timing decides, not statement order. A batch search reported 8 and then 4 lines for U8. Both were false: they dropped instructions. `tools/permute.py` now charges for a wrong instruction count.
@@ -417,10 +417,10 @@ Newest first. One entry per working session: what changed, what's next.
   - `CreateVs` and the curves are parked. `.sync/filler.py` (git-ignored) searches them when the PC is idle: it starts searches below 68% CPU load and ends them above 85%. Its best bodies are in `.sync/keep`. Check the instruction count before you trust one.
   - The daily sync was not run on 2026-12-24.
   - Nothing was run in the game.
-  - Next: the owner decides about the push and about `RPTnsTarget` (all 28 functions match, it links only with the inline pragma).
+  - Next: the owner decides about `RPTnsTarget` (all 28 functions match, it links only with the inline pragma).
 
 - **2026-12-24 (round 6: the colouring model)**
-  - Matched code went from 98.79% to 99.03%, linked code from 94.12% to 94.87%, open functions from 18 to 13. Every landing passed the hash check and the report gate with no function lost. Not pushed.
+  - Matched code went from 98.79% to 99.03%, linked code from 94.12% to 94.87%, open functions from 18 to 13. Every landing passed the hash check and the report gate with no function lost. Pushed with round 7.
   - The owner accepted the dead store in `RPSportsText3DScore::Calc`, then left and told the session to decide by its own recommendations. The decisions are listed under "To review (2026-12-23)", "Added in round 6".
   - Lead of the round: the Wii Play decompilation's notes on register colouring and scheduling. Only its notes were read. Its tools were not run.
   - Matched and linked: `RPSportsWipeText3D`, `RPSportsLytBwgGlfScorecard`, `RPBowLytCountNagitaoshi`, `RPBowBallModel`. Matched, unit still open: `RPBoxArm::Calc`.
