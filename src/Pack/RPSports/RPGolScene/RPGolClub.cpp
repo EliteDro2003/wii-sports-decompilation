@@ -4,15 +4,27 @@
 #include <Pack/RPSports/RPGolScene/RPGolModel.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 
-const f32 RPGolClub::UNK_0_2 = 0.2f;
+const f32 RPGolClub::LOW_BIAS = 0.2f;
 
 RPGolClub::RPGolClub(int type) : mType(type) {
-    mpModel1 = new RPGolModel();
-    mpModel2 = new RPGolModel();
+    mpLeftModel = new RPGolModel();
+    mpRightModel = new RPGolModel();
 }
 
 RPGolClub::~RPGolClub() {}
 
+/**
+ * @brief Makes the launch velocity and the spin of a shot
+ *
+ * @param power Shot power after the curve of the club (0-1)
+ * @param minSpeed Speed at no power, in units per step
+ * @param maxSpeed Speed at full power, in units per step
+ * @param angle Launch angle, in degrees
+ * @param spin Spin at full power
+ * @param rDir Shot direction on the ground
+ * @param[out] pVel Launch velocity
+ * @param[out] pSpin Spin that lifts the ball
+ */
 void RPGolClub::CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle,
                          f32 spin, const RPGolVec2& rDir, RPGolVec3* pVel,
                          f32* pSpin) {
@@ -23,10 +35,13 @@ void RPGolClub::CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle,
     *pSpin = spin * power;
 }
 
+/**
+ * @brief Gets the model for the hand of the current player
+ */
 RPGolModel* RPGolClub::GetModel() const {
     if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk80) {
-        return mpModel1;
+        return mpLeftModel;
     }
 
-    return mpModel2;
+    return mpRightModel;
 }

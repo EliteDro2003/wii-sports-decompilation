@@ -16,13 +16,18 @@ class RPGolModel;
 
 /**
  * @brief Base class of the golf clubs
+ * @details RPGolClubManager owns one club of each type. A subclass has the
+ * numbers of its club: speed, launch angle, distance and power curves.
+ *
+ * There are two kinds of power. RPGolSwing measures the swing power from the
+ * controller. ToShotPower turns it into the shot power: 1 is a full shot, and
+ * GetPowerLimit is the most that the ground allows. More power than that makes
+ * the ball curve to a side (CalcOverPower, CalcSideSpin).
  */
 class RPGolClub : public RPGolDebugObject {
 public:
     explicit RPGolClub(int type);
     virtual ~RPGolClub() = 0; // at 0x8
-
-    // NOTE: The names of the virtual functions are guesses, made from their code.
 
     /**
      * @brief Makes the launch velocity and the spin of a shot
@@ -31,18 +36,26 @@ public:
      * @param rDir Shot direction on the ground
      * @param attr Ground attribute under the ball (not used by any club)
      * @param[out] pVel Launch velocity
-     * @param[out] pSpin Spin
+     * @param[out] pSpin Spin that lifts the ball
      */
     virtual void Shoot(f32 power, const RPGolVec2& rDir, u16 attr,
                        RPGolVec3* pVel, f32* pSpin) = 0; // at 0xC
-    virtual void VF_0x10(f32 power, f32* pOut) = 0;      // at 0x10
     /**
-     * @brief Gets the speed of a time inside the swing
+     * @brief Turns the excess power of a shot into side spin
      *
-     * @note The caller (RPGolSwing) passes the ground attribute, but no club
-     * reads it.
+     * @param over Result of CalcOverPower, negative for the other side
+     * @param[out] pSideSpin Side spin of the ball
      */
-    virtual f32 VF_0x14(f32 start, f32 time, u16 attr) = 0; // at 0x14
+    virtual void CalcSideSpin(f32 over, f32* pSideSpin) = 0; // at 0x10
+    /**
+     * @brief Gets the excess power of a shot
+     *
+     * @param limit Result of GetPowerLimit
+     * @param power Shot power
+     * @param attr Ground attribute under the ball (not used by any club)
+     * @return 0 without excess, at most RPGolSwing::sOverMax
+     */
+    virtual f32 CalcOverPower(f32 limit, f32 power, u16 attr) = 0; // at 0x14
     /**
      * @brief Converts the swing power to the shot power
      *
@@ -57,56 +70,74 @@ public:
      * @param attr Ground attribute under the ball
      */
     virtual f32 ToSwingPower(f32 power, u16 attr) = 0; // at 0x1C
-    virtual f32 VF_0x20(f32 power, u16 attr) = 0;      // at 0x20
-    virtual f32 VF_0x24(f32 power, u16 attr) = 0;      // at 0x24
-    virtual int GetMaxDistance() const = 0;            // at 0x28
-    virtual int GetDistance() const = 0;               // at 0x2C
-    virtual f32 VF_0x30() const = 0;                   // at 0x30
-    virtual f32 VF_0x34() const = 0;                   // at 0x34
-    virtual f32 VF_0x38() const = 0;                   // at 0x38
     /**
-     * @brief Gets the power limit on the ground under the current player
+     * @brief Gets the strength of the sound when the club swings down
+     *
+     * @param power Swing power
+     * @param attr Ground attribute under the ball
+     */
+    virtual f32 GetSwingVolume(f32 power, u16 attr) = 0; // at 0x20
+    /**
+     * @brief Gets the strength of the sounds, the rumble and the effects when
+     * the club hits the ball
+     *
+     * @param power Swing power
+     * @param attr Ground attribute under the ball
+     */
+    virtual f32 GetImpactPower(f32 power, u16 attr) = 0; // at 0x24
+    /**
+     * @brief Gets the longest distance that decides which club a shot starts
+     * with, in yards
+     */
+    virtual int GetMaxDistance() const = 0; // at 0x28
+    /**
+     * @brief Gets the length of the aim line on the course and of the bar on
+     * the map, in yards
+     */
+    virtual int GetDistance() const = 0; // at 0x2C
+    /**
+     * @brief Gets the distance from the ball to the feet of the player
+     */
+    virtual f32 GetStanceDistance() const = 0; // at 0x30
+    /**
+     * @brief Gets the angle that the club adds to the posture of the player, in
+     * degrees
+     */
+    virtual f32 GetPostureAngle() const = 0; // at 0x34
+    /**
+     * @brief Gets the factor from the motion of the controller to the swing
+     * power
+     */
+    virtual f32 GetSpeedScale() const = 0; // at 0x38
+    /**
+     * @brief Gets the highest shot power without side spin, on the ground under
+     * the current player
      */
     virtual f32 GetPowerLimit() const = 0; // at 0x3C
 
-    /**
-     * @brief Gets the model that fits the current player
-     */
     RPGolModel* GetModel() const;
 
     int GetType() const {
         return mType;
     }
-    RPGolModel* GetModel1() const {
-        return mpModel1;
+    RPGolModel* GetLeftModel() const {
+        return mpLeftModel;
     }
-    RPGolModel* GetModel2() const {
-        return mpModel2;
+    RPGolModel* GetRightModel() const {
+        return mpRightModel;
     }
 
 protected:
-    /**
-     * @brief Makes the launch velocity and the spin of a shot
-     *
-     * @param power Shot power (0-1)
-     * @param minSpeed Speed at no power
-     * @param maxSpeed Speed at full power
-     * @param angle Launch angle, in degrees
-     * @param spin Spin at full power
-     * @param rDir Shot direction on the ground
-     * @param pVel Launch velocity
-     * @param pSpin Spin
-     */
     void CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle, f32 spin,
                   const RPGolVec2& rDir, RPGolVec3* pVel, f32* pSpin);
 
-    static const f32 UNK_0_2; // 0.2, used by every club
+    static const f32 LOW_BIAS; // Bias of the power curve of a weak swing
 
-    enum { ATTR_NUM = 17 };
+    enum { ATTR_NUM = 17 }; // Size of RPGolKColManager::EAttribute
 
-    int mType;            // at 0x4
-    RPGolModel* mpModel1; // at 0x8
-    RPGolModel* mpModel2; // at 0xC
+    int mType;                // at 0x4, see RPGolClubManager::EClub
+    RPGolModel* mpLeftModel;  // at 0x8, for left-handed players
+    RPGolModel* mpRightModel; // at 0xC, for right-handed players
 };
 
 //! @}
