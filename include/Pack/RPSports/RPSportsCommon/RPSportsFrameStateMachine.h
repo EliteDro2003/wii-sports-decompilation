@@ -7,9 +7,9 @@
 
 // NOTE: No official symbols exist for this class. Names are guesses.
 
-// MATCH: This class works like RPSportsStateMachine, but it has to be a separate
-// one. The compiler writes template members in the order of their declarations,
-// and the functions of the menu frame are in another order.
+// MATCH: This class works like RPSportsStateMachine, but it has to be a
+// separate one. The compiler writes template members in the order of their
+// declarations, and the functions of the menu frame are in another order.
 
 /**
  * @brief State machine that calls member functions of its owner
