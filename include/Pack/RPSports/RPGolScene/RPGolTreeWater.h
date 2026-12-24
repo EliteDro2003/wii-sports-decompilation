@@ -12,17 +12,14 @@
 
 /**
  * @brief Group of trees next to the water
+ * @details RPGolFieldManager owns them. They are only for looks: there is no
+ * hit test, and they do not change with the camera like RPGolTree.
  */
 class RPGolTreeWater : public RPGolModel {
 public:
-    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    // MATCH: An implicit destructor changes the order in RPGolFieldManager
     virtual ~RPGolTreeWater() {} // at 0x8
 
-    /**
-     * @brief Creates the model
-     *
-     * @param no Tree model number
-     */
     void Create(Placement* pPlacement, int unused, int no);
     void Calc();
 };

@@ -18,6 +18,7 @@
 // MATCH: The order of these two sets the order of the vtables
 #include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSwing.h>
+#include <Pack/RPSports/RPGolScene/RPGolTree.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx2.h>
@@ -892,14 +893,13 @@ void RPGolBall::Move(BOOL last) {
 void RPGolBall::HitTree(BOOL last) {
     RPGolVec3 normal;
     f32 depth;
-    // RPGolTree::EHit: 1 is the trunk, 2 round leaves, 3 pointed leaves
     int hit = RPGolFieldManager::GetInstance()->TestHitTree(
         *mpPos, &normal, &depth, BALL_RADIUS);
-    if (hit == 0) {
+    if (hit == RPGolTree::EHit_None) {
         return;
     }
 
-    if (hit == 1) {
+    if (hit == RPGolTree::EHit_Trunk) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
             mpSound->startSound(static_cast<unsigned int>(SE_TR_BallHitTree),
                                 0);
@@ -909,10 +909,10 @@ void RPGolBall::HitTree(BOOL last) {
         if ((!mIsSimulated || last) && mIsLeafReady) {
             mpSound->startSound(static_cast<unsigned int>(SE_TR_BallInForest),
                                 0);
-            if (hit == 2) {
+            if (hit == RPGolTree::EHit_Sphere) {
                 RPGolEffect effect("Gol_tree_leaf", *mpPos);
             }
-            if (hit == 3) {
+            if (hit == RPGolTree::EHit_Cone) {
                 RPGolEffect effect("Gol_tree_conifer", *mpPos);
             }
             mIsLeafReady = false;

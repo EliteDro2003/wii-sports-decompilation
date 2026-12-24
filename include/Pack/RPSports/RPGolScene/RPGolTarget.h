@@ -16,10 +16,18 @@
 // guesses.
 
 /**
- * @brief Target of the target practice
+ * @brief Target of the training game and the fitness test "Target Practice"
+ * @details RPGolFieldManager creates one for each target in the map data, only
+ * in these two games.
+ *
+ * A target is a flat disk with up to four rings. A hit on the top gives the
+ * points of the ring. A hit on the side gives none. Type A lies on the ground.
+ * The others float: an animation moves them, and with them the space for the
+ * hit test. Each target has extra models for the map.
  */
 class RPGolTarget : public RPGolDebugObject {
 public:
+    //! Type, also the letter in the names of the models
     enum EType {
         EType_A, //!< On the ground
         EType_B, //!< The others float on water
@@ -33,41 +41,15 @@ public:
     RPGolTarget();
     virtual ~RPGolTarget() {} // at 0x8
 
-    /**
-     * @brief Creates the models
-     *
-     * @param pPlacement Placement in the course data
-     * @param unused Unused
-     * @param type Target type
-     */
     void Create(RPGolModel::Placement* pPlacement, int unused, int type);
-    /**
-     * @brief Draws the models
-     *
-     * @param mainOnly Whether to leave out the models of the second scene
-     */
-    void CalcModel(BOOL mainOnly);
+    void CalcModel(BOOL isMapHidden);
     void Calc();
 
     const RPGolVec3& GetPos() const;
 
-    /**
-     * @brief Tests a ball against the target
-     *
-     * @param rPos Ball position
-     * @param radius Ball radius
-     * @param[out] pNormal Direction out of the target
-     * @param[out] pDepth Depth of the hit
-     * @param[out] pScore Points
-     * @param[out] pLocalPos Position in the space of the target (only written
-     * for floating targets)
-     */
     BOOL TestHit(const RPGolVec3& rPos, f32 radius, RPGolVec3* pNormal,
                  f32* pDepth, int* pScore, RPGolVec3* pLocalPos);
 
-    /**
-     * @brief Converts a position in the space of the target to world space
-     */
     void GetWorldPos(const RPGolVec3& rLocalPos, RPGolVec3* pPos);
 
     int GetType() const {
@@ -81,14 +63,14 @@ public:
     }
 
 private:
-    RPGolModel* mpModel;       // at 0x4
-    RPGolModel* mpWater;       // at 0x8
-    RPGolModel* mpWave;        // at 0xC
-    RPGolModel* mpSubModel;    // at 0x10, for the second scene
-    RPGolModel* mpSubWave;     // at 0x14, for the second scene
-    int mType;                 // at 0x18
-    RPGrpHandle mHandle;       // at 0x1C
-    nw4r::math::MTX34 mMtx;    // at 0x20, movement on the water
+    RPGolModel* mpModel;    // at 0x4
+    RPGolModel* mpWater;    // at 0x8, NULL for type A
+    RPGolModel* mpWave;     // at 0xC, NULL for type A
+    RPGolModel* mpMapModel; // at 0x10, on the map
+    RPGolModel* mpMapWave;  // at 0x14, on the map, NULL for type A
+    int mType;              // at 0x18, see EType
+    RPGrpHandle mHandle;    // at 0x1C
+    nw4r::math::MTX34 mMtx; // at 0x20, movement, not set for type A
 };
 
 //! @}

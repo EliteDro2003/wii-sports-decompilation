@@ -17,6 +17,12 @@ class RPGolCameraBase;
 
 /**
  * @brief Tree on the course
+ * @details RPGolFieldManager owns one for each tree in the map data. When a
+ * camera starts, each tree selects the full model, a flat model that faces the
+ * camera, or none (SelectModel). A tree that could block the view moves into
+ * the layer that RPGolDrawManager draws with its alpha (Calc).
+ *
+ * For the hit test, the trunk is a cylinder. The leaves are a sphere or a cone.
  */
 class RPGolTree : public RPGolDebugObject {
 public:
@@ -30,46 +36,21 @@ public:
         EHit_Cone,   //!< Leaves of a pointed tree
     };
 
-    //! Type of the round trees. The other trees are pointed
+    //! Type of the round trees. The other types (2-5) are pointed
     enum { TYPE_ROUND = 1 };
 
 public:
     RPGolTree();
     virtual ~RPGolTree() {} // at 0x8
 
-    /**
-     * @brief Selects the model for a camera
-     */
     void SelectModel(const RPGolCameraBase* pCamera);
-    /**
-     * @brief Creates the models
-     *
-     * @param pPlacement Placement in the course data
-     * @param unused Unused
-     * @param type Tree type
-     */
     void Create(RPGolModel::Placement* pPlacement, int unused, int type);
     void Calc(const RPGolCameraBase* pCamera);
-    /**
-     * @brief Draws the models
-     */
     void CalcModel();
 
-    /**
-     * @brief Tests a ball against the tree
-     *
-     * @param rPos Ball position
-     * @param[out] pNormal Direction out of the tree
-     * @param[out] pDepth Depth of the hit
-     * @param radius Ball radius
-     * @return EHit
-     */
     int TestHit(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                 f32 radius);
 
-    /**
-     * @brief Checks whether the tree is close to the ball of the player
-     */
     void SetupShot();
 
     const RPGolVec3& GetPos() const;
@@ -85,17 +66,19 @@ private:
     f32 mLeafOffset;          // at 0xC, height of the leaves above the ground
     f32 mLeafRadius;          // at 0x10
     f32 mLeafHeight;          // at 0x14, pointed trees only
-    int mType;                // at 0x18
+    int mType;                // at 0x18, 1-5
     RPGolModel* mpModel;      // at 0x1C
-    RPGolModel* mpLodModel;   // at 0x20, billboard
+    RPGolModel* mpLodModel;   // at 0x20, flat, faces the camera
     RPGolModel* mpDrawModel;  // at 0x24, one of the two models above, or NULL
     RPGolModel* mpShadow;     // at 0x28
     RPGolModel* mpDrawShadow; // at 0x2C, mpShadow or NULL
     RPGolVec3 mPos;           // at 0x30
     RPGolVec3 mScale;         // at 0x3C
-    bool mIsNear;             // at 0x48, whether it is close to the player
-    f32 unk4C;                // at 0x4C, distance to the camera, squared
-    f32 unk50;                // at 0x50, same as unk4C
+    bool mIsNear;             // at 0x48, close to the ball of the player
+    //! Squared distance on the ground, as it appears in the view of the camera
+    //! (RPGolCameraBase::GetViewDistSqXZ). Both have the same value.
+    f32 mViewDistSq; // at 0x4C
+    f32 mFadeDistSq; // at 0x50
 };
 
 //! @}

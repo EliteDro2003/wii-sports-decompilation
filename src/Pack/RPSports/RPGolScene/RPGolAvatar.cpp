@@ -161,7 +161,8 @@ static inline void UpdateModel(RPGolModel* pModel,
                                const nw4r::math::MTX34& rMtx) {
     pModel->SetMtx(rMtx);
     pModel->UpdateMtx();
-    RPGolFieldManager::AddShadowModel(0, pModel->GetModel(), FALSE);
+    RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Player,
+                                      pModel->GetModel(), FALSE);
     pModel->Calc();
 }
 
@@ -174,7 +175,8 @@ static inline void UpdateModel(RPGolModel* pModel,
  */
 void RPGolAvatar::CalcModel(RPGolModel* pClub, BOOL mirror) {
     mpBody->UpdateMtx();
-    RPGolFieldManager::AddShadowModel(0, mpBody->GetModel(), FALSE);
+    RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Player,
+                                      mpBody->GetModel(), FALSE);
     mpBody->Calc();
 
     EGG::Matrix34f mtx;

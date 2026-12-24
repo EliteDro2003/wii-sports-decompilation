@@ -1288,8 +1288,8 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
     MakeQuad(pScreen, pOver, center, overY0, frameX, overY1);
     pOver->_11 = -pOver->_11;
 
-    // Bars from the bottom to the top. In a bent gauge each one moves farther to
-    // the side than the one below it, and leans to that side.
+    // Bars from the bottom to the top. In a bent gauge each one moves farther
+    // to the side than the one below it, and leans to that side.
     left += 2.4900002f;
     right -= 2.4900002f;
     MakeQuad(pScreen, &pBars[0], left, bottom + step * (top - bottom), right,

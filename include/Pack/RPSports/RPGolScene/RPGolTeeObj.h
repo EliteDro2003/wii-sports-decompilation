@@ -11,11 +11,12 @@
 // guesses.
 
 /**
- * @brief Tee marker model
+ * @brief Model of the markers at the tee
+ * @details RPGolFieldManager creates it if the map data has one.
  */
 class RPGolTeeObj : public RPGolModel {
 public:
-    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    // MATCH: An implicit destructor changes the order in RPGolFieldManager
     virtual ~RPGolTeeObj() {} // at 0x8
 
     void Create(Placement* pPlacement, int unused);
