@@ -102,7 +102,8 @@ protected:
     u8 mDrawGroup; // at 0x2
     //! Draw order of the opaque parts in the draw group (lowest first)
     u8 mPriorityOpa; // at 0x3
-    //! Draw order of the translucent parts in the draw group (lowest first)
+    //! Draw order of the translucent parts (lowest first). All draw groups
+    //! share it.
     u8 mPriorityXlu;                        // at 0x4
     char unk5[0x8 - 0x5];                   // not used
     u16 mFlags;                             // at 0x8
@@ -475,7 +476,7 @@ public:
         mPriorityOpa = priority;
     }
     /**
-     * @brief Gets this model's translucent priority within its draw group
+     * @brief Gets this model's translucent priority within its scene
      */
     u8 GetPriorityXlu() const {
         return mPriorityXlu;
