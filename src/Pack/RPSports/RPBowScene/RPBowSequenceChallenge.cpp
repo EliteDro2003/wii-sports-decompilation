@@ -30,7 +30,7 @@
 extern "C" void fn_803415A4(void* pLane);
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void RPBowDirectorDrawDebug(void* pGameMode);
-extern "C" void fn_80320EFC(void* pLaneData);
+extern "C" void RPBowCtrlDrawDebug(void* pLaneData);
 
 // The lane status the start step reads
 struct RPBowAimCircle;
@@ -174,7 +174,7 @@ extern "C" void RPBowRemoteSelectBalls(RPBowSequenceControllers* pCtrl);
 extern "C" void RPBowDirectorReset(void* pGameMode);
 extern "C" void RPBowDirectorSetChallengeScore(void* pGameMode, void* pModeVal,
                                                void* pMode);
-extern "C" void fn_803231A4(void* pOwner, void* pController, void* pHolder,
+extern "C" void RPBowCtrlReset(void* pOwner, void* pController, void* pHolder,
                             void* pLane, void* pData, u8 flag, f32 value);
 
 PinStatus fn_80324994(RPBowLane* pLaneContext);
@@ -298,7 +298,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
 
     RPBowDirectorReset(pUi);
     RPBowDirectorSetChallengeScore(pUi, pModeVal, this->pStatus);
-    fn_803231A4(pModeOwner, pControllers, pModeHolder,
+    RPBowCtrlReset(pModeOwner, pControllers, pModeHolder,
                 pLane, pHolder, *pPositions, angle);
 
     pCamTransform->resetCameraTransform();
@@ -758,7 +758,7 @@ void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
 
     if (state == 4 && action == 3) {
         RPBowDirectorDrawDebug(pUi);
-        fn_80320EFC(pModeOwner);
+        RPBowCtrlDrawDebug(pModeOwner);
     }
 }
 
@@ -962,7 +962,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         RPBowRemoteSetPlayer(
             pScene->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        fn_803231A4(pScene->pModeOwner, pScene->pControllers,
+        RPBowCtrlReset(pScene->pModeOwner, pScene->pControllers,
                     pScene->pModeHolder, pScene->pLane, pScene->pHolder,
                     pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()],
                     pScene->angle);
@@ -1002,7 +1002,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         }
     }
 
-    fn_80322B68(pScene->pModeOwner, FALSE, -1.0f, -1.0f);
+    RPBowCtrlUpdateAim(pScene->pModeOwner, FALSE, -1.0f, -1.0f);
 
     RPBowSequenceAim* pAim = pScene->pModeOwner;
     pScene->value1C7F0 = pAim->position - pScene->angle;
@@ -1025,7 +1025,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         fn_8031F28C(pScene->pHolder, 0);
     }
 
-    fn_8032212C(pScene->pModeOwner);
+    RPBowCtrlUpdateSwing(pScene->pModeOwner);
 
     pAim = pScene->pModeOwner;
     if (pAim->locked) {
@@ -1073,7 +1073,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         pScene->pUi->SetIdleHint(0);
     } else {
         pScene->idleCount++;
-        pScene->pUi->ready = fn_80322114(pScene->pModeOwner);
+        pScene->pUi->ready = RPBowCtrlIsReady(pScene->pModeOwner);
 
         if ((int)RPBowRemoteGetSkillLevel(pScene->pControllers) == 0) {
             if (pScene->pModeOwner->fast) {
