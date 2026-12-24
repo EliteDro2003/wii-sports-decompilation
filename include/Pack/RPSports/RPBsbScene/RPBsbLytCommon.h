@@ -11,10 +11,17 @@
 // guesses.
 
 /**
- * @brief Ball speed and flight distance
+ * @brief Speed of a pitch and distance of a hit
+ * @details RPBsbSequenceVs and RPBsbSequenceHomerun each own one. RPBsbSpeed2D
+ * shows the kind and the speed of a pitch with it, and RPBsbFeet2D the distance
+ * of a hit in the home run training. The match has no distance.
+ *
+ * Every text has two text boxes, which always get the same text. What the
+ * second one is for is unknown.
  */
 class RPBsbLytCommon : public RPUtlLyt {
 public:
+    // Each animation shows its part of the layout, or hides it in reverse
     enum { EAnm_Speed, EAnm_Feet, EAnm_Max };
 
     enum {
@@ -57,7 +64,7 @@ private:
     void SetSpeed(int speed, const u32& rColor) DECOMP_DONT_INLINE;
 
 private:
-    f32 unk2C; // at 0x2C
+    f32 unk2C; // at 0x2C, set to 0, never read
 };
 
 //! @}
