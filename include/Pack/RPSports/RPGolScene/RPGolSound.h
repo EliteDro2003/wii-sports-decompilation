@@ -11,40 +11,22 @@
 // guesses.
 
 /**
- * @brief Sounds of the golf ball and the clubs
+ * @brief Sounds of the golf ball and the clubs, at a place on the course
+ * @details RPGolClubManager has one for the clubs, and each RPGolBall that is
+ * not only a simulation has one for the ball. The owner sets the position and
+ * the Wii Remotes that can play the sounds.
+ *
+ * The ground attribute (RPGolKColManager::EAttribute) selects the sound.
+ * Sounds with a power or volume under 0.002 are left out.
  */
 class RPGolSound : public RPSndStopObject {
 public:
     RPGolSound() {}
     virtual ~RPGolSound() {} // at 0x40
 
-    /**
-     * @brief Starts a sound of a swing of the club
-     *
-     * @param id Sound ID
-     * @param power Power of the swing (0-1)
-     */
     void StartSwing(u32 id, f32 power);
-    /**
-     * @brief Starts the sounds of the club that hits the ball
-     *
-     * @param attr Ground attribute
-     * @param power Power of the shot (0-1)
-     */
     void StartShot(int attr, f32 power);
-    /**
-     * @brief Holds the sound of the ball that rolls
-     *
-     * @param attr Ground attribute
-     * @param volume Volume (0-1)
-     */
     void HoldRoll(u16 attr, f32 volume);
-    /**
-     * @brief Starts the sound of the ball that lands
-     *
-     * @param attr Ground attribute
-     * @param power Strength of the impact (0-1)
-     */
     void StartBound(int attr, f32 power);
 };
 
