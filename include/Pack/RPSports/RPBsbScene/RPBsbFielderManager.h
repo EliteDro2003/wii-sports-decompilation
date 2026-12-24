@@ -27,8 +27,8 @@ class RPBsbJudge;
  * After the hit it predicts the flight of the ball with two copies of it:
  * - mpPredictBall is about 60 frames ahead of the ball. The fielders get their
  *   ranks from it, and the best ones run to the ball.
- * - mpLandingBall flies until it touches the stadium. The fielder who stands
- *   there gets the ball.
+ * - mpLandingBall flies until it touches the stadium. When a fielder is there,
+ *   the others slow down until the ball lands.
  */
 class RPBsbFielderManager {
 public:

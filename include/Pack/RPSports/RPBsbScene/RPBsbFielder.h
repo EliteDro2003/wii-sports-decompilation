@@ -22,8 +22,8 @@ class RPSysEffect;
 
 /**
  * @brief Model that a fielder wears (glove, and the gear of the catcher)
- * @details The fielder sets mMtx to the hand, the head or the body in each
- * frame.
+ * @details The fielder sets mMtx to the matrix of the glove, the head or the
+ * body in each frame.
  */
 class RPBsbGlove : public RPUtlModelDebug {
 public:
@@ -56,7 +56,7 @@ public:
     /**
      * @brief Starts the wait
      *
-     * @param delay Time in frames. The effect comes 3 frames after it.
+     * @param delay Time in frames. The effect comes 2 frames after it.
      */
     void Start(f32 delay) {
         mTimer = delay;
@@ -84,8 +84,8 @@ public:
  * and sets the velocity, the directions of the body and the target of the
  * glove. This class then moves the body and the glove.
  *
- * The body animation does not move the glove, except in RPBsbPitcher. Its
- * matrix comes from three steps, which start at the shoulder: mToMtx0
+ * The glove is not on the hand of the body animation, except in RPBsbPitcher.
+ * Its matrix comes from three steps, which start at the shoulder: mToMtx0
  * (nothing), mToMtx1 (turns the X axis to the ball or to a fixed direction) and
  * mToMtx2 (moves by mGloveDist along this axis). After a new target the glove
  * blends from the mFromMtx matrices to the new ones.
@@ -258,7 +258,7 @@ public:
     f32 mGloveDistMax;        // at 0x3D8
     f32 mGloveDist;           // at 0x3DC, from the shoulder
     bool mIsGloveFollow;      // at 0x3E0, whether the glove follows the ball
-    bool mIsBallCaught; // at 0x3E1, keeps a ball in for one Move (error)
+    bool mIsBallCaught; // at 0x3E1, an error holds the ball for one Move
     f32 mGloveRatio;    // at 0x3E4, from the mFromMtx to the mToMtx matrices
     f32 mGloveBallRatio; // at 0x3E8, 1 = the glove reaches the ball
     int mDiveSide;       // at 0x3EC, result of GetDiveSide
@@ -269,7 +269,7 @@ public:
     bool mIsBallPassed;  // at 0x3FD, set until the next chase
     bool mIsPitched;     // at 0x3FE, for the catcher: the ball is on its way
     bool mIsRunScored;   // at 0x3FF, true for one Move of a runner
-    int mRank;           // at 0x400, 0 = nearest to the ball, -1 = unknown
+    int mRank;           // at 0x400, 0 = nearest to mpPredictBall, or -1
     int mGroupRank;      // at 0x404, by angle, in the infield or outfield
     bool mIsThrowToFirst; // at 0x408, the batter will be out at first base
     bool mIsBallTaken;    // at 0x409, the ball has left the glove for a throw

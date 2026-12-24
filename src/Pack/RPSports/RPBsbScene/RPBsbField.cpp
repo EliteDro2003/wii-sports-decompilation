@@ -392,8 +392,8 @@ RPUtlVec3 RPBsbField::GetBatterBoxPos(int side) {
  *
  * @param position RPBsbFielder::EPosition
  */
-RPUtlVec3 RPBsbField::GetFielderPos(int no) {
-    return static_cast<const nw4r::math::VEC3&>(sFielderPos[no]);
+RPUtlVec3 RPBsbField::GetFielderPos(int position) {
+    return static_cast<const nw4r::math::VEC3&>(sFielderPos[position]);
 }
 
 /**

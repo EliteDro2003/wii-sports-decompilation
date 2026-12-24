@@ -632,9 +632,9 @@ bool RPBsbFielder::IsInfielder() const {
 
 /**
  * @brief Tests whether the fielder has caught the ball
- * @details TRUE from the end of the catch until he returns to his place, also
- * after a throw to first base. A pitch in the mitt of the catcher does not
- * count.
+ * @details TRUE from the end of the catch until he starts to return to his
+ * place, also after a throw to first base. A pitch in the mitt of the catcher
+ * does not count.
  */
 bool RPBsbFielder::HasCaught() {
     return mpSequence->IsThrowing();
@@ -671,7 +671,7 @@ bool RPBsbFielder::IsCatcherCatch() {
 }
 
 /**
- * @brief Tests whether the fielder stands and waits for the pitch
+ * @brief Tests whether the fielder is on his place and does not go for the ball
  */
 bool RPBsbFielder::IsWaiting() {
     return mpSequence->IsWaiting();
@@ -977,8 +977,9 @@ void RPBsbFielder::CheckBallPassed() {
 
 /**
  * @brief Moves the ball in the glove
- * @details For the ball that the fielder owns, or for one frame of an error.
- * After he takes the ball out for a throw, the glove does not move it.
+ * @details For the ball that the fielder owns, or when mIsBallCaught is set. An
+ * error sets it again in each frame until the ball falls out. After he takes
+ * the ball out for a throw, the glove does not move it.
  *
  * @param ratio Has no effect
  */
@@ -1022,8 +1023,9 @@ bool RPBsbFielder::IsError(f32 scale) {
 
 /**
  * @brief Gets the chance to drop the ball
- * @details The controller calculates it from the speed of the ball and from how
- * far the arm is stretched, both from 0 to 1.
+ * @details The controller of a player calculates it from the speed of the ball
+ * and from how far the arm is stretched, both from 0 to 1. The one of the CPU
+ * uses only its skill.
  */
 f32 RPBsbFielder::GetErrorRatio() {
     static f32 sErrorBallSpeed = 3.0f;
@@ -1514,7 +1516,7 @@ void RPBsbFielder::StartShock() {
 }
 
 /**
- * @brief Plays the sound of the throwing arm
+ * @brief Plays the sound of a throw, the one that a pitch has on the TV
  */
 void RPBsbFielder::PlayThrowSound() {
     f32 volume = 1.0f;

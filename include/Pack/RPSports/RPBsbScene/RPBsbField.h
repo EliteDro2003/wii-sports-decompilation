@@ -63,7 +63,7 @@ public:
      */
     enum EAttribute {
         EAttribute_HomeBase = 1,
-        EAttribute_Base,      //!< First to third base, both tests ignore them
+        EAttribute_Base,      //!< First to third base, they push nothing out
         EAttribute_Dirt,      //!< Dirt in fair territory
         EAttribute_FoulDirt,  //!< Dirt in foul territory
         EAttribute_Wall,      //!< Fence and other walls
@@ -134,7 +134,7 @@ public:
     RPBsbSoundActor* mpSound;         // at 0x4C, for the cheers
     RPGrpShadowTexture* mpShadows[2]; // at 0x50, batter and pitcher
     f32 mCheerVolume;                 // at 0x58, the crowd gets there slowly
-    bool mIsCheerOn;                  // at 0x5C, off from the result table on
+    bool mIsCheerOn;                  // at 0x5C, off after the end of a game
     RPBsbBoard* mpScreenBoard;        // at 0x60
     RPBsbBoard* mpScoreBoard;         // at 0x64
     RPGrpCaptureTexture* mpCapture;   // at 0x68, picture for mpScreenBoard

@@ -239,7 +239,7 @@ bool RPBsbFielderManager::IsAllWaiting() {
 }
 
 /**
- * @brief Gets where the ball will be in 60 frames
+ * @brief Gets where the ball will be in about 60 frames
  */
 RPUtlVec3 RPBsbFielderManager::GetPredictedPos() const {
     return mpPredictBall->mpPhysics->GetPos();
@@ -292,7 +292,7 @@ RPBsbFielder* RPBsbFielderManager::GetFielder(int no) const {
  * @param step Time in frames
  */
 void RPBsbFielderManager::Calc(f32 step) {
-    //! The steps repeat after this time (frames)
+    //! STEP_LANDING ends after this time (frames)
     static f32 sPredictTime = 3.0f;
 
     RPBsbBall* pBall = mpBall;
