@@ -38,7 +38,8 @@ struct RPBowLaneHit {
 };
 
 /**
- * @brief The result of the sphere test against one triangle, fn_803349E0
+ * @brief The result of the sphere test against one triangle,
+ * RPBowKColTestTriangle
  */
 struct RPBowWallContact {
     nw4r::math::VEC3 pos;    // at 0x0
@@ -134,18 +135,21 @@ void fn_80316070(void* pSound, int type, f32 strength);
 
 // RPBowKColManager.cpp: the contacts of a sphere with the mesh of the Power
 // Throws lane, and with the mesh of the other lanes
-int fn_80329480(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
-                const nw4r::math::VEC3* pPos, f32 radius, f32 width);
-int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
-                const nw4r::math::VEC3* pPos, BOOL allowType3,
-                BOOL useAltQuery, f32 radius);
+int RPBowKColManagerCheckPowerThrows(LaneBvhData* pBvhData, RPBowLaneHit* pOut,
+                                     int maxHits, const nw4r::math::VEC3* pPos,
+                                     f32 radius, f32 width);
+int RPBowKColManagerCheckLane(LaneBvhData* pBvhData, RPBowLaneHit* pOut,
+                              int maxHits, const nw4r::math::VEC3* pPos,
+                              BOOL useBackWall, BOOL isWide, f32 radius);
 
 // RPBowKCol.cpp: tests a sphere against one triangle
-BOOL fn_803349E0(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
-                 const nw4r::math::VEC3* pVertex,
-                 const nw4r::math::VEC3* pFace, const nw4r::math::VEC3* pEdge0,
-                 const nw4r::math::VEC3* pEdge1,
-                 const nw4r::math::VEC3* pEdge2, f32 radius, f32 height);
+BOOL RPBowKColTestTriangle(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
+                           const nw4r::math::VEC3* pVertex,
+                           const nw4r::math::VEC3* pFace,
+                           const nw4r::math::VEC3* pEdge0,
+                           const nw4r::math::VEC3* pEdge2,
+                           const nw4r::math::VEC3* pEdge1, f32 radius,
+                           f32 height);
 }
 
 static inline const f32& GetBallRadius(const RPBowBallView* pBall) {

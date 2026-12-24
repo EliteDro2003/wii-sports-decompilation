@@ -242,7 +242,7 @@ u8 lbl_804BF998;
 struct RPBowLaneStatusView;
 class RPSysMessage;
 
-void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
+void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 extern "C" {
 void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
@@ -552,10 +552,12 @@ void RPBowScene::OnLoadResource() {
         mpLaneManager->setupBallManagerLaneObjects(pFieldCol, pField91Col);
     }
     if (mpLaneNagitaoshi != NULL) {
-        fn_803295D0(mpLaneNagitaoshi->pLaneBvhData, pFieldCol, pField91Col);
+        RPBowKColManagerInit(mpLaneNagitaoshi->pLaneBvhData, pFieldCol,
+                             pField91Col);
     }
     if (mpLaneChallenge != NULL) {
-        fn_803295D0(mpLaneChallenge->pLaneBvhData, pFieldCol, pField91Col);
+        RPBowKColManagerInit(mpLaneChallenge->pLaneBvhData, pFieldCol,
+                             pField91Col);
     }
 
     fn_8032F2B8(mpSequences[ESequence_Standard], this, mpControllers,

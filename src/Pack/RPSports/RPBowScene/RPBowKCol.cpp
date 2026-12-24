@@ -1,79 +1,46 @@
 #include <Pack/types_pack.h>
 #include <Pack/RPKernel.h>
+#include <Pack/RPUtility/RPUtlKcl.h>
 #include <math.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
-// A resource header whose first four words are offsets from its start
-struct RPBowResHeader {
-    u32 offset0;  // at 0x0
-    u32 offset1;  // at 0x4
-    u32 offset2;  // at 0x8
-    u32 offset3;  // at 0xC
-    f32 value10;  // at 0x10
-    struct {
-        u32 a, b;
-    } pair14;     // at 0x14
-    u32 word1C;   // at 0x1C
-    u32 word20;   // at 0x20
-    u32 word24;   // at 0x24
-    u32 word28;   // at 0x28
-    u32 word2C;   // at 0x2C
-    u32 word30;   // at 0x30
-    u32 word34;   // at 0x34
-    f32 value38;  // at 0x38
-};
+// Tests spheres against KCL collision meshes. It is a copy of
+// RPUtlCollisionModel with small changes for Bowling. RPBowKColManager.cpp
+// calls the searches. The lanes call RPBowKColTestTriangle for the triangles
+// that they build themselves.
+//
+// A KCL prism is a triangle, stored as one corner, the normal of its face, the
+// normals of its three edges (in the plane of the face, pointing outward) and
+// its height. The height is the distance from the corner to edge 2, which is
+// opposite.
 
-// A resource and its resolved header
-struct RPBowResHolder {
-    RPBowResHeader* pHeader; // at 0x0
-    RPBowResHeader header;   // at 0x4
-};
-
-// The collision header, as the octree search reads it
-struct RPBowKclHeader {
-    u8* pPositions;  // at 0x0
-    u8* pNormals;    // at 0x4
-    u8* pPrisms;     // at 0x8
-    u8* pBlocks;     // at 0xC
-    f32 thickness;   // at 0x10
-    f32 minX;        // at 0x14
-    f32 minY;        // at 0x18
-    f32 minZ;        // at 0x1C
-    int maskX;       // at 0x20
-    int maskY;       // at 0x24
-    int maskZ;       // at 0x28
-    u32 blockShift;  // at 0x2C
-    u32 yShift;      // at 0x30
-    u32 zShift;      // at 0x34
-};
-
-// One prism found by the search
-struct RPBowKclHit {
-    u8 _00[0x20];
-    u8* pPrism; // at 0x20
-};
+//! In this mesh a ridge fills the gap between the player's lane and the next
+//! lane on the right. The prisms of the ridge have this type.
+static const int ATTRIBUTE_RIDGE = 8;
+//! X of the middle of the ridge
+static const f32 RIDGE_CENTER_X = 8.75682f;
 
 typedef nw4r::math::VEC3 RPBowKclPoint;
 
-// One collision prism
-struct RPBowKclPrism {
-    f32 height;    // at 0x0
-    u16 posIndex;  // at 0x4
-    u16 faceIndex; // at 0x6
-    u16 edge0;     // at 0x8
-    u16 edge1;     // at 0xA
-    u16 edge2;     // at 0xC
-    u16 attribute; // at 0xE
+/**
+ * @brief A collision mesh. The callers know it as BvhEntryHeader.
+ */
+struct RPBowKclMesh {
+    RPUtlKclHeader* pKcl; // at 0x0 (points to the copy below)
+    RPUtlKclHeader kcl;   // at 0x4 (the header of the file, with pointers)
 };
 
-// One prism found by the search, as the sphere test writes it
+/**
+ * @brief A prism that touches the sphere. The callers know it as
+ * RPBowWallContact.
+ */
 struct RPBowKclContact {
-    RPBowKclPoint pos;  // at 0x0
-    RPBowKclPoint face; // at 0xC
-    f32 dist;           // at 0x18
-    u16 attribute;      // at 0x1C
-    RPBowKclPrism* pPrism; // at 0x20
+    RPBowKclPoint pos;     // at 0x0 (the corner of the prism)
+    RPBowKclPoint face;    // at 0xC (normal)
+    f32 depth;             // at 0x18
+    u16 attribute;         // at 0x1C
+    RPUtlKclPrism* pPrism; // at 0x20
 };
 
 static inline f32 KclDot(const RPBowKclPoint* pA, const RPBowKclPoint* pB) {
@@ -85,53 +52,74 @@ static inline void KclDot(f32* pOut, const RPBowKclPoint* pA,
     *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
-static inline u16 GetPrismAttribute(RPBowKclPrism* pPrism) {
+static inline u16 GetPrismAttribute(RPUtlKclPrism* pPrism) {
     return pPrism->attribute;
 }
 
-static inline f32 GetPrismNormalX(const RPBowResHolder* pHolder, RPBowKclPrism* pPrism) {
-    u8* pNormals = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader)->pNormals;
-    return *reinterpret_cast<f32*>(pNormals + pPrism->faceIndex * 0xC);
+static inline f32 GetPrismNormalX(const RPBowKclMesh* pMesh,
+                                  RPUtlKclPrism* pPrism) {
+    return pMesh->pKcl->pNormals[pPrism->faceIndex].x;
 }
 
 extern "C" {
 
-BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNum,
-                 int maxHits, RPBowKclPrism* pPrism, RPBowKclPoint* pPos,
-                 f32 radius);
+BOOL RPBowKColTestPrism(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
+                        int* pNum, int maxHits, RPUtlKclPrism* pPrism,
+                        RPBowKclPoint* pPos, f32 radius);
 
 /**
- * @brief Copies a resource header once and turns its offsets into pointers
+ * @brief Sets a mesh up from a KCL file, unless it is set up already
+ *
+ * The mesh gets a copy of the header, in which the offsets are pointers. The
+ * file itself does not change.
  */
-void fn_80335CE4(RPBowResHolder* pHolder, RPBowResHeader* pSrc) {
-    if (pSrc == NULL) {
+void RPBowKColInit(RPBowKclMesh* pMesh, RPUtlKclHeader* pFile) {
+    if (pFile == NULL) {
         return;
     }
 
-    if (pHolder->pHeader != NULL) {
+    if (pMesh->pKcl != NULL) {
         return;
     }
 
-    pHolder->pHeader = pSrc;
-    pHolder->header = *pSrc;
-    pHolder->pHeader = &pHolder->header;
+    pMesh->pKcl = pFile;
+    pMesh->kcl = *pFile;
+    pMesh->pKcl = &pMesh->kcl;
 
-    RPBowResHeader* pHdr = pHolder->pHeader;
-    pHdr->offset0 = reinterpret_cast<u32>(pSrc) + pSrc->offset0;
-    pHdr->offset1 = reinterpret_cast<u32>(pSrc) + pSrc->offset1;
-    pHdr->offset2 = reinterpret_cast<u32>(pSrc) + pSrc->offset2;
-    pHdr->offset3 = reinterpret_cast<u32>(pSrc) + pSrc->offset3;
+    RPUtlKclHeader* pKcl = pMesh->pKcl;
+    pKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
+        reinterpret_cast<u32>(pFile) +
+        reinterpret_cast<u32>(pFile->pPositions));
+    pKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pNormals));
+    pKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPrisms));
+    pKcl->pBlocks = reinterpret_cast<u8*>(
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pBlocks));
 }
 
 /**
- * @brief Finds the prisms near a sphere that face the right way, with a one-unit margin
+ * @brief Finds the prisms of the lane mesh that a sphere touches, also with
+ * the blocks up to one unit around it
+ *
+ * This is RPBowKColCheckSphere with a wider search, and with a filter for the
+ * ridge beside the player's lane: a sphere on one side of the ridge does not
+ * touch the faces that point to the other side.
+ *
+ * @param pMesh Mesh
+ * @param[out] pHits Contacts
+ * @param maxHits Size of the output array
+ * @param pPos Center of the sphere
+ * @param radius Radius of the sphere
+ * @return Number of contacts, see RPBowKColCheckSphere
  */
-int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                const RPBowKclPoint* pPos, f32 radius) {
+int RPBowKColCheckSphereWide(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
+                             int maxHits, const RPBowKclPoint* pPos,
+                             f32 radius) {
     nw4r::math::_VEC3 pos;
     nw4r::math::_VEC3 min;
     nw4r::math::_VEC3 max;
-    RPBowKclHeader* pHeader;
+    RPUtlKclHeader* pKcl;
     int num;
     nw4r::math::VEC3* pPoint;
     int minX;
@@ -157,7 +145,7 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     pBest = NULL;
     pPrev = NULL;
     pPoint = static_cast<nw4r::math::VEC3*>(&pos);
-    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    pKcl = pMesh->pKcl;
     min.x = pos.x - radius;
     min.y = pos.y - radius;
     min.z = pos.z - radius;
@@ -165,36 +153,37 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     max.y = pos.y + radius;
     max.z = pos.z + radius;
 
-    minX = (int)(min.x - pHeader->minX);
+    // Get the blocks to search, one unit more on every side
+    minX = (int)(min.x - pKcl->areaMin.x);
     minX -= 1;
     if (minX < 0) {
         minX = 0;
     }
-    minY = (int)(min.y - pHeader->minY);
+    minY = (int)(min.y - pKcl->areaMin.y);
     minY -= 1;
     if (minY < 0) {
         minY = 0;
     }
-    minZ = (int)(min.z - pHeader->minZ);
+    minZ = (int)(min.z - pKcl->areaMin.z);
     minZ -= 1;
     if (minZ < 0) {
         minZ = 0;
     }
 
-    maxX = (int)(max.x - pHeader->minX);
+    maxX = (int)(max.x - pKcl->areaMin.x);
     maxX += 1;
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
+    if (maxX > (int)~pKcl->maskX) {
+        maxX = ~pKcl->maskX;
     }
-    maxY = (int)(max.y - pHeader->minY);
+    maxY = (int)(max.y - pKcl->areaMin.y);
     maxY += 1;
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
+    if (maxY > (int)~pKcl->maskY) {
+        maxY = ~pKcl->maskY;
     }
-    maxZ = (int)(max.z - pHeader->minZ);
+    maxZ = (int)(max.z - pKcl->areaMin.z);
     maxZ += 1;
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
+    if (maxZ > (int)~pKcl->maskZ) {
+        maxZ = ~pKcl->maskZ;
     }
 
     if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
@@ -210,14 +199,17 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
             bestLen = 0;
             x = minX;
             do {
-                u8* pBlock = pHeader->pBlocks;
-                u32 shift = pHeader->blockShift;
-                u32 index = (((z >> shift) << pHeader->zShift) |
-                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
+                // Go down the octree. A set top bit marks the offset of a
+                // list, else it is the offset of the next eight blocks.
+                u8* pBlock = pKcl->pBlocks;
+                u32 shift = pKcl->blockShift;
+                u32 index = (((z >> shift) << pKcl->zShift) |
+                             ((y >> shift) << pKcl->yShift) | (x >> shift)) *
                             4;
 
                 s32 offset;
-                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
+                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >=
+                       0) {
                     shift--;
                     pBlock += offset;
                     index = ((((z >> shift) & 1) << 2) |
@@ -225,6 +217,7 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
                             4;
                 }
 
+                // The next step goes to the nearest end of a block
                 int size = 1 << shift;
                 int mask = size - 1;
                 pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
@@ -243,17 +236,18 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
                     pBest = pList;
                 }
 
+                // The list that reached farthest in Y in an earlier row is
+                // done already. The first entry of a list is not used.
                 if (pList != pPrev) {
                     while (*++pList != 0) {
-                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
-                            pHeader->pPrisms + *pList * 0x10);
-                        if (GetPrismAttribute(pPrism) == 8) {
-                            if (pPos->x < 8.75682f) {
-                                if (GetPrismNormalX(pHolder, pPrism) > 0.0f) {
+                        RPUtlKclPrism* pPrism = &pKcl->pPrisms[*pList];
+                        if (GetPrismAttribute(pPrism) == ATTRIBUTE_RIDGE) {
+                            if (pPos->x < RIDGE_CENTER_X) {
+                                if (GetPrismNormalX(pMesh, pPrism) > 0.0f) {
                                     continue;
                                 }
                             } else {
-                                if (GetPrismNormalX(pHolder, pPrism) < 0.0f) {
+                                if (GetPrismNormalX(pMesh, pPrism) < 0.0f) {
                                     continue;
                                 }
                             }
@@ -261,15 +255,15 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
 
                         BOOL found = FALSE;
                         for (int i = 0; i < num; i++) {
-                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
+                            if (pHits[i].pPrism == pPrism) {
                                 found = TRUE;
                                 break;
                             }
                         }
 
                         if (!found) {
-                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
-                                        &num, maxHits, pPrism, pPoint, radius);
+                            RPBowKColTestPrism(pMesh, pHits, &num, maxHits,
+                                               pPrism, pPoint, radius);
                         }
                     }
                 }
@@ -288,14 +282,26 @@ int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
 }
 
 /**
- * @brief Finds every prism near a sphere and collects the hits
+ * @brief Finds the prisms of a mesh that a sphere touches
+ *
+ * The mesh covers a box. An octree of blocks divides it, and each block has a
+ * list of the prisms near it. The search visits every block that the sphere's
+ * bounding box overlaps.
+ *
+ * @param pMesh Mesh
+ * @param[out] pHits Contacts
+ * @param maxHits Size of the output array
+ * @param pPos Center of the sphere
+ * @param radius Radius of the sphere
+ * @return Number of contacts. It counts on past maxHits, but only maxHits are
+ * written. The test for a repeated prism then reads past the end of the array.
  */
-int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                const RPBowKclPoint* pPos, f32 radius) {
+int RPBowKColCheckSphere(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
+                         int maxHits, const RPBowKclPoint* pPos, f32 radius) {
     nw4r::math::_VEC3 pos;
     nw4r::math::_VEC3 min;
     nw4r::math::_VEC3 max;
-    RPBowKclHeader* pHeader;
+    RPUtlKclHeader* pKcl;
     int num;
     nw4r::math::VEC3* pPoint;
     int minX;
@@ -321,7 +327,7 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     pBest = NULL;
     pPrev = NULL;
     pPoint = static_cast<nw4r::math::VEC3*>(&pos);
-    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    pKcl = pMesh->pKcl;
     min.x = pos.x - radius;
     min.y = pos.y - radius;
     min.z = pos.z - radius;
@@ -329,30 +335,32 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     max.y = pos.y + radius;
     max.z = pos.z + radius;
 
-    minX = (int)(min.x - pHeader->minX);
+    // Get the blocks to search. A mask has the bits of a coordinate that are
+    // outside of the box.
+    minX = (int)(min.x - pKcl->areaMin.x);
     if (minX < 0) {
         minX = 0;
     }
-    minY = (int)(min.y - pHeader->minY);
+    minY = (int)(min.y - pKcl->areaMin.y);
     if (minY < 0) {
         minY = 0;
     }
-    minZ = (int)(min.z - pHeader->minZ);
+    minZ = (int)(min.z - pKcl->areaMin.z);
     if (minZ < 0) {
         minZ = 0;
     }
 
-    maxX = (int)(max.x - pHeader->minX);
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
+    maxX = (int)(max.x - pKcl->areaMin.x);
+    if (maxX > (int)~pKcl->maskX) {
+        maxX = ~pKcl->maskX;
     }
-    maxY = (int)(max.y - pHeader->minY);
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
+    maxY = (int)(max.y - pKcl->areaMin.y);
+    if (maxY > (int)~pKcl->maskY) {
+        maxY = ~pKcl->maskY;
     }
-    maxZ = (int)(max.z - pHeader->minZ);
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
+    maxZ = (int)(max.z - pKcl->areaMin.z);
+    if (maxZ > (int)~pKcl->maskZ) {
+        maxZ = ~pKcl->maskZ;
     }
 
     if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
@@ -368,14 +376,17 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
             bestLen = 0;
             x = minX;
             do {
-                u8* pBlock = pHeader->pBlocks;
-                u32 shift = pHeader->blockShift;
-                u32 index = (((z >> shift) << pHeader->zShift) |
-                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
+                // Go down the octree. A set top bit marks the offset of a
+                // list, else it is the offset of the next eight blocks.
+                u8* pBlock = pKcl->pBlocks;
+                u32 shift = pKcl->blockShift;
+                u32 index = (((z >> shift) << pKcl->zShift) |
+                             ((y >> shift) << pKcl->yShift) | (x >> shift)) *
                             4;
 
                 s32 offset;
-                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
+                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >=
+                       0) {
                     shift--;
                     pBlock += offset;
                     index = ((((z >> shift) & 1) << 2) |
@@ -383,6 +394,7 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
                             4;
                 }
 
+                // The next step goes to the nearest end of a block
                 int size = 1 << shift;
                 int mask = size - 1;
                 pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
@@ -401,21 +413,22 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
                     pBest = pList;
                 }
 
+                // The list that reached farthest in Y in an earlier row is
+                // done already. The first entry of a list is not used.
                 if (pList != pPrev) {
                     while (*++pList != 0) {
-                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
-                            pHeader->pPrisms + *pList * 0x10);
+                        RPUtlKclPrism* pPrism = &pKcl->pPrisms[*pList];
                         BOOL found = FALSE;
                         for (int i = 0; i < num; i++) {
-                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
+                            if (pHits[i].pPrism == pPrism) {
                                 found = TRUE;
                                 break;
                             }
                         }
 
                         if (!found) {
-                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
-                                        &num, maxHits, pPrism, pPoint, radius);
+                            RPBowKColTestPrism(pMesh, pHits, &num, maxHits,
+                                               pPrism, pPoint, radius);
                         }
                     }
                 }
@@ -434,19 +447,31 @@ int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
 }
 
 /**
- * @brief Tests a sphere against one prism and records the contact
+ * @brief Tests a sphere against one prism and adds the contact
+ *
+ * The depth of a contact is how far the sphere reaches through the face,
+ * measured along the normal.
+ *
+ * @param pMesh Mesh of the prism
+ * @param[out] pHits Contacts
+ * @param[in,out] pNum Number of contacts so far. It counts on past maxHits.
+ * @param maxHits Size of the output array
+ * @param pPrism Prism
+ * @param pPos Center of the sphere
+ * @param radius Radius of the sphere
+ * @return Whether the sphere touches the prism
  */
-BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNum,
-                 int maxHits, RPBowKclPrism* pPrism, RPBowKclPoint* pPos,
-                 f32 radius) {
-    RPBowKclHeader* pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+BOOL RPBowKColTestPrism(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
+                        int* pNum, int maxHits, RPUtlKclPrism* pPrism,
+                        RPBowKclPoint* pPos, f32 radius) {
+    RPUtlKclHeader* pKcl = pMesh->pKcl;
     f32 radiusSq = radius * radius;
-    RPBowKclPoint* pVertex =
-        reinterpret_cast<RPBowKclPoint*>(pHeader->pPositions) + pPrism->posIndex;
+    RPBowKclPoint* pVertex = &pKcl->pPositions[pPrism->posIndex];
 
     RPBowKclPoint rel;
+    // Height above the face, then the distance outside of each edge
     f32 d[4];
-    f32 dist;
+    f32 depth;
     f32 cos;
     f32 sq;
 
@@ -455,143 +480,152 @@ BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNu
     rel.y = pPos->y - pVertex->y;
     rel.z = pPos->z - pVertex->z;
 
-    RPBowKclPoint* pEdge0 = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->edge0;
+    RPBowKclPoint* pEdge0 = &pKcl->pNormals[pPrism->edge0];
     d[1] = KclDot(&rel, pEdge0);
     if (d[1] >= radius) {
         return FALSE;
     }
 
-    RPBowKclPoint* pEdge1 = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->edge1;
+    RPBowKclPoint* pEdge1 = &pKcl->pNormals[pPrism->edge1];
     d[2] = KclDot(&rel, pEdge1);
     if (d[2] >= radius) {
         return FALSE;
     }
 
-    RPBowKclPoint* pEdge2 = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->edge2;
+    RPBowKclPoint* pEdge2 = &pKcl->pNormals[pPrism->edge2];
     d[3] = KclDot(&rel, pEdge2) - pPrism->height;
     if (d[3] >= radius) {
         return FALSE;
     }
 
-    const RPBowKclPoint* pFace = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->faceIndex;
+    const RPBowKclPoint* pFace = &pKcl->pNormals[pPrism->faceIndex];
     d[0] = KclDot(&rel, pFace);
-    dist = radius - d[0];
+    depth = radius - d[0];
+    // A floor may be deeper in the sphere than a wall
     if (pFace->y > 0.1f) {
-        if (dist < 0.0f || dist > 1.8f * pHeader->thickness) {
+        if (depth < 0.0f || depth > 1.8f * pKcl->thickness) {
             return FALSE;
         }
     } else {
-        if (dist < 0.0f || dist > pHeader->thickness) {
+        if (depth < 0.0f || depth > pKcl->thickness) {
             return FALSE;
         }
     }
 
+    // Take the edge that the center is farthest outside of. Outside of none,
+    // the sphere touches the face itself.
     if (d[1] > d[2]) {
         if (!(d[1] > d[3])) {
-            goto max2;
+            goto outer2;
         }
-        goto max0;
+        goto outer0;
     } else {
         if (!(d[2] > d[3])) {
-            goto max2;
+            goto outer2;
         }
-        goto max1;
+        goto outer1;
     }
 
-max0:
+outer0:
     if (d[1] <= 0.0f) {
         goto hit;
     }
+    // The center can be nearest to this edge, or to the corner between it and
+    // the second farthest edge
     if (d[2] > d[3]) {
         cos = KclDot(pEdge0, pEdge1);
         if (!(cos * d[1] > d[2])) {
-            goto edge01;
+            goto corner01;
         }
-        goto corner0;
+        goto edge0;
     } else {
         cos = KclDot(pEdge0, pEdge2);
         if (!(cos * d[1] > d[3])) {
-            goto edge20;
+            goto corner20;
         }
-        goto corner0;
+        goto edge0;
     }
 
-max1:
+outer1:
     if (d[2] <= 0.0f) {
         goto hit;
     }
     if (d[3] > d[1]) {
         cos = KclDot(pEdge1, pEdge2);
         if (!(cos * d[2] > d[3])) {
-            goto edge12;
+            goto corner12;
         }
-        goto corner1;
+        goto edge1;
     } else {
         cos = KclDot(pEdge1, pEdge0);
         if (!(cos * d[2] > d[1])) {
-            goto edge01;
+            goto corner01;
         }
-        goto corner1;
+        goto edge1;
     }
 
-max2:
+outer2:
     if (d[3] <= 0.0f) {
         goto hit;
     }
     if (d[1] > d[2]) {
         cos = KclDot(pEdge2, pEdge0);
         if (!(cos * d[3] > d[1])) {
-            goto edge20;
+            goto corner20;
         }
-        goto corner2;
+        goto edge2;
     } else {
         cos = KclDot(pEdge2, pEdge1);
         if (!(cos * d[3] > d[2])) {
-            goto edge12;
+            goto corner12;
         }
-        goto corner2;
+        goto edge2;
     }
 
-corner0:
+    // The sphere touches an edge between its corners. It does not count when
+    // the center is farther outside of the edge than above the face.
+edge0:
     if (d[1] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[1] * d[1];
     goto check;
 
-corner1:
+edge1:
     if (d[2] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[2] * d[2];
     goto check;
 
-corner2:
+edge2:
     if (d[3] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[3] * d[3];
     goto check;
 
-edge01: {
+    // The sphere touches a corner. rel becomes the way from the corner to the
+    // center, in the plane of the face.
+corner01: {
     f32 t = (cos * d[2] - d[1]) / (cos * cos - 1.0f);
     f32 s = d[2] - t * cos;
     rel.x = t * pEdge0->x + s * pEdge1->x;
     rel.y = t * pEdge0->y + s * pEdge1->y;
     rel.z = t * pEdge0->z + s * pEdge1->z;
-    goto edge;
+    goto corner;
 }
 
-edge12: {
+corner12: {
     f32 t = (cos * d[3] - d[2]) / (cos * cos - 1.0f);
     f32 s = d[3] - t * cos;
     rel.x = t * pEdge1->x + s * pEdge2->x;
     rel.y = t * pEdge1->y + s * pEdge2->y;
     rel.z = t * pEdge1->z + s * pEdge2->z;
-    goto edge;
+    goto corner;
 }
 
-edge20: {
+corner20: {
     f32 t = (cos * d[1] - d[3]) / (cos * cos - 1.0f);
     f32 s = d[1] - t * cos;
     rel.x = t * pEdge2->x + s * pEdge0->x;
@@ -599,7 +633,7 @@ edge20: {
     rel.z = t * pEdge2->z + s * pEdge0->z;
 }
 
-edge: {
+corner: {
     f32 lenSq = rel.x * rel.x + rel.y * rel.y + rel.z * rel.z;
     f32 len = sqrtf(lenSq);
     if (len > d[0] || len >= radius) {
@@ -609,8 +643,8 @@ edge: {
 }
 
 check:
-    dist = sqrtf(sq) - d[0];
-    if (dist < 0.0f) {
+    depth = sqrtf(sq) - d[0];
+    if (depth < 0.0f) {
         return FALSE;
     }
 
@@ -622,7 +656,7 @@ hit:
         pHits[*pNum].face.x = pFace->x;
         pHits[*pNum].face.y = pFace->y;
         pHits[*pNum].face.z = pFace->z;
-        pHits[*pNum].dist = dist;
+        pHits[*pNum].depth = depth;
         pHits[*pNum].attribute = pPrism->attribute;
         pHits[*pNum].pPrism = pPrism;
     }
@@ -632,17 +666,35 @@ hit:
 }
 
 /**
- * @brief Tests a sphere against a prism given by its vectors
+ * @brief Tests a sphere against one triangle that is not in a mesh
+ *
+ * It works like RPBowKColTestPrism. The largest depth is always 1.8.
+ *
+ * @param[out] pHit Contact, written only if the sphere touches the triangle.
+ * The attribute is 0, and pPrism is not set.
+ * @param pPos Center of the sphere
+ * @param pVertex Corner of the triangle
+ * @param pFace Normal of the face
+ * @param pEdge0 Outward normal of an edge at the corner
+ * @param pEdge2 Outward normal of the edge opposite the corner
+ * @param pEdge1 Outward normal of the other edge at the corner
+ * @param radius Radius of the sphere
+ * @param height Distance from the corner to the opposite edge
+ * @return Whether the sphere touches the triangle
  */
-BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
-                 const RPBowKclPoint* pVertex, const RPBowKclPoint* pFace,
-                 const RPBowKclPoint* pEdge0, const RPBowKclPoint* pEdge2,
-                 const RPBowKclPoint* pEdge1, f32 radius, f32 height) {
+BOOL RPBowKColTestTriangle(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
+                           const RPBowKclPoint* pVertex,
+                           const RPBowKclPoint* pFace,
+                           const RPBowKclPoint* pEdge0,
+                           const RPBowKclPoint* pEdge2,
+                           const RPBowKclPoint* pEdge1, f32 radius,
+                           f32 height) {
     f32 radiusSq = radius * radius;
 
     RPBowKclPoint rel;
+    // Height above the face, then the distance outside of each edge
     f32 d[4];
-    f32 dist;
+    f32 depth;
     f32 cos;
     f32 sq;
 
@@ -667,117 +719,125 @@ BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
     }
 
     KclDot(&d[0], &rel, pFace);
-    dist = radius - d[0];
-    if (dist < 0.0f || dist > 1.8f) {
+    depth = radius - d[0];
+    if (depth < 0.0f || depth > 1.8f) {
         return FALSE;
     }
 
+    // Take the edge that the center is farthest outside of. Outside of none,
+    // the sphere touches the face itself.
     if (d[1] > d[2]) {
         if (!(d[1] > d[3])) {
-            goto max2;
+            goto outer2;
         }
-        goto max0;
+        goto outer0;
     } else {
         if (!(d[2] > d[3])) {
-            goto max2;
+            goto outer2;
         }
-        goto max1;
+        goto outer1;
     }
 
-max0:
+outer0:
     if (d[1] <= 0.0f) {
         goto hit;
     }
+    // The center can be nearest to this edge, or to the corner between it and
+    // the second farthest edge
     if (d[2] > d[3]) {
         cos = KclDot(pEdge0, pEdge1);
         if (!(cos * d[1] > d[2])) {
-            goto edge01;
+            goto corner01;
         }
-        goto corner0;
+        goto edge0;
     } else {
         cos = KclDot(pEdge0, pEdge2);
         if (!(cos * d[1] > d[3])) {
-            goto edge20;
+            goto corner20;
         }
-        goto corner0;
+        goto edge0;
     }
 
-max1:
+outer1:
     if (d[2] <= 0.0f) {
         goto hit;
     }
     if (d[3] > d[1]) {
         cos = KclDot(pEdge1, pEdge2);
         if (!(cos * d[2] > d[3])) {
-            goto edge12;
+            goto corner12;
         }
-        goto corner1;
+        goto edge1;
     } else {
         cos = KclDot(pEdge1, pEdge0);
         if (!(cos * d[2] > d[1])) {
-            goto edge01;
+            goto corner01;
         }
-        goto corner1;
+        goto edge1;
     }
 
-max2:
+outer2:
     if (d[3] <= 0.0f) {
         goto hit;
     }
     if (d[1] > d[2]) {
         cos = KclDot(pEdge2, pEdge0);
         if (!(cos * d[3] > d[1])) {
-            goto edge20;
+            goto corner20;
         }
-        goto corner2;
+        goto edge2;
     } else {
         cos = KclDot(pEdge2, pEdge1);
         if (!(cos * d[3] > d[2])) {
-            goto edge12;
+            goto corner12;
         }
-        goto corner2;
+        goto edge2;
     }
 
-corner0:
+    // The sphere touches an edge between its corners. It does not count when
+    // the center is farther outside of the edge than above the face.
+edge0:
     if (d[1] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[1] * d[1];
     goto check;
 
-corner1:
+edge1:
     if (d[2] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[2] * d[2];
     goto check;
 
-corner2:
+edge2:
     if (d[3] > d[0]) {
         return FALSE;
     }
     sq = radiusSq - d[3] * d[3];
     goto check;
 
-edge01: {
+    // The sphere touches a corner. rel becomes the way from the corner to the
+    // center, in the plane of the face.
+corner01: {
     f32 t = (cos * d[2] - d[1]) / (cos * cos - 1.0f);
     f32 s = d[2] - t * cos;
     rel.x = t * pEdge0->x + s * pEdge1->x;
     rel.y = t * pEdge0->y + s * pEdge1->y;
     rel.z = t * pEdge0->z + s * pEdge1->z;
-    goto edge;
+    goto corner;
 }
 
-edge12: {
+corner12: {
     f32 t = (cos * d[3] - d[2]) / (cos * cos - 1.0f);
     f32 s = d[3] - t * cos;
     rel.x = t * pEdge1->x + s * pEdge2->x;
     rel.y = t * pEdge1->y + s * pEdge2->y;
     rel.z = t * pEdge1->z + s * pEdge2->z;
-    goto edge;
+    goto corner;
 }
 
-edge20: {
+corner20: {
     f32 t = (cos * d[1] - d[3]) / (cos * cos - 1.0f);
     f32 s = d[1] - t * cos;
     rel.x = t * pEdge2->x + s * pEdge0->x;
@@ -785,7 +845,7 @@ edge20: {
     rel.z = t * pEdge2->z + s * pEdge0->z;
 }
 
-edge: {
+corner: {
     f32 lenSq = rel.x * rel.x + rel.y * rel.y + rel.z * rel.z;
     f32 len = sqrtf(lenSq);
     if (len > d[0] || len >= radius) {
@@ -795,8 +855,8 @@ edge: {
 }
 
 check:
-    dist = sqrtf(sq) - d[0];
-    if (dist < 0.0f) {
+    depth = sqrtf(sq) - d[0];
+    if (depth < 0.0f) {
         return FALSE;
     }
 
@@ -807,7 +867,7 @@ hit:
     pHit->face.x = pFace->x;
     pHit->face.y = pFace->y;
     pHit->face.z = pFace->z;
-    pHit->dist = dist;
+    pHit->depth = depth;
     pHit->attribute = 0;
     return TRUE;
 }

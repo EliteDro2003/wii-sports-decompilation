@@ -60,7 +60,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit, n
 extern void* lbl_803CA5F0[];
 
 // Extern Functions
-void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
+void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 /**
  * @brief Creates and initializes the seven lane contexts
@@ -108,7 +108,7 @@ void RPBowLaneManager::initializeBallManagerLanes() {
  */
 void RPBowLaneManager::setupBallManagerLaneObjects(void* pArg1, void* pArg2) {
     for (int i = 0; i < 7; i++) {
-        fn_803295D0(pLanes[i]->pLaneBvhData, pArg1, pArg2);
+        RPBowKColManagerInit(pLanes[i]->pLaneBvhData, pArg1, pArg2);
     }
     isInitialized = 1;
 }

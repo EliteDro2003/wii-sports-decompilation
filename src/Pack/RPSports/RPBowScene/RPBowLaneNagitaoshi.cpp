@@ -693,18 +693,20 @@ void RPBowLaneNagitaoshi::CollidePinWithBall(PinPhysicsBody* pPin,
 void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                                   ThrowContext* pThrow, bool) {
     RPBowLaneHit hits[64];
-    int num = fn_80329480(pLaneBvhData, hits, 64, &LANE_BALL->GetPos(),
-                          GetBallRadius(BALL_VIEW), field_0x209C);
+    int num = RPBowKColManagerCheckPowerThrows(
+        pLaneBvhData, hits, 64, &LANE_BALL->GetPos(), GetBallRadius(BALL_VIEW),
+        field_0x209C);
     bool isOnWall = false;
 
     for (int side = 0; side < 2; side++) {
         for (int i = 0; i < 12; i++) {
             RPBowWallTriangle* pTri = &walls[side][i];
             RPBowWallContact contact;
-            if (!fn_803349E0(&contact, &LANE_BALL->GetPos(), &pTri->vertex[0],
-                             &pTri->normal, &pTri->edge[0], &pTri->edge[1],
-                             &pTri->edge[2], GetBallRadius(BALL_VIEW),
-                             pTri->edgeBias)) {
+            if (!RPBowKColTestTriangle(
+                    &contact, &LANE_BALL->GetPos(), &pTri->vertex[0],
+                    &pTri->normal, &pTri->edge[0], &pTri->edge[1],
+                    &pTri->edge[2], GetBallRadius(BALL_VIEW),
+                    pTri->edgeBias)) {
                 continue;
             }
 

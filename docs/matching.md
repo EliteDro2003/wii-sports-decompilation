@@ -283,7 +283,7 @@ Look up what the diff shows in this table, then read that section only.
 - **Check guessed signatures of the callees.** If a call loads a float and an integer argument in the wrong order, the parameter order of the callee is wrong. Floats and integers use separate registers, so a wrong order still links and other callers can still match. Look at every `extern "C"` function with a guessed signature first (`RPBowScene::OnUserDraw`).
 - **Move whole statement groups before you change expressions.** A group on the wrong side of a call looks like many small differences.
 - **Search a helper that you wrote by hand.** `permute --helper` on a new inline can solve what a search of the function alone does not (`RPBoxBoxer::VF_0x18`). If the result shows `perm_inline(x)`, write a real inline and try a local for its result.
-- **Look for the same algorithm in code that matches.** Compare with the shared `RPUtility` and `egg` code, the other games and near copies in the same library before you try register forms. `TestPrism` in the shared code gave `fn_803349E0` in minutes after 60 failed forms.
+- **Look for the same algorithm in code that matches.** Compare with the shared `RPUtility` and `egg` code, the other games and near copies in the same library before you try register forms. `TestPrism` in the shared code gave `RPBowKColTestTriangle` in minutes after 60 failed forms.
 - **Several open functions in one unit often share one wrong helper.** Judge each change on all of them at once. One corrected helper matched five report handlers in `WPADHIDParser`.
 - **Try two changes at a time.** Changes that do nothing or make the diff worse alone can match together: a type and a getter (`PlaceMiis`), two getters (`CollideBoxer`, `fn_80316C7C`). A search from a worse form can also find what the search from the best form does not.
 - **Remove odd casts first.** A cast that only reaches the right element can mean that the wrong array is indexed. A plain index into the whole array matched `WPADiRetrieveChannel` after 13,000 search variants.
@@ -536,7 +536,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
 - The original can mix a `Lerp` inline with blends that are written out. In `RPBowCameraCalcPlay` the distance and height use the inline, the pitch and field of view do not.
-- In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
+- In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`RPBowKColTestTriangle`).
 - Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
 - A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).
 - An inline that reads its own input from `this` gives another load order than one that takes it as an argument (`RPBoxCtrlCpu::StateWatch`).
@@ -936,7 +936,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - **Try dropping `const` when only scheduling differs.** It took `RPBowAccAnalyzerUpdate` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
 - **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `RPBowAccAnalyzerUpdate`). Reading it the same way both times shares the load.
 - `const` on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads `this->m` after writing the result needs a non-const method. Dropping `const` fixed 6 functions in `RPSportsPlayer` and `RPSportsScore`.
-- A const local pointer lets MWCC reuse a loaded field across a store to a local array (`pFace` in `fn_80334EFC`).
+- A const local pointer lets MWCC reuse a loaded field across a store to a local array (`pFace` in `RPBowKColTestPrism`).
 - A non-const matrix reference parameter makes copies go one component at a time.
 
 ## Structs and copies

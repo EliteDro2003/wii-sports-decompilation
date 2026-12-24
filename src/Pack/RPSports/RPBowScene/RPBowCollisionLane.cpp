@@ -114,17 +114,18 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin,
         RPBowLaneHit hits[HIT_MAX];
         *reinterpret_cast<f32*>(pLaneBvhData->pLaneMesh->pEntry + 0x10) =
             pData->field_38;
-        int num = fn_80329354(pLaneBvhData, hits, HIT_MAX, &pos, active,
-                              FALSE, radius);
+        int num = RPBowKColManagerCheckLane(pLaneBvhData, hits, HIT_MAX, &pos,
+                                            active, FALSE, radius);
 
         // The normal lanes of the automatic players have no slope
         if (!isSideLane || laneType == EType_SpinControl) {
             for (int j = 0; j < 4; j++) {
                 RPBowWallTriangle* pTri = &gBackSlopes[j];
                 RPBowWallContact contact;
-                if (fn_803349E0(&contact, &pos, &pTri->vertex[0],
-                                &pTri->normal, &pTri->edge[0], &pTri->edge[1],
-                                &pTri->edge[2], radius, pTri->edgeBias) &&
+                if (RPBowKColTestTriangle(&contact, &pos, &pTri->vertex[0],
+                                          &pTri->normal, &pTri->edge[0],
+                                          &pTri->edge[1], &pTri->edge[2],
+                                          radius, pTri->edgeBias) &&
                     num < HIT_MAX) {
                     hits[num].normal.x = contact.normal.x;
                     hits[num].normal.y = contact.normal.y;
@@ -1107,8 +1108,9 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
         pData->field_3C;
 
     RPBowLaneHit hits[HIT_MAX];
-    int num = fn_80329354(pLaneBvhData, hits, HIT_MAX, &LANE_BALL->GetPos(),
-                          active, !isSideLane, GetBallRadius(BALL_VIEW));
+    int num = RPBowKColManagerCheckLane(
+        pLaneBvhData, hits, HIT_MAX, &LANE_BALL->GetPos(), active, !isSideLane,
+        GetBallRadius(BALL_VIEW));
 
     // Set up the contacts. ThrowPosState_A has the layout of
     // RPSportsUtlModelRigidContact: field_00 is the bounce, field_04 and
