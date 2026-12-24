@@ -19,8 +19,8 @@ class RPSysKokeshiIcon;
  *
  * It lies at the bottom of the screen: a board with a lamp for each round and
  * the clock, and the name and face of a boxer on each side. RPBoxLayoutManager
- * owns it. RPBoxMain shows it whenever the fight starts or goes on, and hides it
- * for a knockdown and after the round.
+ * owns it. RPBoxMain shows it whenever the fight starts or goes on, and hides
+ * it for a knockdown and after the round.
  */
 class RPBoxLytGauge : public RPSportsLytBase {
 public:
