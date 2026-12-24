@@ -156,6 +156,19 @@ void RPTnsMiiManager::CreateVs() {
     // int* copies for the odd entries, the even ones as pairs ([i][0]) and
     // FindRandomCpu(indices, i * 2), 185 lines and 17 with registers masked. Only
     // a 16-bit even counter keeps odd apart, but it adds an extsh.
+    // A fourth round (about 110 forms) read the original loop again: i steps by
+    // 1, an odd counter (1, +2) and an even counter (0, +2) are only passed to
+    // FindCpu and FindRandomCpu, the even entries are walking pointers, and the
+    // odd entries are base plus (odd counter * 4). MWCC replaces the second of
+    // two counters with the same step by the first plus 1, whatever their type
+    // or place, unless it is still read after the loop. As a test only: with
+    // "i = odd - 2" after the loop, header counters "odd += 2, even += 2",
+    // int* copies of both arrays and "(u32)odd" as the odd index, the loop has
+    // 4 lines left with registers masked (the address of indices[odd] is kept
+    // for the reads, and one addi is in another place). An enum counter acts
+    // like the u32 cast. Nothing that leaves no code keeps the counter alive:
+    // unused locals, empty inline calls, expressions without effect, reuse of
+    // the variable in other loops, num++ twice, other ways to set the start.
     int even = 0;
     for (i = 0; i < cPlayerNum; i++, even += 2) {
         int odd = i * 2 + 1;
