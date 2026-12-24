@@ -879,6 +879,11 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // local for the child block 864, a local for the new shift 1266. Helpers with an
 // out pointer, which fixed RPBowKCol, give 1000 and more. No other KCol unit has
 // a recursive walk like this one.
+// About 14,000 more forms, built from lists: only the operand order of the read
+// and of the list address moves the registers (pBlock + offset gives 74 lines,
+// offset + pBlock 106, the mask first in the list address 118). Other integer
+// types, const parameters, inline helpers for the leaf or for the two children,
+// a returned BOOL and other branch forms are equal or worse.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
