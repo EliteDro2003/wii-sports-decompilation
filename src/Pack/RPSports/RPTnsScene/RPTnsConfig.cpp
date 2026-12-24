@@ -8,7 +8,8 @@
 #include <revolution/WPAD.h>
 
 /**
- * @brief Tests whether a controller holds the button for the training court
+ * @brief Tests whether a controller holds the button that picks the training
+ * court for a match
  */
 static inline bool IsDown(int chan) {
     return EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
@@ -27,28 +28,32 @@ void RPTnsConfig::DestroyInstance() {
     spInstance = NULL;
 }
 
+/**
+ * @brief Picks the game, the court and who controls the characters
+ */
 RPTnsConfig::RPTnsConfig()
     : unk4(4),
       mGameMode(EGameMode_Vs),
-      unkC(1),
-      unk10(0),
+      mSetNum(1),
+      mIsSwingAssist(FALSE),
       unk14(0),
       mRule(ERule_Vs),
-      unk1C(1),
+      mIsPhysical(TRUE),
       mPlayerNum(4),
       unk28(0) {
+    // Game mode. A training event and a fitness test event share it
     if (RPSportsBaseScene::GetInstance()->GetMode() ==
         RPSportsBaseScene::EMode_Normal) {
         mGameMode = EGameMode_Vs;
     } else {
         switch (RPSportsBaseScene::GetInstance()->GetMode()) {
         case RPSportsBaseScene::EMode_Training: {
-            unk1C = 0;
+            mIsPhysical = FALSE;
             break;
         }
 
         case RPSportsBaseScene::EMode_Physical: {
-            unk1C = 1;
+            mIsPhysical = TRUE;
             break;
         }
         }
@@ -71,6 +76,7 @@ RPTnsConfig::RPTnsConfig()
         }
     }
 
+    // Court. A match takes the stadium, unless someone holds the 2 Button
     switch (mGameMode) {
     case EGameMode_Renzoku:
     case EGameMode_Neraiuchi:
@@ -91,6 +97,8 @@ RPTnsConfig::RPTnsConfig()
 
     mPlayerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
+    // First choice for the position select. When Tennis starts Tennis again, the
+    // last choice stays
     if (RPSportsBaseScene::GetInstance()->getCreatorSceneID() !=
         RPSysSceneCreator::ESceneID_RPTnsScene) {
         sPlayerSelect[0] = 0;
@@ -135,6 +143,9 @@ RPTnsConfig::RPTnsConfig()
 
 RPTnsConfig::~RPTnsConfig() {}
 
+/**
+ * @brief Picks the rule for the game mode
+ */
 void RPTnsConfig::Reset() {
     switch (mGameMode) {
     case EGameMode_Vs: {

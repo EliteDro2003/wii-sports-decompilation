@@ -142,7 +142,7 @@ void RPTnsCtrlPlayer::OnSwingSide(int side) {
         return;
     }
 
-    if (RPTnsConfig::GetInstance()->unk10) {
+    if (RPTnsConfig::GetInstance()->mIsSwingAssist) {
         // Use the swing that hits the ball, whatever the remote did
         if (side == RPTnsSwing::EState_Forehand) {
             if (mpPlayer->mpSwing->Simulate(RPTnsSwing::EState_Forehand, NULL,
@@ -203,7 +203,7 @@ void RPTnsCtrlPlayer::OnSwingEnd() {
     }
 
     const RPTnsPlayer* pPlayer = mpPlayer;
-    if (RPTnsConfig::GetInstance()->unk10) {
+    if (RPTnsConfig::GetInstance()->mIsSwingAssist) {
         SetSpin(pBall, 0.0f);
         return;
     }
