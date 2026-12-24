@@ -16,9 +16,10 @@
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The other
+// names are guesses.
 
+//! Gets the flag that sends a sound to a remote (RPSportsLytAButton.cpp)
 extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
@@ -33,24 +34,29 @@ struct MsgId {
 
 } // namespace
 
-static const MsgId sTitleMsgs[15] = {
+// Tables of the events, with three for each sport: Tennis, Baseball, Bowling,
+// Golf and Boxing
+
+static const MsgId sTitleMsgs[RPSportsLytPhysicalExplain::EVENT_MAX] = {
     {0x514, 0},  {0x51E, 0},  {0x528, 0},  {0x8FC, 0},  {0x906, 0},
     {0x910, 0},  {0x189C, 0}, {0x18B0, 0}, {0x18A6, 0}, {0xCE4, 0},
     {0xCEE, 0},  {0xCF8, 0},  {0x14C8, 0}, {0x14BE, 0}, {0x14B4, 0},
 };
 
-static const MsgId sCommentMsgs[15] = {
+static const MsgId sCommentMsgs[RPSportsLytPhysicalExplain::EVENT_MAX] = {
     {0x515, 0},  {0x51F, 0},  {0x529, 0},  {0x8FD, 0},  {0x907, 0},
     {0x911, 0},  {0x189D, 0}, {0x18B1, 0}, {0x18A7, 0}, {0xCE5, 0},
     {0xCEF, 0},  {0xCF9, 0},  {0x14C9, 0}, {0x14BF, 0}, {0x14B5, 0},
 };
 
-static const MsgId sLevelMsgs[3] = {
+//! "First event", "Second event" and "Third event"
+static const MsgId sEventNoMsgs[3] = {
     {0x72D8, 0},
     {0x72D8, 1},
     {0x72D8, 2},
 };
 
+//! Panes and bounding panes. Only the last entry is used
 static const char* sPaneNames[3][2] = {
     {"P_ok_00", "B_ok_00"},
     {"??????", "??????"},
@@ -60,6 +66,7 @@ static const char* sPaneNames[3][2] = {
 static const char* sPushAnmName = "training_01_pushA_00.brlan";
 static const char* sGameScreenAnmName = "training_01_tpaGameScreen_00.brlan";
 
+//! Text boxes: title, comment, A button and number of the event
 static const char* sTextNames[4] = {
     "T_gameTitle_00",
     "T_comment_00",
@@ -67,9 +74,6 @@ static const char* sTextNames[4] = {
     "T_tairyoku_00",
 };
 
-/**
- * @brief Creates the resource accessor
- */
 void RPSportsLytPhysicalExplain::Create() {
     mpResAccessor = RPSysLytResAccessor::create();
 }
@@ -78,6 +82,7 @@ void RPSportsLytPhysicalExplain::Create() {
  * @brief Loads the layout, animations and messages from training.arc
  *
  * @param pArchive Archive that holds training.arc
+ * @param pStaticArchive Not used
  */
 void RPSportsLytPhysicalExplain::Load(EGG::Archive* pArchive,
                                       EGG::Archive* pStaticArchive) {
@@ -94,9 +99,9 @@ void RPSportsLytPhysicalExplain::Load(EGG::Archive* pArchive,
     mpOkButton = new RPUtlLytButton();
 
     mpOkButton->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
+        EAnm_Push, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
     mpOkButton->SetAnmObj(
-        0, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
+        EAnm_None, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
 
     mpGameScreenAnm =
         pLayout->createAnmObj(NULL, mpResAccessor, sGameScreenAnmName);
@@ -113,6 +118,10 @@ void RPSportsLytPhysicalExplain::Load(EGG::Archive* pArchive,
         NULL, mpResAccessor, "training_01_inAlphaFrame_00.brlan");
 }
 
+/**
+ * @brief Sets up the panes and the button
+ * @details The scene calls it before SetEventNo and SetEvent.
+ */
 void RPSportsLytPhysicalExplain::Reset() {
     ResetPanes();
 
@@ -126,22 +135,24 @@ void RPSportsLytPhysicalExplain::Reset() {
 }
 
 /**
- * @brief Sets the level text
+ * @brief Shows which event of the test it is ("First event"...)
  *
- * @param level Level index
+ * @param idx 0 for the first event of the test, up to 2
  */
-void RPSportsLytPhysicalExplain::SetLevel(int level) {
-    mpLevelText = mpLayout->findTextBox(sTextNames[3]);
-    mpLevelText->setMessage(mpSportsMessage, sLevelMsgs[level].group,
-                            sLevelMsgs[level].idx);
+void RPSportsLytPhysicalExplain::SetEventNo(int idx) {
+    mpEventNoText = mpLayout->findTextBox(sTextNames[3]);
+    mpEventNoText->setMessage(mpSportsMessage, sEventNoMsgs[idx].group,
+                              sEventNoMsgs[idx].idx);
 }
 
 /**
- * @brief Sets the title and comment for a fitness test event
+ * @brief Shows the explanation of an event and starts to wait for the A button
  *
- * @param event Event index
+ * @param event Event: 3 times the sport, plus the level (0 to 2). The sports
+ * are in the order of the tables above
  */
 void RPSportsLytPhysicalExplain::SetEvent(int event) {
+    // "(A): Start"
     static const MsgId sOkMsg = {0x7274, 0};
 
     mpRootPane->SetVisible(true);
@@ -161,15 +172,13 @@ void RPSportsLytPhysicalExplain::SetEvent(int event) {
     SetGameScreen(event);
 }
 
-/**
- * @brief Tests whether the explanation has finished
- */
 bool RPSportsLytPhysicalExplain::IsEnd() const {
     return mState == EState_End;
 }
 
 /**
- * @brief Plays a sound effect at a button's position
+ * @brief Plays a sound effect at the position of a button
+ * @details The speaker flag is the one of the active controller.
  */
 static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
     nw4r::math::VEC2 pos =
@@ -183,6 +192,8 @@ static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
 
 /**
  * @brief Waits for the A button and plays its animation
+ * @details Nothing sets mTimer before the delay. It starts from 0, because the
+ * memory of a new scene is cleared, so the first two calls ignore the button.
  */
 void RPSportsLytPhysicalExplain::UpdateButton() {
     if (mState != EState_Wait) {
@@ -205,11 +216,15 @@ void RPSportsLytPhysicalExplain::UpdateButton() {
         PlaySe("RP_COMMON_SE_KEY_A_01_TVSP", mpOkButton);
 
         mButtonState = EButtonState_Pushed;
-        mpButtonMgr->StartAnm(0, 3, mpLayout);
-        mTimer = mpButtonMgr->GetAnmFrameNum(0);
+        mpButtonMgr->StartAnm(BUTTON_OK, EAnm_Push, mpLayout);
+        mTimer = mpButtonMgr->GetAnmFrameNum(BUTTON_OK);
     }
 }
 
+/**
+ * @brief Updates the layout and the position of the pointer
+ * @details UpdateButton handles the input. Nothing reads the position.
+ */
 void RPSportsLytPhysicalExplain::Calc() {
     mpLayout->calc();
 
@@ -234,11 +249,15 @@ void RPSportsLytPhysicalExplain::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Does nothing
+ * @details RPSportsPhysicalPreviewScene calls it in Exit.
+ */
 void RPSportsLytPhysicalExplain::VF_0x1C() {}
 
-// The original has these three inlined into their only callers. The linker drops
-// the out-of-line copies, but the string pool and .sdata2 order show that they
-// are defined after every other function.
+// MATCH: The next three functions are inlined into their only callers, and the
+// linker strips the copies below. They have to stay at the end of the file for
+// the order of the strings and the constants.
 
 /**
  * @brief Starts waiting for the A button
@@ -254,9 +273,9 @@ void RPSportsLytPhysicalExplain::StartWait() {
 }
 
 /**
- * @brief Sets the game screen picture for a fitness test event
+ * @brief Sets the picture of the game
  *
- * @param event Event index
+ * @param event Event, which is also the frame of the animation
  */
 void RPSportsLytPhysicalExplain::SetGameScreen(int event) {
     RPSysLytAnmObj* pAnm = mpGameScreenAnm;
@@ -270,16 +289,18 @@ void RPSportsLytPhysicalExplain::SetGameScreen(int event) {
 }
 
 /**
- * @brief Sets up the OK button and the game screen pane
+ * @brief Sets up the button and the picture of the game
+ * @details The pressed animation runs on the whole screen. The button has no
+ * bounding pane, because the pointer is not used.
  */
 void RPSportsLytPhysicalExplain::ResetPanes() {
     RPSysLayout* pLayout = mpLayout;
 
     mpOkButton->SetPane(pLayout->findPane("N_scene_00"));
-    mpOkButton->SetDefaultAnm(0);
+    mpOkButton->SetDefaultAnm(EAnm_None);
     mpOkButton->SetBringToFront(false);
     mpOkButton->SetForceBind(false);
-    mpButtonMgr->Add(0, mpOkButton);
+    mpButtonMgr->Add(BUTTON_OK, mpOkButton);
 
     mpGameScreenPane = pLayout->findPane(sPaneNames[2][0]);
     RPSysLayout::bindAnmObjToPane(mpGameScreenAnm, mpGameScreenPane, true);
