@@ -234,7 +234,7 @@ void RPGolSequenceManager::CalcGuide() {
 
         RP_GET_INSTANCE(RPSysMessageWinMgr)
             ->setWindow(RPSysMessageWinMgr::EWindowType_B,
-                        RPSysMessageWinMgr::EPosition_0);
+                        RPSysMessageWinMgr::EPosition_Top);
         RP_GET_INSTANCE(RPSysMessageWinMgr)
             ->setMessage(RPGolMain::GetInstance()->GetMessage(), group, 0);
         RP_GET_INSTANCE(RPSysMessageWinMgr)->open(false, 0);
