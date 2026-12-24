@@ -23,9 +23,16 @@ class RPSysLytTextBox;
 class RPSysMessage;
 
 /**
- * @brief Message window manager
- * @details The message window shows a single message during gameplay, such as
- * the training instructions
+ * @brief Window with a single message, shown over the scene
+ *
+ * RPSysSystem creates it. Only Golf uses it: for the help that it offers to an
+ * idle player, and for its explanations. RPSysCommonObject resets it for a new
+ * scene, updates it after the scene, and draws it.
+ *
+ * To show a message, call setWindow, setMessage and open. A new message or a
+ * request to close is only accepted while the window is open and at rest
+ * (isWait), and takes effect after a short delay. The window can have an A
+ * button prompt, but does not read the button itself.
  */
 class RPSysMessageWinMgr {
     RP_SINGLETON_DECL_EX(RPSysMessageWinMgr);
@@ -43,70 +50,27 @@ public:
 
     /**
      * @brief Window position
+     *
+     * The places are those of the position panes in the layout files.
      */
     enum EPosition {
-        EPosition_0,
-        EPosition_1,
-        EPosition_2,
+        EPosition_Top,
+        EPosition_Middle,
+        EPosition_Bottom,
 
         EPosition_Max
     };
 
 public:
-    /**
-     * @brief Sets the appearance of the window
-     *
-     * @param type Window type
-     * @param position Window position
-     */
     void setWindow(EWindowType type, EPosition position);
-
-    /**
-     * @brief Sets the window's message
-     * @details If the window is already open, the text fades to the new message
-     *
-     * @param pMessage Message holder
-     * @param group Message group ID
-     * @param idx Message index
-     * @return Success
-     */
     bool setMessage(RPSysMessage* pMessage, u32 group, u32 idx);
 
-    /**
-     * @brief Opens the window
-     *
-     * @param useAButton Whether to show the A button prompt
-     * @param displayFrame How long the window stays open, in frames (zero keeps
-     * it open until it is closed)
-     * @return Success
-     */
     bool open(bool useAButton, u16 displayFrame);
-
-    /**
-     * @brief Closes the window
-     *
-     * @return Success
-     */
     bool close();
 
-    /**
-     * @brief Loads the message window's resources
-     */
     void createMessageWindow();
-
-    /**
-     * @brief Resets the window's state
-     */
     void reset();
-
-    /**
-     * @brief Updates the window's state
-     */
     void update();
-
-    /**
-     * @brief Draws the window
-     */
     void draw();
 
     // NOTE: The two accessors have no symbols. Names are guesses.
@@ -117,7 +81,8 @@ public:
         return mFlags.onBit(cFlag_Active);
     }
     /**
-     * @brief Tests whether the window accepts requests
+     * @brief Tests whether the window is open and at rest, so that it accepts
+     * a new message or a request to close
      */
     bool isWait() const {
         return mFlags.onBit(cFlag_Wait);
@@ -125,17 +90,17 @@ public:
 
 private:
     /**
-     * @brief State flags
+     * @brief State flags (bit indices)
      */
     enum {
         cFlag_Active,      //!< Window is visible
         cFlag_In,          //!< Window is opening
         cFlag_Out,         //!< Window is closing
-        cFlag_Wait,        //!< Window is accepting requests
+        cFlag_Wait,        //!< Window is open and at rest
         cFlag_TextFadeIn,  //!< New message is appearing
         cFlag_TextFadeOut, //!< Old message is disappearing
-        cFlag_ChangeWait,  //!< Waiting to change the message
-        cFlag_CloseWait,   //!< Waiting to close the window
+        cFlag_ChangeWait,  //!< Delay before the message changes
+        cFlag_CloseWait,   //!< Delay before the window closes
     };
 
     /**
@@ -148,16 +113,16 @@ private:
         EWindowAnm_Max
     };
 
-    //! Maximum text length
+    //! Size of the texts, with the terminator
     static const int cTextLengthMax = 128;
     //! Duration of the text fade, in frames
     static const int cTextFadeFrame = 10;
-    //! Delay before handling a request, in frames
+    //! Delay before a message changes or the window closes, in frames
     static const int cRequestWaitFrame = 10;
 
 private:
     /**
-     * @brief Replaces the current message after its text has faded out
+     * @brief Makes the next message the current one and starts to fade it in
      */
     void changeMessage() {
         mTextFadeTimer = 0;
@@ -187,7 +152,7 @@ private:
 
     //! Window panes
     nw4r::lyt::Pane* mpWindowPane[EWindowType_Max]; // at 0x24
-    //! Panes which mark the window positions
+    //! Panes that mark the window positions
     nw4r::lyt::Pane* mpPositionPane[EWindowType_Max][EPosition_Max]; // at 0x2C
     //! Message textboxes
     RPSysLytTextBox* mpTextBox[EWindowType_Max]; // at 0x44
@@ -199,36 +164,38 @@ private:
     //! Window position
     EPosition mPosition; // at 0x54
 
-    //! How long the window stays open, in frames
+    //! How long the window stays open, in frames (0: until close is called)
     u16 mDisplayFrame; // at 0x58
-    //! Frames since the window was opened
+    //! Frames that the window has been open and at rest. Only counts when the
+    //! window closes by itself.
     u16 mDisplayTimer; // at 0x5A
-    u16 UNK_0x5C;      // at 0x5C
-    //! Frames since the last request
+    //! Set to 120 by reset and not read
+    u16 UNK_0x5C; // at 0x5C
+    //! Frames since the request to change the message or to close
     u16 mRequestTimer; // at 0x5E
     //! Frames since the text fade began
     u16 mTextFadeTimer; // at 0x60
 
-    //! Current text (overrides the message)
+    //! Text to show when there is no message. Nothing sets it.
     wchar_t mText[cTextLengthMax]; // at 0x62
-    //! Text to show after the current one fades out
+    //! Next value of mText. Nothing sets it.
     wchar_t mNextText[cTextLengthMax]; // at 0x162
 
-    //! Current message holder
+    //! Message file of the current message (NULL: no message)
     RPSysMessage* mpMessage; // at 0x264
     //! Current message group ID
     u32 mMessageGroup; // at 0x268
     //! Current message index
     u32 mMessageIndex; // at 0x26C
 
-    //! Message holder to use after the current text fades out
+    //! Message file of the next message
     RPSysMessage* mpNextMessage; // at 0x270
-    //! Message group ID to use after the current text fades out
+    //! Next message group ID
     u32 mNextMessageGroup; // at 0x274
-    //! Message index to use after the current text fades out
+    //! Next message index
     u32 mNextMessageIndex; // at 0x278
 
-    //! Original opacity of the text
+    //! Alpha of the text in the layout file
     u8 mTextAlpha[EWindowType_Max]; // at 0x27C
     //! Whether to show the A button prompt
     bool mIsUseAButton; // at 0x27E

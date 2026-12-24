@@ -13,12 +13,12 @@
  ******************************************************************************/
 
 /**
- * @brief View clipper instance
+ * @brief Clipper of all views
  */
 RPGrpView::Clipper RPGrpView::sClipper;
 
 /**
- * @brief Maximum model scene index
+ * @brief Highest model scene ID. Not read.
  */
 u8 RPGrpView::sDrawSceneMax = 0;
 
@@ -38,26 +38,28 @@ RPGrpView::RPGrpView(u8 no)
       mpScreenEffect(NULL) {}
 
 /**
- * @brief Initializes this view's state
+ * @brief Sets up the view before the first frame. Does nothing here.
  */
 void RPGrpView::Configure() {}
 
 /**
- * @brief Attaches a screen effect to this view
+ * @brief Gives the view a screen effect, with settings that change nothing
  */
 void RPGrpView::CreateScreenEffect() {
     mpScreenEffect = new ScreenEffect();
 }
 
 /**
- * @brief Updates this view's state
+ * @brief Calculates the view after the scene has calculated its objects:
+ * updates the clipper
  */
 void RPGrpView::Calc() {
     RPGrpView::PrepareDraw();
 }
 
 /**
- * @brief Prepares this view for a new frame
+ * @brief Prepares the view before it is drawn: updates the clipper, if this
+ * is a perspective view
  */
 void RPGrpView::PrepareDraw() {
     if (!IsSysCalc()) {
@@ -70,7 +72,8 @@ void RPGrpView::PrepareDraw() {
 }
 
 /**
- * @brief Clears the framebuffer of the attached screen
+ * @brief Clears the framebuffer area of the view as its flags say, then draws
+ * the screen effect over the area
  */
 void RPGrpView::ClearBuffer() {
     GXColor clearColor = EGG::StateGX::getEfbClearColor();
@@ -96,7 +99,8 @@ void RPGrpView::ClearBuffer() {
         EGG::StateGX::s_flag &= ~EGG::StateGX::cFlag_1;
     }
 
-    if (mFlags & EFlag_FillBufferTexture) {
+    if (mFlags & EFlag_FillBufferDepth) {
+        // This clears the depth, with a texture of depth values
         flags |= EGG::Screen::FILLBUFFER_TEXTURE;
     }
 
@@ -113,7 +117,7 @@ void RPGrpView::ClearBuffer() {
 /**
  * @brief Attaches a new screen to this view
  *
- * @param pScreen Screen rendering surface
+ * @param pScreen New screen (NULL for the root screen)
  * @return Previously attached screen
  */
 RPGrpScreen* RPGrpView::AttachScreen(RPGrpScreen* pScreen) {
@@ -123,7 +127,7 @@ RPGrpScreen* RPGrpView::AttachScreen(RPGrpScreen* pScreen) {
 }
 
 /**
- * @brief Configures the GX projection matrix
+ * @brief Sets the camera matrix and the GX projection of this view
  */
 void RPGrpView::SetProjectionGX() const {
     EGG::DrawGX::SetCameraMtx(GetEnableCamera()->GetSavedCameraMatrix());
@@ -137,6 +141,7 @@ void RPGrpView::SetProjectionGX() const {
     }
 
     case EProjType_Ortho: {
+        // Do not clip layouts by their depth
         if (GetType() == EType_Render2D) {
             clone.SetNearZ(-10000.0f);
             clone.SetFarZ(10000.0f);
@@ -157,6 +162,8 @@ void RPGrpView::SetProjectionGX() const {
 /**
  * @brief Converts a position from world-space to screen-space
  *
+ * Without a camera, the position is in view-space instead.
+ *
  * @param[out] pScreenPos Position in screen-space
  * @param rWorldPos Position in world-space
  */
@@ -172,6 +179,8 @@ void RPGrpView::GetWorldToScreen(nw4r::math::VEC3* pScreenPos,
 /**
  * @brief Converts a position from screen-space to world-space
  *
+ * Without a camera, the result is in view-space instead.
+ *
  * @param[out] pWorldPos Position in world-space
  * @param rScreenPos Position in screen-space
  */
@@ -185,17 +194,14 @@ void RPGrpView::GetScreenToWorld(nw4r::math::VEC3* pWorldPos,
 }
 
 /**
- * @brief Gets the screen used by this view.
- * @details If no screen is attached, this function returns the root screen.
+ * @brief Gets the attached screen, or the root screen if there is none
  */
 RPGrpScreen* RPGrpView::GetEnableScreen() const {
     return GetScreen() != NULL ? GetScreen() : &RPGrpScreen::GetRootScreen();
 }
 
 /**
- * @brief Gets the camera used by this view.
- * @details If no camera is attached, this function returns the default
- * camera.
+ * @brief Gets the attached camera, or the default camera if there is none
  */
 RPGrpCamera* RPGrpView::GetEnableCamera() const {
     if (GetCamera() != NULL) {
@@ -206,12 +212,14 @@ RPGrpCamera* RPGrpView::GetEnableCamera() const {
 }
 
 /**
- * @brief Tests whether the specified bounding sphere falls within the
- * view frustum
+ * @brief Tests whether a sphere is outside of the view
  *
- * @param pScreen Screen rendering surface
- * @param rPos Bounding sphere position
- * @param radius Bounding sphere radius
+ * Right only for a perspective view while it is drawn, because all views share
+ * the clipper.
+ *
+ * @param rPos Center of the sphere, in world-space
+ * @param radius Radius of the sphere
+ * @return Whether no part of the sphere can be visible
  */
 bool RPGrpView::Clip(const nw4r::math::VEC3& rPos, f32 radius) const {
     nw4r::math::VEC3 local;
@@ -228,9 +236,10 @@ bool RPGrpView::Clip(const nw4r::math::VEC3& rPos, f32 radius) const {
  ******************************************************************************/
 
 /**
- * @brief Re-calculates this clipper's clipping planes
+ * @brief Calculates the side planes from the near rectangle of a screen's
+ * projection
  *
- * @param pScreen Screen rendering surface
+ * @param pScreen Screen of the view
  */
 void RPGrpView::Clipper::Calc(const RPGrpScreen* pScreen) {
     f32 ny = pScreen->GetNearZ() * pScreen->GetTanFovy();
@@ -241,47 +250,48 @@ void RPGrpView::Clipper::Calc(const RPGrpScreen* pScreen) {
     nw4r::math::VEC3 tr(nx, ny, -pScreen->GetNearZ());
     nw4r::math::VEC3 br(nx, -ny, -pScreen->GetNearZ());
 
-    nw4r::math::VEC3Cross(&l, &tl, &bl);
-    nw4r::math::VEC3Cross(&t, &tr, &tl);
-    nw4r::math::VEC3Cross(&r, &br, &tr);
-    nw4r::math::VEC3Cross(&b, &bl, &br);
+    nw4r::math::VEC3Cross(&mLeft, &tl, &bl);
+    nw4r::math::VEC3Cross(&mTop, &tr, &tl);
+    nw4r::math::VEC3Cross(&mRight, &br, &tr);
+    nw4r::math::VEC3Cross(&mBottom, &bl, &br);
 
-    nw4r::math::VEC3Normalize(&l, &l);
-    nw4r::math::VEC3Normalize(&t, &t);
-    nw4r::math::VEC3Normalize(&r, &r);
-    nw4r::math::VEC3Normalize(&b, &b);
+    nw4r::math::VEC3Normalize(&mLeft, &mLeft);
+    nw4r::math::VEC3Normalize(&mTop, &mTop);
+    nw4r::math::VEC3Normalize(&mRight, &mRight);
+    nw4r::math::VEC3Normalize(&mBottom, &mBottom);
 }
 
 /**
- * @brief Tests whether the specified bounding sphere falls within the
- * view frustum
+ * @brief Tests whether a sphere is outside of the view
  *
- * @param pScreen Screen rendering surface
- * @param rPos Bounding sphere position
- * @param radius Bounding sphere radius
+ * @param pScreen Screen of the view
+ * @param rPos Center of the sphere, in view-space
+ * @param radius Radius of the sphere
+ * @return Whether no part of the sphere can be visible
  */
 bool RPGrpView::Clipper::Clip(const RPGrpScreen* pScreen,
                               const nw4r::math::VEC3& rPos, f32 radius) {
-
+    // In front of the near plane or behind the far plane
     if (-rPos.z < pScreen->GetNearZ() - radius ||
         -rPos.z > pScreen->GetFarZ() + radius) {
 
         return true;
     }
 
-    if (rPos.x * l.x + rPos.y * l.y + rPos.z * l.z > radius) {
+    // Outside of a side plane
+    if (rPos.x * mLeft.x + rPos.y * mLeft.y + rPos.z * mLeft.z > radius) {
         return true;
     }
 
-    if (rPos.x * t.x + rPos.y * t.y + rPos.z * t.z > radius) {
+    if (rPos.x * mTop.x + rPos.y * mTop.y + rPos.z * mTop.z > radius) {
         return true;
     }
 
-    if (rPos.x * r.x + rPos.y * r.y + rPos.z * r.z > radius) {
+    if (rPos.x * mRight.x + rPos.y * mRight.y + rPos.z * mRight.z > radius) {
         return true;
     }
 
-    if (rPos.x * b.x + rPos.y * b.y + rPos.z * b.z > radius) {
+    if (rPos.x * mBottom.x + rPos.y * mBottom.y + rPos.z * mBottom.z > radius) {
         return true;
     }
 
@@ -307,9 +317,9 @@ RPGrpView::ScreenEffect::ScreenEffect() {
 }
 
 /**
- * @brief Draws this effect to the specified screen
+ * @brief Draws the effect over a screen: first the blur, then the colors
  *
- * @param pScreen Screen rendering surface
+ * @param pScreen Screen of the view
  */
 void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
     bool needBlur = mBlurAlpha > 0;
@@ -323,6 +333,7 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
     bool needNormal = mColorBlend.a > 0;
 
     if (needBlur || needMul || needAdd || needNormal) {
+        // Draw in 2D, from the top left corner of the screen
         EGG::StateGX::GXSetColorUpdate_(true);
         EGG::StateGX::GXSetAlphaUpdate_(false);
 
@@ -338,34 +349,33 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
         const EGG::Screen::DataEfb& rEfb = pScreen->GetDataEfb();
         u16 x = static_cast<u16>(rEfb.vp.x);
         u16 y = static_cast<u16>(rEfb.vp.y);
-        // Downscaled for mipmapping
+        // Size of the capture that is blurred
         u16 halfWidth = static_cast<u16>(rEfb.vp.width / 2);
         u16 halfHeight = static_cast<u16>(rEfb.vp.height / 2);
 
         if (needBlur) {
-            // Screenshot used as a base for blurring
+            // Half-size copy of the screen, which is blurred
             EGG::TextureBuffer* pScreenCapture = EGG::TextureBuffer::alloc( //
                 halfWidth,                                                  //
                 halfHeight,                                                 //
                 GX_TF_RGBA8);
 
-            // Backup of original pixels that will be clobbered by blurring
+            // Backup of the corner where the blur is drawn
             EGG::TextureBuffer* pScreenBackup = EGG::TextureBuffer::alloc( //
                 halfWidth / 2,                                             //
                 halfHeight / 2,                                            //
                 GX_TF_RGBA8);
 
-            // Blur posteffect result in texture form
+            // Quarter-size result of the blur
             EGG::TextureBuffer* pEffectCapture = EGG::TextureBuffer::alloc( //
                 halfWidth / 2,                                              //
                 halfHeight / 2,                                             //
                 GX_TF_RGBA8);
 
-            // Save the appearance of the screen space
-            // that will be overwritten by the blur posteffect.
+            // Save the corner that the blur overwrites
             pScreenBackup->capture(x, y);
 
-            // Take a screenshot to use as a base for blurring
+            // Copy the screen
             pScreenCapture->setVFilterBlur();
             pScreenCapture->capture(x, y, true);
 
@@ -378,18 +388,18 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
             eff.setUseMask(false);
             eff.setCapTexture(pScreenCapture);
 
-            // Draw the result of the blur posteffect (downscaled)
+            // Draw the blur in the top left corner, at a quarter of the size
             pScreenCapture->setLoadMap(GX_TEXMAP0);
             eff.draw(pScreen->GetWidth() / 4.0f, pScreen->GetHeight() / 4.0f);
 
-            // Capture the posteffect result as a new texture
+            // Copy the result
             pEffectCapture->setVFilterBlur();
             pEffectCapture->capture(x, y);
 
             nw4r::math::MTX34 proj;
             EGG::DrawGX::BeginDrawScreen(true, true, true);
 
-            // Restore the pixels overwritten by the posteffect work
+            // Restore the corner
             PSMTXScale(                      //
                 proj,                        //
                 pScreen->GetWidth() / 4.0f,  //
@@ -398,7 +408,7 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
             pScreenBackup->load(GX_TEXMAP0);
             EGG::DrawGX::DrawScreenTexture(proj, EGG::DrawGX::WHITE);
 
-            // Upscale the blur effect to the entire screen
+            // Draw the result over the whole screen
             PSMTXScale(proj, pScreen->GetWidth(), pScreen->GetHeight(), 1.0f);
             pEffectCapture->load(GX_TEXMAP0);
             GXColor color = (GXColor){255, 255, 255, mBlurAlpha};
@@ -409,6 +419,7 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
             pEffectCapture->free();
         }
 
+        // Draw the colors over the whole screen
         if (needMul || needAdd || needNormal) {
             EGG::DrawGX::BeginDrawScreen(true, false, false);
 
