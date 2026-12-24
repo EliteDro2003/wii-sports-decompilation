@@ -17,8 +17,8 @@
 // RPBowPinGetSphere gets one collision sphere of a pin. RPBowRigidPush pushes a
 // pin at a point, which also turns it. Its fourth argument is how much, and -1
 // takes the pin's own value. RPBowRigidAddMove moves a pin without changing its
-// speed, and RPBowRigidAddVelocity changes its speed. A pin applies all of this at the
-// end of the step.
+// speed, and RPBowRigidAddVelocity changes its speed. A pin applies all of this
+// at the end of the step.
 
 static const int HIT_MAX = 64;
 static const int PIN_SPHERE_NUM = 8;
