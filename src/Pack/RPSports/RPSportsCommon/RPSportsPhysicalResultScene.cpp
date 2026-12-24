@@ -12,11 +12,28 @@
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 
+/**
+ * @brief Views of the scene. The renderer draws them in this order
+ */
+enum {
+    VIEW_BG_MODEL,     //!< Background model
+    VIEW_LAYOUT,       //!< Background layout and results
+    VIEW_GRAPH_LINES,  //!< Triangle and lines of the graphs (3D)
+    VIEW_GRAPH_POINTS, //!< Points of the age graph
+    VIEW_FRONT,        //!< Layout over the graphs
+    VIEW_EFFECT,       //!< Smoke and appear effects of the age
+};
+
+//! Duration of the fades of the scene, in frames
+static const u16 FADE_FRAME = 60;
 
 RPSportsPhysicalResultScene* RPSportsPhysicalResultScene::spInstance = NULL;
 
 RPSportsPhysicalResultScene::~RPSportsPhysicalResultScene() {}
 
+/**
+ * @brief Creates the views and the objects of the scene
+ */
 void RPSportsPhysicalResultScene::Configure() {
     spInstance = this;
 
@@ -30,33 +47,37 @@ void RPSportsPhysicalResultScene::Configure() {
 
     mpScreen = new RPGrpScreen();
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    pRenderer->CreateView3D(2, NULL, mpScreen);
-    pRenderer->CreateView2D(1, mpScreen);
-    pRenderer->CreateView2D(3, mpScreen);
+    pRenderer->CreateView3D(VIEW_GRAPH_LINES, NULL, mpScreen);
+    pRenderer->CreateView2D(VIEW_LAYOUT, mpScreen);
+    pRenderer->CreateView2D(VIEW_GRAPH_POINTS, mpScreen);
 
     mpResAccessor = RPSysLytResAccessor::create(NULL);
 
-    pRenderer->GetView(2)->SetDrawScene(2);
-    pRenderer->GetView(2)->SetProjType(RPGrpView::EProjType_Ortho);
+    pRenderer->GetView(VIEW_GRAPH_LINES)->SetDrawScene(2);
+    pRenderer->GetView(VIEW_GRAPH_LINES)
+        ->SetProjType(RPGrpView::EProjType_Ortho);
 
     mpResultLyt = new RPSportsLytPhysicalResult();
     mpResultLyt->Init();
 
-    mpBgModel = new RPSportsMenuBgModel(0, 0, 1);
+    mpBgModel = new RPSportsMenuBgModel(VIEW_BG_MODEL, 0, 1);
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    RPGrpRenderer::GetCurrent()->CreateView2D(4, pScreen);
-    RPGrpRenderer::GetCurrent()->GetView(4)->SetDrawScene(4);
+    RPGrpRenderer::GetCurrent()->CreateView2D(VIEW_FRONT, pScreen);
+    RPGrpRenderer::GetCurrent()->GetView(VIEW_FRONT)->SetDrawScene(4);
 
     pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    RPGrpRenderer::GetCurrent()->CreateView2D(5, pScreen);
-    RPGrpRenderer::GetCurrent()->GetView(5)->SetDrawScene(5);
+    RPGrpRenderer::GetCurrent()->CreateView2D(VIEW_EFFECT, pScreen);
+    RPGrpRenderer::GetCurrent()->GetView(VIEW_EFFECT)->SetDrawScene(5);
 
     pRenderer->Configure();
 }
 
+/**
+ * @brief Loads the results, the background model and the background layout
+ */
 void RPSportsPhysicalResultScene::LoadResource() {
     EGG::Archive* pCommon = RPSysResourceManager::LoadGameCommonArchive();
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
@@ -74,6 +95,9 @@ void RPSportsPhysicalResultScene::LoadResource() {
     mpBgLayout = RPSysLayout::create(NULL, pAccessor, "menuBg_00.brlyt");
 }
 
+/**
+ * @brief Starts the results, the cursor and the camera of the background
+ */
 void RPSportsPhysicalResultScene::Reset() {
     mpResultLyt->Reset(mpScreen);
     mpResultLyt->Start();
@@ -82,9 +106,12 @@ void RPSportsPhysicalResultScene::Reset() {
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
 
     mpBgModel->initCamera();
-    setFadeFrame(60);
+    setFadeFrame(FADE_FRAME);
 }
 
+/**
+ * @brief Updates the results, and changes to the main menu after them
+ */
 void RPSportsPhysicalResultScene::Calculate() {
     mpBgLayout->calc();
 
@@ -100,27 +127,30 @@ void RPSportsPhysicalResultScene::Calculate() {
     mpBgModel->calcView();
 }
 
+/**
+ * @brief Draws the parts of the results into their views
+ */
 void RPSportsPhysicalResultScene::UserDraw() {
-    if (RPSportsRenderUtility::GetCurrentViewID() == 1 &&
+    if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_LAYOUT &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
         mpBgLayout->draw();
         mpResultLyt->Draw();
     }
 
-    if (RPSportsRenderUtility::GetCurrentViewID() == 2 &&
+    if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_GRAPH_LINES &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_3DOPA) {
         mpResultLyt->DrawGraph3D();
     }
 
-    if (RPSportsRenderUtility::GetCurrentViewID() == 3 &&
+    if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_GRAPH_POINTS &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
         mpResultLyt->DrawGraph();
     }
 
-    if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
+    if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_FRONT &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
         mpResultLyt->DrawFront();

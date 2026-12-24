@@ -48,7 +48,7 @@ void RPSysSaveData::reset() {
 }
 
 /**
- * @brief Tests whether an error occurred while reading the save file
+ * @brief Tests whether the last read found an error in the save file
  * @typo
  */
 bool RPSysSaveData::isErrorOccured() const {
@@ -133,9 +133,10 @@ void RPSysSaveData::setPartySystemData(const RPPartySystemData* pSystemData) {
 
 /**
  * @brief Deserializes this object from the specified stream
+ * @details After an error, all data is reset and isErrorOccured returns true.
  *
  * @param rStrm Memory stream
- * @param pRawSave Raw save data
+ * @param pRawSave Buffer of the stream, for the checksum
  */
 void RPSysSaveData::read(EGG::RamStream& rStrm, const void* pRawSave) {
     mFlags.makeAllZero();
@@ -180,7 +181,7 @@ void RPSysSaveData::read(EGG::RamStream& rStrm, const void* pRawSave) {
  * @brief Serializes this object to the specified stream
  *
  * @param rStrm Memory stream
- * @param pRawSave Raw save data
+ * @param pRawSave Buffer of the stream, for the checksum
  */
 void RPSysSaveData::write(EGG::RamStream& rStrm, const void* pRawSave) const {
     rStrm.write_u32(SIGNATURE_PACK);
@@ -216,6 +217,8 @@ u32 RPSysSaveData::getSaveFileSize() {
 
 /**
  * @brief Calculates a checksum of the specified data
+ * @details The upper half is the sum of all 16-bit values, and the lower half
+ * is the sum of their complements.
  *
  * @param pData Data buffer
  * @param size Buffer size

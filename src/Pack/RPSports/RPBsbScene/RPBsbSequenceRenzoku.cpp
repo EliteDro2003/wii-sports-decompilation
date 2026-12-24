@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceRenzoku.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatting2D.h>
@@ -16,27 +17,48 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsScore.h>
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. Times are in frames.
 
 static int sBallNum = 30;
+//! A ball that is neither hit nor behind the home base after this is a miss
 static f32 sMaxPitchTime = 100.0f;
+//! Until the finish caption
 static f32 sFinishDelay = 60.0f;
+//! From the finish caption to the end of the game
 static f32 sFinishLength = 120.0f;
+//! Between two balls, for 30 hits so far and for none
 static f32 sNextBallDelayMin = 30.0f;
 static f32 sNextBallDelayMax = 120.0f;
-static f32 sPitcherUnk48C = 30.0f;
-static f32 sBatterUnk29C = 1.5f;
-static f32 sBatterUnk28C = 20.0f;
-static f32 sBatterUnk290 = 20.0f;
-static f32 sBatterUnk294 = 10.0f;
+//! Values for RPBsbPitcher and RPBsbBatter. With these they are ready for the
+//! next ball sooner than with their own values.
+static f32 sPitcherFollowTime = 30.0f;
+static f32 sBatterReturnRate = 1.5f;
+static f32 sBatterFollowTime = 20.0f;
+static f32 sBatterReturnBlend = 20.0f;
+static f32 sBatterReturnFrame = 10.0f;
+//! Range in which a hit counts (degrees). It is wider than the 90 degrees
+//! between the foul lines.
 static f32 sHitAngle = 120.0f;
 
 static f32 sMaxHitCount = sBallNum;
 
-// Sounds of the hits in a row
-static const u32 COMBO_SOUNDS[] = {28, 29, 30, 31, 32, 33, 34, 35, 36, 37};
-// Cheers for every fifth hit in a row
-static const u32 CHEER_SOUNDS[] = {99, 100, 101, 102, 103, 104};
+//! Sounds for 1 to 10 hits in a row. The last one is also used for more.
+static const u32 COMBO_SOUNDS[] = {
+    SE_TR_Training_RenzokuBatting_BallHitCombo1,
+    SE_TR_Training_RenzokuBatting_BallHitCombo2,
+    SE_TR_Training_RenzokuBatting_BallHitCombo3,
+    SE_TR_Training_RenzokuBatting_BallHitCombo4,
+    SE_TR_Training_RenzokuBatting_BallHitCombo5,
+    SE_TR_Training_RenzokuBatting_BallHitCombo6,
+    SE_TR_Training_RenzokuBatting_BallHitCombo7,
+    SE_TR_Training_RenzokuBatting_BallHitCombo8,
+    SE_TR_Training_RenzokuBatting_BallHitCombo9,
+    SE_TR_Training_RenzokuBatting_BallHitCombo10,
+};
+//! Voices for every fifth hit in a row
+static const u32 COMBO_VOICES[] = {VOICE_TR_Renzoku5,  VOICE_TR_Renzoku10,
+                                   VOICE_TR_Renzoku15, VOICE_TR_Renzoku20,
+                                   VOICE_TR_Renzoku25, VOICE_TR_Renzoku30};
 
 static inline int Clamp(int x, int min, int max) {
     if (x < min) {
@@ -58,6 +80,9 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+/**
+ * @brief Constructor. Connects the states with their functions.
+ */
 RPBsbSequenceRenzoku::RPBsbSequenceRenzoku()
     : unk1C4(0),
       mpBatting(NULL),
@@ -77,6 +102,11 @@ RPBsbSequenceRenzoku::RPBsbSequenceRenzoku()
 
 RPBsbSequenceRenzoku::~RPBsbSequenceRenzoku() {}
 
+/**
+ * @brief Creates the judge, the controllers, the players, the balls and the
+ * layout
+ * @details There is a batter for each of the four possible players.
+ */
 void RPBsbSequenceRenzoku::Configure(RPBsbConfig* pConfig) {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
 
@@ -100,7 +130,7 @@ void RPBsbSequenceRenzoku::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->mPosition = 0;
+        pBatter->mPosition = 0; // Not a fielder
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
         pBatter->mHomePlatePos = homePos;
@@ -126,6 +156,9 @@ void RPBsbSequenceRenzoku::Configure(RPBsbConfig* pConfig) {
     mpBatting->VF_0xC();
 }
 
+/**
+ * @brief Loads the players, the balls and the layout
+ */
 void RPBsbSequenceRenzoku::LoadResource() {
     RPBsbSequenceBase::LoadResource();
 
@@ -143,6 +176,9 @@ void RPBsbSequenceRenzoku::LoadResource() {
     mpPitcher->Create();
 }
 
+/**
+ * @brief Resets everything and selects the player whose turn it is
+ */
 void RPBsbSequenceRenzoku::Reset() {
     RPBsbSequenceBase::Reset();
 
@@ -160,6 +196,11 @@ void RPBsbSequenceRenzoku::Reset() {
     mpBatting->VF_0x14();
 }
 
+/**
+ * @brief Runs the current state
+ *
+ * @return Whether the game is over
+ */
 BOOL RPBsbSequenceRenzoku::Update(f32 step) {
     mFrameStep = step;
     Calc();
@@ -168,6 +209,9 @@ BOOL RPBsbSequenceRenzoku::Update(f32 step) {
     return IsCurrentState(&mEndState);
 }
 
+/**
+ * @brief Draws the players and the balls
+ */
 void RPBsbSequenceRenzoku::CalcView() {
     RPBsbSequenceBase::CalcView();
 
@@ -181,6 +225,9 @@ void RPBsbSequenceRenzoku::CalcView() {
     }
 }
 
+/**
+ * @brief Draws the pitcher in the opaque pass
+ */
 void RPBsbSequenceRenzoku::DrawOpa() {
     mpPitcher->Draw();
 }
@@ -192,6 +239,9 @@ void RPBsbSequenceRenzoku::DrawShadow() {
     }
 }
 
+/**
+ * @brief Cleans up the layout
+ */
 void RPBsbSequenceRenzoku::Exit() {
     RPBsbSequenceBase::Exit();
 
@@ -206,6 +256,11 @@ static inline f32 GetMaxComboScore() {
     return 0.5f * ((1.0f + maxHitCount) * maxHitCount);
 }
 
+/**
+ * @brief Gets the score for the fitness test, from 0 to 1000
+ * @details The number of hits gives up to 750 points, the hits in a row up to
+ * 250.
+ */
 u32 RPBsbSequenceRenzoku::GetPhysicalScore() {
     f32 maxComboScore = GetMaxComboScore();
     f32 maxHitCount = sMaxHitCount;
@@ -219,6 +274,9 @@ u32 RPBsbSequenceRenzoku::GetPhysicalScore() {
                             750.0f * (hitCount / maxHitCount));
 }
 
+/**
+ * @brief Stores the number of hits
+ */
 void RPBsbSequenceRenzoku::StoreResult() {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
 
@@ -234,17 +292,26 @@ void RPBsbSequenceRenzoku::CalcInit() {
 
 void RPBsbSequenceRenzoku::EnterSetup() {}
 
+/**
+ * @brief Puts everything in its place, then starts the introduction
+ */
 void RPBsbSequenceRenzoku::CalcSetup() {
     Setup();
     SetNextState(&mIntroState);
 }
 
+/**
+ * @brief Shows the layout with all balls and no hits
+ */
 void RPBsbSequenceRenzoku::EnterMain() {
     mpBatting->SetBallNum(sBallNum);
     mpBatting->SetHitNum(0);
     mpBatting->StartIn();
 }
 
+/**
+ * @brief Goes on to the first ball after one frame
+ */
 void RPBsbSequenceRenzoku::CalcMain() {
     CalcBatter(mFrameStep);
     mpPitcher->Move(mFrameStep);
@@ -252,6 +319,9 @@ void RPBsbSequenceRenzoku::CalcMain() {
     SetNextState(&mPitchWaitState);
 }
 
+/**
+ * @brief Takes a ball object that is free and starts the next pitch
+ */
 void RPBsbSequenceRenzoku::EnterPitchWait() {
     RPBsbBall* pBall = mpBalls;
     for (int i = 0; i < cBallObjNum; pBall++, i++) {
@@ -273,6 +343,9 @@ void RPBsbSequenceRenzoku::EnterPitchWait() {
     ResetBallTime(pBall);
 }
 
+/**
+ * @brief Waits until the pitcher lets the ball go
+ */
 void RPBsbSequenceRenzoku::CalcPitchWait() {
     CalcPlay(mFrameStep);
 
@@ -281,17 +354,25 @@ void RPBsbSequenceRenzoku::CalcPitchWait() {
     }
 }
 
+/**
+ * @brief Counts the ball
+ */
 void RPBsbSequenceRenzoku::EnterPitch() {
     mBallCount++;
     mTimer = 0.0f;
     mpBatting->PlayBallNum(sBallNum - mBallCount);
 }
 
+/**
+ * @brief Waits until the batter hits or misses the ball
+ * @details A hit counts when the batter has swung and the ball flies to the
+ * front (sHitAngle). Everything else is a miss and ends the row.
+ */
 void RPBsbSequenceRenzoku::CalcPitch() {
     RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpBall;
     pPhysics = pBall->mpPhysics;
-    RPUtlVec3 pos = pPhysics->GetPos();
+    RPUtlVec3 pos = pPhysics->GetPos(); // From the last frame
     RPBsbField* pField = mpConfig->mpField;
     BOOL isMiss = FALSE;
 
@@ -316,8 +397,9 @@ void RPBsbSequenceRenzoku::CalcPitch() {
 
             StartComboSound(mCombo);
 
+            // The voice counts every fifth hit in a row
             if (mCombo > 0 && mCombo % 5 == 0) {
-                StartSound(CHEER_SOUNDS[Clamp(mCombo / 5 - 1, 0, 5)]);
+                StartSound(COMBO_VOICES[Clamp(mCombo / 5 - 1, 0, 5)]);
             }
 
             mComboScore += mCombo;
@@ -350,11 +432,17 @@ void RPBsbSequenceRenzoku::CalcPitch() {
     }
 }
 
+/**
+ * @brief Sets the delay. It gets shorter with each hit.
+ */
 void RPBsbSequenceRenzoku::EnterNextBall() {
     f32 rate = Clamp(mHitCount / sMaxHitCount, 0.0f, 1.0f);
     mTimer = rate * (sNextBallDelayMin - sNextBallDelayMax) + sNextBallDelayMax;
 }
 
+/**
+ * @brief Waits, then starts the next ball or ends the game
+ */
 void RPBsbSequenceRenzoku::CalcNextBall() {
     CalcPlay(mFrameStep);
     mTimer -= mFrameStep;
@@ -381,6 +469,9 @@ void RPBsbSequenceRenzoku::EnterFinish() {
     mpBatting->StartOut();
 }
 
+/**
+ * @brief Shows the finish caption, then ends the game
+ */
 void RPBsbSequenceRenzoku::CalcFinish() {
     CalcPlay(mFrameStep);
     mTimer += mFrameStep;
@@ -399,7 +490,7 @@ void RPBsbSequenceRenzoku::CalcFinish() {
 
     case 1: {
         if (mTimer > sFinishLength) {
-            StartStream(1);
+            StartStream(1); // Does nothing
             SetNextState(&mEndState);
         }
         break;
@@ -407,6 +498,9 @@ void RPBsbSequenceRenzoku::CalcFinish() {
     }
 }
 
+/**
+ * @brief Puts the players in their places and clears the results
+ */
 void RPBsbSequenceRenzoku::Setup() {
     StartPlay();
 
@@ -423,11 +517,11 @@ void RPBsbSequenceRenzoku::Setup() {
 
     mpBatter->mpBat->SetTrail(true);
     mpBatter->mWatchTime = 0.0f;
-    mpBatter->mReturnRate = sBatterUnk29C;
-    mpBatter->mFollowTime = sBatterUnk28C;
-    mpBatter->mReturnBlend = sBatterUnk290;
-    mpBatter->mReturnFrame = sBatterUnk294;
-    mpPitcher->mFollowTime = sPitcherUnk48C;
+    mpBatter->mReturnRate = sBatterReturnRate;
+    mpBatter->mFollowTime = sBatterFollowTime;
+    mpBatter->mReturnBlend = sBatterReturnBlend;
+    mpBatter->mReturnFrame = sBatterReturnFrame;
+    mpPitcher->mFollowTime = sPitcherFollowTime;
 
     RPBsbField* pField = mpConfig->mpField;
     pField->SetBatterShadow(mpBatter);
@@ -441,6 +535,9 @@ void RPBsbSequenceRenzoku::Setup() {
     mComboScore = 0.0f;
 }
 
+/**
+ * @brief Moves the balls, the batter and the pitcher, then judges the play
+ */
 void RPBsbSequenceRenzoku::CalcPlay(f32 step) {
     CalcBalls(step);
     mpPitcher->Move(step);
@@ -449,6 +546,10 @@ void RPBsbSequenceRenzoku::CalcPlay(f32 step) {
     mpJudge->Update();
 }
 
+/**
+ * @brief Moves all balls and the batter
+ * @details Also bounces the balls off each other.
+ */
 void RPBsbSequenceRenzoku::CalcBalls(f32 step) {
     RPBsbBall* pBall = mpBalls;
 
@@ -472,24 +573,30 @@ void RPBsbSequenceRenzoku::CalcBalls(f32 step) {
     }
 }
 
+/**
+ * @brief Plays the sound of a hit or a miss
+ *
+ * @param combo Hits in a row, or a negative value for a miss
+ */
 void RPBsbSequenceRenzoku::StartComboSound(int combo) {
     if (combo < 0) {
-        StartSystemSe(38);
+        StartSystemSe(SE_TR_Training_RenzokuBatting_BallFaul);
         mpSound->StartCount(0);
     } else {
         StartSystemSe(COMBO_SOUNDS[Clamp(combo - 1, 0, 9)]);
 
         if (combo == 15 || combo == 20 || (combo >= 25 && combo <= 30)) {
-            StartSystemSe(47);
+            StartSystemSe(SE_TR_Training_RenzokuBatting_BallHitComboOver);
         }
 
         mpSound->StartCount(combo);
     }
 }
 
-// NOTE: Nothing calls this function, so the linker removes it. The order of the
-// constants shows that something here used 1.0 and an integer. The name and the
-// body are guesses.
+/**
+ * @brief Stands for a function that the linker stripped from the original
+ * @details Only its constants are known. The name and the body are guesses.
+ */
 f32 RPBsbSequenceRenzoku::GetMissRate() const {
     return 1.0f - mHitCount / sMaxHitCount;
 }

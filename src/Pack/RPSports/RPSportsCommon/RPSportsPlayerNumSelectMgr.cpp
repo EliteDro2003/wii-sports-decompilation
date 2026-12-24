@@ -12,16 +12,12 @@
 
 #include <egg/core.h>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses.
-
-// MWCC emits this file's functions in reverse source order, so the
-// definitions run from the highest address down.
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 RPSportsPlayerNumSelectMgr* RPSportsPlayerNumSelectMgr::spInstance;
 
 /**
- * @brief Constructor
+ * @brief Sets no players, no advice and no check
  */
 RPSportsPlayerNumSelectMgr::Arg::Arg() {
     num = 0;
@@ -38,7 +34,7 @@ RPSportsPlayerNumSelectMgr::Arg::Arg() {
 /**
  * @brief Creates the instance
  *
- * @param mode Player select mode
+ * @param mode Current pack (RPSysSceneCreator::EPackID)
  */
 void RPSportsPlayerNumSelectMgr::CreateInstance(int mode) {
     spInstance = new RPSportsPlayerNumSelectMgr(mode);
@@ -60,7 +56,7 @@ void RPSportsPlayerNumSelectMgr::DestroyInstance() {
 /**
  * @brief Constructor
  *
- * @param mode Player select mode
+ * @param mode Current pack (RPSysSceneCreator::EPackID)
  */
 RPSportsPlayerNumSelectMgr::RPSportsPlayerNumSelectMgr(int mode) {
     mMode = mode;
@@ -98,7 +94,7 @@ RPSportsPlayerNumSelectMgr::RPSportsPlayerNumSelectMgr(int mode) {
     mpMenuFrame = NULL;
     mpFrameCursor = new RPUtlLytFrameCursor();
 
-    if (mMode == 0) {
+    if (mMode == RPSysSceneCreator::EPackID_SportsPack) {
         mpABPress = new RPSportsLytABPress();
     } else {
         mpABPress = NULL;
@@ -127,7 +123,7 @@ void RPSportsPlayerNumSelectMgr::Load() {
 }
 
 /**
- * @brief Hides everything
+ * @brief Hides everything and selects the OK button
  *
  * @param pMenuFrame Menu frame that owns the back button
  */
@@ -202,11 +198,14 @@ void RPSportsPlayerNumSelectMgr::EnterSelect() {
 }
 
 /**
- * @brief Moves between the buttons with the pointer or the +Control Pad
+ * @brief Moves between the buttons and pushes them
+ * @details The pointer selects while it is on a button. The +Control Pad takes
+ * over when it is pressed while the pointer is on no button.
  */
 void RPSportsPlayerNumSelectMgr::CalcSelect() {
     int button = mButton;
 
+    // The pointer is on a button
     if (mPointedButton != RPSportsLytPlayerNumSelect::EButton_None) {
         mButton = mPointedButton;
         mIsCursor = false;
@@ -218,6 +217,7 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
             mpLayout->PlayCursorSe(mButton);
         }
     } else if (!mIsCursor) {
+        // The first press of the pad only brings back the last button
         if (RPSysCoreController::getActiveController()->downTrigger(
                 RPSysCoreController::cCursorButtons)) {
             mIsCursor = true;
@@ -227,6 +227,7 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
             mButton = RPSportsLytPlayerNumSelect::EButton_None;
         }
     } else {
+        // The pad moves between the two buttons
         u32 trig = RPSysCoreController::getActiveController()->getCursorTrig();
 
         if (trig & (EGG::cCORE_BUTTON_LEFT | EGG::cCORE_FSSTICK_LEFT)) {
@@ -241,6 +242,7 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         }
     }
 
+    // Back button of the menu frame
     if (mpMenuFrame->IsInsideBack(mCursorPos)) {
         mpMenuFrame->FocusBack(
             true, RPSysCoreController::getActiveController()->getPlayerNo());
@@ -258,6 +260,8 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         mpLayout->DeselectAll();
     }
 
+    // A pushes the selected button. B, the - Button, or A on the back button go
+    // back
     if (mButton != RPSportsLytPlayerNumSelect::EButton_None &&
         RPSysCoreController::getActiveController()->downTrigger(
             WPAD_BUTTON_A)) {
@@ -273,6 +277,7 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         mIsCursor = false;
     }
 
+    // The frame cursor is only shown for the +Control Pad
     if (mIsCursor) {
         mpFrameCursor->SetEnable(true);
         mpFrameCursor->SetTarget(mpLayout->GetBoundingPane(mButton));
@@ -281,6 +286,9 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
     }
 }
 
+/**
+ * @brief Pushes the selected button and sets the result
+ */
 void RPSportsPlayerNumSelectMgr::EnterDecide() {
     mpLayout->Decide(mButton,
                      RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1));
@@ -304,6 +312,11 @@ void RPSportsPlayerNumSelectMgr::EnterDecide() {
     }
 }
 
+/**
+ * @brief Waits for the button, then goes on to the advice, the end or the out
+ * animation
+ * @details Without advice there is no A and B Button check either.
+ */
 void RPSportsPlayerNumSelectMgr::CalcDecide() {
     if (mButton != RPSportsLytPlayerNumSelect::EButton_None) {
         mpLayout->Select(mButton);
@@ -338,6 +351,10 @@ void RPSportsPlayerNumSelectMgr::CalcBack() {
     }
 }
 
+/**
+ * @brief Opens the play advice
+ * @details It disappears at its end only if the A and B Button check follows.
+ */
 void RPSportsPlayerNumSelectMgr::EnterAdvice() {
     bool isABPress = false;
     if (mArg.isABPress && mpABPress != NULL && mpABPress->IsNeeded(-1)) {
@@ -348,6 +365,9 @@ void RPSportsPlayerNumSelectMgr::EnterAdvice() {
     mpFrameCursor->SetEnable(false);
 }
 
+/**
+ * @brief Waits for the A Button and for the end of the play advice
+ */
 void RPSportsPlayerNumSelectMgr::CalcAdvice() {
     if (mpPlayAdvice->IsState(RPSportsLytPlayAdvice::EState_Wait) &&
         RPSysCoreController::getActiveController()->downTrigger(

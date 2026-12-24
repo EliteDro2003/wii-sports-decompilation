@@ -14,21 +14,30 @@
 class RPSysCommonObject;
 
 /**
- * @brief Pack Project scene
+ * @brief Base class of all scenes: the games, the menus, the title and the logo
+ *
+ * RPSysSceneCreator creates a scene, and RPSysSceneMgr runs it. A scene has its
+ * own heap, renderer and effect creator. The screens of a pack override the
+ * lifecycle hooks below. They run in this order:
+ *
+ *   enter:  Configure, LoadResource (on the DVD thread), Reset
+ *   calc:   Calculate, but not while the game is paused
+ *   reinit: Reset, when the same scene starts again
+ *   exit:   Exit
  */
 class RPSysScene : public EGG::Scene, public IRPGrpDrawObject {
     friend class RPSysSceneCreator;
 
 public:
+    /**
+     * @brief Result of VF_0x3C. Its use is unknown
+     */
     struct UnkStruct {
         u32 unk0;
         UnkStruct() : unk0(0) {}
     };
 
 public:
-    /**
-     * @brief Constructor
-     */
     RPSysScene();
 
     /**
@@ -36,40 +45,13 @@ public:
      * @brief These functions are internal, and should not be overriden.
      */
     /**@{*/
-    /**
-     * @brief Updates the scene state
-     */
-    virtual void calc() override; // at 0xC
-
-    /**
-     * @brief Renders the scene state
-     */
-    virtual void draw() override; // at 0x10
-
-    /**
-     * @brief Enters the scene
-     */
-    virtual void enter() override; // at 0x14
-
-    /**
-     * @brief Exits the scene
-     */
-    virtual void exit() override; // at 0x18
-
-    /**
-     * @brief Re-initializes the scene
-     */
-    virtual void reinit() override; // at 0x1C
-
-    /**
-     * @brief Prepares for destruction of (and transition from) a child scene
-     */
+    virtual void calc() override;                  // at 0xC
+    virtual void draw() override;                  // at 0x10
+    virtual void enter() override;                 // at 0x14
+    virtual void exit() override;                  // at 0x18
+    virtual void reinit() override;                // at 0x1C
     virtual void incoming_childDestroy() override; // at 0x20
-
-    /**
-     * @brief Prepares for creation of (and transition to) a child scene
-     */
-    virtual void outgoing_childCreate() override; // at 0x24
+    virtual void outgoing_childCreate() override;  // at 0x24
     /**@}*/
 
     /**
@@ -78,14 +60,17 @@ public:
      * to provide scene functionality.
      */
     /**@{*/
+    /**
+     * @brief Unknown. No scene overrides it, and no call is known
+     */
     virtual UnkStruct& VF_0x3C() {
         return sUnkStruct;
     } // at 0x3C
 
     /**
-     * @brief Pause callback
+     * @brief Pause callback of the pause menu and the HOME Menu
      *
-     * @param enter Whether the pause menu is being entered
+     * @param enter Whether the pause begins (true) or ends (false)
      */
     virtual void pauseCallBack(bool /* enter */) {} // at 0x40
 
@@ -95,12 +80,12 @@ public:
     virtual void Configure() {} // at 0x44
 
     /**
-     * @brief Loads the scene's required assets
+     * @brief Loads the scene's required assets, on the DVD thread
      */
     virtual void LoadResource() {} // at 0x48
 
     /**
-     * @brief Re-initializes the scene's state
+     * @brief Sets the scene's state for a start, also for each later restart
      */
     virtual void Reset() {} // at 0x4C
 
@@ -115,89 +100,26 @@ public:
     virtual void Exit() {} // at 0x54
 
     /**
-     * @brief Runs an asynchronous task on the DVD thread
+     * @brief Runs an asynchronous task on the DVD thread, after setTaskAsync
      */
     virtual void taskAsync() {} // at 0x58
     /**@}*/
 
-    /**
-     * @brief Tests whether the scene is fully visible
-     */
     bool isSceneDisplay() const;
-
-    /**
-     * @brief Tests whether the scene is visibly obscured
-     */
     bool isSceneBlank() const;
-
-    /**
-     * @brief Tests whether a scene change would be allowed
-     */
     bool isSceneChangeEnable() const;
-
-    /**
-     * @brief Tests whether NAND access would be safe
-     */
     bool isNandAccessEnable() const;
 
-    /**
-     * @brief Sets the duration of all faders
-     *
-     * @param frame Fade duration, in frames
-     */
     void setFadeFrame(u16 frame);
-
-    /**
-     * @brief Gets the color of the manager fader
-     */
     nw4r::ut::Color getFadeColor() const;
-
-    /**
-     * @brief Sets the color of all faders
-     *
-     * @param color Fade color
-     */
     void setFadeColor(nw4r::ut::Color color);
-
-    /**
-     * @brief Sets the color of the scene fader
-     *
-     * @param color Fade color
-     */
     void setSceneFadeColor(nw4r::ut::Color color);
-
-    /**
-     * @brief Begins fading in the scene fader
-     *
-     * @return Success
-     */
     bool startFadeIn();
-
-    /**
-     * @brief Begins fading out the scene fader
-     *
-     * @return Success
-     */
     bool startFadeOut();
 
-    /**
-     * @brief Toggles screen dimming
-     * @note If "Screen Saver Mode" is disabled, dimming is always OFF.
-     *
-     * @param enable Whether to dim the screen
-     */
     void setDimming(bool enable);
 
-    /**
-     * @brief Sets this scene's parent/creator ID
-     *
-     * @param id ID of this scene's parent/creator
-     */
     void setCreatorSceneID(s32 id);
-
-    /**
-     * @brief Gets this scene's parent/creator ID
-     */
     s32 getCreatorSceneID() const;
 
     /**
@@ -214,94 +136,31 @@ public:
         return mpRenderer;
     }
 
-    /**
-     * @brief Marks this scene as a child of the previous scene
-     */
     void setChildScene();
 
-    /**
-     * @brief Displays the game's build date timestamp
-     *
-     * @param color Text color
-     */
     void drawTimeStamp(nw4r::ut::Color color);
 
-    /**
-     * @brief Marks that this scene requires an asynchronous task
-     */
     void setTaskAsync();
-
-    /**
-     * @brief Tests whether this scene's asynchronous task has finished
-     */
     bool isTaskAsyncFinish() const;
 
 private:
-    /**
-     * @brief Prepares this scene to be entered
-     */
     DECOMP_INLINE void incomingScene();
-
-    /**
-     * @brief Prepares this scene to be exited
-     */
     void outgoingScene();
-
-    /**
-     * @brief Finalizes this scene after being exited
-     */
     void exitScenePost();
 
-    /**
-     * @brief Initializes this scene's members
-     */
     void init();
 
     void loadUpdate();
 
-    /**
-     * @brief Creates the asynchronous task thread if requested by the scene
-     */
     void initTaskAsync();
-
-    /**
-     * @brief Enables the "Now Loading" message display
-     */
     void enableLoadMessage();
-
-    /**
-     * @brief Loads this scene's resources asynchronously
-     */
     void load();
-
-    /**
-     * @brief Loads this scene's resources asynchronously, displaying a "Now
-     * Loading" message if the feature is enabled
-     */
     void loadMessage();
 
-    /**
-     * @brief Polls the status of the DVD task thread
-     */
     void updateDvdEndMessage();
-
-    /**
-     * @brief Polls the status of the NAND task thread
-     */
     void updateNandEndMessage();
 
-    /**
-     * @brief Thread function for the LoadResource phase
-     *
-     * @param pArg Thread function argument
-     */
     static void loadResourceFunc(void* pArg);
-
-    /**
-     * @brief Thread function for the scene's task
-     *
-     * @param pArg Thread function argument
-     */
     static void taskAsyncFunc(void* pArg);
 
 private:
@@ -312,7 +171,7 @@ private:
         EFlag_LoadMessage,      //!< Display "Now Loading" message
         EFlag_TaskAsyncSet,     //!< The scene requested an asynchronous task
         EFlag_TaskAsyncRunning, //!< The asynchronous task is running
-        EFlag_IsChild,          //!< This scene was created as a child
+        EFlag_IsParent,         //!< The next scene becomes a child of this one
     };
 
 private:
@@ -328,7 +187,7 @@ private:
     EGG::Heap* mpSceneHeap; // at 0x38
     //! Scene flags
     EGG::TBitFlag<u32> mFlags; // at 0x3C
-    //! ID of the previous scene
+    //! ID of the scene that was active before this one. -1 at boot
     s32 mCreatorSceneID; // at 0x40
 };
 

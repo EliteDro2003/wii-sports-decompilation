@@ -3,6 +3,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbJudge.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbLytVsGame.h>
 
+//! From a change of a count until the lamps change (frames)
 static f32 COUNT_DELAY = 60.0f;
 
 RPBsbVsScore2D::RPBsbVsScore2D(RPBsbScore* pScore)
@@ -20,6 +21,9 @@ RPBsbVsScore2D::RPBsbVsScore2D(RPBsbScore* pScore)
 
 RPBsbVsScore2D::~RPBsbVsScore2D() {}
 
+/**
+ * @brief Creates the objects for the three counts
+ */
 void RPBsbVsScore2D::VF_0xC() {
     for (int i = 0; i < cCountNum; i++) {
         mpCounts[i] = new Count();
@@ -28,8 +32,14 @@ void RPBsbVsScore2D::VF_0xC() {
     }
 }
 
+/**
+ * @brief Has nothing to load
+ */
 void RPBsbVsScore2D::VF_0x10() {}
 
+/**
+ * @brief Goes back to the start of a match and puts the counts into the list
+ */
 void RPBsbVsScore2D::VF_0x14() {
     mIsShown = FALSE;
     mScoreStep = 0;
@@ -45,9 +55,9 @@ void RPBsbVsScore2D::VF_0x14() {
 
 void RPBsbVsScore2D::SetLyt(RPBsbLytVsGame* pLyt) {
     mpLyt = pLyt;
-    mpCounts[0]->mpLyt = pLyt;
-    mpCounts[1]->mpLyt = pLyt;
-    mpCounts[2]->mpLyt = pLyt;
+    mpCounts[ECount_Ball]->mpLyt = pLyt;
+    mpCounts[ECount_Strike]->mpLyt = pLyt;
+    mpCounts[ECount_Out]->mpLyt = pLyt;
 }
 
 void RPBsbVsScore2D::Show() {
@@ -64,22 +74,25 @@ void RPBsbVsScore2D::Hide() {
     }
 }
 
+/**
+ * @brief Changes the score after its animation, and passes the counts on
+ */
 BOOL RPBsbVsScore2D::VF_0x18() {
     switch (mScoreStep) {
-    case 0: {
+    case EScoreStep_None: {
         break;
     }
 
-    case 1: {
+    case EScoreStep_Play: {
         mpLyt->PlayScore(mScoreTeam);
         mScoreStep++;
         break;
     }
 
-    case 2: {
+    case EScoreStep_Wait: {
         if (mpLyt->IsScoreFinished(mScoreTeam)) {
             mpLyt->SetScore(mScoreTeam, mScore);
-            mScoreStep = 0;
+            mScoreStep = EScoreStep_None;
         }
         break;
     }
@@ -96,9 +109,15 @@ BOOL RPBsbVsScore2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Changes the score of a team, with an animation
+ *
+ * @param team Team
+ * @param score New total of the team
+ */
 void RPBsbVsScore2D::StartScore(int team, int score) {
     mScoreTeam = team;
-    mScoreStep = 1;
+    mScoreStep = EScoreStep_Play;
     mScore = score;
 }
 
@@ -106,30 +125,42 @@ void RPBsbVsScore2D::UpdateInning() {
     mpLyt->SetInning(mpScore->mInning);
 }
 
+/**
+ * @brief Has nothing to draw, the layout does it
+ */
 BOOL RPBsbVsScore2D::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the object out of the list
+ */
 void RPBsbVsScore2D::VF_0x24() {
     Remove();
 }
 
 RPBsbVsScore2D::Count::~Count() {}
 
+/**
+ * @brief Goes back to a count of 0. The lamps do not change.
+ */
 void RPBsbVsScore2D::Count::VF_0x14() {
     mStep = 0;
     mNum = 0;
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Changes the lamps when the delay is over
+ */
 BOOL RPBsbVsScore2D::Count::VF_0x18() {
     switch (mStep) {
-    case 0: {
+    case EStep_None: {
         mTimer = 0.0f;
         break;
     }
 
-    case 1: {
+    case EStep_Wait: {
         mTimer += 1.0f;
 
         if (mTimer > mDelay) {
@@ -150,7 +181,7 @@ BOOL RPBsbVsScore2D::Count::VF_0x18() {
             }
             }
 
-            mStep = 0;
+            mStep = EStep_None;
         }
         break;
     }

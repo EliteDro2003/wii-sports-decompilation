@@ -29,13 +29,22 @@ class Pane;
 
 /**
  * @brief Confirms the chosen players on the player select screen
- * @details Runs the player list with its two buttons, then the play advice and
- * the A and B Button check.
+ * @details RPSysPlayerSelectScene creates the only instance and starts it when
+ * every player has a Mii. The manager shows the list of the players with the
+ * buttons "Change" and "OK". The player moves with the pointer or with the
+ * +Control Pad. The last one used counts (mIsCursor).
+ *
+ * After "OK" come the play advice and the A and B Button check, if Arg asks for
+ * them. After "Change" or the back button the list disappears. Both ways lead
+ * to EState_End, and GetResult tells what was chosen.
  */
 class RPSportsPlayerNumSelectMgr : public IRPSysHostIOSocket {
 public:
     static const int PLAYER_MAX = 4;
 
+    /**
+     * @brief Result of the selection
+     */
     enum EResult {
         EResult_None = -1,
         EResult_Decide,   //!< Players were confirmed
@@ -47,26 +56,17 @@ public:
      * @brief Start arguments
      */
     struct Arg {
-        int num;                          // at 0x0
-        RPSysAvatar* pAvatars[PLAYER_MAX]; // at 0x4
-        s32 controllers[PLAYER_MAX];      // at 0x14
-        s32 advice;                       // at 0x24
-        bool isABPress;                   // at 0x28
+        int num;                           // at 0x0, number of players
+        RPSysAvatar* pAvatars[PLAYER_MAX]; // at 0x4, Mii of each player
+        s32 controllers[PLAYER_MAX];       // at 0x14, remote of each player
+        s32 advice;     // at 0x24, RPSportsLytPlayAdvice::EAdvice or -1 (none)
+        bool isABPress; // at 0x28, allows the A and B Button check
 
         Arg();
     };
 
 public:
-    /**
-     * @brief Creates the instance
-     *
-     * @param mode Player select mode
-     */
     static void CreateInstance(int mode);
-
-    /**
-     * @brief Destroys the instance
-     */
     static void DestroyInstance();
 
     /**
@@ -76,54 +76,17 @@ public:
         return spInstance;
     }
 
-    /**
-     * @brief Loads the layouts
-     */
     void Load();
-
-    /**
-     * @brief Hides everything
-     *
-     * @param pMenuFrame Menu frame that owns the back button
-     */
     void Reset(RPSportsLytMenuFrame* pMenuFrame);
-
-    /**
-     * @brief Updates the state and the layouts
-     */
     void Calc();
-
-    /**
-     * @brief Draws the player list
-     */
     void Draw();
-
-    /**
-     * @brief Draws the frame cursor
-     */
     void DrawCursor();
-
-    /**
-     * @brief Draws the play advice and the A and B Button check
-     */
     void DrawFront();
-
-    /**
-     * @brief Starts the selection
-     *
-     * @param rArg Start arguments
-     */
     void Start(const Arg& rArg);
-
-    /**
-     * @brief Gets the pane that marks where a player's Mii is drawn
-     *
-     * @param player Player index
-     */
     nw4r::lyt::Pane* Get3DPane(int player);
 
     /**
-     * @brief Tests whether the selection is over or the layout is disappearing
+     * @brief Tests whether the selection is over or the list is disappearing
      */
     bool IsDecide() const {
         return mpStateMachine->IsState(EState_Out) || IsEnd();
@@ -144,7 +107,7 @@ public:
     }
 
     /**
-     * @brief Gets the player select mode
+     * @brief Gets the current pack (RPSysSceneCreator::EPackID)
      */
     int GetMode() const {
         return mMode;
@@ -165,8 +128,11 @@ public:
     }
 
 private:
+    /**
+     * @brief State of the manager
+     */
     enum EState {
-        EState_Hidden,
+        EState_Hidden,  //!< Nothing is shown
         EState_In,      //!< Player list is appearing
         EState_Select,  //!< Accepting input
         EState_Decide,  //!< Button is pushed
@@ -174,7 +140,7 @@ private:
         EState_Advice,  //!< Play advice is shown
         EState_ABPress, //!< A and B Button check is shown
         EState_Out,     //!< Player list is disappearing
-        EState_End,
+        EState_End,     //!< Selection is over
 
         EState_Max
     };
@@ -182,7 +148,6 @@ private:
 private:
     RPSportsPlayerNumSelectMgr(int mode);
     virtual ~RPSportsPlayerNumSelectMgr(); // at 0x8
-
     void EnterIn();
     void CalcIn();
     void EnterSelect();
@@ -202,24 +167,30 @@ private:
 private:
     static RPSportsPlayerNumSelectMgr* spInstance;
 
-    int mMode;                                                        // at 0x4
-    Arg mArg;                                                         // at 0x8
-    RPSportsMgrStateMachine<RPSportsPlayerNumSelectMgr>* mpStateMachine; // at 0x34
-    int mResult;                                                      // at 0x38
-    int mButton;                                                      // at 0x3C
-    int mPrevButton;                                                  // at 0x40
-    int unk44;                                                        // at 0x44
-    int mPointedButton;                                               // at 0x48
-    int mPrevPointedButton;                                           // at 0x4C
-    bool mIsCursor;                                                   // at 0x50
-    EGG::Vector2f mCursorPos;                                         // at 0x54
-    bool mIsBackPointed;                                              // at 0x5C
-    RPSportsLytPlayerNumSelect* mpLayout;                             // at 0x60
-    RPSportsLytPlayAdvice* mpPlayAdvice;                              // at 0x64
-    RPSportsLytMenuFrame* mpMenuFrame;                                // at 0x68
-    RPUtlLytFrameCursor* mpFrameCursor;                               // at 0x6C
-    RPSportsLytABPress* mpABPress;                                    // at 0x70
-    RPSysMessage* mpMessage;                                          // at 0x74
+    int mMode; // at 0x4, current pack (RPSysSceneCreator::EPackID)
+    Arg mArg;  // at 0x8
+    //! States (EState)
+    RPSportsMgrStateMachine<RPSportsPlayerNumSelectMgr>*
+        mpStateMachine; // at 0x34
+    int mResult;        // at 0x38, EResult
+
+    // Buttons are RPSportsLytPlayerNumSelect::EButton
+    int mButton;              // at 0x3C, highlighted button
+    int mPrevButton;          // at 0x40, last button that was not EButton_None
+    int unk44;                // at 0x44, not used
+    int mPointedButton;       // at 0x48, button under the pointer
+    int mPrevPointedButton;   // at 0x4C, the same in the last frame
+    bool mIsCursor;           // at 0x50, whether the +Control Pad selects
+    EGG::Vector2f mCursorPos; // at 0x54, position of the pointer
+    //! Whether the pointer was on the back button in the last frame
+    bool mIsBackPointed; // at 0x5C
+
+    RPSportsLytPlayerNumSelect* mpLayout; // at 0x60
+    RPSportsLytPlayAdvice* mpPlayAdvice;  // at 0x64
+    RPSportsLytMenuFrame* mpMenuFrame;    // at 0x68, owned by the scene
+    RPUtlLytFrameCursor* mpFrameCursor;   // at 0x6C
+    RPSportsLytABPress* mpABPress;        // at 0x70, only in the Sports Pack
+    RPSysMessage* mpMessage;              // at 0x74, common messages
 };
 
 //! @}
