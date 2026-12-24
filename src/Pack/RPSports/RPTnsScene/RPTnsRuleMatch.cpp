@@ -45,7 +45,7 @@ void RPTnsRuleMatch::OnReset() {
     mBallResult = EBallResult_None;
     mFaultNum = -1;
     mResult = EResult_Point;
-    unkC = 0;
+    mServeSide = 0;
     mDeuceNum = 0;
     mWinner = 0;
     mPointPlayer = 0;
@@ -77,17 +77,17 @@ void RPTnsRuleMatch::OnStartPoint() {
     if (mFaultNum < 0) {
         if (mResult == EResult_Game || mResult == EResult_Set) {
             int server = mServerPosition;
-            unkC = 1;
+            mServeSide = 1;
             mServerPosition = server ^ 1;
             RPTnsMain::GetInstance()
                 ->GetLayoutManager()
                 ->mpLytVsScore->ClearScore();
         }
 
-        if (unkC == 0) {
-            unkC = 1;
+        if (mServeSide == 0) {
+            mServeSide = 1;
         } else {
-            unkC = 0;
+            mServeSide = 0;
         }
 
         int server = mServerPosition;
@@ -121,7 +121,7 @@ void RPTnsRuleMatch::OnStartPoint() {
 }
 
 void RPTnsRuleMatch::StartMatch() {
-    unkC = 1;
+    mServeSide = 1;
     StartPoint();
 }
 

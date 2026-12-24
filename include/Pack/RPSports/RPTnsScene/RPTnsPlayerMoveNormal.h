@@ -12,6 +12,11 @@
 
 /**
  * @brief Movement of a player in a match
+ *
+ * @details RPTnsPlayerManager has one for each player. It uses all four
+ * positions of the court. After a shot, the player at the baseline goes back to
+ * the middle. The player at the net covers the side that the partner leaves
+ * open.
  */
 class RPTnsPlayerMoveNormal : public RPTnsPlayerMoveWalkBase {
 public:
@@ -24,20 +29,15 @@ public:
     virtual void OnReset();                     // at 0xC
     virtual void OnStartPoint();                // at 0x1C
     virtual void OnEnemyShot(RPTnsBall* pBall); // at 0x20
-    /**
-     * @brief Saves the state of this object
-     */
-    virtual void SaveState(); // at 0x2C
-    /**
-     * @brief Loads the state of this object
-     */
-    virtual void LoadState(); // at 0x30
-    virtual void OnSwing(); // at 0x34
-    virtual void VF_0x48(); // at 0x48
-    virtual void VF_0x4C(); // at 0x4C
+    virtual void SaveState();                   // at 0x2C
+    virtual void LoadState();                   // at 0x30
+    virtual void OnSwing();                     // at 0x34
+    virtual void VF_0x48();                     // at 0x48
+    virtual void StartReturn();                 // at 0x4C
 
 private:
-    u8* mpState; // at 0x358, room for cStateNum copies of this object
+    // Room for cStateNum copies of this object, but only the first one is used
+    u8* mpState; // at 0x358
 };
 
 //! @}

@@ -9,14 +9,21 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSwing.h>
 
 #include <cmath>
 
-// TODO: use RPTnsSwing.h
-struct RPTnsSwingView {
-    char unk0[0x8];
-    int mType; // at 0x8
-};
+//! Normal walking speed (units per ball step)
+static const f32 WALK_SPEED = 0.25f;
+//! Distance to the side of the ball at which the player stands to hit it
+static const f32 HIT_DISTANCE = 10.0f;
+//! The walk aims to be at the target this many ball steps before the ball
+static const f32 EARLY_TIME = 180.0f;
+//! A player does not come closer to the net than this
+static const f32 NET_DISTANCE = 8.0f;
+//! Smallest and largest speed at which mPos follows mWalkPos (per ball step)
+static const f32 FOLLOW_SPEED_MIN = 0.075f;
+static const f32 FOLLOW_SPEED_MAX = 0.4f;
 
 /**
  * @brief Gets the length of a vector without its height
@@ -26,7 +33,7 @@ static inline f32 LenXZ(const nw4r::math::VEC3& rVec) {
 }
 
 /**
- * @brief Tests whether a path has points that a player can reach
+ * @brief Tests whether the path of a ball was calculated
  */
 static inline BOOL IsValid(const RPTnsBallPredict* pPredict) {
     return pPredict->mpStart != NULL && pPredict->mpEnd != NULL;
@@ -35,8 +42,11 @@ static inline BOOL IsValid(const RPTnsBallPredict* pPredict) {
 /**
  * @brief Fills the targets from the path of a ball
  *
- * @details UpdateTargets has the same body, but the order of its locals in the
- * original is different from the inlined copies.
+ * @details The targets are spread evenly over the part of the path that is in
+ * reach. Each one is next to the ball, on the side that VF_0x50 picks.
+ *
+ * MATCH: UpdateTargets has the same body, but its locals are in another order
+ * than in the inlined copies of this function.
  */
 inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
     RPTnsBallPredict* pPredict = pBall->mpPredict;
@@ -56,9 +66,9 @@ inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
             f32 reach;
             if (VF_0x50(&local)) {
                 p->side = RPTnsPlayer::ESide_1;
-                reach = 10.0f;
+                reach = HIT_DISTANCE;
             } else {
-                reach = -10.0f;
+                reach = -HIT_DISTANCE;
                 p->side = RPTnsPlayer::ESide_0;
             }
             p->pos.x = local.x + reach;
@@ -83,10 +93,10 @@ void RPTnsPlayerMoveWalkBase::OnReset() {
     mWalkPos = mPos;
     mStepVelocity = RPUtlDirMath::VEC3_ZERO;
 
-    SetTargets(mPos, 0.0f, 3);
+    SetTargets(mPos, 0.0f, cNoSide);
     mpTarget = &mTargets[0];
 
-    mWalkSpeed = 0.25f;
+    mWalkSpeed = WALK_SPEED;
     mLean = RPUtlDirMath::VEC3_ZERO;
     mSwingTime = 0;
     mLeanTime = 0;
@@ -101,7 +111,10 @@ void RPTnsPlayerMoveWalkBase::OnReset() {
 }
 
 /**
- * @brief Puts the player at the start position of a point
+ * @brief Stops every movement for a new point
+ *
+ * @details The derived classes set the start position after this. A CPU gets a
+ * little of its stamina (unk48) back.
  */
 void RPTnsPlayerMoveWalkBase::OnStartPoint() {
     mPos = RPUtlDirMath::VEC3_ZERO;
@@ -110,14 +123,14 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
     mDir.z.z = -1.0f;
     mStepVelocity = RPUtlDirMath::VEC3_ZERO;
     mWalkPos = mPos;
-    mWalkSpeed = 0.25f;
+    mWalkSpeed = WALK_SPEED;
     mLean = RPUtlDirMath::VEC3_ZERO;
     mSwingTime = 0;
     mIsReturn = FALSE;
     mIsStep = FALSE;
     mSwingWait = 0;
 
-    SetTargets(mPos, 0.0f, 3);
+    SetTargets(mPos, 0.0f, cNoSide);
     mpTarget = &mTargets[0];
 
     if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu) {
@@ -130,6 +143,8 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
 
 /**
  * @brief Fills the targets from the path of a ball
+ *
+ * @see FillTargets
  */
 void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
     RPTnsBallPredict* pPredict = pBall->mpPredict;
@@ -149,9 +164,9 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
             f32 reach;
             if (VF_0x50(&local)) {
                 p->side = RPTnsPlayer::ESide_1;
-                reach = 10.0f;
+                reach = HIT_DISTANCE;
             } else {
-                reach = -10.0f;
+                reach = -HIT_DISTANCE;
                 p->side = RPTnsPlayer::ESide_0;
             }
             p->pos.x = local.x + reach;
@@ -165,7 +180,12 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
 }
 
 /**
- * @brief Tests which side of the player a point is on
+ * @brief Tests whether the player takes a ball on the left side of the body
+ *
+ * @details Close to a side line the player stays on the side of the middle.
+ * Everywhere else the side is the one that the ball is on.
+ *
+ * @param pPos Position of the ball, in the player's own half
  */
 BOOL RPTnsPlayerMoveWalkBase::VF_0x50(const nw4r::math::VEC3* pPos) {
     if (pPos->x >= 30.0f) {
@@ -178,7 +198,7 @@ BOOL RPTnsPlayerMoveWalkBase::VF_0x50(const nw4r::math::VEC3* pPos) {
 }
 
 /**
- * @brief Updates the timers, once per frame
+ * @brief Counts mSwingWait down, once per frame before the ball steps
  */
 void RPTnsPlayerMoveWalkBase::PreCalc() {
     mSlideSpeed = 0.0f;
@@ -191,6 +211,9 @@ void RPTnsPlayerMoveWalkBase::PreCalc() {
 
 /**
  * @brief Updates the movement for one ball step
+ *
+ * @details It makes the targets again while the player has to hit the ball,
+ * because the side of the ball depends on where the player is.
  */
 void RPTnsPlayerMoveWalkBase::SubCalc() {
     if (mpPlayer->IsTurn() && !mpPlayer->mpBalls->IsEmpty()) {
@@ -204,7 +227,8 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
 }
 
 /**
- * @brief Updates the side and the direction, once per frame
+ * @brief Updates the side and the direction, once per frame after the ball
+ * steps
  */
 void RPTnsPlayerMoveWalkBase::Calc() {
     if (mpTarget->side == RPTnsPlayer::ESide_0) {
@@ -223,9 +247,11 @@ void RPTnsPlayerMoveWalkBase::Calc() {
 }
 
 /**
- * @brief Moves the player
+ * @brief Moves the player by one ball step
+ *
+ * @param isReal Whether this is not a simulated swing of RPTnsSwing
  */
-void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
+void RPTnsPlayerMoveWalkBase::VF_0x24(int isReal) {
     VF_0x48();
 
     mSwingTime--;
@@ -235,6 +261,8 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
     SelectTarget();
 
+    // Walk to the target, just fast enough to be there before the ball. The
+    // way back is always at full speed
     nw4r::math::VEC3 walk;
     nw4r::math::VEC3 diff;
     diff.x = mpTarget->pos.x - mWalkPos.x;
@@ -244,7 +272,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
     RPTnsBall* pBall = mpPlayer->GetBall();
     int step = pBall != NULL ? pBall->mStep : 0;
     f32 time = mpTarget->time - step;
-    time -= 180.0f;
+    time -= EARLY_TIME;
     if (time < 1.0f) {
         time = 1.0f;
     }
@@ -267,6 +295,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
         walk.z = diff.z * speed;
     }
 
+    // Step or jump of a swing: drag and gravity
     mStepVelocity.x *= 0.995f;
     mStepVelocity.y *= 0.995f;
     mStepVelocity.z *= 0.995f;
@@ -281,15 +310,18 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
     mPos.y += mStepVelocity.y;
     mPos.z += mStepVelocity.z;
 
-    CalcCollision(arg0);
+    CalcCollision(isReal);
 
-    if (mWalkPos.z < 8.0f) {
-        mWalkPos.z = 8.0f;
+    // Stay away from the net
+    if (mWalkPos.z < NET_DISTANCE) {
+        mWalkPos.z = NET_DISTANCE;
     }
-    if (mPos.z < 8.0f) {
-        mPos.z = 8.0f;
+    if (mPos.z < NET_DISTANCE) {
+        mPos.z = NET_DISTANCE;
     }
 
+    // In a match, the player at the net stays in the front half of the way
+    // between the net and the partner
     if (mpPlayer->GetFormation() && RPTnsConfig::GetInstance()->GetGameMode() ==
                                         RPTnsConfig::EGameMode_Vs) {
         nw4r::math::VEC3 partner = *mpPlayer->GetPlayerXor2()->GetPos();
@@ -297,12 +329,15 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
         if (mWalkPos.z > limit) {
             mWalkPos.z = limit;
         }
-        // @bug Should probably limit mPos
+        // @bug This should limit mPos, like the test for the net above. mPos
+        // stays behind the limit until it follows mWalkPos there
         if (mPos.z > limit) {
             mWalkPos.z = limit;
         }
     }
 
+    // Let mPos follow mWalkPos: 1% of the way in each step, but not slower than
+    // FOLLOW_SPEED_MIN. The height takes the whole way
     nw4r::math::VEC3 rest;
     rest.x = mWalkPos.x - mPos.x;
     rest.y = mWalkPos.y - mPos.y;
@@ -314,20 +349,20 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
     move.z = 0.01f * rest.z;
 
     f32 moveLen = LenXZ(move);
-    if (moveLen < 0.075f) {
-        if (0.075f >= LenXZ(rest)) {
+    if (moveLen < FOLLOW_SPEED_MIN) {
+        if (FOLLOW_SPEED_MIN >= LenXZ(rest)) {
             move.x = mWalkPos.x - mPos.x;
             move.z = mWalkPos.z - mPos.z;
         } else {
-            f32 scale = 0.075f / moveLen;
+            f32 scale = FOLLOW_SPEED_MIN / moveLen;
             move.x *= scale;
             move.z *= scale;
         }
     }
 
     f32 total = nw4r::math::VEC3Len(&move);
-    if (total > 0.4f) {
-        f32 scale = 0.4f / total;
+    if (total > FOLLOW_SPEED_MAX) {
+        f32 scale = FOLLOW_SPEED_MAX / total;
         move.x *= scale;
         move.y *= scale;
         move.z *= scale;
@@ -344,18 +379,30 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
 /**
  * @brief Reacts to a surface that a part of the player touches
+ *
+ * @details The changes go into the ranges of this ball step, which
+ * CalcCollision applies. The normal is on the court, but mStepVelocity is in
+ * the player's own half. For a player at the far end, only their heights fit
+ * together.
+ *
+ * @param pNormal Normal of the surface, on the court
+ * @param part What touches the surface, see EPart
+ * @param depth How deep the part is in the surface
+ * @param friction Largest friction, as a part of the speed into the surface
+ * @param bounce Part of the speed that comes back
  */
 void RPTnsPlayerMoveWalkBase::Collide(const nw4r::math::VEC3* pNormal, int part,
                                       f32 depth, f32 friction, f32 bounce) {
     nw4r::math::VEC3 vec;
 
     switch (part) {
-    case 0: {
+    case EPart_WalkPos: {
         vec.x = pNormal->x * depth;
         vec.y = pNormal->y * depth;
         vec.z = pNormal->z * depth;
         mWalkPosRange.Add(vec);
 
+        // Speed into the surface
         f32 speed = -pNormal->x * mStepVelocity.x -
                     pNormal->y * mStepVelocity.y - pNormal->z * mStepVelocity.z;
         if (speed > 0.0f) {
@@ -387,7 +434,7 @@ void RPTnsPlayerMoveWalkBase::Collide(const nw4r::math::VEC3* pNormal, int part,
         break;
     }
 
-    case 1: {
+    case EPart_Body: {
         vec.x = pNormal->x * depth;
         vec.y = pNormal->y * depth;
         vec.z = pNormal->z * depth;
@@ -399,36 +446,41 @@ void RPTnsPlayerMoveWalkBase::Collide(const nw4r::math::VEC3* pNormal, int part,
 }
 
 /**
- * @brief Collides the player with the court
+ * @brief Collides the player with the objects of the court
+ *
+ * @param isReal Whether this is not a simulated swing of RPTnsSwing
  */
-void RPTnsPlayerMoveWalkBase::CalcCollision(int arg0) {
+void RPTnsPlayerMoveWalkBase::CalcCollision(int isReal) {
     mWalkPosRange.Clear();
     mVelocityRange.Clear();
     mPosRange.Clear();
 
+    // The player is three spheres on the court: one at mWalkPos, and two for
+    // the lower and the upper part of the body at mPos
     RPTnsObjManager* pObjManager = RPTnsMain::GetInstance()->GetObjManager();
 
     nw4r::math::VEC3 pos;
     pos = mWalkPos;
     pos.y += 5.75f;
     mpPlayer->Mirror(&pos, &pos);
-    pObjManager->CollidePlayer(this, &pos, 0, reinterpret_cast<void*>(arg0),
-                               5.75f);
+    pObjManager->CollidePlayer(this, &pos, EPart_WalkPos,
+                               reinterpret_cast<void*>(isReal), 5.75f);
 
     pos = mPos;
     pos.y += 5.75f;
     mpPlayer->Mirror(&pos, &pos);
-    pObjManager->CollidePlayer(this, &pos, 1, reinterpret_cast<void*>(arg0),
-                               5.75f);
+    pObjManager->CollidePlayer(this, &pos, EPart_Body,
+                               reinterpret_cast<void*>(isReal), 5.75f);
 
     pos = mPos;
     pos.x += 11.5f * mDir.y.x;
     pos.y += 11.5f * mDir.y.y;
     pos.z += 11.5f * mDir.y.z;
     mpPlayer->Mirror(&pos, &pos);
-    pObjManager->CollidePlayer(this, &pos, 1, reinterpret_cast<void*>(arg0),
-                               4.0f);
+    pObjManager->CollidePlayer(this, &pos, EPart_Body,
+                               reinterpret_cast<void*>(isReal), 4.0f);
 
+    // Collide filled the ranges. Apply them in the player's own half
     nw4r::math::VEC3 add;
 
     add = RPUtlDirMath::VEC3_ZERO;
@@ -464,7 +516,7 @@ void RPTnsPlayerMoveWalkBase::OnSwing() {
  * @brief Called when a player of the same team hits a ball
  */
 void RPTnsPlayerMoveWalkBase::OnTeamShot(RPTnsBall* pBall) {
-    VF_0x4C();
+    StartReturn();
     mpPlayer->RemoveBall(pBall, TRUE);
 }
 
@@ -477,6 +529,9 @@ void RPTnsPlayerMoveWalkBase::OnEnemyBallPath(RPTnsBall* pBall) {
 
 /**
  * @brief Walks to a point between the position and the target
+ *
+ * @param pOffset Offset to add to the position first (optional)
+ * @param rate Ratio, 0 for the position and 1 for the target
  */
 void RPTnsPlayerMoveWalkBase::SetTargetRate(const nw4r::math::VEC3* pOffset,
                                             f32 rate) {
@@ -494,13 +549,17 @@ void RPTnsPlayerMoveWalkBase::SetTargetRate(const nw4r::math::VEC3* pOffset,
     do {
         p->pos = pos;
         p->time = 0.0f;
-        p->side = 3;
+        p->side = cNoSide;
     } while (--p >= &mTargets[0]);
     mpTarget = &mTargets[0];
 }
 
 /**
- * @brief Picks the first target that the player can reach in time
+ * @brief Picks the target for this ball step
+ *
+ * @details The player at the baseline keeps mTargets[0], the last one on a
+ * path. The player at the net takes the first one that it can reach before the
+ * ball, but only from the first third of the path.
  */
 void RPTnsPlayerMoveWalkBase::SelectTarget() {
     bool isBack = mpPlayer->GetFormation() == 0;
@@ -512,18 +571,20 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
         RPTnsBall* pBall = mpPlayer->GetBall();
         int step = pBall != NULL ? pBall->mStep : 0;
 
+        // The first 11 targets of the path: 31 down to 21
         Target* pLast = &mTargets[21];
         mpTarget = &mTargets[cTargetNum - 1];
         do {
             f32 time = mpTarget->time - step;
             if (time <= 0.0f) {
+                // The ball is past it
                 continue;
             }
 
             nw4r::math::VEC3 diff;
             diff.x = mpTarget->pos.x - mPos.x;
             diff.z = mpTarget->pos.z - mPos.z;
-            if (0.25f * time > LenXZ(diff)) {
+            if (WALK_SPEED * time > LenXZ(diff)) {
                 break;
             }
         } while (--mpTarget >= pLast);
@@ -532,12 +593,17 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
             mpTarget = pLast;
         }
     } else {
+        // StartReturn puts the waiting position here
         mpTarget = &mTargets[cTargetNum - 1];
     }
 }
 
 /**
  * @brief Starts the step or the jump of a swing
+ *
+ * @details For a forehand or a backhand, unk44 becomes the distance to the
+ * ball: 0 at 10 units, 1 from 30 units on, and negative below 10 units. It
+ * stays 0 when the function does not get that far.
  */
 void RPTnsPlayerMoveWalkBase::StartSwing() {
     unk44 = 0.0f;
@@ -553,8 +619,9 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
     }
     mIsStep = TRUE;
 
-    switch (reinterpret_cast<RPTnsSwingView*>(mpPlayer->mpSwing)->mType) {
-    case 2: {
+    switch (mpPlayer->mpSwing->mState) {
+    case RPTnsSwing::EState_Serve: {
+        // Jump straight up to a high ball
         nw4r::math::VEC3 ball;
         mpPlayer->Mirror(&ball, mpPlayer->GetBallPos());
 
@@ -580,18 +647,20 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
         break;
     }
 
-    case 0:
-    case 1: {
+    case RPTnsSwing::EState_Forehand:
+    case RPTnsSwing::EState_Backhand: {
         RPTnsBall* pBall = mpPlayer->GetBall();
         if (pBall == NULL || pBall->mState == RPTnsBall::EState_Toss) {
             break;
         }
 
+        // Only step when the ball is near the target
         f32 time = mpTarget->time - pBall->mStep;
         if (time > 150.0f || time < -150.0f) {
             break;
         }
 
+        // From the player to where the ball will be in five frames
         nw4r::math::VEC3 ball;
         pBall->Predict(20, &ball, NULL);
         mpPlayer->Mirror(&ball, &ball);
@@ -601,7 +670,8 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
         diff.y = ball.y - mPos.y;
         diff.z = ball.z - mPos.z;
 
-        if (reinterpret_cast<RPTnsSwingView*>(mpPlayer->mpSwing)->mType == 0) {
+        // No step when the ball is on the other side of the body
+        if (mpPlayer->mpSwing->mState == RPTnsSwing::EState_Forehand) {
             if (diff.x < -0.5f) {
                 break;
             }
@@ -611,6 +681,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
             }
         }
 
+        // Step to a ball that is far away
         f32 len = LenXZ(diff);
         f32 rate = (len - 10.0f) / 20.0f;
         if (rate > 0.0f) {
@@ -624,6 +695,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
         }
         unk44 = rate;
 
+        // Jump to a high ball
         f32 height = (diff.y - 10.0f) / 20.0f;
         if (height > 0.0f) {
             if (height > 1.0f) {
@@ -635,6 +707,8 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
             }
         }
 
+        // Lean to the ball. A ball further away needs more, and can need a longer
+        // pause before the player walks again
         f32 lean = LenXZ(diff);
         if (0.0f < lean) {
             f32 t = (lean - 7.5f) / 32.5f;
@@ -662,15 +736,18 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
     }
     }
 
+    // A player without stamina steps at half the speed. If there was no new
+    // step, this slows down what is left of the last one
     f32 speed = (0.5f + 0.5f * unk48) * mpPlayer->mAbility.dashSpeed;
     mStepVelocity.x *= speed;
     mStepVelocity.z *= speed;
 }
 
 /**
- * @brief Updates the direction of the player
+ * @brief Updates the direction of the player, once per frame
  */
 void RPTnsPlayerMoveWalkBase::CalcDir() {
+    // Up axis: lean in a swing, and stand up at the end of it
     if (mSwingTime < mLeanTime && !mIsStep) {
         mDir.y.x += 0.1f * -mDir.y.x;
         mDir.y.y += 0.1f * (1.0f - mDir.y.y);
@@ -684,9 +761,11 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
         mDir.y = RPUtlDirMath::VEC3_Y;
     }
 
+    // Direction to look in: to the ball or the server while waiting for the
+    // serve, otherwise straight to the net
     nw4r::math::VEC3 dir;
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
-        1) {
+        RPTnsRuleBase::EState_Ready) {
         nw4r::math::VEC3 ball;
         RPTnsBall* pBall = mpPlayer->GetBall();
         if (pBall != NULL) {
@@ -721,6 +800,7 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
         dir.z = -1.0f;
     }
 
+    // Angle to the net in degrees, positive to the right. The limit is 30
     f32 angle = 57.29578f * std::acosf(-dir.z);
     if (dir.x < 0.0f) {
         angle = -angle;
@@ -734,6 +814,7 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
     dir.z = -nw4r::math::CosDeg(angle);
     dir.x = nw4r::math::SinDeg(angle);
 
+    // Turn there slowly, and make the axes orthogonal again
     mDir.z.x += 0.05f * dir.x;
     mDir.z.z += 0.05f * dir.z;
     nw4r::math::VEC3Normalize(&mDir.z, &mDir.z);
@@ -746,11 +827,13 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
 }
 
 /**
- * @brief Slows a CPU down as it walks
+ * @brief Makes a CPU tired as it moves in a rally
+ *
+ * @details This lowers the stamina (unk48), and with it the speed in a match.
  */
 void RPTnsPlayerMoveWalkBase::CalcTired() {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
-        2) {
+        RPTnsRuleBase::EState_Play) {
         unk48 -= 0.001f * LenXZ(mVelocity);
         if (unk48 < 0.0f) {
             unk48 = 0.0f;
@@ -759,12 +842,13 @@ void RPTnsPlayerMoveWalkBase::CalcTired() {
 }
 
 /**
- * @brief Changes how the player moves
+ * @brief Reacts to the end of a point or a game in a match
  *
- * @param arg0 0 to restore unk48, 1 to walk a part of the way to the target
+ * @param mode 0 after a game, to restore the stamina (unk48). 1 after a point,
+ * to stop 30% of the way to the target
  */
-void RPTnsPlayerMoveWalkBase::VF_0x44(int arg0) {
-    switch (arg0) {
+void RPTnsPlayerMoveWalkBase::VF_0x44(int mode) {
+    switch (mode) {
     case 0:
         unk48 = 1.0f;
         break;

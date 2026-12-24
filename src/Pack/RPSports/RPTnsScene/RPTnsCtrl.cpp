@@ -94,7 +94,10 @@ void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
     // The rule tells the half that the server stands in: 0 for the right one.
     // The serve goes to the other side
     nw4r::math::VEC3 velocity;
-    if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->unkC == 0) {
+    if (RPTnsMain::GetInstance()
+            ->GetSequenceManager()
+            ->GetRule()
+            ->mServeSide == 0) {
         velocity.x = -nw4r::math::SinRad(angle);
     } else {
         velocity.x = nw4r::math::SinRad(angle);

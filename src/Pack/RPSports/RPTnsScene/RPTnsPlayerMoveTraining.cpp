@@ -8,6 +8,9 @@
 
 #include <cstring>
 
+// For a right-handed player. A left-handed one gets them mirrored. StartReturn
+// does not mirror front, but it is in the middle in Returning Balls, the only
+// game that uses it.
 RPTnsPlayerMoveTraining::Place RPTnsPlayerMoveTraining::sPlaces[EPlace_Max] = {
     {nw4r::math::VEC3(0.0f, 0.0f, 125.0f), nw4r::math::VEC3(0.0f, 0.0f, 50.0f)},
     {nw4r::math::VEC3(-12.0f, 0.0f, 122.0f),
@@ -36,43 +39,44 @@ void RPTnsPlayerMoveTraining::OnReset() {
 void RPTnsPlayerMoveTraining::OnStartPoint() {
     RPTnsPlayerMoveWalkBase::OnStartPoint();
 
+    // Take start, or front for a player at the net
     mPos = (&spPlace->start)[mpPlayer->GetFormation() ? 1 : 0];
     if (mpPlayer->mpData->mHand != 0) {
         mPos.x = -mPos.x;
     }
 
     mWalkPos = mPos;
-    SetTargets(mPos, 0.0f, 3);
+    SetTargets(mPos, 0.0f, cNoSide);
     mpTarget = &mTargets[0];
 }
 
 /**
- * @brief Saves the state of this object
+ * @brief Copies this whole object to a buffer, before a simulated swing
  */
 void RPTnsPlayerMoveTraining::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveTraining));
 }
 
 /**
- * @brief Loads the state of this object
+ * @brief Copies this object back from the buffer, after a simulated swing
  */
 void RPTnsPlayerMoveTraining::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveTraining));
 }
 
 /**
- * @brief Called when a player of the other team hits a ball
+ * @brief Called when the trainer hits a ball
  */
 void RPTnsPlayerMoveTraining::OnEnemyShot(RPTnsBall* pBall) {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState !=
-        3) {
+        RPTnsRuleBase::EState_End) {
         mIsReturn = FALSE;
         UpdateTargets(pBall);
     }
 }
 
 /**
- * @brief Updates the walking speed
+ * @brief Updates the walking speed. The player stands still in a swing
  */
 void RPTnsPlayerMoveTraining::VF_0x48() {
     if (mSwingTime <= 0) {
@@ -86,7 +90,7 @@ void RPTnsPlayerMoveTraining::VF_0x48() {
 /**
  * @brief Walks back to the waiting position
  */
-void RPTnsPlayerMoveTraining::VF_0x4C() {
+void RPTnsPlayerMoveTraining::StartReturn() {
     mIsReturn = TRUE;
 
     nw4r::math::VEC3 pos = spPlace->start;
@@ -94,15 +98,17 @@ void RPTnsPlayerMoveTraining::VF_0x4C() {
         pos.x = -pos.x;
     }
 
-    SetTargets(pos, 0.0f, 3);
+    // SelectTarget takes the last target for a player at the net
+    SetTargets(pos, 0.0f, cNoSide);
     mTargets[cTargetNum - 1].pos = spPlace->front;
     mpTarget = &mTargets[0];
     mStepVelocity *= 0.3f;
 }
 
 /**
- * @brief Walks back to the waiting position
+ * @brief Walks to the waiting position, after a change between the baseline and
+ * the net
  */
 void RPTnsPlayerMoveTraining::Return() {
-    VF_0x4C();
+    StartReturn();
 }
