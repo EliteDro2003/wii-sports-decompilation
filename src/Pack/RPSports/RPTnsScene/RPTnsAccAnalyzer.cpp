@@ -8,6 +8,17 @@
 
 #include <cmath>
 
+//! Smallest acceleration along the remote in a swing (1 is gravity)
+static const f32 SWING_ACC_MIN = 1.075f;
+//! A swing ends after more than this number of slow samples in a row
+static const int SLOW_SAMPLE_MAX = 10;
+
+//! Area that the X and Y part of the acceleration covers before the swing has a
+//! side
+static const f32 TURN_MIN = 1.725f;
+//! Factor for the area of the side that is not the expected one
+static const f32 TURN_BIAS = 2.217f;
+
 static inline bool IsGreater(f32 a, f32 b) {
     return a > b;
 }
@@ -15,6 +26,8 @@ static inline bool IsGreater(f32 a, f32 b) {
 /**
  * @brief Gets the angle of a sample around the length of the remote
  *
+ * @param[out] pAngle Angle from -pi to pi
+ * @param rAcc X and Y part of the sample
  * @return Whether the sample had a non-zero length
  */
 static inline BOOL GetAngle(f32* pAngle, const nw4r::math::VEC2& rAcc) {
@@ -49,6 +62,8 @@ RPTnsAccAnalyzer::~RPTnsAccAnalyzer() {}
 
 /**
  * @brief Constructor
+ *
+ * @param pCtrl Control that gets the swings
  */
 RPTnsAccAnalyzer::RPTnsAccAnalyzer(RPTnsCtrlPlayer* pCtrl) : mpCtrl(pCtrl) {
     mAngleMin = 0.0f;
@@ -87,8 +102,8 @@ RPTnsAccAnalyzer::RPTnsAccAnalyzer(RPTnsCtrlPlayer* pCtrl) : mpCtrl(pCtrl) {
         mPeaks[i] = 0.0f;
     } while (--i >= 0);
 
-    mTurnA = 0.0f;
-    mTurnB = 0.0f;
+    mTurnRight = 0.0f;
+    mTurnLeft = 0.0f;
     field_0x4460 = 1;
     field_0x4464 = 1;
     mSwingBias = 0;
@@ -96,6 +111,13 @@ RPTnsAccAnalyzer::RPTnsAccAnalyzer(RPTnsCtrlPlayer* pCtrl) : mpCtrl(pCtrl) {
     mLockFrame = 0;
 }
 
+/**
+ * @brief Analyzes the new samples of this frame
+ *
+ * @param chan Wii Remote channel
+ * @param bias Side that the swing is expected from. A swing from the other side
+ * needs more movement. ESide_None treats both sides the same
+ */
 void RPTnsAccAnalyzer::Calc(int chan, int bias) {
     if (--mLockFrame < 0) {
         mLockFrame = 0;
@@ -105,6 +127,7 @@ void RPTnsAccAnalyzer::Calc(int chan, int bias) {
     int num = EGG::CoreControllerMgr::instance()
                   ->getNthController(chan)
                   ->getReadLength();
+    // The oldest sample is the last one
     while (--num >= 0) {
         nw4r::math::VEC3 acc = EGG::CoreControllerMgr::instance()
                                    ->getNthController(chan)
@@ -114,6 +137,9 @@ void RPTnsAccAnalyzer::Calc(int chan, int bias) {
     }
 }
 
+/**
+ * @brief Adds one acceleration sample and finds the start and end of a swing
+ */
 void RPTnsAccAnalyzer::AddSample(const nw4r::math::VEC3& rAcc) {
     f32 len = nw4r::math::VEC3Len(&rAcc);
     if (len > 0.0f) {
@@ -132,12 +158,12 @@ void RPTnsAccAnalyzer::AddSample(const nw4r::math::VEC3& rAcc) {
         mpHistoryZ = &mHistoryZ[0];
     }
 
-    bool isFast = IsGreater(rAcc.z, 1.075f);
+    bool isFast = IsGreater(rAcc.z, SWING_ACC_MIN);
     if (mIsSwing) {
         if (isFast) {
             mSlowNum = 0;
             CalcSwing(rAcc);
-        } else if (++mSlowNum > 10) {
+        } else if (++mSlowNum > SLOW_SAMPLE_MAX) {
             mIsSwing = FALSE;
             mLockFrame = 0;
             mpCtrl->OnSwingEnd();
@@ -152,12 +178,16 @@ void RPTnsAccAnalyzer::AddSample(const nw4r::math::VEC3& rAcc) {
     }
 }
 
+/**
+ * @brief Resets the values of the last swing and measures how the remote was
+ * tilted before the new one
+ */
 void RPTnsAccAnalyzer::StartSwing() {
     mpSample = &mSamples[0];
     field_0x441C = 0.0f;
     mTurn = 0.0f;
-    mTurnA = 0.0f;
-    mTurnB = 0.0f;
+    mTurnRight = 0.0f;
+    mTurnLeft = 0.0f;
     field_0x4460 = 1;
     field_0x4464 = 1;
     mAngle = 0.0f;
@@ -173,7 +203,7 @@ void RPTnsAccAnalyzer::StartSwing() {
         mPeaks[i] = 0.0f;
     } while (--i >= 0);
 
-    // Average of 30 samples, up to 10 samples before the swing
+    // Average of 30 samples. The newest 10 are left out
     f32* pEnd = mpHistoryZ - 10;
     if (pEnd < &mHistoryZ[0]) {
         pEnd += HISTORY_NUM;
@@ -197,6 +227,10 @@ void RPTnsAccAnalyzer::StartSwing() {
     mpCtrl->OnSwingStart();
 }
 
+/**
+ * @brief Adds one sample of a swing and updates the turn, the angle and the
+ * power
+ */
 void RPTnsAccAnalyzer::AddSwingSample(const nw4r::math::VEC3& rAcc) {
     mpSample->acc = rAcc;
     const Sample* pSample = mpSample;
@@ -223,12 +257,13 @@ void RPTnsAccAnalyzer::AddSwingSample(const nw4r::math::VEC3& rAcc) {
         f32 prevLen = nw4r::math::FSqrt(pPrev->acc.x * pPrev->acc.x +
                                         pPrev->acc.y * pPrev->acc.y);
 
-        // Area of the triangle between both samples
+        // Area of the triangle between both samples. It is positive when the
+        // acceleration turns counterclockwise
         f32 area = 0.5f * (len * prevLen * nw4r::math::SinRad(step));
         if (area >= 0.0f) {
-            mTurnA += area;
+            mTurnRight += area;
         } else {
-            mTurnB -= area;
+            mTurnLeft -= area;
         }
         mTurn += __fabsf(area);
 
@@ -258,6 +293,7 @@ void RPTnsAccAnalyzer::AddSwingSample(const nw4r::math::VEC3& rAcc) {
             }
         } while (--i >= 0);
 
+        // The power is the average of the square roots of the peaks
         f32 sum = 0.0f;
         i = PEAK_NUM - 1;
         do {
@@ -266,71 +302,85 @@ void RPTnsAccAnalyzer::AddSwingSample(const nw4r::math::VEC3& rAcc) {
         mPower = sum / PEAK_NUM;
     }
 
+    // A swing with too many samples overwrites the last one
     if (++mpSample > &mSamples[SAMPLE_NUM - 1]) {
         mpSample = &mSamples[SAMPLE_NUM - 1];
     }
 }
 
+/**
+ * @brief Adds one sample of a swing and finds the side of the swing
+ *
+ * @details The swing gets a side as soon as the area for it is large enough. It
+ * can change to the other side later, when the area for that one is also at
+ * least half of the area for the current side.
+ */
 void RPTnsAccAnalyzer::CalcSwing(const nw4r::math::VEC3& rAcc) {
     AddSwingSample(rAcc);
 
-    f32 minA = 1.725f;
-    f32 minB = minA;
-    if (mSwingBias == ESide_A) {
-        minB *= 2.217f;
-    } else if (mSwingBias == ESide_B) {
-        minA *= 2.217f;
+    f32 minRight = TURN_MIN;
+    f32 minLeft = minRight;
+    if (mSwingBias == ESide_Right) {
+        minLeft *= TURN_BIAS;
+    } else if (mSwingBias == ESide_Left) {
+        minRight *= TURN_BIAS;
     }
 
     switch (mSide) {
     case ESide_None:
-        if (mTurnA >= minA) {
-            mSide = ESide_A;
+        if (mTurnRight >= minRight) {
+            mSide = ESide_Right;
             if (mLockFrame == 0) {
-                mpCtrl->OnSwingSide(ESide_A);
+                mpCtrl->OnSwingSide(ESide_Right);
             }
-            mTurnB = 0.0f;
+            mTurnLeft = 0.0f;
         }
-        if (mTurnB >= minB) {
-            mSide = ESide_B;
+        if (mTurnLeft >= minLeft) {
+            mSide = ESide_Left;
             if (mLockFrame == 0) {
-                mpCtrl->OnSwingSide(ESide_B);
+                mpCtrl->OnSwingSide(ESide_Left);
             }
-            mTurnA = 0.0f;
-        }
-        break;
-
-    case ESide_A:
-        if (mTurnB >= minB && mTurnB >= 0.5f * mTurnA) {
-            mSide = ESide_B;
-            if (mLockFrame == 0) {
-                mpCtrl->OnSwingSide(ESide_B);
-            }
-            mTurnA = 0.0f;
+            mTurnRight = 0.0f;
         }
         break;
 
-    case ESide_B:
-        if (mTurnA >= minA && mTurnA >= 0.5f * mTurnB) {
-            mSide = ESide_A;
+    case ESide_Right:
+        if (mTurnLeft >= minLeft && mTurnLeft >= 0.5f * mTurnRight) {
+            mSide = ESide_Left;
             if (mLockFrame == 0) {
-                mpCtrl->OnSwingSide(ESide_A);
+                mpCtrl->OnSwingSide(ESide_Left);
             }
-            mTurnB = 0.0f;
+            mTurnRight = 0.0f;
+        }
+        break;
+
+    case ESide_Left:
+        if (mTurnRight >= minRight && mTurnRight >= 0.5f * mTurnLeft) {
+            mSide = ESide_Right;
+            if (mLockFrame == 0) {
+                mpCtrl->OnSwingSide(ESide_Right);
+            }
+            mTurnLeft = 0.0f;
         }
         break;
     }
 }
 
+/**
+ * @brief Stops the reports of the side of the swing for some frames
+ *
+ * @details The control calls this when a swing is going to hit a ball. The lock
+ * ends early with the end of the swing.
+ */
 void RPTnsAccAnalyzer::Lock() {
     mLockFrame = LOCK_FRAMES;
 }
 
 /**
  * @brief Gets the angle of a sample
- * @note The linker strips this function, because nothing calls it. Its place in
- * the file sets the order of the constants.
  */
+// MATCH: Nothing calls this function, and the linker removes it. Without it the
+// constants of the unit change their order.
 BOOL RPTnsAccAnalyzer::CalcAngle(f32* pAngle, const nw4r::math::VEC2& rAcc) {
     return GetAngle(pAngle, rAcc);
 }
