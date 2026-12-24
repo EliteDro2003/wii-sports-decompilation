@@ -763,7 +763,7 @@ int RPSportsLytHandSelect::CheckButton(int button) const {
         return button;
     }
 
-    // After Baseball the row is the sport plus one, because Baseball has two rows
+    // Baseball has two rows, so the rows after it are the sport plus one
     int first;
     int last;
     if (mSport == ESport_Tennis) {

@@ -16,18 +16,26 @@
 #include <cstdarg>
 #include <cwchar>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses. MWCC emits this file's functions in reverse source
-// order, so the definitions run from the highest address down.
+// NOTE: Only the class name is official (from upstream's unit name). The other
+// names are guesses.
 
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
+//! Mounts an archive inside pArchive (RPUtlLayoutSimpleBase.cpp)
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
+//! Bends a ratio from 0 to 1. Type 1 is a sine, fast at first
+//! (RPUtlMathLib.cpp)
 extern "C" f32 fn_801C32BC(int type, f32 t);
+//! Gets the screen position of a pane (RPSportsLytBackButton.cpp)
 extern "C" EGG::Vector2f
 RPSportsLytBackButtonGetPanePos(nw4r::lyt::Pane* pPane);
 
+//! Messages for the back button and for "P1" (followed by "P2")
+enum { MSG_BACK = 0x1C2, MSG_PLAYER = 0x1C3 };
+
 static const char* sFramePaneNames[2] = {"N_frameUp_00", "N_frameDown_00"};
-//! Distance that the frame's bars move
+//! Distance that the bars move, in layout units
 static f32 sFrameMove = 80.0f;
 static const char* sBackPaneName = "N_backButton_00";
 static const char* sBackTextName = "T_caption_01";
@@ -39,7 +47,7 @@ static const char* sPtGamePaneName = "N_ptGame_00";
 /**
  * @brief Constructor
  *
- * @param type Frame design (0: sports, others: "hajimete")
+ * @param type Game that the frame is for (see EType)
  */
 RPSportsLytMenuFrame::RPSportsLytMenuFrame(int type) {
     mType = type;
@@ -83,8 +91,7 @@ RPSportsLytMenuFrame::RPSportsLytMenuFrame(int type) {
         mpBackState->Regist(backFuncs[i][0], backFuncs[i][1], i);
     }
 
-    // This table has room for seven states like the one above, but only two
-    // exist
+    // MATCH: The table has the size of the one above, but only two states exist
     StateMachine::StateFunc backTextFuncs[EBackState_Max][2] = {
         {&RPSportsLytMenuFrame::EnterBackTextWait,
          &RPSportsLytMenuFrame::CalcBackTextWait},
@@ -154,9 +161,9 @@ RPSportsLytMenuFrame::RPSportsLytMenuFrame(int type) {
 }
 
 /**
- * @brief Loads the layout
+ * @brief Loads the layout, its animations and the messages
  *
- * @param pArchive Archive holding menuCommon.arc
+ * @param pArchive Archive that holds menuCommon.arc
  */
 void RPSportsLytMenuFrame::Load(EGG::Archive* pArchive) {
     fn_801C4034(pArchive, "menuCommon.arc", mpAccessor);
@@ -186,15 +193,16 @@ void RPSportsLytMenuFrame::Load(EGG::Archive* pArchive) {
         mpAnms[i] = mpLayout->createAnmObj(NULL, mpAccessor, anmNames[i]);
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
         mFramePos[i].x = pPane->GetTranslate().x;
         mFramePos[i].y = pPane->GetTranslate().y;
         mFramePos[i].z = pPane->GetTranslate().z;
     }
 
-    for (int i = 0; i < 2; i++) {
-        const char* boundingNames[2] = {"B_backButton_00", "B_backButton_01"};
+    for (int i = 0; i < BACK_BOUNDING_MAX; i++) {
+        const char* boundingNames[BACK_BOUNDING_MAX] = {"B_backButton_00",
+                                                        "B_backButton_01"};
         mpBackBounding[i] = mpLayout->findPane(boundingNames[i]);
     }
 
@@ -204,7 +212,7 @@ void RPSportsLytMenuFrame::Load(EGG::Archive* pArchive) {
 }
 
 /**
- * @brief Hides everything
+ * @brief Hides everything and clears the texts
  */
 void RPSportsLytMenuFrame::Reset() {
     mpFrameState->Init(EFrameState_Hidden);
@@ -215,13 +223,14 @@ void RPSportsLytMenuFrame::Reset() {
     mpTrainingState->Init(EWindowState_Hidden);
     mpPtGameState->Init(EWindowState_Hidden);
 
+    // Stop and unbind every animation
     for (int i = 0; i < EAnm_Max; i++) {
         mpAnms[i]->reset();
         mpAnms[i]->stop();
         mpAnms[i]->setFrame(0.0f);
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         mpLayout->findPane(sFramePaneNames[i])->UnbindAllAnimation(true);
     }
     mpLayout->findPane(sBackPaneName)->UnbindAllAnimation(true);
@@ -233,29 +242,33 @@ void RPSportsLytMenuFrame::Reset() {
 
     mpLayout->unbindAllAnmObj();
 
-    if (mType == 0) {
+    // Choose the design
+    if (mType == EType_Sports) {
         mpAnms[EAnm_TpaSports]->play();
     } else {
         mpAnms[EAnm_TpaHajimete]->play();
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         mpLayout->findPane(sFramePaneNames[i])->SetVisible(true);
     }
     mpLogoPane = mpLayout->findPane("N_3Drogo_00");
 
+    // Back button
     mIsBackFocus = false;
 
     mIsBackTextChange = false;
     mBackTextId = -1;
     mpBackTextBox = mpLayout->findTextBox(sBackTextName);
-    mpBackTextBox->setMessage(mpMessage, 0x1C2, 0);
+    mpBackTextBox->setMessage(mpMessage, MSG_BACK, 0);
 
+    // Caption
     mIsCaptionChange = false;
     mCaptionId = -1;
     mpCaptionBox = mpLayout->findTextBox("T_caption_00");
     mpCaptionBox->setText(L"");
 
+    // Player name
     mIsNameIn = false;
     mIsNameOut = false;
     mIsPlayerChange = false;
@@ -267,6 +280,7 @@ void RPSportsLytMenuFrame::Reset() {
     mpPlayerNameBox->setText(L"");
     mpModelPane = mpLayout->findPane("N_3dmodel_00");
 
+    // Training and point game windows
     mIsTrainingIn = false;
     mIsTrainingOut = false;
     mIsTrainingChange = false;
@@ -283,7 +297,7 @@ void RPSportsLytMenuFrame::Reset() {
 }
 
 /**
- * @brief Updates every part and the layout
+ * @brief Updates every part and the layout, and hides the closed parts
  */
 void RPSportsLytMenuFrame::Calc() {
     mpFrameState->Calc();
@@ -296,37 +310,37 @@ void RPSportsLytMenuFrame::Calc() {
 
     mpLayout->unbindAnmObj(mpAnms[EAnm_TpaSports]);
     mpLayout->unbindAnmObj(mpAnms[EAnm_TpaHajimete]);
-    if (mType == 0) {
+    if (mType == EType_Sports) {
         mpLayout->bindAnmObj(mpAnms[EAnm_TpaSports]);
     } else {
         mpLayout->bindAnmObj(mpAnms[EAnm_TpaHajimete]);
     }
 
-    if (mpFrameState->GetState() == 0) {
+    if (mpFrameState->GetState() == EFrameState_Hidden) {
         mpLayout->findPane("RootPane")->SetVisible(false);
     } else {
         mpLayout->findPane("RootPane")->SetVisible(true);
     }
 
-    if (mpBackState->GetState() == 0) {
+    if (mpBackState->GetState() == EBackState_Hidden) {
         mpLayout->findPane(sBackPaneName)->SetVisible(false);
     } else {
         mpLayout->findPane(sBackPaneName)->SetVisible(true);
     }
 
-    if (mpNameState->GetState() == 0) {
+    if (mpNameState->GetState() == ENameState_Hidden) {
         mpLayout->findPane(sNamePaneName)->SetVisible(false);
     } else {
         mpLayout->findPane(sNamePaneName)->SetVisible(true);
     }
 
-    if (mpTrainingState->GetState() == 0) {
+    if (mpTrainingState->GetState() == EWindowState_Hidden) {
         mpLayout->findPane(sTrainingPaneName)->SetVisible(false);
     } else {
         mpLayout->findPane(sTrainingPaneName)->SetVisible(true);
     }
 
-    if (mpPtGameState->GetState() == 0) {
+    if (mpPtGameState->GetState() == EWindowState_Hidden) {
         mpLayout->findPane(sPtGamePaneName)->SetVisible(false);
     } else {
         mpLayout->findPane(sPtGamePaneName)->SetVisible(true);
@@ -336,7 +350,7 @@ void RPSportsLytMenuFrame::Calc() {
 }
 
 /**
- * @brief Draws the layout
+ * @brief Draws the layout, unless the frame is hidden
  */
 void RPSportsLytMenuFrame::Draw() {
     if (mpFrameState->GetState() != EFrameState_Hidden) {
@@ -344,11 +358,14 @@ void RPSportsLytMenuFrame::Draw() {
     }
 }
 
+/**
+ * @brief Places the bars off the screen
+ */
 void RPSportsLytMenuFrame::EnterFrameHidden() {
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
         f32 move = sFrameMove;
-        move = i == 0 ? move : -move;
+        move = i == EBar_Up ? move : -move;
         nw4r::math::VEC3 pos(mFramePos[i].x, move + mFramePos[i].y,
                              mFramePos[i].z);
         pPane->SetTranslate(pos);
@@ -359,6 +376,10 @@ void RPSportsLytMenuFrame::EnterFrameIn() {
     mpAnms[EAnm_InFrame]->play();
 }
 
+/**
+ * @brief Slides the bars in
+ * @details The animation is only a timer here. It is not bound to a pane.
+ */
 void RPSportsLytMenuFrame::CalcFrameIn() {
     f32 t =
         mpAnms[EAnm_InFrame]->getFrame() / mpAnms[EAnm_InFrame]->getEndFrame();
@@ -367,10 +388,10 @@ void RPSportsLytMenuFrame::CalcFrameIn() {
         t = 1.0f;
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
         f32 move = sFrameMove * (1.0f - fn_801C32BC(1, t));
-        move = i == 0 ? move : -move;
+        move = i == EBar_Up ? move : -move;
         nw4r::math::VEC3 pos(mFramePos[i].x, move + mFramePos[i].y,
                              mFramePos[i].z);
         pPane->SetTranslate(pos);
@@ -385,6 +406,10 @@ void RPSportsLytMenuFrame::EnterFrameOut() {
     mpAnms[EAnm_OutFrame]->play();
 }
 
+/**
+ * @brief Slides the bars out
+ * @details Never used, because nothing requests EFrameState_Out.
+ */
 void RPSportsLytMenuFrame::CalcFrameOut() {
     f32 t =
         mpAnms[EAnm_OutFrame]->getFrame() /
@@ -394,16 +419,21 @@ void RPSportsLytMenuFrame::CalcFrameOut() {
         t = 1.0f;
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
         f32 move = sFrameMove * fn_801C32BC(1, t);
-        move = i == 0 ? move : -move;
+        move = i == EBar_Up ? move : -move;
         nw4r::math::VEC3 pos(mFramePos[i].x, move + mFramePos[i].y,
                              mFramePos[i].z);
         pPane->SetTranslate(pos);
     }
 }
 
+/**
+ * @brief Slides the bars in
+ *
+ * @return Whether the bars are shown or on the way in
+ */
 bool RPSportsLytMenuFrame::OpenFrame() {
     if (mpFrameState->IsState(EFrameState_Wait) ||
         mpFrameState->IsInOrEntering(EFrameState_In)) {
@@ -418,6 +448,10 @@ bool RPSportsLytMenuFrame::OpenFrame() {
     return false;
 }
 
+/**
+ * @brief Gets the screen position for the 3D logo
+ * @details While the frame is hidden, it is a position far off the screen.
+ */
 EGG::Vector2f RPSportsLytMenuFrame::GetLogoPos() {
     if (mpLayout->findPane("RootPane")->IsVisible() &&
         mpLayout->findPane(sFramePaneNames[0])->IsVisible()) {
@@ -446,6 +480,11 @@ void RPSportsLytMenuFrame::EnterBackWait() {}
 
 void RPSportsLytMenuFrame::CalcBackWait() {}
 
+/**
+ * @brief Starts the highlight, from where the last one stopped
+ * @details With a controller from FocusBack, it also plays the cursor sound and
+ * rumbles. Most callers do that themselves and pass -1.
+ */
 void RPSportsLytMenuFrame::EnterBackFocus() {
     nw4r::lyt::Pane* pPane = mpLayout->findPane(sBackPaneName);
     pPane->UnbindAllAnimation(true);
@@ -474,6 +513,9 @@ void RPSportsLytMenuFrame::CalcBackFocus() {
     }
 }
 
+/**
+ * @brief Plays the highlight backward, from where it stopped
+ */
 void RPSportsLytMenuFrame::EnterBackUnfocus() {
     nw4r::lyt::Pane* pPane = mpLayout->findPane(sBackPaneName);
     pPane->UnbindAllAnimation(true);
@@ -491,6 +533,9 @@ void RPSportsLytMenuFrame::CalcBackUnfocus() {
     }
 }
 
+/**
+ * @brief Starts the pressed animation and its sound
+ */
 void RPSportsLytMenuFrame::EnterBackPush() {
     nw4r::lyt::Pane* pPane = mpLayout->findPane(sBackPaneName);
     pPane->UnbindAllAnimation(true);
@@ -505,6 +550,9 @@ void RPSportsLytMenuFrame::EnterBackPush() {
                                   mBackPlayerFlag);
 }
 
+/**
+ * @brief Waits for the pressed animation, then resets the highlight
+ */
 void RPSportsLytMenuFrame::CalcBackPush() {
     if (mpAnms[EAnm_PushBack]->isFinished()) {
         mpBackState->Change(EBackState_Wait);
@@ -528,13 +576,21 @@ void RPSportsLytMenuFrame::CalcBackOut() {
     }
 }
 
+/**
+ * @brief Tests whether the back button is idle and can be pushed
+ */
 bool RPSportsLytMenuFrame::IsBackWait() const {
     return mpBackState->GetState() == EBackState_Wait &&
            !mpBackState->IsChanging();
 }
 
+/**
+ * @brief Tests whether a position is on the back button
+ *
+ * @param rPos Screen position
+ */
 bool RPSportsLytMenuFrame::IsInsideBack(const EGG::Vector2f& rPos) {
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < BACK_BOUNDING_MAX; i++) {
         if (mpLayout->isInsideBounding(
                 RPSysLayout::castToBounding(mpBackBounding[i]), rPos)) {
             return true;
@@ -544,6 +600,16 @@ bool RPSportsLytMenuFrame::IsInsideBack(const EGG::Vector2f& rPos) {
     return false;
 }
 
+/**
+ * @brief Turns the highlight of the back button on or off
+ * @details Nothing happens if the highlight is already so. Menus call it in
+ * each frame.
+ *
+ * @param focus Whether the pointer is on the button
+ * @param controller Remote for the cursor sound and the rumble, or -1 for none
+ * @return False if the state of the button does not allow a change now, for
+ * example while it is pushed
+ */
 bool RPSportsLytMenuFrame::FocusBack(bool focus, int controller) {
     if (mpBackState->IsState(EBackState_Wait) ||
         (focus && mpBackState->IsState(EBackState_Unfocus)) ||
@@ -563,15 +629,30 @@ bool RPSportsLytMenuFrame::FocusBack(bool focus, int controller) {
     return false;
 }
 
+/**
+ * @brief Plays the pressed animation of the back button
+ * @details It works in any state, so the callers check IsBackWait first. They
+ * wait for the end with IsBackNotPushed.
+ *
+ * @param playerFlag Remotes that play the sound, one bit for each
+ */
 void RPSportsLytMenuFrame::PushBack(u32 playerFlag) {
     mBackPlayerFlag = playerFlag;
     mpBackState->Change(EBackState_Push);
 }
 
+/**
+ * @brief Tests whether the pressed animation is over (or was not started)
+ */
 bool RPSportsLytMenuFrame::IsBackNotPushed() const {
     return !mpBackState->IsInOrEntering(EBackState_Push);
 }
 
+/**
+ * @brief Slides the back button in
+ *
+ * @return False while the button still slides out. Then call it again
+ */
 bool RPSportsLytMenuFrame::OpenBack() {
     if (!mpBackState->IsInOrEntering(EBackState_Out) &&
         !mpBackState->IsInOrEntering(EBackState_Hidden)) {
@@ -586,6 +667,12 @@ bool RPSportsLytMenuFrame::OpenBack() {
     return false;
 }
 
+/**
+ * @brief Slides the back button out
+ *
+ * @return False if the button is not idle, for example during the highlight.
+ * Then nothing happens
+ */
 bool RPSportsLytMenuFrame::CloseBack() {
     if (mpBackState->IsState(EBackState_Hidden) ||
         mpBackState->IsInOrEntering(EBackState_Out)) {
@@ -615,6 +702,9 @@ void RPSportsLytMenuFrame::EnterBackTextChange() {
     mpAnms[EAnm_ChangeBack]->play();
 }
 
+/**
+ * @brief Replaces the text in the middle of the animation
+ */
 void RPSportsLytMenuFrame::CalcBackTextChange() {
     if (mpAnms[EAnm_ChangeBack]->getFrame() ==
         mpAnms[EAnm_ChangeBack]->getEndFrame() / 2) {
@@ -629,6 +719,18 @@ void RPSportsLytMenuFrame::CalcBackTextChange() {
     }
 }
 
+/**
+ * @brief Changes the text of the back button with an animation
+ * @details Nothing happens if the ID is the one of the pending text or, when no
+ * change is pending, of the current text.
+ *
+ * @param id ID of the text, chosen by the caller
+ * @param force Whether to change it even if the ID stays the same
+ * @param pMessage Message file
+ * @param group Message group
+ * @param idx Message index in the group
+ * @param argc Number of strings that follow, for the tags of the message
+ */
 void RPSportsLytMenuFrame::ChangeBackText(u32 id, bool force,
                                           RPSysMessage* pMessage, u32 group,
                                           u32 idx, int argc, ...) {
@@ -645,7 +747,7 @@ void RPSportsLytMenuFrame::ChangeBackText(u32 id, bool force,
     if (change) {
         va_start(argv, argc);
         mpTagProcessor->PreProcessEx(pMessage->GetMsg(group, idx), mBackText,
-                                     cTextMax, NULL, argc, argv);
+                                     TEXT_MAX, NULL, argc, argv);
         va_end(argv);
 
         mNextBackTextId = id;
@@ -671,6 +773,9 @@ void RPSportsLytMenuFrame::EnterCaptionChange() {
     mpAnms[EAnm_ChangeText]->play();
 }
 
+/**
+ * @brief Replaces the caption in the middle of the animation
+ */
 void RPSportsLytMenuFrame::CalcCaptionChange() {
     if (mpAnms[EAnm_ChangeText]->getFrame() ==
         mpAnms[EAnm_ChangeText]->getEndFrame() / 2) {
@@ -685,6 +790,18 @@ void RPSportsLytMenuFrame::CalcCaptionChange() {
     }
 }
 
+/**
+ * @brief Changes the caption with an animation
+ * @details Nothing happens if the ID is the one of the pending text or, when no
+ * change is pending, of the current text.
+ *
+ * @param id ID of the text, chosen by the caller
+ * @param force Whether to change it even if the ID stays the same
+ * @param pMessage Message file
+ * @param group Message group
+ * @param idx Message index in the group
+ * @param argc Number of strings that follow, for the tags of the message
+ */
 void RPSportsLytMenuFrame::ChangeCaption(u32 id, bool force,
                                          RPSysMessage* pMessage, u32 group,
                                          u32 idx, int argc, ...) {
@@ -701,7 +818,7 @@ void RPSportsLytMenuFrame::ChangeCaption(u32 id, bool force,
     if (change) {
         va_start(argv, argc);
         mpTagProcessor->PreProcessEx(pMessage->GetMsg(group, idx), mCaption,
-                                     cTextMax, NULL, argc, argv);
+                                     TEXT_MAX, NULL, argc, argv);
         va_end(argv);
 
         mNextCaptionId = id;
@@ -712,6 +829,15 @@ void RPSportsLytMenuFrame::ChangeCaption(u32 id, bool force,
     }
 }
 
+/**
+ * @brief Changes the caption at once
+ *
+ * @param id ID of the text, chosen by the caller
+ * @param pMessage Message file
+ * @param group Message group
+ * @param idx Message index in the group
+ * @param argc Number of strings that follow, for the tags of the message
+ */
 void RPSportsLytMenuFrame::SetCaption(u32 id, RPSysMessage* pMessage, u32 group,
                                       u32 idx, int argc, ...) {
     std::va_list argv;
@@ -727,6 +853,11 @@ void RPSportsLytMenuFrame::SetCaption(u32 id, RPSysMessage* pMessage, u32 group,
 
 void RPSportsLytMenuFrame::EnterNameHidden() {}
 
+/**
+ * @brief Shows the name when asked to
+ * @details Changes of the player or the name that waited for the old name to
+ * disappear are made here.
+ */
 void RPSportsLytMenuFrame::CalcNameHidden() {
     if (mIsNameIn) {
         mpNameState->Change(ENameState_In);
@@ -744,6 +875,10 @@ void RPSportsLytMenuFrame::CalcNameHidden() {
     }
 }
 
+/**
+ * @brief Slides the name in, in the color of the player
+ * @details Only Wii Play shows "P1" or "P2" next to it.
+ */
 void RPSportsLytMenuFrame::EnterNameIn() {
     mIsNameIn = false;
 
@@ -755,9 +890,9 @@ void RPSportsLytMenuFrame::EnterNameIn() {
     mpLayout->findPicture("P_nameBg_01")->applyPlayerColor(mPlayer);
     mpLayout->findPicture("P_nameBg_02")->applyPlayerColor(mPlayer);
 
-    if (mType == 1) {
+    if (mType == EType_Party) {
         if (mPlayer < 2) {
-            mpPlayerBox->setMessage(mpMessage, mPlayer + 0x1C3, 0);
+            mpPlayerBox->setMessage(mpMessage, mPlayer + MSG_PLAYER, 0);
         }
     } else {
         mpPlayerBox->SetVisible(false);
@@ -794,7 +929,9 @@ void RPSportsLytMenuFrame::CalcNameOut() {
 }
 
 /**
- * @brief Shows the name window of a player
+ * @brief Shows the name of a player
+ * @details When another player is shown, that name goes out first. This does
+ * not change the text: see SetPlayerName.
  *
  * @param player Player index
  */
@@ -812,7 +949,7 @@ void RPSportsLytMenuFrame::SetPlayer(int player) {
 }
 
 /**
- * @brief Hides the name window
+ * @brief Hides the name of the player
  */
 void RPSportsLytMenuFrame::HidePlayer() {
     mIsNameOut = true;
@@ -820,12 +957,20 @@ void RPSportsLytMenuFrame::HidePlayer() {
 }
 
 /**
- * @brief Sets the name in the name window
+ * @brief Sets the text of the name
+ * @details While the old name goes out, the new one waits until it is gone.
+ * @bug In that case the name is used as a format string. A percent sign in the
+ * name of a Mii would be read as the start of a format.
+ *
+ * @param pMessage Message file
+ * @param group Group of the message with the size and spacing of the text
+ * @param idx Index of that message
+ * @param pName Name. The text of the message is not used
  */
 void RPSportsLytMenuFrame::SetPlayerName(RPSysMessage* pMessage, u32 group,
                                          u32 idx, const wchar_t* pName) {
     if (mpNameState->IsInOrEntering(ENameState_Out)) {
-        std::swprintf(mName, cTextMax, pName);
+        std::swprintf(mName, TEXT_MAX, pName);
         mIsNameChange = true;
         mpNameMsg = pMessage;
         mNameGroup = group;
@@ -836,7 +981,7 @@ void RPSportsLytMenuFrame::SetPlayerName(RPSysMessage* pMessage, u32 group,
 }
 
 /**
- * @brief Gets the pane that marks the position of the player's Mii
+ * @brief Gets the pane that marks the place of the player's Mii
  */
 nw4r::lyt::Pane* RPSportsLytMenuFrame::GetModelPane() {
     return mpModelPane;
@@ -844,6 +989,10 @@ nw4r::lyt::Pane* RPSportsLytMenuFrame::GetModelPane() {
 
 void RPSportsLytMenuFrame::EnterTrainingHidden() {}
 
+/**
+ * @brief Shows the window when asked to
+ * @details A change of the text also opens it.
+ */
 void RPSportsLytMenuFrame::CalcTrainingHidden() {
     if (mIsTrainingIn) {
         mpTrainingState->Change(EWindowState_In);
@@ -890,6 +1039,9 @@ void RPSportsLytMenuFrame::EnterTrainingChange() {
     mpAnms[EAnm_ChangeTraining]->play();
 }
 
+/**
+ * @brief Replaces the text in the middle of the animation
+ */
 void RPSportsLytMenuFrame::CalcTrainingChange() {
     if (mpAnms[EAnm_ChangeTraining]->getFrame() ==
         mpAnms[EAnm_ChangeTraining]->getEndFrame() / 2) {
@@ -920,7 +1072,7 @@ void RPSportsLytMenuFrame::CalcTrainingOut() {
 }
 
 /**
- * @brief Shows the training window
+ * @brief Slides in the window with the name of a training game
  */
 void RPSportsLytMenuFrame::OpenTraining() {
     mIsTrainingIn = true;
@@ -928,13 +1080,25 @@ void RPSportsLytMenuFrame::OpenTraining() {
 }
 
 /**
- * @brief Hides the training window
+ * @brief Slides out the window with the name of a training game
  */
 void RPSportsLytMenuFrame::CloseTraining() {
     mIsTrainingOut = true;
     mIsTrainingIn = false;
 }
 
+/**
+ * @brief Changes the name of the training game with an animation
+ * @details Nothing happens if the ID is the one of the pending text or, when no
+ * change is pending, of the current text.
+ *
+ * @param id ID of the text, chosen by the caller
+ * @param force Whether to change it even if the ID stays the same
+ * @param pMessage Message file
+ * @param group Message group
+ * @param idx Message index in the group
+ * @param argc Number of strings that follow, for the tags of the message
+ */
 void RPSportsLytMenuFrame::ChangeTraining(u32 id, bool force,
                                           RPSysMessage* pMessage, u32 group,
                                           u32 idx, int argc, ...) {
@@ -951,7 +1115,7 @@ void RPSportsLytMenuFrame::ChangeTraining(u32 id, bool force,
     if (change) {
         va_start(argv, argc);
         mpTagProcessor->PreProcessEx(pMessage->GetMsg(group, idx), mTraining,
-                                     cTextMax, NULL, argc, argv);
+                                     TEXT_MAX, NULL, argc, argv);
         va_end(argv);
 
         mNextTrainingId = id;
@@ -962,6 +1126,15 @@ void RPSportsLytMenuFrame::ChangeTraining(u32 id, bool force,
     }
 }
 
+/**
+ * @brief Changes the name of the training game at once
+ *
+ * @param id ID of the text, chosen by the caller
+ * @param pMessage Message file
+ * @param group Message group
+ * @param idx Message index in the group
+ * @param argc Number of strings that follow, for the tags of the message
+ */
 void RPSportsLytMenuFrame::SetTraining(u32 id, RPSysMessage* pMessage,
                                        u32 group, u32 idx, int argc, ...) {
     std::va_list argv;
@@ -975,8 +1148,15 @@ void RPSportsLytMenuFrame::SetTraining(u32 id, RPSysMessage* pMessage,
     va_end(argv);
 }
 
+// The point game window works like the training window, but no function opens
+// it. It stays hidden in this game.
+
 void RPSportsLytMenuFrame::EnterPtGameHidden() {}
 
+/**
+ * @brief Shows the window when asked to
+ * @details A change of the text also opens it.
+ */
 void RPSportsLytMenuFrame::CalcPtGameHidden() {
     if (mIsPtGameIn) {
         mpPtGameState->Change(EWindowState_In);
@@ -1023,6 +1203,9 @@ void RPSportsLytMenuFrame::EnterPtGameChange() {
     mpAnms[EAnm_ChangePtGame]->play();
 }
 
+/**
+ * @brief Replaces the text in the middle of the animation
+ */
 void RPSportsLytMenuFrame::CalcPtGameChange() {
     if (mpAnms[EAnm_ChangePtGame]->getFrame() ==
         mpAnms[EAnm_ChangePtGame]->getEndFrame() / 2) {
