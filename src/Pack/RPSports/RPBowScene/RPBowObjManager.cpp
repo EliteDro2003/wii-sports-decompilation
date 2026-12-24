@@ -251,7 +251,9 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * @brief Creates every scene entity and the Miis they use
  * @details TODO: The instructions match. The original keeps the random database
  * in r15, the first random index in r16 and the official database in r17; here
- * they are in r16, r17 and r15. Returning from both branches of
+ * they are in r17, r16 and r15 (16 lines; 34 lines and r16, r17, r15 before the
+ * named local in RPUtlRandom::getRandU32(u32), on which the tables below were
+ * made). Returning from both branches of
  * CreateOfficialDB puts the random database in r15, but moves the NULL case.
  * About 800 forms of the helpers, types and declarations tried, and two
  * searches. What moves the three registers (random, official, index):
@@ -303,6 +305,21 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  *   database from an inline, `opt_lifetimes off`, a `const int&` count,
  *   a parameter or a u32 of the inline as the holder, six inline levels
  *   around the official database (nine reach the inline limit).
+ * Follow-up with the header of the random numbers (120 forms, h1.py to h4.py):
+ * - The Wii Play decompilation (Nikman800/wiiplay) has the same inlines. Its
+ *   getRandF32 calls getRandU32() and casts the u16 to f32: no effect here.
+ * - calcRand in one statement or with a named seed adds a reload of the seed.
+ * - A named local in getRandU32(u32) (our guess, now in the header) colours the
+ *   index after the official database and before the random one: the index
+ *   is right, the two databases are swapped. A named local of an inline is
+ *   coloured in the order in which the inlines are expanded level by level:
+ *   with four inlines around CreateOfficialDB the official database comes after
+ *   the index (r15 index, r16 official, r17 random).
+ * - The random database always comes after these named locals: an inline, a
+ *   `T* const` local in it, a void* in between and a NULL first change nothing.
+ *   The match needs it before the index, with the official database after.
+ * - A second use of the official database's variable (before or after) does
+ *   not move it.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
