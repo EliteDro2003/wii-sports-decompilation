@@ -41,7 +41,7 @@
 
 //! Part of its velocity that a body part keeps in each step: linear, angular
 static const f32 VEL_RATES[] = {0.985f, 0.95f};
-//! Same, for slow motion. The second value is never used
+//! Same, for slow motion. The first value is used for both, the second never
 static const f32 SLOW_VEL_RATES[] = {0.988f, 0.96f};
 //! How a part reacts to the push of a collision: restitution, friction
 static const f32 PUSH_PARAM[] = {0.01f, 0.8f};
@@ -489,7 +489,8 @@ void RPBoxBoxer::VF_0x18() {
         return;
     }
 
-    // A champion who holds button 1 at the start gets the special gloves
+    // A player who has beaten the champion and holds button 1 at the start gets
+    // the special gloves
     if (mStartTimer == 1) {
         int channel = mpCtrl->GetChannel();
         if (channel != -1) {
@@ -900,7 +901,7 @@ void RPBoxBoxer::CollideField(RPBoxField* pField) {
 
 /**
  * @brief Tests the parts of this boxer against each other
- * @details Also ends the test of RPBoxAvoid: the head has left its old place.
+ * @details Also finds a dodge: the head has left the place of RPBoxAvoid.
  */
 void RPBoxBoxer::CollideSelf() {
     mpHead->SetColliderKind(RPBoxHead::EColliderKind_Full);
@@ -1863,7 +1864,6 @@ f32 RPBoxBoxer::GetLegLinRate() const {
 
 /**
  * @brief Same as GetLegLinRate, for the rotation
- * @bug Slow motion uses the linear rate. SLOW_VEL_RATES[1] seems meant.
  */
 f32 RPBoxBoxer::GetLegAngRate() const {
     return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
@@ -2088,8 +2088,8 @@ void RPBoxBodyPart::Reset() {
 }
 
 /**
- * @brief Runs what does not depend on the pose
- * @details Here that is mShake, which nothing starts and nothing reads.
+ * @brief First update of the part in a frame
+ * @details Here it only runs mShake, which nothing starts and nothing reads.
  */
 void RPBoxBodyPart::Calc() {
     mShakeMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
@@ -2613,8 +2613,6 @@ void RPBoxHead::CalcSpring() {
 
 /**
  * @brief Moves the head by one simulation step
- * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
- * seems meant.
  */
 void RPBoxHead::CalcPose() {
     RPBoxBodyPart::CalcPose();
@@ -2740,7 +2738,7 @@ void RPBoxHead::Collider::VF_0xC() {
 }
 
 /**
- * @brief Bounces the rigid body of a part off a contact
+ * @brief Stops the rigid body of a part at a contact
  */
 inline void CollidePart(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
                         const nw4r::math::VEC3& rPos, f32 step,
@@ -2784,7 +2782,7 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
 }
 
 /**
- * @brief Bounces the head off a boxer or the ring
+ * @brief Stops the head at a boxer or the ring
  * @details EKind_Body is the ring. The balls do not move the head.
  */
 void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
@@ -2832,9 +2830,9 @@ inline RPBoxBody::Collider::Collider(RPBoxBody* pBody, u8 no) {
 //! Direction of the main hand along the X axis, for the left and the right one
 static const s8 HAND_SIGNS[] = {1, -1};
 
-//! Tilt of the hips from RPBoxWeave::unk44: forwards, backwards, turn, side
-static RPBoxCurve sHipFrontCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
-static RPBoxCurve sHipBackCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
+//! Tilt of the hips from RPBoxWeave::unk44: backwards, forwards, turn, side
+static RPBoxCurve sHipBackCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
+static RPBoxCurve sHipFrontCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
 static RPBoxCurve sHipTurnCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
 static RPBoxCurve sHipSideCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
 
@@ -3041,9 +3039,9 @@ void RPBoxBody::Calc() {
     nw4r::math::VEC3 axisZ;
 
     if (angle.x > 0.0f) {
-        angle.x = sHipFrontCurve.Get(angle.x);
+        angle.x = sHipBackCurve.Get(angle.x);
     } else {
-        angle.x = -sHipBackCurve.Get(-angle.x);
+        angle.x = -sHipFrontCurve.Get(-angle.x);
     }
 
     // Hips
@@ -3161,8 +3159,6 @@ inline void RPBoxBody::CalcColliders() {
 
 /**
  * @brief Moves the upper body by one simulation step
- * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
- * seems meant.
  */
 void RPBoxBody::CalcPose() {
     RPBoxBodyPart::CalcPose();
@@ -3321,7 +3317,7 @@ void RPBoxBody::CalcFront() {
     GetAxis(&boxerY, pBoxer->mMtx, 1);
     GetAxis(&boxerZ, pBoxer->mMtx, 2);
 
-    // The feet take a part of the turn of the stance
+    // The feet take back a part of the turn of the stance
     PSMTXRotAxisRad(turnMtx, boxerY,
                     mFootTurnScale * (NW4R_MATH_PI * GetStartTurn(mpBoxer)));
 
@@ -3427,7 +3423,7 @@ void RPBoxBody::Sphere::ClearHit() {
 }
 
 /**
- * @brief Bounces the upper body off a boxer or the ring
+ * @brief Stops the upper body at a boxer or the ring
  */
 void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
@@ -4064,8 +4060,6 @@ inline void RPBoxArm::CalcCrossRatio() {
 
 /**
  * @brief Runs the punch and moves the arm by one simulation step
- * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
- * seems meant.
  */
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4080,7 +4074,8 @@ void RPBoxArm::CalcPose() {
         mPunchMgr.ChangeState(EPunch_Hit);
     }
 
-    // A punch of the other arm ends the stop
+    // A punch of the other arm asks to end the stop. That does nothing, since
+    // ClearHitStop only works before the hit (RPBoxPunch::EState_Go)
     EPunch punch = mPunchMgr.GetState();
     if (punch == EPunch_Hit || punch == EPunch_Back) {
         RPBoxArm* pOther =
@@ -4107,8 +4102,8 @@ void RPBoxArm::CalcPose() {
     case EPunch_Go: {
         mPunch.CalcRatio(&mPunchRatio, &mPosRatio, &mRotRatio, -1.0f);
 
-        // It ends as a miss, or stops for the other arm, for a hit (the flag is
-        // never set) or for an order to stop
+        // It ends as a miss. A new punch of the other arm, a hit on this boxer
+        // (the flag against that is never set) or EControl_NoPunch stops it
         f32 ratio = mPunchRatio;
         f32 max = mPunch.mHitRatioMax;
         if (ratio >= max) {
@@ -4729,7 +4724,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
 
     if (punch == EPunch_BlockTurn || punch == EPunch_Block ||
         punch == EPunch_MittHit) {
-        // Follow the arm that touched this one, seen from the front
+        // Follow the arm mTouchSide of the other boxer, seen from the front
         nw4r::math::VEC3 diff;
         nw4r::math::VEC3 target;
         nw4r::math::VEC3 move;
@@ -4898,7 +4893,7 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
 
     // Direction from the tilt and the lean
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    ESide leanSide =
+    ESide awaySide =
         pWeave->mLean.x >= 0.0f ? RPBoxSide_Right : RPBoxSide_Left;
     f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
@@ -4908,7 +4903,7 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
                                : -sPunchDownCurve.Get(-mTilt.y);
     nw4r::math::VEC3 offset(
         tilt.x * pBoxer->mPunchRange.x +
-            leanX * (mSide == leanSide ? LEAN_REACH[0] : LEAN_REACH[1]),
+            leanX * (mSide == awaySide ? LEAN_REACH[0] : LEAN_REACH[1]),
         pBoxer->mPunchRange.y * height + pBoxer->mPunchHeight, value);
 
     dir.x = axisX.x * offset.x + axisY.x * offset.y + axisZ.x * offset.z;
@@ -4962,8 +4957,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
 
 /**
  * @brief Gets the progress of the punch
- * @details 0 without a punch, up to 1 on the way, up to 2 during the stop after
- * a hit, and from 2 to 3 on the way back.
+ * @details 0 without a punch, up to 1 on the way, between 1 and 2 during the
+ * stop, and between 2 and 3 on the way back.
  */
 f32 RPBoxArm::GetPunchProgress() const {
     if (mPunchMgr.GetState() == EPunch_Back) {
@@ -5056,7 +5051,7 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
 }
 
 /**
- * @brief Decides what a punch hit, or bounces the arm off a contact
+ * @brief Decides what a punch hit, or stops the arm at a contact
  * @details A hit needs two touches of the same part in one frame. The first one
  * stores the part (mpHitPart): a glove, the small collider of the head, or a
  * collider of the body. The second one gives the hit. A mitt, a sandbag and a
@@ -5288,7 +5283,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
 
 //! Frame of the motion that shows the hit, for each RPBoxPunch::EKind
 static const u16 HIT_FRAMES[] = {9, 19, 19, 19, 19, 9};
-//! End of the stop after the hit (guess). Never used, see RPBoxBlendMgr::Calc
+//! End of the stop after the hit (guess). Never used
 static const u16 END_FRAMES[] = {11, 21, 21, 21, 20, 11};
 
 /**
@@ -5304,8 +5299,8 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
 /**
  * @brief Runs the motion and gives its weight to the parts
- * @bug The motion of a punch stands still during the stop after a hit: the
- * length of that part is HIT_FRAMES minus HIT_FRAMES. END_FRAMES seems meant.
+ * @details The motion of a punch stands still at HIT_FRAMES during the stop, as
+ * the hand does, and goes on from there on the way back.
  */
 // MATCH: GetArmStep has to take an RPBoxSide. An int or an index changes the
 // registers of case EMotion_Punch.

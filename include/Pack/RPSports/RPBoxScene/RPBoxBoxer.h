@@ -895,11 +895,12 @@ public:
     public:
         //! Turn of the hips by the weave
         nw4r::math::MTX34 mHipMtx;          // at 0x148
-        //! MHipMtx with the turn of the stance
+        //! mHipMtx with the turn of the stance
         nw4r::math::MTX34 mPoseMtx;         // at 0x178
         //! Chest, relative to the hips
         nw4r::math::MTX34 mChestLocalMtx;   // at 0x1A8
-        nw4r::math::MTX34 mChestMtx;        // at 0x1D8, smooths mChestLocalMtx
+        //! Source of mChestLocalMtx, moves slowly to the weave
+        nw4r::math::MTX34 mChestMtx;        // at 0x1D8
         RPBoxMtxComplementer mUpperMtx;     // at 0x208, chest in world space
         nw4r::math::MTX34 unk2A4;           // at 0x2A4, never read
         //! Between the legs and mMtx
@@ -919,7 +920,7 @@ public:
         //! Y is a height, X and Z scale the lean
         nw4r::math::_VEC3 mFootBaseShift;   // at 0x43C
         f32 unk448;                         // at 0x448, never read
-        //! Part of the stance turn for the feet
+        //! Part of the stance turn that the feet take back, negative
         f32 mFootTurnScale;                 // at 0x44C
         f32 mHipFrontScale;                 // at 0x450
         f32 mHipTurnScale;                  // at 0x454
@@ -1275,7 +1276,7 @@ public:
         RPBoxPose mGuardPose;               // at 0x168, in world space
         //! Smoothed guard, from the shoulder
         RPBoxPose mLocalPose;               // at 0x1A4
-        //! MGuardPose with the turn of a mitt
+        //! mGuardPose with the turn of a mitt
         RPBoxPose mStartPose;               // at 0x1E0
         RPBoxPose mTargetPose;              // at 0x21C, end of the punch
         //! Between mStartPose and mTargetPose
@@ -1295,7 +1296,7 @@ public:
         nw4r::math::VEC3 mSmoothTilt;       // at 0x438
         //! From mSmoothTilt, start of a punch
         nw4r::math::VEC3 mGuardPos;         // at 0x444
-        //! MTilt from -1 to 1, turns the glove
+        //! mTilt from -1 to 1, turns the glove
         nw4r::math::VEC3 mAngle;            // at 0x450
         nw4r::math::VEC3 unk45C;            // at 0x45C, never read
         nw4r::math::VEC3 mShoulderPos;      // at 0x468
@@ -1314,7 +1315,8 @@ public:
         RPBoxMtxBlendArm* mpBlendArm;       // at 0x53C, only the trainer has it
         RPBoxMtxComplementer mLowerMtx;     // at 0x540, elbow to hand
         RPBoxMtxComplementer mUpperMtx;     // at 0x5DC, shoulder to elbow
-        //! Side of the arm whose punch touched the guard
+        //! Side of the arm whose punch touched the guard. A hit on a mitt does
+        //! not set it, so a mitt follows the last value (left after Reset)
         int mTouchSide;                     // at 0x678
         //! Its normal along the X axis of this glove
         f32 mTouchX;                        // at 0x67C
