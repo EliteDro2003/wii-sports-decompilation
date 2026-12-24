@@ -3195,6 +3195,8 @@ inline void ClampUnit(f32* pValue) {
 // 24 with one RPBoxBoxer* local, set before isFree, for the combination. Then the
 // boxer, the combination and its side share a register as in the original, but it is
 // r3 and isFree gets r5; the original has them the other way round.
+// The parameter order of RPBoxPunch::Start is not the cause: all 120 mixes of its
+// integers and floats give the same code in this form, and with IsMySide.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;

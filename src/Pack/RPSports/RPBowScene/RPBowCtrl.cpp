@@ -848,6 +848,9 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * merged pairs (22 lines fewer), but gives f25.
  * Without effect: each section or point in an inline, getters for the swing or
  * its track, the angle in a local or an inline.
+ * Also without effect: other mixes of the integer and float parameters of the
+ * drawing functions, fn_80321FB0, fn_80321F0C and CalcLaunchAngle. Sines and
+ * cosines written inside the drawing calls are worse.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];

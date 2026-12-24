@@ -328,6 +328,9 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
 // for the pole tests, the hit pole, the goal, the spark, the mark and the whole
 // body, each with other bodies of Alloc, PopFront, PushFront and Start, and with the
 // rule, the radius and the ball position as locals, getters or read at each use.
+// The callees are not the cause: every mix of the integer and float parameters of
+// CollidePole, RPTnsBall::Collide and CheckGoal, with other return types, gives the
+// same code.
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
