@@ -316,9 +316,9 @@ void RPGolSequenceTarget::End::Calc() {
     }
 
     if (Step() && NextStep()) {
-        EndGameStart();
+        StartFinish();
     }
-    if (StepWhile(!IsGameStartEnd2(), false)) {
+    if (StepWhile(!IsFinishEnd(), false)) {
         return;
     }
 

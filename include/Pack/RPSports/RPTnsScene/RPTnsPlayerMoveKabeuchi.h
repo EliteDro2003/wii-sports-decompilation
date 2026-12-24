@@ -12,6 +12,9 @@
 
 /**
  * @brief Movement of the player in the wall practice training
+ *
+ * @details Unlike in a match, the player goes on to the next ball right after
+ * its own shot, because the wall sends the ball back to it.
  */
 class RPTnsPlayerMoveKabeuchi : public RPTnsPlayerMoveWalkBase {
 public:
@@ -21,24 +24,19 @@ public:
     RPTnsPlayerMoveKabeuchi();
     virtual ~RPTnsPlayerMoveKabeuchi() {} // at 0x8
 
-    virtual void OnReset();                        // at 0xC
-    virtual void SubCalc();                        // at 0x14
-    virtual void OnStartPoint();                   // at 0x1C
-    virtual void OnTeamShot(RPTnsBall* pBall);     // at 0x28
-    /**
-     * @brief Saves the state of this object
-     */
-    virtual void SaveState(); // at 0x2C
-    /**
-     * @brief Loads the state of this object
-     */
+    virtual void OnReset();                                // at 0xC
+    virtual void SubCalc();                                // at 0x14
+    virtual void OnStartPoint();                           // at 0x1C
+    virtual void OnTeamShot(RPTnsBall* pBall);             // at 0x28
+    virtual void SaveState();                              // at 0x2C
     virtual void LoadState();                              // at 0x30
-    virtual void OnTeamBallPath(RPTnsBall* pBall);       // at 0x3C
-    virtual void VF_0x48();                              // at 0x48
-    virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);  // at 0x50
+    virtual void OnTeamBallPath(RPTnsBall* pBall);         // at 0x3C
+    virtual void CalcWalkSpeed();                          // at 0x48
+    virtual BOOL IsLeftSide(const nw4r::math::VEC3* pPos); // at 0x50
 
 private:
-    u8* mpState; // at 0x358, room for cStateNum copies of this object
+    //! Room for cStateNum copies of this object. Only the first is used
+    u8* mpState; // at 0x358
 };
 
 //! @}
