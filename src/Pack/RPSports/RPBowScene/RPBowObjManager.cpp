@@ -164,8 +164,8 @@ extern "C" void RPBowObjManagerCreate(RPBowObjManager* pMgr, void* pArg,
     pMgr->pScene = pArg;
     std::memset(&pMgr->entities, 0, sizeof(SceneEntities));
 
-    // Find the Miis: random hidden ones (of the Mii Parade), random ones of
-    // the Mii Channel, and the CPU opponents in a random order
+    // Find the Miis: random ones of the hidden database, random ones of the
+    // official database, and the CPU opponents in a random order
     {
         RPSysMiddleDBGenInfo dbInfo;
         dbInfo.SetType(RFLMiddleDBType_HiddenRandom);
@@ -614,8 +614,8 @@ extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
         }
     }
 
-    RPGrpHandle hMove = pResMgr->CreateData(RPGrpModelResManager::Type_ResAnmChr,
-                                            hAnm, "bwg_moveR");
+    RPGrpHandle hMove = pResMgr->CreateData(
+        RPGrpModelResManager::Type_ResAnmChr, hAnm, "bwg_moveR");
     RPGrpHandle hWaitMove = pResMgr->CreateData(
         RPGrpModelResManager::Type_ResAnmChr, hAnm, "bwg_wait_moveR");
     pPlayer->setModelData(hMove, hWaitMove, 2,
