@@ -9,693 +9,617 @@
 
 #include <internal/ansi_fp.h>
 
-// Names in this file are guesses, except for the functions with symbols
+// __strtold follows the MSL source as written in doldecomp/forecast (CC0),
+// which builds with the same compiler.
 
-// Decimal digits that are kept
-#define MAX_DIGITS 20
+#define LDBL_MAX 0x1.fffffffffffffP1023L
+#define LDBL_EPSILON 0x1.0000000000000P-52L
+#define LDBL_MIN 0x1.0000000000000P-1022L
 
-// Hexadecimal digits that fit in the mantissa of a double
-#define MANTISSA_BITS 53
-#define MAX_HEX_DIGITS                                                         \
-    (MANTISSA_BITS % 4 != 0 ? MANTISSA_BITS / 4 + 1 : MANTISSA_BITS / 4)
+#define final_state(scan_state) (scan_state & (2048 | 4096))
+#define success(scan_state) (scan_state & 3628)
+#define hex_success(count, scan_state) (count - 1 > 2 && scan_state & (398))
 
-#define MAX_NAN_DIGITS 32
+#define fetch() (count++, (*ReadProc)(ReadProcArg, 0, __GetChar))
+#define unfetch(c) (*ReadProc)(ReadProcArg, c, __UngetChar)
 
-enum {
-    STATE_START = 1 << 0,
-    STATE_FIRST_DIGIT = 1 << 1,
-    STATE_LEADING_ZEROS = 1 << 2,
-    STATE_INT_DIGITS = 1 << 3,
-    STATE_NEED_FRAC_DIGIT = 1 << 4,
-    STATE_FRAC_DIGITS = 1 << 5,
-    STATE_EXP = 1 << 6,
-    STATE_EXP_SIGN = 1 << 7,
-    STATE_NEED_EXP_DIGIT = 1 << 8,
-    STATE_EXP_LEADING_ZEROS = 1 << 9,
-    STATE_EXP_DIGITS = 1 << 10,
-    STATE_DONE = 1 << 11,
-    STATE_FAILURE = 1 << 12,
-    STATE_NAN = 1 << 13,
-    STATE_INFINITY = 1 << 14,
-    STATE_HEX = 1 << 15,
-};
-
-enum {
-    HEX_START = 1 << 0,
-    HEX_LEADING_ZEROS = 1 << 1,
-    HEX_INT_DIGITS = 1 << 2,
-    HEX_FRAC_DIGITS = 1 << 3,
-    HEX_EXP = 1 << 4,
-    HEX_EXP_SIGN = 1 << 5,
-    HEX_NEED_EXP_DIGIT = 1 << 6,
-    HEX_EXP_LEADING_ZEROS = 1 << 7,
-    HEX_EXP_DIGITS = 1 << 8,
-};
-
-#define SUCCESS_STATES                                                         \
-    (STATE_LEADING_ZEROS | STATE_INT_DIGITS | STATE_FRAC_DIGITS |              \
-     STATE_EXP_LEADING_ZEROS | STATE_EXP_DIGITS | STATE_DONE)
-#define HEX_SUCCESS_STATES                                                     \
-    (HEX_LEADING_ZEROS | HEX_INT_DIGITS | HEX_FRAC_DIGITS |                    \
-     HEX_EXP_LEADING_ZEROS | HEX_EXP_DIGITS)
-
-#define IS_FINAL(state) ((state) & (STATE_DONE | STATE_FAILURE))
-#define IS_FAILURE(state)                                                      \
-    ((state) != STATE_HEX                                                      \
-         ? !((state) & SUCCESS_STATES)                                         \
-         : count - 1 <= 2 || !(hexState & HEX_SUCCESS_STATES))
-
-#define GET_CHAR() (*read)(arg, 0, __GetChar)
-#define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
-
-// Not matching: 44 lines differ, all from two places.
-// - The original compares the count of hexadecimal digits with 14 through a
-//   register. Constants, typed constants, casts, inline functions and locals
-//   all give an immediate, also with the other 3.0 compilers. So do pointer
-//   differences, assignments in the test, 64-bit and floating-point constants.
-// - The loop that copies the mantissa uses other registers and an lbzu for the
-//   output. About 60 forms with pointers and indices were tried, and inline
-//   functions for one byte and for the whole loop. match.py permute found
-//   nothing better in 3,700 forms.
-long double __strtold(int max_width, __ReadProc read, void* arg,
-                      int* chars_scanned, BOOL* overflow) {
-    int state = STATE_START;
-    int hexState = 0;
-    int count;
+long double __strtold(int max_width, int (*ReadProc)(void *, int, int), void* ReadProcArg, int* chars_scanned, int* overflow) {
+    int scan_state = 1;
+    int hex_scan_state  = 0;
+    int count = 0;
     int spaces = 0;
     int c;
-    decimal d = {0};
-    BOOL negative = FALSE;
-    BOOL expNegative = FALSE;
-    int hasSign = 0;
-    int exponent = 0;
-    int expAdjust = 0;
-    int dot;
-    u8* bytes;
-    int hexExponent = 0;
-    int nibble;
-    u32 hexDigits = 0;
-    BOOL hexExpNegative;
-    u8 mantissa[8];
-
-    count = 1;
-    hexExpNegative = FALSE;
-    dot = *(u8*)__lconv.decimal_point;
-    *overflow = FALSE;
-    c = GET_CHAR();
-
-    while (count <= max_width && c != EOF && !IS_FINAL(state)) {
-        switch (state) {
-        case STATE_START: {
-            if (isspace(c)) {
-                c = GET_CHAR();
-                spaces++;
-                break;
-            }
-
-            switch (toupper(c)) {
-            case '-': {
-                negative = TRUE;
-                // fall through
-            }
-
-            case '+': {
-                count++;
-                c = GET_CHAR();
-                hasSign = 1;
-                break;
-            }
-
-            case 'I': {
-                count++;
-                c = GET_CHAR();
-                state = STATE_INFINITY;
-                break;
-            }
-
-            case 'N': {
-                count++;
-                c = GET_CHAR();
-                state = STATE_NAN;
-                break;
-            }
-
-            default: {
-                state = STATE_FIRST_DIGIT;
-                break;
-            }
-            }
-            break;
-        }
-
-        case STATE_INFINITY: {
-            char model[] = "INFINITY";
-            int i = 1;
-
-            while (i < 8 && model[i] == toupper(c)) {
-                i++;
-                count++;
-                c = GET_CHAR();
-            }
-
-            if (i == 3 || i == 8) {
-                float result;
-
-                if (negative) {
-                    result = -(double)INFINITY;
-                } else {
-                    result = INFINITY;
-                }
-
-                *chars_scanned = spaces + i + hasSign;
-                return result;
-            }
-
-            state = STATE_FAILURE;
-            break;
-        }
-
-        case STATE_NAN: {
-            int i;
-            int j = 0;
-            char model[] = "NAN(";
-            char digits[MAX_NAN_DIGITS] = "";
-
-            i = 1;
-
-            while (i < 4 && model[i] == toupper(c)) {
-                i++;
-                count++;
-                c = GET_CHAR();
-            }
-
-            if (i == 3 || i == 4) {
-                long double result;
-
-                if (i == 4) {
-                    while (j < MAX_NAN_DIGITS &&
-                           (isdigit(c) || isalpha(c) || c == dot)) {
-                        digits[j++] = c;
-                        count++;
-                        c = GET_CHAR();
-                    }
-
-                    if (c != ')') {
-                        state = STATE_FAILURE;
-                        break;
-                    }
-
-                    j++;
-                }
-
-                digits[j] = '\0';
-
-                if (negative) {
-                    result = -nan(digits);
-                } else {
-                    result = nan(digits);
-                }
-
-                *chars_scanned = hasSign + i + (j + spaces);
-                return result;
-            }
-
-            state = STATE_FAILURE;
-            break;
-        }
-
-        case STATE_FIRST_DIGIT: {
-            if (c == dot) {
-                state = STATE_NEED_FRAC_DIGIT;
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            if (!isdigit(c)) {
-                state = STATE_FAILURE;
-                break;
-            }
-
-            if (c == '0') {
-                int upper;
-
-                count++;
-                upper = GET_CHAR();
-                c = upper;
-                upper = toupper(upper);
-
-                if (upper == 'X') {
-                    state = STATE_HEX;
-                    hexState = HEX_START;
-                } else {
-                    state = STATE_LEADING_ZEROS;
-                }
-                break;
-            }
-
-            state = STATE_INT_DIGITS;
-            break;
-        }
-
-        case STATE_LEADING_ZEROS: {
-            if (c == '0') {
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            state = STATE_INT_DIGITS;
-            break;
-        }
-
-        case STATE_INT_DIGITS: {
-            if (!isdigit(c)) {
-                if (c == dot) {
-                    state = STATE_FRAC_DIGITS;
-                    count++;
-                    c = GET_CHAR();
-                } else {
-                    state = STATE_EXP;
-                }
-                break;
-            }
-
-            if (d.sig.length < MAX_DIGITS) {
-                d.sig.text[d.sig.length++] = c;
-            } else {
-                expAdjust++;
-            }
-
-            count++;
-            c = GET_CHAR();
-            break;
-        }
-
-        case STATE_NEED_FRAC_DIGIT: {
-            if (!isdigit(c)) {
-                state = STATE_FAILURE;
-                break;
-            }
-
-            state = STATE_FRAC_DIGITS;
-            break;
-        }
-
-        case STATE_FRAC_DIGITS: {
-            if (!isdigit(c)) {
-                state = STATE_EXP;
-                break;
-            }
-
-            if (d.sig.length < MAX_DIGITS) {
-                if (c != '0' || d.sig.length != 0) {
-                    d.sig.text[d.sig.length++] = c;
-                }
-
-                expAdjust--;
-            }
-
-            count++;
-            c = GET_CHAR();
-            break;
-        }
-
-        case STATE_EXP: {
-            if (toupper(c) == 'E') {
-                state = STATE_EXP_SIGN;
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            state = STATE_DONE;
-            break;
-        }
-
-        case STATE_EXP_SIGN: {
-            if (c == '+') {
-                count++;
-                c = GET_CHAR();
-            } else if (c == '-') {
-                count++;
-                c = GET_CHAR();
-                expNegative = TRUE;
-            }
-
-            state = STATE_NEED_EXP_DIGIT;
-            break;
-        }
-
-        case STATE_NEED_EXP_DIGIT: {
-            if (!isdigit(c)) {
-                state = STATE_FAILURE;
-                break;
-            }
-
-            if (c == '0') {
-                state = STATE_EXP_LEADING_ZEROS;
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            state = STATE_EXP_DIGITS;
-            break;
-        }
-
-        case STATE_EXP_LEADING_ZEROS: {
-            if (c == '0') {
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            state = STATE_EXP_DIGITS;
-            break;
-        }
-
-        case STATE_EXP_DIGITS: {
-            if (!isdigit(c)) {
-                state = STATE_DONE;
-                break;
-            }
-
-            exponent = exponent * 10 + (c - '0');
-
-            if (exponent > SHRT_MAX) {
-                *overflow = TRUE;
-            }
-
-            count++;
-            c = GET_CHAR();
-            break;
-        }
-
-        case STATE_HEX: {
-            switch (hexState) {
-            case HEX_START: {
-                memset(mantissa, 0, sizeof(mantissa));
-                bytes = mantissa;
-                hexDigits = 0;
-                nibble = 0;
-                hexState = HEX_LEADING_ZEROS;
-                count++;
-                c = GET_CHAR();
-                break;
-            }
-
-            case HEX_LEADING_ZEROS: {
-                if (c == '0') {
-                    count++;
-                    c = GET_CHAR();
-                    break;
-                }
-
-                hexState = HEX_INT_DIGITS;
-                break;
-            }
-
-            case HEX_INT_DIGITS: {
-                if (!isxdigit(c)) {
-                    if (c == dot) {
-                        hexState = HEX_FRAC_DIGITS;
-                        count++;
-                        c = GET_CHAR();
-                    } else {
-                        hexState = HEX_EXP;
-                    }
-                    break;
-                }
-
-                if (hexDigits < MAX_HEX_DIGITS) {
-                    u8 byte;
-                    u8 digit;
-
-                    hexDigits++;
-                    byte = bytes[nibble / 2];
-                    c = toupper(c);
-                    digit = c >= 'A' ? c - 'A' + 10 : c - '0';
-
-                    if (nibble % 2 != 0) {
-                        byte |= digit;
-                    } else {
-                        byte |= (digit & 0xF) << 4;
-                    }
-
-                    bytes[nibble++ / 2] = byte;
-                    count++;
-                    c = GET_CHAR();
-                } else {
-                    count++;
-                    c = GET_CHAR();
-                }
-                break;
-            }
-
-            case HEX_FRAC_DIGITS: {
-                if (!isxdigit(c)) {
-                    hexState = HEX_EXP;
-                    break;
-                }
-
-                if (hexDigits < MAX_HEX_DIGITS) {
-                    u8 byte;
-                    u8 digit;
-
-                    byte = bytes[nibble / 2];
-                    c = toupper(c);
-                    digit = c >= 'A' ? c - 'A' + 10 : c - '0';
-
-                    if (nibble % 2 != 0) {
-                        byte |= digit;
-                    } else {
-                        byte |= (digit & 0xF) << 4;
-                    }
-
-                    bytes[nibble++ / 2] = byte;
-                    count++;
-                    c = GET_CHAR();
-                } else {
-                    count++;
-                    c = GET_CHAR();
-                }
-                break;
-            }
-
-            case HEX_EXP: {
-                if (toupper(c) == 'P') {
-                    hexState = HEX_EXP_SIGN;
-                    count++;
-                    c = GET_CHAR();
-                    break;
-                }
-
-                state = STATE_DONE;
-                break;
-            }
-
-            case HEX_EXP_SIGN: {
-                if (c == '-') {
-                    hexExpNegative = TRUE;
-                } else if (c != '+') {
-                    UNGET_CHAR(c);
+    decimal d = {0, 0, 0, {0, ""}};
+    int sig_negative = 0;
+    int exp_negative = 0;
+    long exp_value = 0;
+    int exp_adjust = 0;
+    register long double result = 0.0;
+    int sign_detected   = 0;
+    int radix_marker = *(unsigned char*)(__lconv).decimal_point;
+
+    unsigned char*  chptr;
+    unsigned char   mantissa[8];
+    unsigned mantissa_digits;
+    unsigned long exponent = 0;
+
+    int ui;
+    unsigned char uch, uch1;
+    int NibbleIndex;
+    int expsign = 0;
+    int exp_digits = 0;
+    unsigned intdigits = 0;
+
+    *overflow = 0;
+    c = fetch();
+
+    while (count <= max_width && c != -1 && !final_state(scan_state)) {
+        switch (scan_state) {
+            case 1:
+                if (isspace(c)) {
+                    c = fetch();
                     count--;
+                    spaces++;
+                    break;
                 }
 
-                hexState = HEX_NEED_EXP_DIGIT;
-                count++;
-                c = GET_CHAR();
+                switch(toupper(c)) {
+                    case '-':
+                        sig_negative = 1;
+
+                    case '+':
+                        c = fetch();
+                        sign_detected = 1;
+                        break;
+                    case 'I':
+                        c = fetch();
+                        scan_state = 16384;
+                        break;
+
+                    case 'N':
+                        c = fetch();
+                        scan_state = 8192;
+                        break;
+
+                    default:
+                        scan_state = 2;
+                        break;
+                }
+                break;
+
+            case 16384: {
+                int i = 1;
+                char model[] = "INFINITY";
+
+                while((i < 8) && (toupper(c) == model[i])) {
+                    i++;
+                    c = fetch();
+                }
+
+                if((i == 3) || (i == 8)) {
+                    if (sig_negative) {
+                        result = -INFINITY;
+                        /* TODO -- I AM A HACK */
+                        __asm {
+                            frsp result, result
+                        };
+                    }
+                    else {
+                        result = INFINITY;
+                    }
+
+                    *chars_scanned = spaces + i + sign_detected;
+                    return result;
+                }
+                else {
+                    scan_state = 4096;
+                }
+
                 break;
             }
 
-            case HEX_NEED_EXP_DIGIT: {
+            case 8192: {
+                int i = 1, j = 0;
+                char model[] = "NAN(";
+                char nan_arg[32] = "";
+                while((i < 4) && (toupper(c) == model[i])) {
+                    i++;
+                    c = fetch();
+                }
+
+                if ((i == 3) || (i == 4)) {
+                    if (i == 4) {
+                        while((j < 32) && (isdigit(c) || isalpha(c) || (c == radix_marker))) {
+                            nan_arg[j++] = (char)c;
+                            c = fetch();
+                        }
+
+                        if (c != ')') {
+                            scan_state = 4096;
+                            break;
+                        }
+                        else {
+                            j++;
+                        }
+                    }
+                    nan_arg[j] = '\0';
+
+                    if (sig_negative) {
+                        result = -nan(nan_arg);
+                    }
+                    else {
+                        result = nan(nan_arg);
+                    }
+
+                    *chars_scanned = spaces + i + j + sign_detected;
+                    return result;
+                }
+                else {
+                    scan_state = 4096;
+                }
+                break;
+            }
+
+            case 2:
+                if (c == radix_marker) {
+                    scan_state = 16;
+                    c = fetch();
+                    break;
+                }
                 if (!isdigit(c)) {
-                    state = STATE_FAILURE;
+                    scan_state = 4096;
                     break;
                 }
 
                 if (c == '0') {
-                    hexState = HEX_EXP_LEADING_ZEROS;
-                    count++;
-                    c = GET_CHAR();
+                    c = fetch();
+                    if (toupper(c) == 'X') {
+                        scan_state = 32768;
+                        hex_scan_state = 1;
+                    }
+                    else {
+                        scan_state = 4;
+                    }
                     break;
                 }
 
-                hexState = HEX_EXP_DIGITS;
+                scan_state = 8;
                 break;
-            }
 
-            case HEX_EXP_LEADING_ZEROS: {
+            case 4:
                 if (c == '0') {
-                    count++;
-                    c = GET_CHAR();
+                    c = fetch();
+
                     break;
                 }
-
-                hexState = HEX_EXP_DIGITS;
+                scan_state = 8;
                 break;
-            }
 
-            case HEX_EXP_DIGITS: {
+            case 8:
                 if (!isdigit(c)) {
-                    state = STATE_DONE;
+                    if (c == radix_marker) {
+                        scan_state = 32;
+                        c = fetch();
+                    }
+                    else {
+                        scan_state = 64;
+                    }
+                    break;
+                }
+                if (d.sig.length < 20) {
+                    d.sig.text[d.sig.length++] = (unsigned char)c;
+                }
+                else {
+                    exp_adjust++;
+                }
+
+                c = fetch();
+                break;
+
+            case 16:
+                if (!isdigit(c)) {
+                    scan_state = 4096;
                     break;
                 }
 
-                hexExponent = hexExponent * 10 + (c - '0');
+                scan_state = 32;
+                break;
 
-                // Tests the decimal exponent, which is always zero here
-                if (exponent > SHRT_MAX) {
-                    *overflow = TRUE;
+            case 32:
+                if (!isdigit(c)) {
+                    scan_state = 64;
+                    break;
                 }
 
-                count++;
-                c = GET_CHAR();
+                if (d.sig.length < 20) {
+                    if ( c != '0' || d.sig.length) {
+                        d.sig.text[d.sig.length++] = (unsigned char)c;
+                    }
+
+                    exp_adjust--;
+                }
+                c = fetch();
                 break;
-            }
+
+            case 64:
+                if (toupper(c) == 'E') {
+                    scan_state = 128;
+                    c = fetch();
+                    break;
+                }
+                scan_state = 2048;
+                break;
+
+            case 128:
+                if (c == '+') {
+                    c = fetch();
+                }
+                else if (c == '-') {
+                    c = fetch();
+                    exp_negative = 1;
+                }
+
+                scan_state = 256;
+                break;
+
+            case 256:
+                if (!isdigit(c)) {
+                    scan_state = 4096;
+                    break;
+                }
+
+                if (c == '0') {
+                    scan_state = 512;
+                    c = fetch();
+                    break;
+                }
+
+                scan_state = 1024;
+                break;
+
+            case 512:
+                if (c == '0') {
+                    c = fetch();
+                    break;
+                }
+
+                scan_state = 1024;
+                break;
+
+            case 1024:
+                if (!isdigit(c)) {
+                    scan_state = 2048;
+                    break;
+                }
+
+                exp_value = exp_value*10 + (c - '0');
+                if (exp_value > SHRT_MAX) {
+                    *overflow = 1;
+                }
+
+                c = fetch();
+                break;
+
+
+            case 32768: {
+                switch(hex_scan_state) {
+                    case 1:
+                        memset(mantissa, 0, sizeof(mantissa));
+                        chptr           = mantissa;
+                        mantissa_digits = (53 + 3) / 4;
+                        intdigits       = 0;
+                        NibbleIndex     = 0;
+                        hex_scan_state = 2;
+                        c = fetch();
+                        break;
+
+                    case 2:
+                        if (c == '0') {
+                            c = fetch();
+                            break;
+                        }
+
+                        hex_scan_state = 4;
+                        break;
+
+                    case 4:
+                        if (!isxdigit(c)) {
+                            if (c == radix_marker) {
+                                hex_scan_state = 8;
+                                c = fetch();
+                            }
+
+                            else {
+                                hex_scan_state = 16;
+                            }
+                            break;
+                        }
+
+
+                        if (intdigits < mantissa_digits) {
+                            intdigits++;
+                            uch = *(chptr + NibbleIndex / 2);
+
+                            ui = toupper(c);
+                            if (ui >= 'A') {
+                                ui = ui - 'A' + 10;
+                            }
+                            else {
+                                ui -= '0';
+                            }
+
+                            uch1 = (unsigned char)ui;
+
+                            if ((NibbleIndex % 2) != 0) {
+                                uch |= uch1;
+                            }
+                            else {
+                                uch |= (unsigned char)(uch1 << 4);
+                            }
+
+                            *(chptr + NibbleIndex++ / 2) = uch;
+                            c = fetch();
+                        }
+
+                        else {
+                            c = fetch();
+                        }
+
+                        break;
+
+                    case 8:
+                        if (!isxdigit(c)) {
+                            hex_scan_state = 16;
+                            break;
+                        }
+
+                        if (intdigits < mantissa_digits) {
+                            uch = *(chptr + NibbleIndex / 2);
+                            ui = toupper(c);
+
+                            if (ui >= 'A') {
+                                ui = ui - 'A' + 10;
+                            }
+                            else {
+                                ui -= '0';
+                            }
+
+                            uch1 = (unsigned char)ui;
+
+                            if ((NibbleIndex % 2) != 0) {
+                                uch |= uch1;
+                            }
+                            else {
+                                uch |= (unsigned char)(uch1 << 4);
+                            }
+
+                            *(chptr + NibbleIndex++ / 2) = uch;
+                            c = fetch();
+                        }
+                        else {
+                            c = fetch();
+                        }
+                        break;
+
+                    case 16:
+                        if (toupper(c) == 'P') {
+                            hex_scan_state = 32;
+                            exp_digits++;
+                            c = fetch();
+                        }
+                        else {
+                            scan_state = 2048;
+                        }
+
+                        break;
+
+                    case 32:
+                        exp_digits++;
+                        if (c == '-') {
+                            expsign = 1;
+                        }
+                        else if (c != '+') {
+                            c = unfetch(c);
+                            count--;
+                            exp_digits--;
+                        }
+
+                        hex_scan_state = 64;
+                        c = fetch();
+                        break;
+
+                    case 64:
+                        if (!isdigit(c)) {
+                            scan_state = 4096;
+                            break;
+                        }
+
+                        if (c == '0') {
+                            exp_digits++;
+                            hex_scan_state = 128;
+                            c = fetch();
+                            break;
+                        }
+
+                        hex_scan_state = 256;
+                        break;
+
+                    case 128:
+                        if (c == '0') {
+                            c = fetch();
+                            break;
+                        }
+
+                        hex_scan_state = 256;
+                        break;
+
+                    case 256:
+                        if (!isdigit(c)) {
+                            scan_state = 2048;
+                            break;
+                        }
+
+                        exponent = exponent * 10 + (c - '0');
+
+                        if (exp_value > SHRT_MAX) {
+                            *overflow = 1;
+                        }
+
+                        exp_digits++;
+                        c = fetch();
+
+                        break;
+
+                    }
             }
             break;
         }
-        }
     }
 
-    if (IS_FAILURE(state)) {
+    if (scan_state != 32768 ? !success(scan_state) : !hex_success(count, hex_scan_state)) {
+        count = 0;
         *chars_scanned = 0;
-    } else {
-        *chars_scanned = count + spaces - 1;
+    }
+    else {
+        count--;
+        *chars_scanned = count + spaces;
     }
 
-    UNGET_CHAR(c);
+    unfetch(c);
 
-    if (hexState == 0) {
-        long double result;
-
-        if (expNegative) {
-            exponent = -exponent;
+    if (hex_scan_state == 0) {
+        if (exp_negative) {
+            exp_value = -exp_value;
         }
 
         {
             int n = d.sig.length;
-            u8* p = &d.sig.text[n];
+            unsigned char* p = &d.sig.text[n];
 
-            while (n-- != 0 && *--p == '0') {
-                expAdjust++;
+            while (n-- && *--p == '0') {
+                exp_adjust++;
             }
 
-            d.sig.length = n + 1;
+            d.sig.length = (unsigned char)(n + 1);
 
             if (d.sig.length == 0) {
                 d.sig.text[d.sig.length++] = '0';
             }
         }
 
-        exponent += expAdjust;
+        exp_value += exp_adjust;
 
-        if (exponent < -0x8000 || exponent > SHRT_MAX) {
-            *overflow = TRUE;
+        if (exp_value < SHRT_MIN || exp_value > SHRT_MAX) {
+            *overflow = 1;
         }
 
         if (*overflow) {
-            if (expNegative) {
-                return 0.0L;
+            if (exp_negative) {
+                return 0.0;
             }
-
-            if (negative) {
-                return -HUGE_VAL;
+            else {
+                return sig_negative ? -HUGE_VAL : HUGE_VAL;
             }
-
-            return HUGE_VAL;
         }
 
-        d.exp = exponent;
+        d.exp = (short) exp_value;
+
         result = __dec2num(&d);
 
-        if (result != 0.0L && result < DBL_MIN) {
-            *overflow = TRUE;
-        } else if (result > DBL_MAX) {
-            *overflow = TRUE;
-            result = HUGE_VAL;
+        if (result != 0.0 && result < LDBL_MIN) {
+            *overflow = 1;
+        }
+        else if (result > LDBL_MAX) {
+            *overflow = 1;
+            result    = HUGE_VAL;
         }
 
-        if (negative && (state & SUCCESS_STATES)) {
+        if (sig_negative && success(scan_state)) {
             result = -result;
         }
 
         return result;
-    } else {
-        union {
-            double value;
-            u8 bytes[8];
-        } result;
-        u8* dst = result.bytes;
-        u32 i;
+    }
+    else {
+        unsigned mantissa_bit, dbl_bit;
+        unsigned one_bit;
+        long double dbl_bits_storage;
+        unsigned char *dbl_bits = (unsigned char *) &dbl_bits_storage;
 
-        if (hexExpNegative) {
-            hexExponent = -hexExponent;
+        if (expsign) {
+            exponent = -exponent;
         }
 
-        hexExponent += hexDigits * 4;
+        exponent += intdigits*4;
 
-        // Move the leading one out of the mantissa
-        for (i = 0; i < 4 && !(mantissa[0] & (0x80 >> i)); i++, hexExponent--) {
-            ;
+        one_bit = 0;
+        while (one_bit < 4 && !(mantissa[0] & (0x80 >> one_bit))) {
+            one_bit++;
+            exponent--;
         }
 
-        i++;
+        exponent--;
 
-        if (i != 0) {
-            u8 carry = 0;
+        if (1) {
+            one_bit++;
+        }
 
-            for (bytes = &mantissa[7]; bytes >= mantissa; bytes--) {
-                u8 byte = *bytes;
-                *bytes = carry | (byte << i);
-                carry = byte >> (8 - i);
+        if (one_bit) {
+            unsigned char carry = 0;
+            for (chptr = mantissa+sizeof(mantissa)-1; chptr >= mantissa; chptr--) {
+                unsigned char a = *chptr;
+                *chptr = (unsigned char)((a << one_bit) | carry);
+                carry = (unsigned char)(a >> (8 - one_bit));
             }
         }
 
-        memset(dst, 0, sizeof(result));
+        memset(dbl_bits, 0, sizeof(dbl_bits_storage));
+        dbl_bit = (64 - 52);
 
-        // Copy the mantissa to its place behind the sign and the exponent
-        {
-            u8* src = mantissa;
-            u8* out = &result.bytes[1];
-            u32 bit;
-            u8 byte;
-            u32 pos;
-            u32 shift;
+        for (mantissa_bit = 0; mantissa_bit < 52; mantissa_bit += 8) {
+            unsigned char ui = mantissa[mantissa_bit >> 3];
+            int halfbits;
 
-            for (bit = 0; bit <= MANTISSA_BITS - 1; src++, bit += 8) {
-                byte = *src;
-                pos = bit + 12;
-
-                if (bit + 8 > MANTISSA_BITS - 1) {
-                    byte &= 0xFF << (MANTISSA_BITS - 1 - bit);
-                }
-
-                shift = pos % 8;
-                *out |= (u8)(byte >> shift);
-                out++;
-                *out |= (u8)(byte << (8 - shift));
+            if (mantissa_bit + 8 > 52) {
+                ui &= 0xff << (52 - mantissa_bit);
             }
+
+            halfbits = (dbl_bit & 7);
+            dbl_bits[dbl_bit>>3] |= (unsigned char)(ui >> halfbits);
+            dbl_bit += 8;
+            dbl_bits[dbl_bit>>3] |= (unsigned char)(ui << (8 - halfbits));
         }
 
-        hexExponent += 1022;
+        exponent += 1024-1;
 
-        if (hexExponent & ~0x7FF) {
-            *overflow = TRUE;
-            return 0.0L;
+        if ((exponent & ~(1024 * 2 - 1))) {
+            *overflow = 1;
+            return 0.0;
         }
 
-        hexExponent <<= 21;
-        result.bytes[0] |= (u32)hexExponent >> 25;
-        result.bytes[1] |= (u32)hexExponent >> 17;
+        exponent <<= 32 - 11;
 
-        if (negative) {
-            result.bytes[0] |= 0x80;
+        dbl_bits[0] |= exponent >> 25;
+
+        if (11 > 7) {
+            dbl_bits[1] |= exponent >> 17;
         }
 
-        return result.value;
+        if (11 > 15) {
+            dbl_bits[2] |= exponent >> 9;
+        }
+
+        if (11 > 23) {
+            dbl_bits[3] |= exponent >> 1;
+        }
+
+        if (sig_negative) {
+            dbl_bits[0] |= 0x80;
+        }
+
+        result = *(long double *)dbl_bits;
+
+        return result;
     }
 }
 

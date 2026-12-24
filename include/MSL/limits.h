@@ -14,7 +14,7 @@ extern "C" {
 #define CHAR_MIN 0
 #define CHAR_MAX SCHAR_MAX
 
-#define SHRT_MIN -32767
+#define SHRT_MIN (-32767 - 1)
 #define SHRT_MAX 32767
 #define USHRT_MAX 65535
 
