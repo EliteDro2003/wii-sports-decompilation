@@ -354,7 +354,7 @@ struct RPBowResultSceneC {
 
 extern bool lbl_804BF9E0;
 extern u8 lbl_804BF9D9;
-extern u8 lbl_804BF9F8;
+extern u8 gBowAudienceAtResult;
 
 // The input flags the roll step sets
 struct RPBowRollInput {
@@ -692,7 +692,7 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     gGameStateFlag1_804BF9E8 = false;
 }
 
-void RPBowSequenceStandard::VF_0x14() {}
+void RPBowSequenceStandard::EndGame() {}
 
 /**
  * @brief Runs one frame of the Bowling game mode
@@ -709,7 +709,7 @@ BOOL RPBowSequenceStandard::Update() {
     BOOL active = FALSE;
     lbl_804BF9E0 = true;
     lbl_804BF9D9 = 1;
-    lbl_804BF9F8 = 0;
+    gBowAudienceAtResult = 0;
 
     if (IsSceneEnd__18RPSportsWipeText3DFv(((void**)pScene->pSkill)[0x6C / 4]) ||
         IsSceneCovered__18RPSportsWipeText3DFv(((void**)pScene->pSkill)[0x6C / 4])) {
@@ -776,7 +776,7 @@ BOOL RPBowSequenceStandard::Update() {
 
             lbl_804BF9E0 = false;
             lbl_804BF9D9 = 0;
-            lbl_804BF9F8 = 1;
+            gBowAudienceAtResult = 1;
             break;
         case 9:
             fn_8032B3D8(pScene);
@@ -1717,7 +1717,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
 
     lbl_804BF9E0 = false;
     lbl_804BF9D9 = 0;
-    lbl_804BF9F8 = 1;
+    gBowAudienceAtResult = 1;
 }
 
 /**

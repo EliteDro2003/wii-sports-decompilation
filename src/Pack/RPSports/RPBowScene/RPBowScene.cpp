@@ -696,7 +696,7 @@ void RPBowScene::ChangeSequence(s32 sequence) {
     mSequence = sequence;
 
     if (mpSequence != NULL) {
-        mpSequence->VF_0x14();
+        mpSequence->EndGame();
         ResetParts();
         mpSequence = NULL;
     }

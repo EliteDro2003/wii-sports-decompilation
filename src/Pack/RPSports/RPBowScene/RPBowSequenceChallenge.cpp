@@ -329,7 +329,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     started = 1;
 }
 
-void RPBowSequenceChallenge::VF_0x14() {}
+void RPBowSequenceChallenge::EndGame() {}
 
 /**
  * @brief Saves the pin and obstacle poses of every lane
@@ -603,7 +603,7 @@ BOOL RPBowSequenceChallenge::Update() {
     f32 size = gBowlingPhysicsData.field_110;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
-    pBall->field_0x74 = size;
+    pBall->radius = size;
     pBall->alpha = pCamTransform->GetBallAlpha();
 
     pCamTransform->ctSub.playerPos =

@@ -223,7 +223,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     started = 1;
 }
 
-void RPBowSequenceNagitaoshi::VF_0x14() {}
+void RPBowSequenceNagitaoshi::EndGame() {}
 
 /**
  * @brief Gets the height of a pin's center above the lane
@@ -398,7 +398,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     f32 size = gBowlingPhysicsData.field_110;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
-    pBall->field_0x74 = size;
+    pBall->radius = size;
     pBall->alpha = pCamera->GetBallAlpha();
 
     pCamera->ctSub.playerPos =
