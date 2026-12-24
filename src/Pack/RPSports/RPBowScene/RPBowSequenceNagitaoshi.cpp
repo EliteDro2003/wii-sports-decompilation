@@ -48,7 +48,7 @@ public:
     virtual int GetCurrentPlayer(); // at 0xC
     virtual BOOL IsStrike();        // at 0x10
     virtual BOOL IsSpare();         // at 0x14
-    virtual BOOL GetDownNum();      // at 0x18
+    virtual int GetDownNum();       // at 0x18
 
     int field_0x4;             // at 0x4
     int frame;                 // at 0x8

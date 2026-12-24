@@ -5,8 +5,6 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 
-struct ControllerWrapperManager;
-
 //! @addtogroup rp_bow
 //! @{
 
@@ -31,12 +29,12 @@ struct BowlingRoundData {
  */
 class RPBowScoreManager {
 public:
-    // total size: 0xDC0
+    // total size: 0xD84
 
     virtual int GetPlayerNum();      // offset 0x8 vtable call
     virtual int GetCurrentPlayer();  // offset 0xC vtable call
 
-    void* unkPtr_0x4;                      // offset 0x4, size 0x4
+    void* pHostIOVtable;                   // offset 0x4, size 0x4
     int currentRound;                      // offset 0x8, size 0x4
     int currentRoundThrow;                 // offset 0xC, size 0x4
     int player;                            // offset 0x10, size 0x4
@@ -49,11 +47,12 @@ public:
     u8 isAllStrike;                        // offset 0x24, size 0x1 (debug)
     u8 isPerfect;                          // offset 0x25, size 0x1
     u8 pad_0x26[0x2];                      // offset 0x26, size 0x2
-    ControllerWrapperManager* cwm;         // offset 0x28, size 0x4
-    u8 pad_0x2C[0x4];                      // offset 0x2C, size 0x4
+    const u8* pIsRightHand;                // offset 0x28, size 0x4
+    bool isNewBest[4];                     // offset 0x2C, size 0x4
     int consecutiveStrikes;                // offset 0x30, size 0x4
     int playerNum;                         // offset 0x34, size 0x4
-    PinStatus prevBonuses1[2];             // offset 0x38, size 0x28
+    PinStatus pins;                        // offset 0x38, size 0x14
+    PinStatus lastPins;                    // offset 0x4C, size 0x14
     // Weights of the skill level, see RPBowScoreCalcGetSkill
     float mSkillKeep;                      // offset 0x60, size 0x4
     float mPinScale;                       // offset 0x64, size 0x4
@@ -61,7 +60,6 @@ public:
     float mScoreKeep;                      // offset 0x6C, size 0x4
     float mScoreWeight;                    // offset 0x70, size 0x4
     BowlingRoundData playerFrames[4][11];  // offset 0x74, size 0xD10
-    u8 pad_0xD84[0x3C];                    // offset 0xD84, size 0x3C
 };
 
 /**

@@ -587,7 +587,8 @@ extern "C" void RPBowPlayerCalcAnm(RPBowPlayer* pPlayer) {
         }
     }
 
-    // Blend over, first the legs, then the arms. Then stop the old animation
+    // Blend over the legs (i = 0) and the arms (i = 1). At the end, stop the
+    // old animation
     for (int i = 0; i < 2; i++) {
         GetAnmState(pPlayer).weights[i] += 1.0f / 30.0f;
         if (GetAnmState(pPlayer).weights[i] > 1.0f) {

@@ -66,8 +66,8 @@ struct KokeshiGroupPair {
  * player. RPBowCtrl starts each throw and sets the angle of the arm.
  *
  * The legs and the arms have separate animations: A is for the legs, B for the
- * arms. Each blends over from the previous one in 30 frames. The frame of the
- * arm animation follows the angle of the arm.
+ * arms. Each blends over from the previous one in 30 frames. While the player
+ * aims and throws, the frame of the arm animation follows the angle of the arm.
  */
 class RPBowPlayer : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:

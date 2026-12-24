@@ -22,7 +22,7 @@ public:
      * @brief Parts of the animation, see stageRanges in Draw
      */
     enum EStage {
-        EStage_Rest,       //!< Stands still and is hidden
+        EStage_Rest,       //!< Stands still, mostly hidden (see Draw)
         EStage_BallPassed, //!< The ball has passed the pins
         EStage_LiftPins,   //!< Picks up the standing pins
         EStage_Sweep,      //!< Sweeps the lane and puts the pins down
