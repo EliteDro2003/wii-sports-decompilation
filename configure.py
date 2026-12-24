@@ -1523,7 +1523,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytChallenge.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsNwc24Manager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytAButton.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytBackButton.cpp"),
