@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbJudgeSequence.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbCamera.h>
@@ -19,24 +20,36 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. All are in frames.
 
+//! From the last out to the text "Change"
 static f32 sChangeTextDelay = 70.0f;
+//! From this text to the fade
 static f32 sChangeFadeDelay = 50.0f;
+//! Shortest wait after a foul or a hit before the next pitch
 static f32 sResultLength = 120.0f;
+//! Same after a strike or a ball
 static f32 sCountLength = 80.0f;
+//! From the voice of a strikeout to the next batter
 static f32 sStrikeOutLength = 60.0f;
+//! From a caught ball to the text "Out"
 static f32 sFlyOutDelay = 20.0f;
+//! Same when the ball had touched the field before
 static f32 sGroundOutDelay = 60.0f;
+//! From this text to the next batter
 static f32 sOutLength = 80.0f;
 //! Delay before the next pitch if the player bats against the CPU
 static f32 sCpuPitchDelay = 80.0f;
+//! From the start of the wait for a pitch to the pitch guide
 static f32 sPitchGuideDelay = 60.0f;
 
 static inline GXColor GetWhite() {
     return (GXColor){255, 255, 255, 255};
 }
 
+/**
+ * @brief Constructor. The match must call Configure after it.
+ */
 RPBsbJudgeSequence::RPBsbJudgeSequence()
     : mpSequence(NULL),
       mStep(0),
@@ -77,6 +90,9 @@ RPBsbJudgeSequence::RPBsbJudgeSequence()
 
 RPBsbJudgeSequence::~RPBsbJudgeSequence() {}
 
+/**
+ * @brief Sets the sequence of the match and creates the sounds
+ */
 void RPBsbJudgeSequence::Configure(RPBsbSequenceVs* pSequence) {
     mpSequence = pSequence;
     RPBsbField* pField = pSequence->mpConfig->mpField;
@@ -89,9 +105,9 @@ void RPBsbJudgeSequence::Configure(RPBsbSequenceVs* pSequence) {
     mpSounds[Sound::cType_Outfield]->mpField = pField;
     mpSounds[Sound::cType_Outfield]->mpSequence = pSequence;
 
-    mpSounds[Sound::cType_Fence] = new Sound(Sound::cType_Fence);
-    mpSounds[Sound::cType_Fence]->mpField = pField;
-    mpSounds[Sound::cType_Fence]->mpSequence = pSequence;
+    mpSounds[Sound::cType_Landing] = new Sound(Sound::cType_Landing);
+    mpSounds[Sound::cType_Landing]->mpField = pField;
+    mpSounds[Sound::cType_Landing]->mpSequence = pSequence;
 
     mpSounds[Sound::cType_Drop] = new Sound(Sound::cType_Drop);
     mpSounds[Sound::cType_Drop]->mpFielderManager = pSequence->mpFielderManager;
@@ -103,8 +119,12 @@ void RPBsbJudgeSequence::Configure(RPBsbSequenceVs* pSequence) {
     mpSounds[Sound::cType_Catch]->mpSequence = pSequence;
 }
 
-void RPBsbJudgeSequence::VF_0x1C() {
-    Reset();
+/**
+ * @brief Returns to the initial state
+ * @details Never called. The match calls the function of the base class.
+ */
+void RPBsbJudgeSequence::Reset() {
+    RPUtlBaseSequence::Reset();
 }
 
 BOOL RPBsbJudgeSequence::IsEnd() const {
@@ -115,6 +135,9 @@ void RPBsbJudgeSequence::CalcInit() {
     SetNextState(&mStartState);
 }
 
+/**
+ * @brief Introduces the first batter
+ */
 void RPBsbJudgeSequence::EnterStart() {
     mpSequence->mpChangeDemo->Start(false);
 }
@@ -125,6 +148,9 @@ void RPBsbJudgeSequence::CalcStart() {
     }
 }
 
+/**
+ * @brief Gets the ball, the fielders and the judge ready for a pitch
+ */
 void RPBsbJudgeSequence::EnterSetup() {
     RPBsbFielderManager* pManager;
     RPBsbSequenceVs* pSequence;
@@ -142,6 +168,9 @@ void RPBsbJudgeSequence::EnterSetup() {
     }
 }
 
+/**
+ * @brief Waits until all fielders are on their places
+ */
 void RPBsbJudgeSequence::CalcSetup() {
     RPBsbFielderManager* pManager;
     RPBsbSequenceVs* pSequence;
@@ -158,6 +187,9 @@ void RPBsbJudgeSequence::CalcSetup() {
     }
 }
 
+/**
+ * @brief Gets both controllers ready for a pitch
+ */
 void RPBsbJudgeSequence::EnterPitchWait() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCtrl* pPitchCtrl = pSequence->mpCtrls[pSequence->mBatTeam ^ 1];
@@ -170,6 +202,10 @@ void RPBsbJudgeSequence::EnterPitchWait() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Waits until the pitcher starts the motion and then lets go
+ * @details When the CPU bats, the player pitches and can get a guide for it.
+ */
 void RPBsbJudgeSequence::CalcPitchWait() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbBall* pBall = pSequence->mpBall;
@@ -210,6 +246,9 @@ void RPBsbJudgeSequence::CalcPitchWait() {
     }
 }
 
+/**
+ * @brief Starts the advice for the swing, or stops it while the CPU bats
+ */
 void RPBsbJudgeSequence::EnterPitch() {
     RPBsbSequenceVs* pSequence = mpSequence;
     mTimer = 0.0f;
@@ -225,6 +264,9 @@ void RPBsbJudgeSequence::EnterPitch() {
     }
 }
 
+/**
+ * @brief Shows the speed of the pitch and waits for a hit or its end
+ */
 void RPBsbJudgeSequence::CalcPitch() {
     RPBsbCtrl* pPitchCtrl;
     RPBsbBall* pBall;
@@ -235,20 +277,24 @@ void RPBsbJudgeSequence::CalcPitch() {
     pBall = pSequence->mpBall;
     pPitchCtrl = pSequence->mpCtrls[pSequence->mBatTeam ^ 1];
     pPhysics = pBall->mpPhysics;
-    // The original does not use the position and the catcher
+    // Neither the position nor the catcher is used
     RPUtlVec3 pos = pPhysics->GetPos();
-    pSequence->mpFielderManager->FindFielder(2);
+    pSequence->mpFielderManager->FindFielder(
+        RPBsbFielder::EPosition_Catcher);
     u32 flags = pSequence->mpJudge->mFlags;
 
     if (pPhysics->mIsJustHit) {
         SetNextState(&mHitState);
-    } else if (flags & RPBsbJudge::cFlag_Catcher) {
+    } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
         SetNextState(&mCountState);
     }
 
     pSequence->ShowSpeed(pSequence->mpSpeed, pBall, pPitchCtrl->mPitch.type);
 }
 
+/**
+ * @brief Turns the cameras to the ball and starts to wait for the crowd sounds
+ */
 void RPBsbJudgeSequence::EnterHit() {
     RPBsbCamera* pCamera1;
     RPBsbBall* pBall;
@@ -261,9 +307,9 @@ void RPBsbJudgeSequence::EnterHit() {
     pBall = pSequence->mpBall;
 
     pCamera0->mpBall = pBall;
-    pCamera0->SetMode(6);
+    pCamera0->SetMode(RPBsbCamera::EMode_Hit);
     pCamera1->mpBall = pBall;
-    pCamera1->SetMode(6);
+    pCamera1->SetMode(RPBsbCamera::EMode_Hit);
 
     pSequence->IsNoCpu();
     mTimer = 0.0f;
@@ -272,12 +318,17 @@ void RPBsbJudgeSequence::EnterHit() {
     mpSounds[Sound::cType_Fly]->Start();
     mpSounds[Sound::cType_Outfield]->mpBall = pBall;
     mpSounds[Sound::cType_Outfield]->Start();
-    mpSounds[Sound::cType_Fence]->mpBall = pBall;
-    mpSounds[Sound::cType_Fence]->Start();
+    mpSounds[Sound::cType_Landing]->mpBall = pBall;
+    mpSounds[Sound::cType_Landing]->Start();
     mpSounds[Sound::cType_Drop]->Start();
     mpSounds[Sound::cType_Catch]->Start();
 }
 
+/**
+ * @brief Waits for the judge
+ * @details After 3000 frames the play ends without a result. Then nobody runs,
+ * and the next batter comes.
+ */
 void RPBsbJudgeSequence::CalcHit() {
     RPBsbBallPhysics* pPhysics;
     RPBsbJudge* pJudge;
@@ -289,7 +340,7 @@ void RPBsbJudgeSequence::CalcHit() {
     pSequence = mpSequence;
     pJudge = pSequence->mpJudge;
     pPhysics = pSequence->mpBall->mpPhysics;
-    // Not used in the original either
+    // Not used
     RPUtlVec3 pos = pPhysics->GetPos();
     flags = pJudge->mFlags;
     pCamera0 = pSequence->mpCameras[0];
@@ -299,7 +350,7 @@ void RPBsbJudgeSequence::CalcHit() {
         SetNextState(&mResultState);
     } else if (flags & RPBsbJudge::cFlag_BigHomerun) {
         SetNextState(&mResultState);
-    } else if (flags & RPBsbJudge::cFlag_0x400) {
+    } else if (flags & RPBsbJudge::cFlag_GroundRuleDouble) {
         SetNextState(&mResultState);
     } else if (flags & RPBsbJudge::cFlag_Out) {
         SetNextState(&mOutState);
@@ -313,7 +364,7 @@ void RPBsbJudgeSequence::CalcHit() {
         SetNextState(&mCountState);
     }
 
-    if (flags & RPBsbJudge::cFlag_0x200000) {
+    if (flags & RPBsbJudge::cFlag_OverFence) {
         pCamera0->mIsBallOutside = true;
         pCamera1->mIsBallOutside = true;
     }
@@ -324,10 +375,18 @@ void RPBsbJudgeSequence::CalcHit() {
     }
 }
 
+/**
+ * @brief Sets a wait that has no effect, because CalcCount ends at once
+ */
 void RPBsbJudgeSequence::EnterCount() {
     mTimer = 60.0f;
 }
 
+/**
+ * @brief Shows a strike, a ball or a foul
+ * @details mEndDelay is the wait until the fielders go back. mTimer goes on in
+ * the state after that, as the wait for the next pitch.
+ */
 void RPBsbJudgeSequence::CalcCount() {
     u32 flags;
     RPBsbSequenceVs* pSequence;
@@ -342,7 +401,7 @@ void RPBsbJudgeSequence::CalcCount() {
 
     if (flags & RPBsbJudge::cFlag_Foul) {
         pGameText->Show(7, false);
-        pSequence->StartSound(0x53);
+        pSequence->StartSound(VOICE_TR_Faul);
         mTimer = sResultLength;
         mEndDelay = 60.0f;
         SetNextState(&mEndPlayState);
@@ -352,7 +411,7 @@ void RPBsbJudgeSequence::CalcCount() {
         if (isStrike || (flags & RPBsbJudge::cFlag_Ball)) {
             if (isStrike) {
                 pGameText->Show(13, false);
-                pSequence->StartSound(0x51);
+                pSequence->StartSound(VOICE_TR_Strike);
 
                 if (flags & RPBsbJudge::cFlag_StrikeOut) {
                     SetNextState(&mOutState);
@@ -363,7 +422,7 @@ void RPBsbJudgeSequence::CalcCount() {
                 }
             } else if (flags & RPBsbJudge::cFlag_Ball) {
                 pGameText->Show(14, false);
-                pSequence->StartSound(0x52);
+                pSequence->StartSound(VOICE_TR_Ball);
 
                 if (flags & RPBsbJudge::cFlag_Walk) {
                     SetNextState(&mResultState);
@@ -381,6 +440,9 @@ void RPBsbJudgeSequence::CalcCount() {
     }
 }
 
+/**
+ * @brief Shows a hit or a walk and gives the team its points
+ */
 void RPBsbJudgeSequence::EnterResult() {
     RPBsbField* pField;
     RPBsbCamera* pCamera0;
@@ -411,8 +473,8 @@ void RPBsbJudgeSequence::EnterResult() {
         pCamera1->mIsBallOutside = true;
         pSequence->StartTextHomerun0();
         pSequence->StartHomerunSound(FALSE);
-        pSequence->StartSound(0x33);
-        pJudge->AddHitNum(pSequence->mBatTeam, 4);
+        pSequence->StartSound(SE_TR_KanseiFun);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 4);
         mTimer = 180.0f;
     } else if (flags & RPBsbJudge::cFlag_BigHomerun) {
         pField->mCheerVolume = 1.0f;
@@ -421,37 +483,41 @@ void RPBsbJudgeSequence::EnterResult() {
         pSequence->StartTextHomerun1();
         pDrawManager->SetScreenEnable(true, false);
         pSequence->StartHomerunSound(TRUE);
-        pSequence->StartSound(0x33);
-        pJudge->AddHitNum(pSequence->mBatTeam, 5);
+        pSequence->StartSound(SE_TR_KanseiFun);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 5);
         mTimer = 180.0f;
-    } else if (flags & RPBsbJudge::cFlag_0x400) {
+    } else if (flags & RPBsbJudge::cFlag_GroundRuleDouble) {
         pGameText->Show(9, false);
-        pSequence->StartFanfare(0x48);
-        pSequence->StartSound(0x5A);
-        pJudge->AddHitNum(pSequence->mBatTeam, 2);
+        pSequence->StartFanfare(FANFARE_TwoBaseHit);
+        pSequence->StartSound(VOICE_TR_EntitledTwoBase);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 2);
     } else if (flags & RPBsbJudge::cFlag_Hit1) {
         pGameText->Show(8, false);
-        pSequence->StartFanfare(0x47);
+        pSequence->StartFanfare(FANFARE_SingleHit);
         pSequence->StartOutSound(1);
-        pJudge->AddHitNum(pSequence->mBatTeam, 1);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 1);
     } else if (flags & RPBsbJudge::cFlag_Hit2) {
         pGameText->Show(9, false);
-        pSequence->StartFanfare(0x48);
+        pSequence->StartFanfare(FANFARE_TwoBaseHit);
         pSequence->StartOutSound(2);
-        pJudge->AddHitNum(pSequence->mBatTeam, 2);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 2);
     } else if (flags & RPBsbJudge::cFlag_Hit3) {
         pGameText->Show(10, false);
-        pSequence->StartFanfare(0x49);
+        pSequence->StartFanfare(FANFARE_ThreeBaseHit);
         pSequence->StartOutSound(3);
-        pJudge->AddHitNum(pSequence->mBatTeam, 3);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 3);
     } else if (flags & RPBsbJudge::cFlag_Walk) {
         pSequence->IsNoCpu();
         pGameText->Show(15, false);
-        pJudge->AddHitNum(pSequence->mBatTeam, 1);
+        pJudge->AddHitPoints(pSequence->mBatTeam, 1);
         mTimer = 60.0f;
     }
 }
 
+/**
+ * @brief Lets the runners go and brings the next batter
+ * @details The new batter stays hidden until the runners have arrived.
+ */
 void RPBsbJudgeSequence::CalcResult() {
     RPBsbFielderManager* pManager;
     RPBsbJudge* pJudge;
@@ -480,6 +546,7 @@ void RPBsbJudgeSequence::CalcResult() {
     mTimer -= mFrameStep;
 
     switch (mStep) {
+    // After the text: save the result, start the runners
     case 0: {
         if (mTimer < 0.0f) {
             u32 flags = pJudge->mFlags;
@@ -488,26 +555,26 @@ void RPBsbJudgeSequence::CalcResult() {
             if (flags & RPBsbJudge::cFlag_Walk) {
                 forced = TRUE;
                 num = 1;
-                pSequence->StartSound(0x57);
-                pBatter->AddHistory(1);
+                pSequence->StartSound(VOICE_TR_FourBall);
+                pBatter->AddHistory(RPBsbBatter::EHistory_Walk);
             } else if (flags & RPBsbJudge::cFlag_Hit1) {
                 num = 1;
-                pBatter->AddHistory(3);
+                pBatter->AddHistory(RPBsbBatter::EHistory_Hit1);
             } else if (flags & RPBsbJudge::cFlag_Hit2) {
                 num = 2;
-                pBatter->AddHistory(4);
-            } else if (flags & RPBsbJudge::cFlag_0x400) {
+                pBatter->AddHistory(RPBsbBatter::EHistory_Hit2);
+            } else if (flags & RPBsbJudge::cFlag_GroundRuleDouble) {
                 num = 2;
-                pBatter->AddHistory(4);
+                pBatter->AddHistory(RPBsbBatter::EHistory_Hit2);
             } else if (flags & RPBsbJudge::cFlag_Hit3) {
                 num = 3;
-                pBatter->AddHistory(5);
+                pBatter->AddHistory(RPBsbBatter::EHistory_Hit3);
             } else if (flags & RPBsbJudge::cFlag_Homerun) {
                 num = 4;
-                pBatter->AddHistory(6);
+                pBatter->AddHistory(RPBsbBatter::EHistory_Homerun);
             } else if (flags & RPBsbJudge::cFlag_BigHomerun) {
                 num = 4;
-                pBatter->AddHistory(7);
+                pBatter->AddHistory(RPBsbBatter::EHistory_BigHomerun);
 
                 if (pSequence->IsNoCpu()) {
                     pDrawManager->SetScreenEnable(true, true);
@@ -539,12 +606,13 @@ void RPBsbJudgeSequence::CalcResult() {
         break;
     }
 
+    // Until the runners have arrived and the next batter was introduced
     case 1: {
         u32 flags = pJudge->mFlags;
 
         if (!pRunnerManager->mIsRunning &&
             !pSequence->mpChangeDemo->IsPlaying()) {
-            if (flags & RPBsbJudge::cFlag_NoChangeDemo) {
+            if (flags & RPBsbJudge::cFlag_GameOver) {
                 pSequence->ShowInningScore();
                 pScore2D->Hide();
                 SetNextState(&mEndState);
@@ -557,6 +625,9 @@ void RPBsbJudgeSequence::CalcResult() {
     }
 }
 
+/**
+ * @brief Shows a strikeout, or waits a moment before another out is shown
+ */
 void RPBsbJudgeSequence::EnterOut() {
     RPBsbBatter* pBatter;
     RPBsbGameText2D* pGameText;
@@ -570,12 +641,12 @@ void RPBsbJudgeSequence::EnterOut() {
 
     if (flags & RPBsbJudge::cFlag_StrikeOut) {
         pGameText->Show(16, false);
-        pBatter->AddHistory(0);
+        pBatter->AddHistory(RPBsbBatter::EHistory_StrikeOut);
         mStep = 0;
         mTimer = 90.0f;
     } else {
         if ((flags & RPBsbJudge::cFlag_Landed) ||
-            (flags & RPBsbJudge::cFlag_0x4000)) {
+            (flags & RPBsbJudge::cFlag_TouchedFair)) {
             mTimer = sGroundOutDelay;
         } else {
             mTimer = sFlyOutDelay;
@@ -584,6 +655,10 @@ void RPBsbJudgeSequence::EnterOut() {
     }
 }
 
+/**
+ * @brief Announces an out. Then the batter or the sides change, or the match
+ * ends.
+ */
 void RPBsbJudgeSequence::CalcOut() {
     RPBsbJudge* pJudge;
     RPBsbFielderManager* pManager;
@@ -602,20 +677,22 @@ void RPBsbJudgeSequence::CalcOut() {
     mTimer -= mFrameStep;
 
     switch (mStep) {
+    // Strikeout, the text is already there
     case 0: {
         if (mTimer < 0.0f) {
-            pSequence->StartSound(0x56);
+            pSequence->StartSound(VOICE_TR_BatterOut);
             mTimer = sStrikeOutLength;
             mStep = 10;
         }
         break;
     }
 
+    // Out by the fielders
     case 1: {
         if (mTimer < 0.0f) {
             pGameText->Show(17, false);
-            pBatter->AddHistory(2);
-            pSequence->StartSound(0x58);
+            pBatter->AddHistory(RPBsbBatter::EHistory_Out);
+            pSequence->StartSound(VOICE_TR_Out);
             mStep = 10;
             mTimer = sOutLength;
         }
@@ -629,7 +706,7 @@ void RPBsbJudgeSequence::CalcOut() {
             if (flags & RPBsbJudge::cFlag_ThreeOut) {
                 pSequence->ShowInningScore();
 
-                if (flags & RPBsbJudge::cFlag_NoChangeDemo) {
+                if (flags & RPBsbJudge::cFlag_GameOver) {
                     pScore2D->Hide();
                     SetNextState(&mEndState);
                 } else {
@@ -647,15 +724,21 @@ void RPBsbJudgeSequence::CalcOut() {
     }
 }
 
+/**
+ * @brief Starts the change of the sides after three outs
+ */
 void RPBsbJudgeSequence::EnterChangeSide() {
     RPBsbSequenceVs* pSequence = mpSequence;
 
     pSequence->IsNoCpu();
     mTimer = sChangeTextDelay;
     mStep = 0;
-    pSequence->StartSystemSe(0x37);
+    pSequence->StartSystemSe(SE_TR_KanseiChangeSide);
 }
 
+/**
+ * @brief Changes the sides during a fade and introduces the new batter
+ */
 void RPBsbJudgeSequence::CalcChangeSide() {
     RPBsbGameText2D* pGameText;
     RPBsbBall* pBall;
@@ -677,9 +760,10 @@ void RPBsbJudgeSequence::CalcChangeSide() {
     mTimer -= mFrameStep;
 
     switch (mStep) {
+    // Say and show "Change"
     case 0: {
         if (mTimer < 0.0f) {
-            pSequence->StartSound(0x4F);
+            pSequence->StartSound(VOICE_TR_Change);
             pGameText->Show(20, false);
             mTimer = sChangeFadeDelay;
             mStep++;
@@ -687,6 +771,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
         break;
     }
 
+    // Start the fade
     case 1: {
         if (mTimer < 0.0f) {
             pWipe->StartFade(5, 1, GetWhite());
@@ -695,8 +780,9 @@ void RPBsbJudgeSequence::CalcChangeSide() {
         break;
     }
 
+    // Swap the teams
     case 2: {
-        pCamera->SetMode(12);
+        pCamera->SetMode(RPBsbCamera::EMode_Turn);
         pBall->Hide(false);
         pSequence->ChangeSide(FALSE);
         pSequence->PlaceFielders();
@@ -706,6 +792,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
         break;
     }
 
+    // Wait for the camera, then introduce the batter
     case 3: {
         if (pCamera->IsTurnEnd()) {
             pSequence->mpChangeDemo->Start(false);
@@ -716,6 +803,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
         break;
     }
 
+    // Wait for the end of the introduction
     case 4: {
         if (pSequence->mpChangeDemo->IsEnd()) {
             mTimer = 60.0f;
@@ -730,6 +818,10 @@ void RPBsbJudgeSequence::EnterEndPlay() {
     mStep = 0;
 }
 
+/**
+ * @brief Waits a moment after a foul, a strike or a ball
+ * @details Then the fielders go back to their places.
+ */
 void RPBsbJudgeSequence::CalcEndPlay() {
     RPBsbFielderManager* pManager;
     RPBsbVsScore2D* pScore2D;
@@ -758,10 +850,11 @@ void RPBsbJudgeSequence::CalcEndPlay() {
         break;
     }
 
+    // Not used, nothing sets this step
     case 1: {
         if (!pRunnerManager->mIsRunning) {
-            if ((flags & RPBsbJudge::cFlag_NoFinishDelay) ||
-                (flags & RPBsbJudge::cFlag_0x80000)) {
+            if ((flags & RPBsbJudge::cFlag_Called) ||
+                (flags & RPBsbJudge::cFlag_WalkOff)) {
                 pSequence->ShowInningScore();
                 pScore2D->Hide();
                 SetNextState(&mEndState);
@@ -776,6 +869,9 @@ void RPBsbJudgeSequence::CalcEndPlay() {
     }
 }
 
+/**
+ * @brief Ends the wait for the crowd sounds
+ */
 void RPBsbJudgeSequence::EnterNext() {
     RPBsbSequenceVs* pSequence = mpSequence;
 
@@ -788,6 +884,9 @@ void RPBsbJudgeSequence::EnterNext() {
     }
 }
 
+/**
+ * @brief Returns the view to the pitcher and the batter when the texts are gone
+ */
 void RPBsbJudgeSequence::CalcNext() {
     RPBsbCamera* pCamera0;
     RPBsbCamera* pCamera1;
@@ -809,12 +908,12 @@ void RPBsbJudgeSequence::CalcNext() {
         mTimer = 0.0f;
 
         if (!pGameText->IsAnyShown()) {
-            if (pCamera0->mMode == 6) {
+            if (pCamera0->mMode == RPBsbCamera::EMode_Hit) {
                 pManager->ResetToHome();
             }
 
-            pCamera0->SetMode(3);
-            pCamera1->SetMode(3);
+            pCamera0->SetMode(RPBsbCamera::EMode_Pitch);
+            pCamera1->SetMode(RPBsbCamera::EMode_Pitch);
             pSequence->IsNoCpu();
             pField->mCheerVolume = 0.4f;
             SetNextState(&mSetupState);
@@ -822,6 +921,9 @@ void RPBsbJudgeSequence::CalcNext() {
     }
 }
 
+/**
+ * @brief Brings the next batter after an out
+ */
 void RPBsbJudgeSequence::EnterNextBatter() {
     mStep = 0;
     mTimer = 0.0f;
@@ -844,6 +946,11 @@ void RPBsbJudgeSequence::CalcEnd() {}
 
 RPBsbJudgeSequence::Sound::~Sound() {}
 
+/**
+ * @brief Tests once per frame whether the moment of the sound has come
+ * @details The object removes itself when it has played the sound or when the
+ * moment cannot come anymore.
+ */
 BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     u32 flags = 0;
     if (mpSequence != NULL && mpSequence->GetJudge() != NULL) {
@@ -851,21 +958,23 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     }
 
     switch (mType) {
+    // A ball that moves to the middle some frames after the hit
     case cType_Fly: {
         if (mTimer > 8.0f) {
             if (mpField->IsInAngle(mpBall, 100.0f)) {
-                mpSequence->StartSound(0x34);
+                mpSequence->StartSound(SE_TR_KanseiFun_soon);
             }
             Remove();
         }
         break;
     }
 
+    // A ball that reaches the outfield in any way
     case cType_Outfield: {
         RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
 
         if (mpField->IsOutfield(pos)) {
-            mpSequence->StartSound(0x33);
+            mpSequence->StartSound(SE_TR_KanseiFun);
             Remove();
         } else if (flags & RPBsbJudge::cFlag_Foul) {
             Remove();
@@ -873,7 +982,8 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         break;
     }
 
-    case cType_Fence: {
+    // A ball that flies to the outfield and lands on the grass there
+    case cType_Landing: {
         if (flags & RPBsbJudge::cFlag_Foul) {
             Remove();
             break;
@@ -895,8 +1005,8 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
 
         case 1: {
             if (mpBall->mpPhysics->mIsTouching) {
-                if (mpBall->mpHit->attribute == 6) {
-                    mpSequence->StartSound(0x33);
+                if (mpBall->mpHit->attribute == RPBsbField::EAttribute_Grass) {
+                    mpSequence->StartSound(SE_TR_KanseiFun);
                 }
                 Remove();
             }
@@ -906,6 +1016,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         break;
     }
 
+    // An error of a fielder, some frames later
     case cType_Drop: {
         switch (mStep) {
         case 0: {
@@ -919,7 +1030,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         case 1: {
             if (mTimer > 18.0f) {
                 if (!(flags & RPBsbJudge::cFlag_Homerun)) {
-                    mpSequence->StartSound(0x35);
+                    mpSequence->StartSound(SE_TR_KanseiBooing);
                 }
                 Remove();
             }
@@ -929,6 +1040,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         break;
     }
 
+    // A fielder who jumps or dives and gets the ball
     case cType_Catch: {
         switch (mStep) {
         case 0: {
@@ -943,16 +1055,17 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
 
             if (mpFielderManager->HasAnyCaught(&position)) {
                 if (mPosition == position) {
-                    mpSequence->StartSound(0x36);
+                    mpSequence->StartSound(SE_TR_KanseiSurprise);
                 }
                 Remove();
             }
             break;
         }
 
+        // Not used, nothing sets this step
         case 2: {
             if (mTimer > 18.0f) {
-                mpSequence->StartSound(0x36);
+                mpSequence->StartSound(SE_TR_KanseiSurprise);
                 Remove();
             }
             break;
@@ -966,7 +1079,10 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     return FALSE;
 }
 
-// Always inlined. The linker strips this copy, which puts 0.0f first in .sdata2.
+/**
+ * @brief Starts to wait for the moment of the sound
+ */
+// MATCH: Always inlined. This copy puts 0.0f first in .sdata2.
 void RPBsbJudgeSequence::Sound::Start() {
     mStep = 0;
     mTimer = 0.0f;

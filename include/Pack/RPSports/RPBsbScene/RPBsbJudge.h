@@ -25,14 +25,30 @@ class RPBsbVsScore2D;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Umpire: counts strikes, balls and outs
+ * @brief Umpire: decides what a pitch or a hit counts for
+ * @details Each match or training sequence owns one. In each frame of the play
+ * the sequence moves the ball, fills in mpInput and calls Update.
+ *
+ * Start begins a play. The states then follow the ball:
+ * - Wait: until the pitcher lets go
+ * - Pitch: until the ball is hit or the pitch is over
+ * - Hit: until the play is decided
+ * - OverFence: only when the ball goes over the outfield fence
+ * - End: counts the outs and tests whether the game is over
+ *
+ * The result is in mFlags. The sequences read it to show the play. The flags
+ * stay set until the next Start.
+ *
+ * It also has the runs and the counts of the game (mpScore). The training has
+ * no fielders, no runners and no catcher, so only the ball decides there.
  */
 class RPBsbJudge : public RPUtlBaseSequence {
 public:
     /**
      * @brief Everything in play, filled in by the sequence
+     * @details The training leaves out the managers and the members from
+     * pScore2D to scoreTeam. Nothing reads these three.
      */
     struct Input {
         Input()
@@ -43,7 +59,7 @@ public:
               pRunnerManager(NULL),
               pScore2D(NULL),
               batTeam(-1),
-              unk20(0) {}
+              catcher(0) {}
 
         RPBsbPitcher* pPitcher;               // at 0x0
         RPBsbBatter* pBatter;                 // at 0x4
@@ -53,38 +69,51 @@ public:
         RPBsbVsScore2D* pScore2D;             // at 0x14
         int batTeam;                          // at 0x18
         int scoreTeam;                        // at 0x1C
-        int unk20;                            // at 0x20, below 0 without catcher
+        int catcher; // at 0x20, 0 in a match, -1 in the training (no catcher)
     };
 
-    // Results of a play. The names are guesses from their use in the
-    // sequences, and most of the flags are not known yet.
+    /**
+     * @brief Results of a play (mFlags)
+     */
     enum {
-        cFlag_Strike = 1 << 0,
+        cFlag_Strike = 1 << 0, // Also set one frame after a foul
         cFlag_Ball = 1 << 1,
         cFlag_Foul = 1 << 2,
         cFlag_StrikeOut = 1 << 3,
         cFlag_Walk = 1 << 4,
-        cFlag_Out = 1 << 5,
+        cFlag_Out = 1 << 5, // The fielders put the batter out
         cFlag_ThreeOut = 1 << 6,
         cFlag_Hit1 = 1 << 7,
         cFlag_Hit2 = 1 << 8,
         cFlag_Hit3 = 1 << 9,
-        cFlag_0x400 = 1 << 10, // The ball touched the ground and left the field
+        // The ball left the field after it had touched a fair part of it
+        cFlag_GroundRuleDouble = 1 << 10,
         cFlag_Homerun = 1 << 11,
-        cFlag_BigHomerun = 1 << 12,
-        cFlag_Landed = 1 << 13,
-        cFlag_0x4000 = 1 << 14, // The ball touched something fair
-        cFlag_0x8000 = 1 << 15, // The ball touched something foul
-        cFlag_Catcher = 1 << 16, // The pitch arrived
-        cFlag_NoChangeDemo = 1 << 17,  // The game is over
-        cFlag_NoFinishDelay = 1 << 18, // The last out was seen
-        cFlag_0x80000 = 1 << 19,       // The last run won the game
-        cFlag_0x100000 = 1 << 20,      // The game ended in the first half
-        cFlag_0x200000 = 1 << 21,      // The ball touched attribute 11
-        cFlag_0x400000 = 1 << 22,      // The ball touched attribute 12
-        cFlag_Win0 = 1 << 23,          // The first team won
-        cFlag_Win1 = 1 << 24,          // The second team won
+        cFlag_BigHomerun = 1 << 12, // It hit the wall behind the seats
+        cFlag_Landed = 1 << 13,     // The ball touched the ground
+        // The ball touched a fair part of the stadium before it landed, or
+        // landed in fair territory
+        cFlag_TouchedFair = 1 << 14,
+        cFlag_TouchedFoul = 1 << 15, // The ball touched something foul
+        cFlag_PitchEnd = 1 << 16,    // The pitch is over without a hit
+        cFlag_GameOver = 1 << 17,
+        cFlag_Called = 1 << 18,     // The game is over early (IsCalled)
+        cFlag_WalkOff = 1 << 19,    // The last run won the game
+        cFlag_NoLastHalf = 1 << 20, // The second team won without its last turn
+        cFlag_OverFence = 1 << 21,  // The ball went over the outfield fence
+        cFlag_FoulEdge = 1 << 22,   // RPBsbField::EAttribute_FoulEdge, not read
+        cFlag_Win0 = 1 << 23,       // The first team won
+        cFlag_Win1 = 1 << 24,       // The second team won
         cFlag_Tie = 1 << 25,
+    };
+
+    /**
+     * @brief Where a fielder first reached the ball (mCatchKind)
+     */
+    enum ECatch {
+        ECatch_None,
+        ECatch_Fair,
+        ECatch_Foul,
     };
 
     typedef RPUtlSequenceState<RPBsbJudge> JudgeState;
@@ -103,8 +132,8 @@ public:
     virtual void CalcPitch();  // at 0x2C
     virtual void EnterHit();   // at 0x30
     virtual void CalcHit();    // at 0x34
-    virtual void EnterRoof();  // at 0x38
-    virtual void CalcRoof();   // at 0x3C
+    virtual void EnterOverFence(); // at 0x38
+    virtual void CalcOverFence();  // at 0x3C
     virtual void EnterEnd();   // at 0x40
     virtual void CalcEnd();    // at 0x44
 
@@ -112,80 +141,31 @@ public:
     void Start();
     void Update();
     void CalcView();
-    /**
-     * @brief Gets the number of hits of a team
-     */
-    int GetHitNum(int team) const;
-    void AddHitNum(int team, int num);
-    /**
-     * @brief Sets the flag of the winner
-     */
+    int GetHitPoints(int team) const;
+    void AddHitPoints(int team, int num);
     void FinishGame();
-    /**
-     * @brief Adds a run in the current inning
-     */
-    void FinishInning(int team);
+    void AddRun(int team);
     void ChangeSide();
-    /**
-     * @brief Clears the strikes and balls for the next batter
-     */
     void ResetCount();
 
     void SetHomePos(const RPUtlVec3& rPos);
-    /**
-     * @brief Tests whether the ball is in the strike zone
-     */
     BOOL IsStrike(RPBsbBall* pBall);
-    /**
-     * @brief Gets where a home run ball will land
-     */
     RPUtlVec3 GetLandingPos();
 
 private:
-    /**
-     * @brief Counts a pitch
-     *
-     * @param strike Whether it was a strike
-     * @param foul Whether the strike was a foul, which is never the last one
-     * @param out Whether the batter is out, which replaces the other two
-     */
     void Count(BOOL strike, BOOL foul, BOOL out);
-    /**
-     * @brief Tests whether a foul with two strikes is an out after a bunt
-     */
     BOOL IsBuntOut() const;
-    /**
-     * @brief Sets the flags of what the ball touches
-     */
     void CheckHit();
-    /**
-     * @brief Tests whether the ball ends the play with a foul
-     *
-     * @param kind Where the ball was caught
-     */
     BOOL IsFoulEnd(int kind);
-    /**
-     * @brief Tests whether a fielder has the ball and chooses the hit
-     */
     BOOL CheckCatch();
-    /**
-     * @brief Tests whether the ball arrived at or flew past the catcher
-     */
     BOOL IsPitchEnd(Input* pInput, BOOL checkFar);
-    /**
-     * @brief Calculates how long a throw to the bases takes
-     *
-     * @return Time since the ball was hit
-     */
     f32 CalcThrowTime(RPBsbFielder* pFielder, f32* pTime1, f32* pTime2,
                       f32* pTime3);
-    /**
-     * @brief Moves mpLandingBall until it is below the ground
-     */
     void CalcLandingBall();
 
 public:
-    // Reading the members through these decides registers in the callers
+    // MATCH: Some callers need these functions, others need the members. The
+    // choice changes their registers.
     RPBsbScore* GetScore() {
         return mpScore;
     }
@@ -194,35 +174,36 @@ public:
     }
 
 public:
-    JudgeState mIdleState;  // at 0x2C
-    JudgeState mWaitState;  // at 0x4C, until the pitcher lets go
-    JudgeState mPitchState; // at 0x6C, until the ball is hit or caught
-    JudgeState mHitState;   // at 0x8C
-    JudgeState mRoofState;  // at 0xAC, after the ball touched attribute 11
-    JudgeState mEndState;   // at 0xCC
+    JudgeState mIdleState;      // at 0x2C
+    JudgeState mWaitState;      // at 0x4C
+    JudgeState mPitchState;     // at 0x6C
+    JudgeState mHitState;       // at 0x8C
+    JudgeState mOverFenceState; // at 0xAC
+    JudgeState mEndState;       // at 0xCC
 
     Input* mpInput;                 // at 0xEC
     RPBsbSequenceBase* mpSequence;  // at 0xF0
     nw4r::math::MTX34 mZoneMtx;     // at 0xF4, center of the strike zone
     nw4r::math::MTX34 mZoneInvMtx;  // at 0x124
-    nw4r::math::VEC3 mHomePos;      // at 0x154
-    nw4r::math::VEC3 mLastBallPos;  // at 0x160
-    int unk16C;                     // at 0x16C
+    nw4r::math::VEC3 mHomePos;      // at 0x154, never read
+    nw4r::math::VEC3 mLastBallPos;  // at 0x160, from the frame before
+    int unk16C;                     // at 0x16C, set to 0, never read
     bool mIsStrike;                 // at 0x170, the ball was in the zone
     bool mIsBunt;                   // at 0x171, bunt pose at the home base
-    bool unk172;                    // at 0x172, never set
-    int mCatchKind;                 // at 0x174, 1 = caught fair, 2 = foul
-    int mHitNum[2];                 // at 0x178
+    bool mIsBuntHit;                // at 0x172, a guess, never TRUE
+    int mCatchKind;                 // at 0x174, ECatch
+    int mHitPoints[2];              // at 0x178, see AddHitPoints
     RPBsbScore* mpScore;            // at 0x180
-    RPBsbBall* mpLandingBall;       // at 0x184
+    RPBsbBall* mpLandingBall;       // at 0x184, predicts the landing of a hit
     u32 mFlags;                     // at 0x188
 };
 
 /**
- * @brief Runs of both teams
+ * @brief Runs of both teams, and the counts of the current half inning
  */
 class RPBsbScore {
 public:
+    // The game has only 3 innings (GetInningNum)
     enum { cTeamNum = 2, cInningNum = 10 };
 
 public:
@@ -233,7 +214,6 @@ public:
 
     int GetScore(int team, int inning) const;
     int GetTotal(int team) const;
-    // NOTE: Guessed name. Gets the number of innings (3).
     int GetInningNum() const;
     int GetInning() const {
         return mInning;
@@ -241,22 +221,16 @@ public:
 
     void Reset();
     void ClearRuns();
-    /**
-     * @brief Tests whether a team won early because it leads by five runs
-     */
     BOOL IsCalled() const;
-    /**
-     * @brief Tests whether the game is over
-     */
     BOOL IsFinished() const;
 
 public:
-    int unk4;                          // at 0x4, strikes
-    int unk8;                          // at 0x8, balls
-    int unkC;                          // at 0xC, outs
-    int mRuns[cTeamNum][cInningNum];   // at 0x10
-    int mInning;                       // at 0x60
-    int mHalf;                         // at 0x64, 0 = the first team bats
+    int mStrikeNum;                  // at 0x4, can be 3 after a foul
+    int mBallNum;                    // at 0x8
+    int mOutNum;                     // at 0xC
+    int mRuns[cTeamNum][cInningNum]; // at 0x10, the first inning has index 1
+    int mInning;                     // at 0x60, from 1
+    int mHalf;                       // at 0x64, 0 = the first team bats
 };
 
 //! @}
