@@ -122,8 +122,8 @@ public:
 
     //! Distance to the place where the ball is 20 ball steps after the start of
     //! a forehand or a backhand: 0 at 10 units, 1 at 30 units or more, negative
-    //! when it is closer. It is 0 for the other swings, and when the ball is not
-    //! near or on the wrong side
+    //! when it is closer. It is 0 for the other swings, and when the ball is
+    //! not near or on the wrong side
     f32 mSwingDistRate; // at 0x44
     //! From 0 (exhausted) to 1 (fresh). A tired player is slower. Only a CPU
     //! gets tired in a rally, and the losers of a match are set to 0
