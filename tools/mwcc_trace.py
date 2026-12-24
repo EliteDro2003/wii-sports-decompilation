@@ -54,7 +54,10 @@ later one wins by, in this order: late <= cycle (it is due now) against one
 that is not; more instructions that wait for it alone ("unblocks"); a greater
 height; and, only in the run before colouring, a lower opcode class. "held"
 lists instructions that wait for nothing but that the machine model did not
-let start in that cycle (two picks per cycle, and its units were taken).
+let start in that cycle: its unit is taken, one integer unit is taken and it
+uses the result of that or the last cycle's integer instruction, a store is
+right behind a store, or six instructions are in flight. mwcc_sched_sim.py has
+the full rules, and replays a block with changes.
 --run keeps one of the two runs, --grep the blocks with an instruction that
 matches the regular expression.
 
@@ -97,6 +100,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from ctypes import wintypes
 from typing import Dict, List, Optional
@@ -117,7 +121,7 @@ ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08"), COLORGRAPH_RET: b"\
                0x599740: bytes.fromhex("5356575583ec0c"), 0x599E90: bytes.fromhex("5356558b6c2410"),
                0x599817: bytes.fromhex("8b35d8706e00"), 0x59985E: bytes.fromhex("e8bd00000089c6"),
                0x59994C: bytes.fromhex("ff561485c0"), 0x5999BE: bytes.fromhex("ff551485c0"),
-               0x599A5D: bytes.fromhex("833d9403710000"),
+               0x599A5D: bytes.fromhex("833d9403710000"), 0x59978B: bytes.fromhex("ff570c5966894316"),
                0x577683: bytes.fromhex("a16003710083783800"), 0x5776E0: bytes.fromhex("e81b5e0700eb"),
                0x5ED52B: bytes.fromhex("68d4516b00"), 0x5776F0: bytes.fromhex("53565755803df1386e00")}
 
@@ -157,7 +161,9 @@ HASHNAME_TEXT = 0x0A          # HashNameNode: char text[]
 PCBASICBLOCKS = 0x7108C8   # PCodeBlock *: the first block of the function
 BLOCK_NEXT = 0x00
 BLOCK_FIRST = 0x14         # PCode *: the first instruction
+BLOCK_LAST = 0x18          # PCode *: the last instruction
 PC_NEXT = 0x00
+PC_PREV = 0x04
 PC_OP = 0x28               # u16: index into the opcode table
 PC_ARGC = 0x2A             # s16
 PC_ARGS = 0x2C             # PCodeArg[argc]
@@ -174,6 +180,7 @@ OPCODEINFO = 0x6B52EC      # {char *name; ...; u8 class at +9; ...}
 OPCODEINFO_SIZE = 0x16
 OPCODEINFO_CLASS = 0x09
 PC_FLAGS = 0x0C            # u32: 0x20002 load, 0x40004 store
+PC_FLAGS2 = 0x10           # u32: 0x100000 the record form (addi.)
 PC_ALIAS = 0x1C            # Alias *: what a load or store touches
 ALIAS_OBJ = 0x10           # Alias: Object *
 ALIAS_OFFSET = 0x14        # s32
@@ -189,6 +196,7 @@ SCHEDULEBLOCK = 0x599740         # (PCodeBlock *block): at [esp+4]
 ADDSUCCESSOR = 0x599E90          # (DGNode *earlier, DGNode *later, ...): [esp] is the caller
 SCHED_GRAPH_DONE = 0x599817      # in scheduleblock: the graph is built, ebp is the first node
 SCHED_PICKED = 0x599863          # after selectinstruction: eax is the node, u16 [esp+8] the cycle
+SCHED_LATENCY_SET = 0x59978E     # in scheduleblock: eax is the latency of the PCode in esi
 # In selectinstruction, after the two calls of the machine's "can this start now" test:
 SCHED_ISSUE_FIRST = 0x59994F     # eax is the answer for the node in edi
 SCHED_ISSUE_REST = 0x5999C1      # eax is the answer for the node in esi
@@ -226,6 +234,7 @@ SCHED_EDGE_KINDS = {0x599B80: "after", 0x599BE1: "serial", 0x599C20: "serial",
 # Win32
 DEBUG_ONLY_THIS_PROCESS = 0x2
 BELOW_NORMAL_PRIORITY_CLASS = 0x4000
+IDLE_PRIORITY_CLASS = 0x40
 STARTF_USESTDHANDLES = 0x100
 WAIT_SLICE_MS = 200
 DBG_CONTINUE = 0x00010002
@@ -339,6 +348,11 @@ def _kernel32():
     k.WaitForSingleObject.argtypes = [H, D]
     k.DebugActiveProcessStop.argtypes = [D]
     k.CloseHandle.argtypes = [H]
+    k.GetCurrentProcess.restype = H
+    k.GetPriorityClass.argtypes = [H]
+    k.GetPriorityClass.restype = D
+    k.VirtualAllocEx.argtypes = [H, P, ctypes.c_size_t, D, D]
+    k.VirtualAllocEx.restype = P
     for f in (k.CreateProcessW, k.WaitForDebugEvent, k.ContinueDebugEvent, k.ReadProcessMemory,
               k.WriteProcessMemory, k.FlushInstructionCache, k.Wow64GetThreadContext,
               k.Wow64SetThreadContext, k.TerminateProcess, k.CloseHandle):
@@ -356,6 +370,8 @@ class Debugger:
     run() calls on_break(address) each time the program reaches a breakpoint.
     The handler may read registers and memory, and may call stop() to end the
     run early. The child never outlives run(): it is killed on every way out."""
+
+    starting = threading.Lock()
 
     def __init__(self, args: List[str], cwd: str, log_path: str, timeout: float = TIMEOUT):
         self.k = _kernel32()
@@ -431,6 +447,20 @@ class Debugger:
             self.breaks[addr] = self.read(addr + self.delta, 1)
             self.write(addr + self.delta, b"\xCC")
 
+    def remove_break(self, addr: int) -> None:
+        """May be called from the handler, also for the breakpoint it handles."""
+        old = self.breaks.pop(addr, b"")
+        if old and self.process:
+            self.write(addr + self.delta, old)
+
+    def allocate(self, size: int) -> int:
+        """New zeroed memory in the child; it goes away with the child."""
+        # MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE
+        addr = self.k.VirtualAllocEx(self.process, None, size, 0x3000, 0x04)
+        if not addr or addr >= 1 << 32:
+            raise TraceError("cannot allocate memory in the compiler")
+        return addr
+
     def stop(self) -> None:
         self.stopped = True
 
@@ -452,16 +482,25 @@ class Debugger:
         si.dwFlags = STARTF_USESTDHANDLES
         self._log = open(self.log_path, "wb")
         self._nul = open(os.devnull, "rb")
-        for f in (self._log, self._nul):
-            os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), True)
         si.hStdInput = msvcrt.get_osfhandle(self._nul.fileno())
         si.hStdOutput = si.hStdError = msvcrt.get_osfhandle(self._log.fileno())
         pi = PROCESS_INFORMATION()
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(self.args))
-        flags = DEBUG_ONLY_THIS_PROCESS | BELOW_NORMAL_PRIORITY_CLASS
-        if not self.k.CreateProcessW(None, line, None, None, True, flags, None, self.cwd,
-                                     ctypes.byref(si), ctypes.byref(pi)):
-            raise TraceError(f"cannot start the compiler (error {ctypes.get_last_error()})")
+        # Started with `nice -n 19`, this script is idle, and the compiler is too.
+        idle = self.k.GetPriorityClass(self.k.GetCurrentProcess()) == IDLE_PRIORITY_CLASS
+        flags = DEBUG_ONLY_THIS_PROCESS | (IDLE_PRIORITY_CLASS if idle
+                                           else BELOW_NORMAL_PRIORITY_CLASS)
+        # One start at a time: a compiler started by another thread would inherit these too.
+        with Debugger.starting:
+            for f in (self._log, self._nul):
+                os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), True)
+            started = self.k.CreateProcessW(None, line, None, None, True, flags, None, self.cwd,
+                                            ctypes.byref(si), ctypes.byref(pi))
+            error = ctypes.get_last_error()
+            for f in (self._log, self._nul):
+                os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), False)
+        if not started:
+            raise TraceError(f"cannot start the compiler (error {error})")
         self.process, self.pid = pi.hProcess, pi.dwProcessId
         self.threads[pi.dwThreadId] = pi.hThread
 
@@ -554,16 +593,19 @@ class Debugger:
                 ctx.Eip, self.jump_to = self.jump_to + self.delta, None
                 self.set_context(ctx)
                 return DBG_CONTINUE
-            # Run the real instruction alone, then put the breakpoint back.
-            self.write(addr + self.delta, self.breaks[addr])
             ctx = self.context()
             ctx.Eip = addr + self.delta
-            ctx.EFlags |= TRAP_FLAG
+            if addr in self.breaks:
+                # Run the real instruction alone, then put the breakpoint back.
+                self.write(addr + self.delta, self.breaks[addr])
+                ctx.EFlags |= TRAP_FLAG
+                self.stepping[ev.dwThreadId] = addr
             self.set_context(ctx)
-            self.stepping[ev.dwThreadId] = addr
             return DBG_CONTINUE
         if code in (STATUS_WX86_SINGLE_STEP, STATUS_SINGLE_STEP) and ev.dwThreadId in self.stepping:
-            self.write(self.stepping.pop(ev.dwThreadId) + self.delta, b"\xCC")
+            addr = self.stepping.pop(ev.dwThreadId)
+            if addr in self.breaks:
+                self.write(addr + self.delta, b"\xCC")
             return DBG_CONTINUE
         return DBG_EXCEPTION_NOT_HANDLED  # the compiler's own exception handling
 
@@ -892,7 +934,7 @@ class SchedTracer(Tracer):
         self.index = {addr: i for i, (addr, _) in enumerate(nodes)}
         for addr, d in nodes:
             line, raw = self.read_instruction(d["instr"], self.blocks)
-            flags, = struct.unpack_from("<I", raw, PC_FLAGS)
+            flags, flags2 = struct.unpack_from("<II", raw, PC_FLAGS)
             op, = struct.unpack_from("<H", raw, PC_OP)
             alias = None
             if flags & 0x60006:
@@ -903,6 +945,7 @@ class SchedTracer(Tracer):
                 "instr": line, "alias": alias, "lat": d["lat"], "height": d["height"],
                 "latest": d["latest"], "npred": d["npred"], "succ": succ,
                 "load": bool(flags & 0x20002), "store": bool(flags & 0x40004),
+                "op": op, "flags": flags, "flags2": flags2,
                 "opclass": dbg.u8(OPCODEINFO + OPCODEINFO_SIZE * op + OPCODEINFO_CLASS)})
         self.block["maxheight"] = dbg.u16(SCHED_MAXHEIGHT)
 
@@ -1309,6 +1352,8 @@ def main():
         return
     print(f"{trace['function']} (function {trace['number']} of the unit in compile order)")
     if args.json:
+        # mwcc_sched_sim.py compiles the unit again from these.
+        trace.update(unit=unit, nth=args.nth, src=os.path.abspath(args.src) if args.src else None)
         with open(args.json, "w", encoding="utf-8", newline="\n") as f:
             json.dump(trace, f, indent=1)
     if args.sched:
