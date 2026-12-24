@@ -74,6 +74,7 @@ N_REAL_REGISTERS = 0x710274        # s32[5]: the first virtual register number o
 USED_VIRTUAL_REGISTERS = 0x716EA0  # s32[5]: one past the last virtual register of each class
 IG_NODES = 0x711AFC                # IGNode *: array indexed by register number
 COALESCE_TABLE = 0x6EBF00          # u16 *: the register each register was merged into
+RESERVED_REGISTERS = 0x70F2E0      # u8[5][32]: not zero for a register the allocator may not use
 CLASS_NAMES = {0: "SPR", 1: "CRF", 2: "VR", 3: "FPR", 4: "GPR"}
 CLASS_PREFIX = {0: "spr", 1: "cr", 2: "v", 3: "f", 4: "r"}
 
@@ -83,6 +84,7 @@ IG_OBJ = 0x04      # Object *: the variable, NULL for a compiler temporary
 IG_COST = 0x0C     # s32
 IG_REG = 0x12      # s16: the physical register, -1 for none
 IG_FLAGS = 0x14    # u16
+IG_DEGREE = 0x16   # s16: the degree; simplify lowers it for each neighbour it removes
 IG_EDGES = 0x1A    # the first interference edge
 FLAG_SPILLED = 0x01
 FLAG_COALESCED = 0x04       # merged into another register
@@ -108,12 +110,14 @@ PC_OP = 0x28               # u16: index into the opcode table
 PC_ARGC = 0x2A             # s16
 PC_ARGS = 0x2C             # PCodeArg[argc]
 ARG_SIZE = 0x0E
-ARG_KIND = 0x00            # 0 register, 2 immediate, 3 and 4 memory or symbol
+ARG_KIND = 0x00            # 0 register, 2 immediate, 3 and 4 memory or symbol, 6 label
 ARG_CLASS = 0x01
 ARG_EFFECT = 0x02          # u16: 1 use, 2 definition
 ARG_REG = 0x04             # s16
 ARG_IMM = 0x02             # s32
 ARG_OBJ = 0x06             # Object *
+ARG_LABEL = 0x02           # PCodeLabel *
+LABEL_BLOCK = 0x04         # PCodeLabel: PCodeBlock *
 OPCODEINFO = 0x6B52EC      # {char *name; ...}
 OPCODEINFO_SIZE = 0x16
 
@@ -121,7 +125,7 @@ OPCODEINFO_SIZE = 0x16
 DEBUG_ONLY_THIS_PROCESS = 0x2
 BELOW_NORMAL_PRIORITY_CLASS = 0x4000
 STARTF_USESTDHANDLES = 0x100
-INFINITE_SLICE_MS = 200
+WAIT_SLICE_MS = 200
 DBG_CONTINUE = 0x00010002
 DBG_EXCEPTION_NOT_HANDLED = 0x80010001
 EXCEPTION_DEBUG_EVENT = 1
@@ -231,6 +235,7 @@ def _kernel32():
     k.Wow64SetThreadContext.argtypes = [H, ctypes.POINTER(WOW64_CONTEXT)]
     k.TerminateProcess.argtypes = [H, wintypes.UINT]
     k.WaitForSingleObject.argtypes = [H, D]
+    k.DebugActiveProcessStop.argtypes = [D]
     k.CloseHandle.argtypes = [H]
     for f in (k.CreateProcessW, k.WaitForDebugEvent, k.ContinueDebugEvent, k.ReadProcessMemory,
               k.WriteProcessMemory, k.FlushInstructionCache, k.Wow64GetThreadContext,
@@ -261,6 +266,7 @@ class Debugger:
         self.stepping: Dict[int, int] = {}  # thread id -> breakpoint to put back
         self.stopped = False
         self.exit_code: Optional[int] = None
+        self.pending: Optional[tuple] = None  # the debug event the child is stopped in
 
     # Memory and registers. Addresses are the ones of an image at IMAGE_BASE.
     def read(self, addr: int, size: int) -> bytes:
@@ -350,6 +356,19 @@ class Debugger:
         if self.process:
             if self.exit_code is None:
                 self.k.TerminateProcess(self.process, 1)
+                # A debugged process is gone only when its last events are answered.
+                ev = DEBUG_EVENT()
+                deadline = time.monotonic() + 5
+                while self.k.WaitForSingleObject(self.process, 0) != 0 \
+                        and time.monotonic() < deadline:
+                    if self.pending:
+                        self.k.ContinueDebugEvent(*self.pending, DBG_CONTINUE)
+                        self.pending = None
+                    if self.k.WaitForDebugEvent(ctypes.byref(ev), 50):
+                        self.pending = (ev.dwProcessId, ev.dwThreadId)
+                        if ev.dwDebugEventCode == LOAD_DLL_DEBUG_EVENT and ev.u.LoadDll.hFile:
+                            self.k.CloseHandle(ev.u.LoadDll.hFile)
+                self.k.DebugActiveProcessStop(self.pid)
             # Until it is gone it holds its files open.
             self.k.WaitForSingleObject(self.process, 5000)
             for h in set(self.threads.values()):
@@ -371,10 +390,11 @@ class Debugger:
         deadline = time.monotonic() + self.timeout
         ev = DEBUG_EVENT()
         while not self.stopped:
-            if not self.k.WaitForDebugEvent(ctypes.byref(ev), INFINITE_SLICE_MS):
+            if not self.k.WaitForDebugEvent(ctypes.byref(ev), WAIT_SLICE_MS):
                 if time.monotonic() > deadline:
                     raise TraceError(f"the compiler ran longer than {self.timeout:.0f} s; killed")
                 continue
+            self.pending = (ev.dwProcessId, ev.dwThreadId)
             status = DBG_CONTINUE
             code = ev.dwDebugEventCode
             if code == CREATE_PROCESS_DEBUG_EVENT:
@@ -394,6 +414,7 @@ class Debugger:
             elif code == EXIT_PROCESS_DEBUG_EVENT:
                 self.exit_code = ev.u.ExitProcess.dwExitCode
                 self.k.ContinueDebugEvent(ev.dwProcessId, ev.dwThreadId, DBG_CONTINUE)
+                self.pending = None
                 return
             elif code == EXCEPTION_DEBUG_EVENT:
                 status = self._exception(ev, on_break)
@@ -402,6 +423,7 @@ class Debugger:
             if self.stopped:
                 return
             self.k.ContinueDebugEvent(ev.dwProcessId, ev.dwThreadId, status)
+            self.pending = None
 
     def _exception(self, ev: DEBUG_EVENT, on_break) -> int:
         rec = ev.u.Exception.ExceptionRecord
@@ -439,7 +461,9 @@ def traced_command(unit: str, src: Optional[str], outdir: str) -> List[str]:
     source = os.path.abspath(src) if src else match.source_path(unit)
     with open(source, "rb") as f:
         if any(b > 0x7F for b in f.read()):
-            print("note: the source has non-ASCII text; without sjiswrap its strings may differ")
+            # sjiswrap would convert the text. Registers do not depend on it.
+            print("note: the source has non-ASCII text; without sjiswrap its strings may differ",
+                  file=sys.stderr)
     local = "src/" + os.path.dirname(unit)
     return [*args, "-i", local, "-c", source, "-o", outdir]
 
@@ -483,14 +507,12 @@ def name_matches(want: str, plain: str, qualified: str) -> bool:
 class Tracer:
     """Collects the allocator's state for one function of the unit."""
 
-    def __init__(self, dbg: Debugger, want: Optional[str], nth: int):
-        self.dbg, self.want, self.nth = dbg, want, nth
+    def __init__(self, dbg: Debugger, want: Optional[str], nth: int, every: bool = False):
+        self.dbg, self.want, self.nth, self.every = dbg, want, nth, every
         self.functions: List[str] = []
         self.hits = 0
         self.active = False
-        self.traced: Optional[str] = None
-        self.passes: List[dict] = []
-        self.pcode: List[object] = []
+        self.traces: List[dict] = []  # {"function", "passes", "pcode"} per traced function
         self.cost_picks: List[int] = []
         self.names: Dict[int, Optional[str]] = {}
         self.opnames: Dict[int, str] = {}
@@ -526,7 +548,7 @@ class Tracer:
     def on_break(self, addr: int) -> None:
         dbg = self.dbg
         if addr == COLORINSTRUCTIONS:
-            if self.active:  # the next function: the traced one is complete
+            if self.active and not self.every:  # the next function: the traced one is complete
                 dbg.stop()
                 return
             obj = dbg.u32(dbg.context().Esp + 4)
@@ -534,9 +556,10 @@ class Tracer:
             self.functions.append(qualified)
             if self.want and name_matches(self.want, plain, qualified):
                 self.hits += 1
-                if self.hits == self.nth:
-                    self.active, self.traced = True, qualified
-                    self.pcode = self.read_pcode()
+            if self.every or (self.want and self.hits == self.nth and not self.traces):
+                self.active = True
+                self.traces.append({"function": qualified, "number": len(self.functions),
+                                    "passes": [], "pcode": self.read_pcode()})
         elif not self.active:
             return
         elif addr == SIMPLIFY_COST_PICK:
@@ -549,15 +572,18 @@ class Tracer:
             for v, node in p["nodes"].items():
                 node["def"] = first_def.get(v)
                 node["unused"] = v not in seen
-            self.passes.append(p)
+            self.traces[-1]["passes"].append(p)
             self.cost_picks = []
 
     def read_pcode(self) -> List[object]:
         """The function's instructions before colouring: block labels and [name, args]."""
         dbg = self.dbg
         lines: List[object] = []
-        block, count = dbg.u32(PCBASICBLOCKS), 0
-        while block and count < 100000:
+        blocks, block = {}, dbg.u32(PCBASICBLOCKS)
+        while block and len(blocks) < 100000:
+            blocks[block] = len(blocks)
+            block = dbg.u32(block + BLOCK_NEXT)
+        for block, count in blocks.items():
             lines.append(f"B{count}:")
             pc = dbg.u32(block + BLOCK_FIRST)
             while pc:
@@ -579,12 +605,13 @@ class Tracer:
                     elif kind in (3, 4):
                         imm, obj = struct.unpack_from("<iI", a, ARG_IMM)
                         args.append([kind, imm, self.object_name(obj)])
+                    elif kind == 6:
+                        label, = struct.unpack_from("<I", a, ARG_LABEL)
+                        args.append([6, blocks.get(dbg.u32(label + LABEL_BLOCK), -1)])
                     else:
                         args.append([kind])
                 lines.append([self.opnames[op], args])
                 pc = struct.unpack_from("<I", raw, PC_NEXT)[0]
-            block = dbg.u32(block + BLOCK_NEXT)
-            count += 1
         return lines
 
     def read_pass(self, stack_top: int, result: int) -> dict:
@@ -595,6 +622,7 @@ class Tracer:
         used = dbg.u32(USED_VIRTUAL_REGISTERS + 4 * rclass)
         base = dbg.u32(IG_NODES)
         raw = dbg.read(base, used * IG_SIZE)
+        reserved = dbg.read(RESERVED_REGISTERS + 32 * rclass, min(n_real, 32))
         table = dbg.u32(COALESCE_TABLE)
         parents = struct.unpack(f"<{used}H", dbg.read(table, 2 * used)) if table else ()
         nodes = {}
@@ -602,7 +630,7 @@ class Tracer:
             at = v * IG_SIZE
             obj, = struct.unpack_from("<I", raw, at + IG_OBJ)
             cost, = struct.unpack_from("<i", raw, at + IG_COST)
-            reg, flags = struct.unpack_from("<hH", raw, at + IG_REG)
+            reg, flags, left = struct.unpack_from("<hHh", raw, at + IG_REG)
             # Each edge is on the lists of both of its ends.
             neighbours, edge = [], struct.unpack_from("<I", raw, at + IG_EDGES)[0]
             while edge and len(neighbours) < 100000:
@@ -613,10 +641,10 @@ class Tracer:
                 else:
                     neighbours.append(lo)
                     edge = next_hi
-            if v < n_real and not neighbours:
+            if v < n_real:  # a virtual register lists its physical neighbours itself
                 continue
-            node = {"cost": cost, "reg": reg, "flags": flags, "var": self.object_name(obj),
-                    "neighbours": sorted(set(neighbours))}
+            node = {"cost": cost, "reg": reg, "flags": flags, "degree_left": left,
+                    "var": self.object_name(obj), "neighbours": sorted(set(neighbours))}
             if flags & FLAG_COALESCED and parents:
                 root, steps = v, 0
                 while parents[root] != root and parents[root] < used and steps < 1000:
@@ -627,17 +655,20 @@ class Tracer:
         while node and len(order) <= used:
             order.append((node - base) // IG_SIZE)
             node = dbg.u32(node + IG_NEXT)
-        return {"class": rclass, "n_real": n_real, "used": used, "order": order,
+        return {"class": rclass, "n_real": n_real, "used": used,
+                "available": [r for r, b in enumerate(reserved) if not b], "order": order,
                 "cost_picks": sorted(self.cost_picks), "result": result & 0xFF, "nodes": nodes}
 
 
-def run_trace(unit: str, function: Optional[str], nth: int, src: Optional[str]) -> Tracer:
+def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[str] = None,
+              every: bool = False) -> Tracer:
+    """Compiles the unit and traces one function, or with every=True all of them."""
     with tempfile.TemporaryDirectory(prefix="mwtrace_") as tmp:
         log = os.path.join(tmp, "compiler.log")
         dbg = Debugger(traced_command(unit, src, tmp), match.ROOT, log)
-        tracer = Tracer(dbg, function, nth)
+        tracer = Tracer(dbg, function, nth, every)
         dbg.add_break(COLORINSTRUCTIONS)
-        if function:
+        if function or every:
             dbg.add_break(COLORGRAPH_RET)
             dbg.add_break(SIMPLIFY_COST_PICK)
         try:
@@ -657,12 +688,34 @@ def arg_text(a: list) -> Optional[str]:
         return str(a[1])
     if a[0] in (3, 4):
         return (a[2] or "?") + (f"+{a[1]}" if a[1] else "")
+    if a[0] == 6:
+        return f"B{a[1]}"
     return None
 
 
 def instruction_text(line: list) -> str:
     op, args = line
-    return f"{op:<8}" + ", ".join(t for t in map(arg_text, args) if t)
+    out: List[str] = []
+    run: List[list] = []  # physical registers in a row, as a call lists them: r3-r12
+
+    def flush():
+        if len(run) > 2:
+            out.append(f"{arg_text(run[0])}-{arg_text(run[-1])}")
+        else:
+            out.extend(arg_text(a) for a in run)
+        run.clear()
+
+    for a in args:
+        if a[0] == 0 and run and (a[1], a[2]) == (run[-1][1], run[-1][2] + 1):
+            run.append(a)
+            continue
+        flush()
+        if a[0] == 0:
+            run.append(a)
+        elif arg_text(a):
+            out.append(arg_text(a))
+    flush()
+    return f"{op:<8}" + ", ".join(out)
 
 
 def pcode_registers(pcode: List[object], rclass: int):
@@ -711,7 +764,8 @@ def print_pass(number: int, p: dict) -> None:
     prefix = CLASS_PREFIX.get(rclass, "?")
     how = "coloured" if p["result"] else "SPILLED: spill code is added and the class is coloured again"
     print(f"== pass {number}, {CLASS_NAMES.get(rclass, rclass)}: virtual registers "
-          f"{prefix}{p['n_real']}..{prefix}{p['used'] - 1}, {how}")
+          f"{prefix}{p['n_real']}..{prefix}{p['used'] - 1}, {len(p['available'])} registers "
+          f"to give, {how}")
     print(f"{'#':>3} {'lvl':>3} {'vreg':<6} {'->':<4} {'cost':>6} {'deg':>3}  {'flags':<10} "
           f"{'value':<32} neighbours")
     levels, picks = sweep_levels(p), set(p["cost_picks"])
@@ -765,24 +819,24 @@ def main():
         for i, name in enumerate(tracer.functions, 1):
             print(f"{i:4} {name}")
         return
-    if not tracer.traced:
+    if not tracer.traces:
         print(f"{args.function}: found {tracer.hits} time(s) in this unit, --nth is {args.nth}. "
               "The unit holds:")
         print("  " + "\n  ".join(dict.fromkeys(tracer.functions)))
         sys.exit(1)
-    print(f"{tracer.traced} (function {len(tracer.functions)} of the unit in compile order)")
+    trace = tracer.traces[0]
+    print(f"{trace['function']} (function {trace['number']} of the unit in compile order)")
     if args.json:
         with open(args.json, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"function": tracer.traced, "passes": tracer.passes, "pcode": tracer.pcode},
-                      f, indent=1)
+            json.dump(trace, f, indent=1)
     if args.pcode:
         print("instructions before colouring:")
-        for line in tracer.pcode:
+        for line in trace["pcode"]:
             print(line if isinstance(line, str) else "    " + instruction_text(line))
         print()
-    if not tracer.passes:
+    if not trace["passes"]:
         print("no colouring pass: the function needs no virtual register")
-    for number, p in enumerate(tracer.passes, 1):
+    for number, p in enumerate(trace["passes"], 1):
         if args.rclass in ("all", CLASS_NAMES.get(p["class"], "").lower()):
             print_pass(number, p)
 
