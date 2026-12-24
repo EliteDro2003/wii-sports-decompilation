@@ -11,37 +11,44 @@
 #include <RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <RPSports/RPSportsCommon/RPSportsTrainingMenuScene/RPSportsTrainingMenuScene.h>
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 RPSportsResultSequence::RPSportsResultSequence() {
     switch (RPSportsBaseScene::GetInstance()->GetMode()) {
-    case 0:
+    case RPSportsBaseScene::EMode_Training:
         mPlayerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
         mPlayer = 0;
         mNextPlayer = 0;
         break;
-    case 1:
-    case 2:
+    case RPSportsBaseScene::EMode_Physical:
+    case RPSportsBaseScene::EMode_Normal:
         break;
     }
 }
 
+/**
+ * @brief Goes back to the game sequence
+ * @details In training the next player becomes the current one.
+ */
 void RPSportsResultSequence::Reset() {
     switch (RPSportsBaseScene::GetInstance()->GetMode()) {
-    case 2:
+    case RPSportsBaseScene::EMode_Normal:
         SetSequence(&RPSportsResultSequence::SequencePlay, EType_Play);
         break;
-    case 0:
+    case RPSportsBaseScene::EMode_Training:
         mPlayer = mNextPlayer;
         RPSportsPlayerMgr::GetInstance()->SetCurrentPlayer(mPlayer);
         SetSequence(&RPSportsResultSequence::SequencePlay, EType_Play);
         break;
-    case 1:
+    case RPSportsBaseScene::EMode_Physical:
         SetSequence(&RPSportsResultSequence::SequencePlay, EType_Play);
         break;
     }
 }
 
+/**
+ * @brief Runs the current sequence. A new one starts with no steps done
+ */
 void RPSportsResultSequence::Calc() {
     if (mIsStart) {
         mIsStart = FALSE;
@@ -53,6 +60,9 @@ void RPSportsResultSequence::Calc() {
 
 void RPSportsResultSequence::Draw() {}
 
+/**
+ * @brief Runs during the game. It only turns the blur off at the start
+ */
 void RPSportsResultSequence::SequencePlay() {
     RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
 
@@ -61,6 +71,11 @@ void RPSportsResultSequence::SequencePlay() {
     }
 }
 
+/**
+ * @brief Runs the result of a normal game
+ * @details Posts the mails and saves, then shows the skill graph. "Play again"
+ * starts the sport over. In Golf it opens the course selection instead.
+ */
 void RPSportsResultSequence::SequenceNormal() {
     RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
     RPSportsLytSkillGraph* pLyt = pScene->GetLytSkillGraph();
@@ -111,22 +126,30 @@ void RPSportsResultSequence::SequenceNormal() {
 
     if (IsFirst(526)) {
         switch (pLyt->GetDecidedID()) {
-        case 0:
+        case RPSportsLytSkillGraph::EButton_Again:
             if (RPSysSceneCreator::GetInstance()->getSportID() ==
                 RPSysSceneCreator::ESportID_Gol) {
-                RPSysSceneCreator::GetInstance()->changeSceneAfterFade(14);
+                RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
+                    RPSysSceneCreator::ESceneID_RPGolCourseSelectScene);
             } else {
                 RPSysSceneCreator::GetInstance()->changeSceneAfterFade(-1,
                                                                        true);
             }
             break;
-        case 1:
-            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(9);
+        case RPSportsLytSkillGraph::EButton_Quit:
+            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
+                RPSysSceneCreator::ESceneID_RPSportsMainScene);
             break;
         }
     }
 }
 
+/**
+ * @brief Runs the result of one player's training game
+ * @details Blurs the game, counts it, saves, then shows the result. With more
+ * than one player the game of the next player follows, or the ranking after the
+ * last one.
+ */
 void RPSportsResultSequence::SequenceTraining() {
     RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
     RPSportsLytTrainingResult* pLyt = pScene->GetLytTrainingResult();
@@ -192,13 +215,14 @@ void RPSportsResultSequence::SequenceTraining() {
 
     if (IsFirst(616)) {
         switch (pLyt->GetSelect()) {
-        case 0:
+        case RPSportsLytTrainingResult::ESelect_Retry:
             RPSysSceneCreator::GetInstance()->changeSceneAfterFade(-1, true);
             break;
-        case 1:
-            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(10);
+        case RPSportsLytTrainingResult::ESelect_Quit:
+            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
+                RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene);
             break;
-        case 2:
+        case RPSportsLytTrainingResult::ESelect_Skip:
             if (mPlayer + 1 == mPlayerNum) {
                 SetSequence(&RPSportsResultSequence::SequenceRanking,
                             EType_Ranking);
@@ -206,6 +230,7 @@ void RPSportsResultSequence::SequenceTraining() {
                 RPSndAudioMgr::GetInstance()->setAutoFadeOnRetry();
                 mNextPlayer = mPlayer + 1;
 
+                // The scene is only reset, so this object stays
                 RPSysSceneCreator* pCreator = RPSysSceneCreator::GetInstance();
                 pCreator->changeSceneAfterFade(pCreator->getSceneID(
                     static_cast<RPSysSceneCreator::ESportID>(
@@ -216,6 +241,9 @@ void RPSportsResultSequence::SequenceTraining() {
     }
 }
 
+/**
+ * @brief Runs the ranking after a training game with more than one player
+ */
 void RPSportsResultSequence::SequenceRanking() {
     RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
     RPSportsLytTrainingRanking* pLyt = pScene->GetLytTrainingRanking();
@@ -245,11 +273,12 @@ void RPSportsResultSequence::SequenceRanking() {
 
     if (IsFirst(692)) {
         switch (pLyt->GetDecidedID()) {
-        case 0:
+        case 0: // "Again"
             RPSysSceneCreator::GetInstance()->changeSceneAfterFade(-1, true);
             break;
-        case 1:
-            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(10);
+        case 1: // "Quit"
+            RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
+                RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene);
             break;
         }
     }
