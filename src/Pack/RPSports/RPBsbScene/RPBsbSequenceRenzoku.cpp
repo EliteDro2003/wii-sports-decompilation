@@ -100,10 +100,10 @@ void RPBsbSequenceRenzoku::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->unk114 = 0;
+        pBatter->mPosition = 0;
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
-        pBatter->unkDC = homePos;
+        pBatter->mHomePlatePos = homePos;
         pBatter->mIsLeftHanded = pPlayerMgr->GetPlayer(i)->GetHandSecondary();
     }
 
@@ -298,8 +298,8 @@ void RPBsbSequenceRenzoku::CalcPitch() {
     CalcPlay(mFrameStep);
     mTimer += mFrameStep;
 
-    if (pPhysics->unkAC) {
-        pBall->unk78 = 480.0f;
+    if (pPhysics->mIsJustHit) {
+        pBall->mHitEffectTimer = 480.0f;
 
         if (mpBatter->mIsSwing && pField->IsInAngle(pBall, sHitAngle)) {
             mHitCount++;
@@ -332,7 +332,7 @@ void RPBsbSequenceRenzoku::CalcPitch() {
         SetNextState(&mNextBallState);
     } else if (pField->IsBehindHome(pos)) {
         pBall->Hide(false);
-        pBall->CalcSpeedSound();
+        pBall->PlayMittSound();
         StartComboSound(-1);
         isMiss = TRUE;
         SetNextState(&mNextBallState);
@@ -421,7 +421,7 @@ void RPBsbSequenceRenzoku::Setup() {
         pBall->Hide(false);
     }
 
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
     mpBatter->mWatchTime = 0.0f;
     mpBatter->mReturnRate = sBatterUnk29C;
     mpBatter->mFollowTime = sBatterUnk28C;

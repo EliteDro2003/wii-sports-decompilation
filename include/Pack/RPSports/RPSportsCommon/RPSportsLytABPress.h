@@ -67,7 +67,7 @@ private:
         EState_Open,  //!< Opened, the in animation starts in the next Calc
         EState_In,    //!< Playing the in animation
         EState_Wait,  //!< Waiting for the players
-        EState_Close, //!< Everybody has pressed. Ends with the out animation
+        EState_Close, //!< Everybody has pressed, see Calc for the end
     };
 
     /**

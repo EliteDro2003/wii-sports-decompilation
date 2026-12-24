@@ -11,12 +11,17 @@
 
 // Forward declarations
 class RPTnsPlayer;
+class RPTnsRacket;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
 /**
  * @brief Base class for the body of a player
+ *
+ * @details RPTnsPlayer uses one avatar at a time and calls its virtual
+ * functions. Before Calc it sets mPos and mDir. RPTnsAvatar is the only derived
+ * class.
  */
 class RPTnsAvatarBase : public RP_DEBUG_STUB_2 {
 public:
@@ -31,9 +36,14 @@ public:
      * @brief Submits the models for drawing
      */
     virtual void Entry() {} // at 0x1C
-    virtual void VF_0x20() {} // at 0x20
     /**
-     * @brief Starts a swing animation
+     * @brief Called when the player tosses the ball for a serve
+     */
+    virtual void OnToss() {} // at 0x20
+    /**
+     * @brief Called when the player starts a swing
+     *
+     * @param type Swing, RPTnsSwing::EState
      */
     virtual void OnSwing(int /* type */) {} // at 0x24
     /**
@@ -42,11 +52,11 @@ public:
     virtual void OnSetPlayer() {} // at 0x28
 
 public:
-    RPTnsPlayer* mpPlayer;  // at 0x4
-    int unk8;               // at 0x8 (pointer to the head in RPTnsAvatar)
-    nw4r::math::VEC3 mPos;  // at 0xC
-    RPUtlDir mDir;          // at 0x18
-    nw4r::math::VEC3 unk3C; // at 0x3C
+    RPTnsPlayer* mpPlayer;     // at 0x4
+    RPTnsRacket* mpRacket;     // at 0x8, the player owns it
+    nw4r::math::VEC3 mPos;     // at 0xC
+    RPUtlDir mDir;             // at 0x18
+    nw4r::math::VEC3 mViewPos; // at 0x3C, of the drawn model, also in a replay
 };
 
 //! @}

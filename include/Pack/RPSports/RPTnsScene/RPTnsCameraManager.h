@@ -27,10 +27,30 @@ class RPUtlViewClipper;
 
 /**
  * @brief Owner of the cameras of one view
+ *
+ * @details RPTnsDrawManager has two. View 0 fills the screen, or its left half
+ * when the screen is split. View 1 is the right half.
+ *
+ * ChangeCamera picks the current camera, and the change happens in the next
+ * Calc. CalcView copies the view of the current camera to the renderer.
  */
 class RPTnsCameraManager : public RP_DEBUG_STUB_2 {
 public:
-    enum { cCameraNum = 8 };
+    /**
+     * @brief Cameras, for ChangeCamera
+     */
+    enum ECamera {
+        ECamera_Normal,  //!< In play
+        ECamera_Select,  //!< Position select
+        ECamera_Place,   //!< Never picked
+        ECamera_Replay,  //!< Replay of a point
+        ECamera_Intro,   //!< Player before a training game
+        ECamera_Result,  //!< Results of a match
+        ECamera_Demo,    //!< Moved with the D-pad
+        ECamera_GameSet, //!< Winners and losers
+
+        cCameraNum
+    };
 
 public:
     RPTnsCameraManager(int id);
@@ -38,41 +58,26 @@ public:
 
     void Reset();
     void Calc();
-    /**
-     * @brief Updates the camera after the objects
-     */
     void CalcView();
 
-    /**
-     * @brief Changes the current camera
-     *
-     * @param id Camera
-     * @param checkSame Whether to do nothing if the camera is current already
-     */
     bool ChangeCamera(int id, BOOL checkSame);
 
-    /**
-     * @brief Moves the view in from the side of the screen
-     */
     void StartSlide();
 
-    /**
-     * @brief Tests whether a sphere is in the view
-     */
     bool IsVisible(const nw4r::math::VEC3* pPos, f32 radius);
 
 public:
-    int mId;                                // at 0x4
+    int mId;                                // at 0x4, view
     RPGrpCamera* mpCamera;                  // at 0x8
     RPTnsCameraBase* mpCameras[cCameraNum]; // at 0xC
     RPTnsCameraBase* mpCurrent;             // at 0x2C
     RPTnsCameraBase* mpPrevious;            // at 0x30
-    int mCurrentId;                         // at 0x34
-    int mNextId;                            // at 0x38
+    int mCurrentId;                         // at 0x34, see ECamera
+    int mNextId;                            // at 0x38, or -1 for no change
     RPGrpView* mpView;                      // at 0x3C
-    f32 unk40;                              // at 0x40, screen offset
-    f32 unk44;                              // at 0x44, target of the offset
-    f32 unk48;                              // at 0x48, speed of the offset
+    f32 mSlideOffset;                       // at 0x40, follows mSlideTarget
+    f32 mSlideTarget;                       // at 0x44, goes to 0
+    f32 mSlideSpeed;                        // at 0x48, of mSlideTarget
     RPUtlViewClipper* mpViewClipper;        // at 0x4C
     RPTnsCameraNormal* mpCameraNormal;      // at 0x50
     RPTnsCameraSelect* mpCameraSelect;      // at 0x54

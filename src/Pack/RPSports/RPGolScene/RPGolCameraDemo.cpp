@@ -11,6 +11,9 @@ RPGolCameraDemo::RPGolCameraDemo() : mScn(NULL) {
     mEndFrame = 0;
 }
 
+/**
+ * @brief Shows the first frame, and turns the shadow volumes off
+ */
 void RPGolCameraDemo::Start() {
     mFrame = 0;
     Calc();
@@ -20,6 +23,13 @@ void RPGolCameraDemo::Start() {
     RPGolFieldManager::GetInstance()->DisableShadow();
 }
 
+/**
+ * @brief Selects the camera animation
+ *
+ * @param handle Handle of the resource file
+ * @param pName Name of the scene animation
+ * @param end Number of frames to play
+ */
 void RPGolCameraDemo::SetAnim(RPGrpHandle handle, const char* pName, int end) {
     mEndFrame = end;
 
@@ -33,6 +43,9 @@ void RPGolCameraDemo::StartFrom(const RPGolCameraBase* /* pCamera */) {
     Start();
 }
 
+/**
+ * @brief Moves to the next frame of the animation, or stays at the last one
+ */
 void RPGolCameraDemo::Calc() {
     if (mFrame < mEndFrame) {
         mpCamera->LoadScnCameraMatrix(mScn, 0, mFrame++);

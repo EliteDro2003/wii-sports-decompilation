@@ -38,7 +38,7 @@ static inline void Approach(f32* pValue, f32 target, f32 step) {
 
 void RPBoxMtxBlendArm::CalcArm(RPBoxArm* pArm) {
     f32 target = 0.0f;
-    if (pArm->GetAction() == RPBoxArm::ACTION_9) {
+    if (pArm->GetAction() == RPBoxArm::ACTION_MITT_REST) {
         target = 1.0f;
     }
 

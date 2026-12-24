@@ -21,6 +21,12 @@ class RPSportsFaceChanger;
 
 /**
  * @brief Body of a golf player, built from a Mii
+ * @details RPGolPlayer owns it. The Mii gives the body, the head and the left
+ * hand as separate models. Calc sets the pose of the body, and CalcModel places
+ * the head, the hand and the club at its joints.
+ *
+ * The body blends six animations: the swing and the wait, each for a high, a
+ * middle and a low posture. The player sets the frame of the swing.
  */
 class RPGolAvatar : public RPGolDebugObject,
                     public RPSysKokeshi,
@@ -28,6 +34,8 @@ class RPGolAvatar : public RPGolDebugObject,
 public:
     /**
      * @brief Slots of the blended animations
+     * @details The animations of the putter have the same order. They come
+     * EBlend_Max after those of the other clubs.
      */
     enum EBlend {
         EBlend_SwingH,
@@ -44,47 +52,17 @@ public:
     explicit RPGolAvatar(const RPSysKokeshiGenInfo* pGenInfo);
     virtual ~RPGolAvatar() {} // at 0x8
 
-    /**
-     * @brief Turns the feet
-     */
     virtual void EditWorldMtx(RPGrpModel* pModel); // at 0x14
 
     void LoadModel();
-    /**
-     * @brief Updates the pose and the draw group
-     *
-     * @param rPose Orientation and position of the body
-     * @param fade Whether to make the body translucent
-     */
     void Calc(const RPGolPose& rPose, BOOL fade);
-    /**
-     * @brief Updates the models, and puts the club into the hand
-     *
-     * @param pClub Model of the club
-     * @param mirror Whether the models are mirrored (left-handed player)
-     */
     void CalcModel(RPGolModel* pClub, BOOL mirror);
 
-    /**
-     * @brief Starts the sound of a player that gets ready
-     */
     void StartReadySe();
-    /**
-     * @brief Starts the sound of a player that is no longer ready
-     */
     void StartUnreadySe();
 
-    /**
-     * @brief Sets the rotation of the feet
-     */
     void SetFootMtx(const nw4r::math::MTX34& rMtx);
-    /**
-     * @brief Sets the frame of the swing animations of the current club
-     */
     void SetSwingFrame(f32 frame);
-    /**
-     * @brief Blends the animations for a high, middle and low posture
-     */
     void SetBlendWeight(f32 high, f32 middle, f32 low);
     void ResetBlend();
     void SetReverseCulling(BOOL reverse);
@@ -103,9 +81,10 @@ private:
     RPGolModel* mpHand;                 // at 0xC4
     RPSportsFaceChanger* mpFaceChanger; // at 0xC8
     f32 mStanceRate;                    // at 0xCC, share of the wait animations
-    nw4r::math::MTX34 mFootMtx;         // at 0xD0
+    nw4r::math::MTX34 mFootMtx;         // at 0xD0, rotation of both ankles
 
-    static u16 sWristL;
+    // Joints of the body
+    static u16 sWristL; // Never read
     static u16 sAnkleL;
     static u16 sAnkleR;
 };

@@ -118,7 +118,7 @@ int RPGolSequenceStroke::GetLie(const RPGolBall* pBall) {
     if (pBall->mState == RPGolBall::EState_OB) {
         return RPGolLayoutArg::ELie_OB;
     }
-    if (pBall->mState == RPGolBall::EState_3) {
+    if (pBall->mState == RPGolBall::EState_Valley) {
         return RPGolLayoutArg::ELie_OB;
     }
     if (pBall->mState == RPGolBall::EState_Water) {
@@ -271,7 +271,7 @@ void RPGolSequenceStroke::Shot::Calc() {
 
     if (Step() && NextStep()) {
         RPGolSequenceStroke* pSequence = GetSequence();
-        RPGolBallManager::GetInstance()->HideBalloons();
+        RPGolBallManager::GetInstance()->KeepBalloons();
         pSequence->mIsNearEnd = false;
         pSequence->mIsNearPass = false;
         pSequence->mIsCupSide = false;
@@ -904,7 +904,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
         }
     }
 
-    f32 radius = RPGolCup::fn_802B7448() + 2.0f * RPGolBall::fn_8029792C();
+    f32 radius = RPGolCup::fn_802B7448() + 2.0f * RPGolBall::GetRadius();
 
     if (mIsNearEnd && !pBall->IsMoving() && !pBall->IsInCup()) {
         GetPlayer()->StartSe(5);

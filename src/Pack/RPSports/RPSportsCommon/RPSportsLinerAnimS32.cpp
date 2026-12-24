@@ -23,8 +23,8 @@ RPSportsLinerAnimS32::RPSportsLinerAnimS32(s32 keyCapacity) {
 
 /**
  * @brief Advances the animation by one frame
- * @details It stops one frame before the last key, so GetValue never quite
- * reaches the value of that key.
+ * @details It stops one frame before the last key, so the final value is the
+ * one just before that key.
  */
 void RPSportsLinerAnimS32::Calc() {
     if (mState == EState_Stop || mKeyNum == 0) {
@@ -45,8 +45,8 @@ void RPSportsLinerAnimS32::Calc() {
 /**
  * @brief Gets the value at the current frame
  * @details The value is on the line between the keys around the frame. Before
- * the first key, the line through the first two keys goes on.
- * Without keys the value is 255.
+ * the first key, the line through the first two keys goes on. Without keys the
+ * value is 255.
  */
 s32 RPSportsLinerAnimS32::GetValue() {
     if (mKeyNum == 0) {

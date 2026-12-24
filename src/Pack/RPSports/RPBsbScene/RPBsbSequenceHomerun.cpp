@@ -81,13 +81,13 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->unk114 = 0;
+        pBatter->mPosition = 0;
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
-        pBatter->unkDC = homePos;
+        pBatter->mHomePlatePos = homePos;
         pBatter->mIsLeftHanded = pPlayerMgr->GetPlayer(i)->GetHandSecondary();
-        pBatter->unk286 = true;
-        pBatter->unk284 = false;
+        pBatter->mIsBuntHitEnabled = true;
+        pBatter->mIsBuntEnabled = false;
     }
 
     CreatePitcher();
@@ -212,7 +212,7 @@ void RPBsbSequenceHomerun::CalcSetup() {
 
     SetPitcherPos(mpPitcher);
     SetBatterPos(mpBatter);
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
 
     RPBsbField* pField = mpConfig->mpField;
     pField->SetBatterShadow(mpBatter);
@@ -238,7 +238,7 @@ void RPBsbSequenceHomerun::EnterMain() {
     mTotalFeet = 0;
 
     mpHomerun2D->Show(GetBallsLeft());
-    mpBatter->unk282 = true;
+    mpBatter->mIsWatchEnabled = true;
     mpBall->Reset();
 }
 
@@ -306,11 +306,11 @@ void RPBsbSequenceHomerun::CalcPitch() {
 
     CalcPlay(mFrameStep);
 
-    if (pPhysics->unkAC) {
+    if (pPhysics->mIsJustHit) {
         SetNextState(&mHitState);
     } else if (flags & RPBsbJudge::cFlag_Catcher) {
         pBall->Hide(false);
-        pBall->CalcSpeedSound();
+        pBall->PlayMittSound();
         StartSystemSe(134);
         StartSystemSe(65);
 
@@ -360,7 +360,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
     flags = mpJudge->mFlags;
 
     if (flags & (RPBsbJudge::cFlag_Foul | RPBsbJudge::cFlag_0x400)) {
-        mTimer = pPhysics->unkAB ? 80.0f : 160.0f;
+        mTimer = pPhysics->mIsLanded ? 80.0f : 160.0f;
         mpFeet->Hide();
     } else if (flags &
                (RPBsbJudge::cFlag_Homerun | RPBsbJudge::cFlag_BigHomerun)) {

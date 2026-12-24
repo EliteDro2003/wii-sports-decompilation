@@ -338,7 +338,7 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     }
 
     RPTnsRuleNeraiuchi* pRule = GetRule();
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
 
     const nw4r::math::VEC3& rBallPos = GetBallPos(pBall);
     nw4r::math::VEC3 normal;
@@ -353,14 +353,14 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     isHit |= CollidePole(&polePos, &rBallPos, radius, &normal, &depth);
 
     if (isHit && pBall->Collide(&normal, depth, 0.0f, 1.0f)) {
-        if (pBall->mState != RPTnsBall::EState_Practice) {
+        if (pBall->mState != RPTnsBall::EState_Dead) {
             static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(32u, 0);
             pRule->StartTimer();
         }
         pBall->AddHit(HIT_POLE);
     }
 
-    if (pBall->mState != RPTnsBall::EState_Practice &&
+    if (pBall->mState != RPTnsBall::EState_Dead &&
         !(pBall->mHitHistory & HIT_GOAL)) {
         int goal = CheckGoal(&rBallPos, radius);
 
