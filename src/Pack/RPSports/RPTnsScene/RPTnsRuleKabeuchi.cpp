@@ -45,7 +45,7 @@ void RPTnsRuleKabeuchi::Calc() {}
 void RPTnsRuleKabeuchi::OnStartPoint() {
     mState = EState_Ready;
     // It is always the player's turn
-    unk10 = 0;
+    mTurnTeam = 0;
 }
 
 /**

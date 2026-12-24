@@ -152,6 +152,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
                     RPTnsPlayerManager::ECtrl_Player) {
                     // Against a human: the CPU for this human. If it already
                     // plays, take the other one of the pair (CPU and next CPU)
+                    // that it was picked from
                     int idx = pPlayerMgr->GetPlayer(opponent)->mpData->mChannel;
 
                     int cpuIndex =
@@ -181,8 +182,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
                 } else if (pPlayerMgr->GetPlayer(opponent ^ 2)->mCtrlKind ==
                            RPTnsPlayerManager::ECtrl_Player) {
                     // Only the other opponent is a human: the next CPU for
-                    // this human. If it already plays, take the other one of
-                    // the pair
+                    // this human. If it already plays, do the same as above
                     int idx = pPlayerMgr->GetPlayer(opponent ^ 2)
                                   ->mpData->mChannel +
                               CPU_NUM;

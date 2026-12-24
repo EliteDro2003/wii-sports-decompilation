@@ -20,7 +20,7 @@
 static const int HIT_NUM_MAX = 999;
 //! Frames to show the text for a lost ball
 static const int MISS_TEXT_TIME = 160;
-//! Frames in which a ball that hit a pole can still get into the goal
+//! Frames after a hit on a pole until the audience takes it as a miss
 static const int POLE_TIME = 5;
 
 //! Sounds of the audience, see rp_Tns_sound.h
@@ -124,7 +124,7 @@ void RPTnsRuleNeraiuchi::OnStartPoint() {
     mServerPosition = 1;
     mState = EState_Play;
     // It is always the player's turn
-    unk10 = 0;
+    mTurnTeam = 0;
 }
 
 void RPTnsRuleNeraiuchi::OnShot(RPTnsPlayer* /* pPlayer */,
@@ -284,7 +284,8 @@ void RPTnsRuleNeraiuchi::StartTimer() {
 /**
  * @brief Ends the fitness test and calculates its result
  *
- * @details The misses lower the sum of all balls by the square of their part.
+ * @details The sum of all balls is multiplied by the square of the part of the
+ * balls that were not a miss.
  */
 void RPTnsRuleNeraiuchi::EndTest() {
     f32 rate = (cBallNum - mMissNum) / 30.0f;

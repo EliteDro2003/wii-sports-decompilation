@@ -55,7 +55,7 @@ void RPTnsRuleRenzoku::OnStartPoint() {
     mServerPosition = 1;
     mState = EState_Play;
     // It is always the player's turn
-    unk10 = 0;
+    mTurnTeam = 0;
 }
 
 void RPTnsRuleRenzoku::OnShot(RPTnsPlayer* /* pPlayer */, BOOL /* isAfter */) {}

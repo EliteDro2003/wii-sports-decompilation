@@ -16,8 +16,8 @@
  * @details RPTnsSequenceManager owns it. The trainer serves one ball after
  * another, and the player hits them through the moving goal of RPTnsPole. In
  * the training, the score is the number of balls that went through the goal
- * until the first miss. The fitness test has cBallNum balls. Every ball adds to
- * its score, and the misses lower the sum at the end.
+ * until the first miss. The fitness test has cBallNum balls. Every ball that
+ * the player hits adds to its score, and the misses lower the sum at the end.
  */
 class RPTnsRuleNeraiuchi : public RPTnsRuleBase {
 public:

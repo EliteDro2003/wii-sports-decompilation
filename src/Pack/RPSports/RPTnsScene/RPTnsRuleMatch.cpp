@@ -131,7 +131,7 @@ void RPTnsRuleMatch::OnStartPoint() {
     mBallResult = EBallResult_None;
     mResult = EResult_Point;
     mState = EState_Ready;
-    unk10 = mServerPosition;
+    mTurnTeam = mServerPosition;
     mServeTimer = SERVE_WAIT_TIME;
 }
 
@@ -272,7 +272,7 @@ void RPTnsRuleMatch::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
     case TRUE: {
         int team = GetTeam(pPlayer->mIndex);
         mPointPlayer = mLastPlayer;
-        unk10 = team ^ 1;
+        mTurnTeam = team ^ 1;
         mLastPlayer = pPlayer->mIndex;
         break;
     }
@@ -282,8 +282,8 @@ void RPTnsRuleMatch::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
 /**
  * @brief Decides who wins the point
  *
- * @details The team that has to hit next (unk10) wins when the last shot was
- * bad. It loses when it does not get the ball. A first fault only ends the
+ * @details The team that has to hit next (mTurnTeam) wins when the last shot
+ * was bad. It loses when it does not get the ball. A first fault only ends the
  * ball.
  *
  * @param pBall Ball
@@ -294,7 +294,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
     case EEvent_Out: {
         if (mState == EState_Play) {
             PlaySystemSe(SE_SURPRISE);
-            AddPoint(pBall, unk10);
+            AddPoint(pBall, mTurnTeam);
             mBallResult = EBallResult_Out;
             ShowMiss(pBall, RPTnsMiss2D::EMessage_Out, -1);
         }
@@ -304,7 +304,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
     case EEvent_Net: {
         if (mState == EState_Play) {
             PlaySystemSe(SE_GROAN);
-            AddPoint(pBall, unk10);
+            AddPoint(pBall, mTurnTeam);
         }
         break;
     }
@@ -312,7 +312,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
     case EEvent_TwoBounce: {
         if (mState == EState_Play) {
             PlaySystemSe(SE_APPLAUSE);
-            AddPoint(pBall, unk10 ^ 1);
+            AddPoint(pBall, mTurnTeam ^ 1);
             ShowMiss(pBall, RPTnsMiss2D::EMessage_TwoBounce, -1);
         }
         break;
@@ -333,7 +333,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
             NotifyBallEvent(pBall, EEvent_End);
         } else {
             mBallResult = EBallResult_DoubleFault;
-            AddPoint(pBall, unk10);
+            AddPoint(pBall, mTurnTeam);
         }
         break;
     }

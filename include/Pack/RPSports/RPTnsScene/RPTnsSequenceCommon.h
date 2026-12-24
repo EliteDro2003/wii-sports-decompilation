@@ -72,7 +72,7 @@ static inline GXColor GetWhite() {
  *
  * @details The color tints the old picture, and white leaves it as it is. The
  * callers wait one frame before they change the scene, because the old picture
- * is only captured then.
+ * is captured when this frame is drawn.
  *
  * @param pWipe Wipe of the scene
  * @param target View number, 7 is the view of the layouts

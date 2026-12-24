@@ -142,7 +142,7 @@ void RPTnsSequenceNeraiuchi::Result::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(243)) {
-        // The trainer stops to serve
+        // The trainer stops serving
         pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
         RPSndAudioMgr::GetInstance()->stopStream(5);
     }
@@ -175,7 +175,7 @@ void RPTnsSequenceNeraiuchi::PhysicalResult::Calc() {
     RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
 
     if (IsFirst(292)) {
-        // The trainer stops to serve
+        // The trainer stops serving
         pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
     }
 

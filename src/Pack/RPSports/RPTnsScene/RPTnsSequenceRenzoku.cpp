@@ -140,7 +140,7 @@ void RPTnsSequenceRenzoku::Result::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(242)) {
-        // The trainer stops to serve
+        // The trainer stops serving
         pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
         RPSndAudioMgr::GetInstance()->stopStream(5);
     }
@@ -173,7 +173,7 @@ void RPTnsSequenceRenzoku::PhysicalResult::Calc() {
     RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->GetRuleRenzoku();
 
     if (IsFirst(290)) {
-        // The trainer stops to serve
+        // The trainer stops serving
         pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
     }
 

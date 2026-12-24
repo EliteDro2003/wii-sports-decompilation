@@ -17,7 +17,8 @@
  * @details RPTnsSequenceManager creates the sequence and puts its phases, in
  * order, in its own list.
  *
- * Start leads to a phase of RPTnsSequenceSelect, and that one to GameStart.
+ * Start leads to Intro or, in the fitness test, to PhysicalStart. These phases
+ * of RPTnsSequenceSelect lead to GameStart.
  * After Play, a training game goes on with Result, the fitness test with
  * PhysicalResult.
  */
