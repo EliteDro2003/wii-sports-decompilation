@@ -156,7 +156,7 @@ extern "C" nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pHolder);
 extern "C" bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
 extern "C" int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
-extern "C" void fn_8031B3F4(RPBowCamera* pCam);
+extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void RPBowLaneChallengeUpdate(void* pLane);
 extern "C" void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
@@ -302,7 +302,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
                 pLane, pHolder, *pPositions, angle);
 
     pCamTransform->resetCameraTransform();
-    pCamTransform->transitionStyle = this->special;
+    pCamTransform->isSpinControl = this->special;
     option = debugStop;
     pCamTransform->ctSub.offsetX = angle;
 
@@ -329,7 +329,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     started = 1;
 }
 
-void RPBowSequenceChallenge::VF_0x14() {}
+void RPBowSequenceChallenge::EndGame() {}
 
 /**
  * @brief Saves the pin and obstacle poses of every lane
@@ -510,7 +510,7 @@ BOOL RPBowSequenceChallenge::Update() {
                 }
             }
 
-            pCamTransform->fn_8031B3C0();
+            pCamTransform->GetPlayerAlpha();
             fn_8031F28C(pHolder, 0);
             break;
         case 4:
@@ -568,7 +568,7 @@ BOOL RPBowSequenceChallenge::Update() {
 
         step++;
     } else {
-        pCamTransform->fn_8031B3C0();
+        pCamTransform->GetPlayerAlpha();
         fn_8031F28C(pHolder, 0);
     }
 
@@ -603,19 +603,19 @@ BOOL RPBowSequenceChallenge::Update() {
     f32 size = gBowlingPhysicsData.field_110;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
-    pBall->field_0x74 = size;
-    pBall->alpha = pCamTransform->fn_8031B388();
+    pBall->radius = size;
+    pBall->alpha = pCamTransform->GetBallAlpha();
 
-    pCamTransform->ctSub.vec0 =
+    pCamTransform->ctSub.playerPos =
         fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pHolder)) -
         nw4r::math::VEC3(angle, 0.0f, 0.0f);
 
     RPBowLane* pLane = this->pLane;
     RPBowCamera* pCam = pCamTransform;
-    pCam->ctSub.target = nw4r::math::VEC3(
+    pCam->ctSub.ballPos = nw4r::math::VEC3(
         pLane->throwContext.ballMtx._03, pLane->throwContext.ballMtx._13,
         pLane->throwContext.ballMtx._23);
-    fn_8031B3F4(pCamTransform);
+    RPBowCameraUpdate(pCamTransform);
 
     int slot;
     if (IsThrowView(pCamTransform)) {
@@ -745,7 +745,7 @@ BOOL RPBowSequenceChallenge::Update() {
 void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
     if (action == 2) {
         pObjMgr->updateRenderModeAlpha(
-            state, pCamTransform->fn_8031B3C0());
+            state, pCamTransform->GetPlayerAlpha());
     }
 
     if (state == 1 && action == 6) {
@@ -882,7 +882,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         pScene->pObjMgr->entities.alleyModels->mSceneFlags = 1;
     }
 
-    pScene->pCamTransform->fn_8031B3C0();
+    pScene->pCamTransform->GetPlayerAlpha();
     fn_8031F28C(pScene->pHolder, 0);
     pScene->pLane->throwContext.ballMtx = fn_8031EFE4(pScene->pHolder);
 }
@@ -948,7 +948,7 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
         pScene->pUi->SetScoreHint(false);
     }
 
-    pScene->pCamTransform->fn_8031B3C0();
+    pScene->pCamTransform->GetPlayerAlpha();
     fn_8031F28C(pScene->pHolder, 0);
     pScene->pLane->throwContext.ballMtx = fn_8031EFE4(pScene->pHolder);
 }
@@ -1020,8 +1020,8 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         pScene->pUi->SetTurnHint(pScene->pModeOwner->fast == 0);
     }
 
-    if (pScene->pCamTransform->fn_8031B3C0() > 0.02f || pScene->step < 10) {
-        pScene->pCamTransform->fn_8031B3C0();
+    if (pScene->pCamTransform->GetPlayerAlpha() > 0.02f || pScene->step < 10) {
+        pScene->pCamTransform->GetPlayerAlpha();
         fn_8031F28C(pScene->pHolder, 0);
     }
 

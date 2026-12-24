@@ -302,7 +302,7 @@ void RPBsbSequenceVs::LoadResource() {
         pFielder = GetFielder(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pFielder++) {
-            pFielder->unk110 = colors[i];
+            pFielder->mTeamColor = colors[i];
             pFielder->Create();
         }
     }
@@ -524,10 +524,10 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
 
             if (pTeam->isCpu) {
                 pBatter->mIsCpu = TRUE;
-                pBatter->unkF6 = true;
+                pBatter->mIsCpuTeam = true;
             } else {
                 pBatter->mIsCpu = i != 0;
-                pBatter->unkF6 = false;
+                pBatter->mIsCpuTeam = false;
             }
 
             RPBsbBatter* pFirst = GetBatter(j, 0);
@@ -537,11 +537,11 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
 
             pBatter->mCpuID = mCpuID[j][i];
             pBatter->SetTeam(j, channel);
-            pBatter->unk10C = number++;
-            pBatter->unk114 = 0;
+            pBatter->mPlayerNo = number++;
+            pBatter->mPosition = 0;
             pBatter->unk4DC = i + 1;
             pBatter->LoadResource();
-            pBatter->unkDC = homePos;
+            pBatter->mHomePlatePos = homePos;
 
             if (!pFirst->mIsCpu) {
                 pBatter->mIsLeftHanded = pTeam->handSecondary;
@@ -570,16 +570,16 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
 
         if (pTeam->isCpu) {
             mpPitchers[i]->mIsCpu = TRUE;
-            mpPitchers[i]->unkF6 = true;
+            mpPitchers[i]->mIsCpuTeam = true;
         } else {
             mpPitchers[i]->mIsCpu = FALSE;
-            mpPitchers[i]->unkF6 = false;
+            mpPitchers[i]->mIsCpuTeam = false;
         }
 
         mpPitchers[i]->mCpuID = mCpuID[i][0];
         mpPitchers[i]->SetTeam(i, channel);
-        mpPitchers[i]->unk10C = numbers[i];
-        mpPitchers[i]->unk114 = 1;
+        mpPitchers[i]->mPlayerNo = numbers[i];
+        mpPitchers[i]->mPosition = 1;
 
         if (!mpPitchers[i]->mIsCpu) {
             mpPitchers[i]->mIsLeftHanded = pTeam->handPrimary;
@@ -589,7 +589,7 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
 
         mpPitchers[i]->LoadResource();
         mpPitchers[i]->mpManager = mpFielderManager;
-        mpPitchers[i]->unkDC = homePos;
+        mpPitchers[i]->mHomePlatePos = homePos;
         mpPitchers[i]->mStartFrame = 30.0f;
         mpPitchers[i]->SetCtrl(mpCtrls[i]);
     }
@@ -618,10 +618,10 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
 
             if (pTeam->isCpu) {
                 pFielder->mIsCpu = TRUE;
-                pFielder->unkF6 = true;
+                pFielder->mIsCpuTeam = true;
             } else {
                 pFielder->mIsCpu = i != 0;
-                pFielder->unkF6 = false;
+                pFielder->mIsCpuTeam = false;
             }
 
             if (i > 0) {
@@ -638,13 +638,13 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
                 position = 10;
             }
 
-            pFielder->unk10C = number++;
-            pFielder->unk114 = position;
+            pFielder->mPlayerNo = number++;
+            pFielder->mPosition = position;
             pFielder->mpManager = mpFielderManager;
             pFielder->SetCtrl(mpCtrls[j]);
-            pFielder->unk58 = pField;
+            pFielder->mpField = pField;
             pFielder->CreateKokeshi(info);
-            pFielder->unkDC = homePos;
+            pFielder->mHomePlatePos = homePos;
         }
     }
 }
@@ -877,7 +877,7 @@ void RPBsbSequenceVs::CalcLineUp() {
             mtx(1, 3) = pos.y;
             mtx(2, 3) = pos.z;
 
-            pBatter->unkE8 = cameraPos;
+            pBatter->mCameraPos = cameraPos;
             pBatter->SetMtx(mtx);
             pBatter->CalcSwing(false, 1.0f, 0.0f);
 
@@ -1045,7 +1045,7 @@ void RPBsbSequenceVs::CalcGameSet() {
                     } else {
                         NextBatter(FALSE, TRUE);
                         mpBatter->mIsLooking = false;
-                        mpBatter->unkF4 = true;
+                        mpBatter->mIsVisible = true;
                         mpCameras[0]->SetMode(17);
                     }
                 }
@@ -1360,17 +1360,17 @@ void RPBsbSequenceVs::ShowPitcher(BOOL pitcher, BOOL fielder) {
     RPBsbField* pField = mpConfig->mpField;
 
     if (pitcher) {
-        mpPitcher->unkF4 = true;
+        mpPitcher->mIsVisible = true;
         pField->SetPitcherShadow(mpPitcher);
     } else {
-        mpPitcher->unkF4 = false;
+        mpPitcher->mIsVisible = false;
         pField->HideShadow(1);
     }
 
     if (fielder) {
-        pFielder->unkF4 = true;
+        pFielder->mIsVisible = true;
     } else {
-        pFielder->unkF4 = false;
+        pFielder->mIsVisible = false;
     }
 }
 
@@ -1460,7 +1460,7 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
 
         f32 length = sChangeInfoLength;
         pSequence->mpLytPlayerInfo->Show(pSequence->mpBatter, length);
-        pSequence->mpBatter->unkF4 = true;
+        pSequence->mpBatter->mIsVisible = true;
         pSequence->mpBatter->mIsLooking = false;
         pSequence->mpBall->Hide(false);
         pField->SetBatterShadow(pSequence->mpBatter);

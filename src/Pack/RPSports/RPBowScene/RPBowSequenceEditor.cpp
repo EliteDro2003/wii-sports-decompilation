@@ -104,7 +104,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     objectManager->setAlternateMode(1);
 }
 
-void RPBowSequenceEditor::VF_0x14() {}
+void RPBowSequenceEditor::EndGame() {}
 
 // Whether pin i is standing; pins past the lane's count never are
 static inline bool IsPinActive(RPBowLane* pLane, int i) {

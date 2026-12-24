@@ -324,7 +324,7 @@ void RPTnsPlayer::DrawShadow() {
     static const GXColor color = {0x80, 0x80, 0xAA, 0x00};
 
     nw4r::math::VEC3 scale(100.0f, 1.0f, 100.0f);
-    nw4r::math::VEC3 pos = mpAvatar->unk3C;
+    nw4r::math::VEC3 pos = mpAvatar->mViewPos;
     pos.y = 0.1f;
 
     nw4r::math::MTX34 mtx;
@@ -401,7 +401,7 @@ BOOL RPTnsPlayer::Toss(f32 power) {
     RPTnsMain::GetInstance()->GetPlayerManager()->AddBall(pBall);
     mpTossBall = pBall;
     pBall->Toss(&pos, power);
-    mpAvatar->VF_0x20();
+    mpAvatar->OnToss();
     mpSwing->DisableHit();
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {

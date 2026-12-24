@@ -28,7 +28,7 @@ struct RPBowAngleMaps {
     RPBowRangeMap positive; // at 0x10
 };
 
-extern "C" void fn_8031EB18(RPBowAccAnalyzer* pSwing);
+extern "C" void RPBowAccAnalyzerResetThrow(RPBowAccAnalyzer* pSwing);
 extern "C" void RPBowRemoteResetHoldB(void* pController);
 
 // The second sound object at 0x530 of the aim state. Its vtable pointer
@@ -181,10 +181,10 @@ extern "C" void RPBowRemoteSetAccParam(void* pController, f32 radius,
                                        f32 sensitivity);
 extern "C" s32 RPBowRemoteGetReadLength(void* pController);
 extern "C" nw4r::math::VEC3 RPBowRemoteGetAcc(void* pController, int index);
-extern "C" bool fn_8031C3C0(RPBowAccAnalyzer* pSwing);
-extern "C" void* fn_8031C3F8(RPBowAccAnalyzer* pSwing, nw4r::math::VEC3* pPoints,
+extern "C" bool RPBowAccAnalyzerIsSpiking(RPBowAccAnalyzer* pSwing);
+extern "C" void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pSwing, nw4r::math::VEC3* pPoints,
                               int count, bool held, f32 scale, bool leftHanded);
-extern "C" bool fn_8031C388(RPBowAccAnalyzer* pSwing, f32* pPower, int* pFrame);
+extern "C" bool RPBowAccAnalyzerGetRumble(RPBowAccAnalyzer* pSwing, f32* pPower, int* pFrame);
 extern "C" void RPBowRemoteStartRumble(void* pController, f32 power, int frame);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowAimHolder* pHolder);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(RPBowAimHolder* pHolder);
@@ -415,7 +415,7 @@ void fn_803231A4(RPBowAimState* pState, void* pController,
     std::memset(&pState->work, 0, sizeof(pState->work));
 
     pState->work.leftHanded = leftHanded;
-    fn_8031EB18(pState->pSwing);
+    RPBowAccAnalyzerResetThrow(pState->pSwing);
     pState->work.center = center;
     pState->work.position = center;
     pState->work.idleFrames = 1000;
@@ -612,18 +612,18 @@ void fn_8032212C(RPBowAimState* pState) {
         points[i] = RPBowRemoteGetAcc(pState->pController, count - i - 1);
     }
 
-    fn_8031C3C0(pState->pSwing);
+    RPBowAccAnalyzerIsSpiking(pState->pSwing);
     bool held = false;
     if (RPBowRemoteIsHoldB(pState->pController) &&
         pState->work.idleFrames > pState->param.holdFrames) {
         held = true;
     }
-    fn_8031C3F8(pState->pSwing, points, count, held,
+    RPBowAccAnalyzerUpdate(pState->pSwing, points, count, held,
                 pState->param.swingScale, pState->work.leftHanded);
 
     f32 power;
     int frame;
-    if (fn_8031C388(pState->pSwing, &power, &frame)) {
+    if (RPBowAccAnalyzerGetRumble(pState->pSwing, &power, &frame)) {
         RPBowRemoteStartRumble(pState->pController, power, frame);
     }
 
