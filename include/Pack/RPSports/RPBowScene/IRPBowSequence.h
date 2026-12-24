@@ -6,9 +6,10 @@
 //! @{
 
 /**
- * @brief Interface of the Bowling sequences
- * @details The names are placeholders. Its vtable (__vt__14IRPBowSequence) has four pure
- * virtual slots and no destructor.
+ * @brief Interface of the Bowling game modes
+ * @details RPBowScene creates one sequence for each mode and runs one of them
+ * at a time. The names of the class and its functions are guesses. The class
+ * has no virtual destructor.
  */
 class IRPBowSequence {
 public:
@@ -35,11 +36,22 @@ public:
     virtual BOOL Update() = 0; // at 0xC
 
     /**
-     * @brief Runs debug actions for the scene
+     * @brief Does the work of one drawing pass: sets how the scene is drawn,
+     * updates its objects and draws the debug text
+     * @details RPBowScene calls it for every view and pass, not only for
+     * debugging.
+     *
+     * @param state View that is drawn
+     * @param action Drawing pass
      */
     virtual void DebugAction(u32 state, int action) = 0; // at 0x10
 
-    virtual void VF_0x14() = 0; // at 0x14
+    /**
+     * @brief Runs before RPBowScene replaces a running sequence
+     * @details It is empty in every sequence, and never called: RPBowScene only
+     * starts a sequence while none is running.
+     */
+    virtual void EndGame() = 0; // at 0x14
 };
 
 //! @}
