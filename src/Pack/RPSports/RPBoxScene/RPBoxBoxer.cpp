@@ -4739,6 +4739,17 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // Static inline getters that return a named local (for the hit arm, the array, the
 // index, the kind of punch and mLength) give the same two codes, or load mLength
 // twice (40 lines or more).
+// Later, about 900 forms with the register of each value printed. The four values
+// (boxer, index, pointer, mLength) need r5 to r8 in this order. mLength takes r7 as
+// soon as it is coloured before the last of the other three: it is coloured after
+// inline locals and after the shared load of mpBoxer, but before every named local
+// of this function, at block or at function scope. So the ESide local gives the
+// boxer and the index, and the pointer then comes too late. A wrapper class around
+// mpArms folds the addi away, and other types for unk3D4 change nothing.
+// Closest new lead: `int total = mLength; int length = total;` with total, not
+// mLength, in the last RPBoxLerp, together with the ESide local and the pointer
+// local. Then all four registers are right, but the two conversions of that
+// RPBoxLerp swap their stack slots and hit moves from r5 to r7 (34 lines).
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
