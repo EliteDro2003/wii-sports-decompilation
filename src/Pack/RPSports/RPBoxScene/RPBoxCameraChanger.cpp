@@ -447,7 +447,7 @@ void RPBoxCameraChanger::Calc() {
     }
 
     // Move the picture to the side while the controls are explained, then back
-    if (RPBoxScene::GetInstance()->GetMain()->IsIntro()) {
+    if (RPBoxScene::GetInstance()->GetMain()->IsExplaining()) {
         if (static_cast<u32>(
                 RPBoxScene::GetInstance()->GetMain()->mState.GetFrame()) == 0) {
             mExplainFrame = 0;

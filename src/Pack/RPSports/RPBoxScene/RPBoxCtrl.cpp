@@ -475,15 +475,17 @@ void RPBoxCtrl::Restart() {
 
     if (boxId != -1) {
         mpCtrlCpu->mBoxId = boxId;
-        mpCtrlCpu->mLevel =
-            RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
+        mpCtrlCpu->mLevel = RPBoxScene::GetInstance()
+                                ->mpObjManager->GetMiiManager()
+                                ->mOpponentSkill;
     } else {
         // A player, who does not need it. In a new scene the CPU gets the 12
         // too, until the first round starts: RPBoxGlove::Reset sets its index
         // (unk28) after this
         mpCtrlCpu->mBoxId = 12;
-        mpCtrlCpu->mLevel =
-            RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
+        mpCtrlCpu->mLevel = RPBoxScene::GetInstance()
+                                ->mpObjManager->GetMiiManager()
+                                ->mOpponentSkill;
     }
 
     mWaitFrame = 0;

@@ -12,11 +12,21 @@
 
 /**
  * @brief Runs the rules of the match and of the training modes
+ * @details RPBoxScene owns it. It is a state machine in two levels: mState is
+ * the part of the match or of the training (EMatchState or ETrainingState), and
+ * mPhase is the step inside of that part. Both count frames from 0. A change of
+ * a state takes effect in the next frame.
+ *
+ * Each state tells the other managers what to do: RPBoxPosition moves the
+ * boxers, RPBoxCameraChanger picks the camera, RPBoxLayoutManager shows the 2D
+ * layouts, and RPBoxReplay records the fight or plays it back.
  */
 class RPBoxMain {
 public:
     /**
      * @brief Mode
+     * @details Calc picks one of the first five and keeps it. The game never
+     * sets the ones after EMode_None.
      */
     enum EMode {
         EMode_Single,  //!< One player against the CPU
@@ -25,7 +35,7 @@ public:
         EMode_Ball,    //!< Training with thrown balls
         EMode_Sandbag, //!< Training with sandbags
         EMode_None,    //!< Before the mode is known
-        EMode_6,       //!< One boxer alone, looks unused
+        EMode_6,       //!< One boxer alone
         EMode_Demo,    //!< CPU against CPU (guess)
         EMode_8,       //!< Only RPBoxCameraChanger knows it
     };
@@ -36,42 +46,42 @@ public:
     enum EMatchState {
         EMatchState_Intro,      //!< Shows the names of the players
         EMatchState_RoundStart, //!< The boxers walk to the center
-        EMatchState_Ready,      //!< Waits for the start of the round
+        EMatchState_Ready,      //!< "Fight", also after a knockdown
         EMatchState_Explain,    //!< Explains the controls before round one
-        EMatchState_Fight,
-        EMatchState_RoundEnd,
-        EMatchState_Down,      //!< Counts, and shows the replay of a knockout
-        EMatchState_NextRound, //!< Lasts one frame
-        EMatchState_Judge,     //!< Shows who won each round
-        EMatchState_Result,
+        EMatchState_Fight,      //!< The time runs
+        EMatchState_RoundEnd,   //!< The time is over
+        EMatchState_Down,       //!< Counts, and shows the replay of a knockout
+        EMatchState_NextRound,  //!< Lasts one frame
+        EMatchState_Judge,      //!< Shows who won each round
+        EMatchState_Result,     //!< Shows the winner, then the result screen
     };
 
     /**
      * @brief Phases of EMatchState_Down, see mPhase
      */
     enum EDownPhase {
-        EDownPhase_Wait,
-        EDownPhase_Text,
-        EDownPhase_Count,
-        EDownPhase_NextCount,
-        EDownPhase_GetUp,
-        EDownPhase_Ko,
-        EDownPhase_Replay,
-        EDownPhase_7, //!< Not used
-        EDownPhase_End,
+        EDownPhase_Wait,      //!< Until a boxer lies on the floor
+        EDownPhase_Text,      //!< Shows "Down"
+        EDownPhase_Count,     //!< Shows one number of the count
+        EDownPhase_NextCount, //!< Goes to the next number, or to the knockout
+        EDownPhase_GetUp,     //!< Everybody stands again, back to the fight
+        EDownPhase_Ko,        //!< Picks the winner, shows "KO"
+        EDownPhase_Replay,    //!< Shows the two replays
+        EDownPhase_7,         //!< Not used
+        EDownPhase_End,       //!< Fades out
     };
 
     /**
      * @brief States of the training modes, see mState
      */
     enum ETrainingState {
-        ETrainingState_Ready,
-        ETrainingState_Play,
-        ETrainingState_End,
+        ETrainingState_Ready, //!< Introduction and "Start"
+        ETrainingState_Play,  //!< The time runs
+        ETrainingState_End,   //!< "Finish", then the result screen
     };
 
     /**
-     * @brief Result of the match
+     * @brief Result of the match or of one round
      */
     enum EResult {
         EResult_None,
@@ -87,33 +97,33 @@ public:
         EFlag_Gauge = 1 << 0, //!< The gauge is shown
     };
 
-    //! Entries of the score tables
+    //! Entries of the score tables, a match uses only the first three
     static const int SCORE_MAX = 12;
 
 public:
     EMode mMode;                // at 0x0
     RP_DEBUG_STUB_3 mState;     // at 0x4
     RP_DEBUG_STUB_3 mPhase;     // at 0x18, step inside of mState
-    f32 mTime;                  // at 0x2C
-    f32 mTimeRatio;             // at 0x30, mTime over the length of the mode
-    u16 unk34;                  // at 0x34
-    u16 mTrainingScore;         // at 0x36
+    f32 mTime;                  // at 0x2C, remaining game frames
+    f32 mTimeRatio;             // at 0x30, mTime over its start value, not read
+    u16 unk34;                  // at 0x34, never used
+    u16 mTrainingScore;         // at 0x36, not read
     EResult mResult;            // at 0x38
     int mScores[SCORE_MAX];     // at 0x3C, winner of each round, see EResult
-    //! Damage of each boxer in each round
+    //! Damage that each boxer took in each round
     f32 mDamages[2][SCORE_MAX]; // at 0x6C
-    u8 mRound;                  // at 0xCC
-    s8 mDownCount;              // at 0xCD
-    f32 mDownFrame;             // at 0xD0, count with a fraction
-    char mLastRound;            // at 0xD4, round that decides the match
-    u8 mReplayIndex;            // at 0xD5
-    s16 mReplayFrame;           // at 0xD6
-    u16 unkD8;                  // at 0xD8
-    u16 unkDA;                  // at 0xDA
-    u16 unkDC;                  // at 0xDC
-    int unkE0;                  // at 0xE0
-    u8 mHintBoxer;              // at 0xE4, other boxer than the one with a hint
-    u32 mFlags;                 // at 0xE8
+    u8 mRound;                  // at 0xCC, 0 to 2
+    s8 mDownCount;              // at 0xCD, numbers counted so far, or -1
+    f32 mDownFrame;             // at 0xD0, mDownCount with its fraction, or -1
+    char mLastRound;            // at 0xD4, gets the big cheer, see Judge
+    u8 mReplayIndex;            // at 0xD5, number of the replay, 0 or 1
+    s16 mReplayFrame;           // at 0xD6, frames of both replays, not read
+    u16 unkD8;                  // at 0xD8, never used
+    u16 unkDA;                  // at 0xDA, set to 0, never read
+    u16 unkDC;                  // at 0xDC, set to 0, never read
+    int unkE0;                  // at 0xE0, set to 0, never read
+    u8 mHintBoxer;              // at 0xE4, boxer that dodged, see ShowHint
+    u32 mFlags;                 // at 0xE8, only EFlag_Gauge
 
 public:
     RPBoxMain();
@@ -128,23 +138,11 @@ public:
     virtual void Exit();         // at 0x24
     virtual void UserDraw();     // at 0x28
 
-    /**
-     * @brief Always false
-     */
     BOOL Stub_802CB9C4() const;
-    /**
-     * @brief Tests whether a player has beaten the champion
-     */
     bool IsDefeatChampion(int player) const;
 
-    /**
-     * @brief Tests whether a match shows a replay
-     */
     BOOL IsReplay() const;
-    /**
-     * @brief Tests whether the boxers are being introduced (guess)
-     */
-    BOOL IsIntro() const;
+    BOOL IsExplaining() const;
 
     EMode GetMode() const {
         return mMode;
@@ -153,44 +151,16 @@ public:
 private:
     inline f32 GetTimeMax() const;
     inline BOOL IsSingle() const;
-    inline BOOL IsExplain() const;
+    inline BOOL IsExplainRound() const;
     inline BOOL IsSkipAny() const;
     inline BOOL IsMatch() const;
 
-    /**
-     * @brief Updates the numbers of the training modes
-     *
-     * @param score Hits
-     * @param miss Misses, or -1 to hide them
-     */
-    void CalcFTest(int score, int miss);
-    /**
-     * @brief Shows or hides the gauge of the match
-     */
+    void CalcFTest(int points, int penalty);
     void ShowGauge(BOOL show);
-    /**
-     * @brief Shows or hides a hint for a player
-     *
-     * @param kind Which hint (guess)
-     * @param boxer Boxer of the player
-     * @param show Whether to show the hint
-     */
     void ShowHint(int kind, u8 boxer, BOOL show) const;
-    /**
-     * @brief Tests whether a player skips the replay
-     */
     bool IsSkipReplay() const;
-    /**
-     * @brief Gives the player the new skill level after a match
-     */
     void CalcSkillLevel();
-    /**
-     * @brief Decides who won each round and the match
-     */
     void Judge();
-    /**
-     * @brief Forgets the scores of the last match
-     */
     void ClearScore();
 
     void CalcTrainingEnd();
