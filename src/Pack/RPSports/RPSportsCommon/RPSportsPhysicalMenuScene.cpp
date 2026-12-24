@@ -131,7 +131,7 @@ void RPSportsPhysicalMenuScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
-        mpMenuLyt->DrawButton();
+        mpMenuLyt->DrawFront();
     }
 }
 
