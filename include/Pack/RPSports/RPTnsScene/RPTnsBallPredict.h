@@ -16,14 +16,22 @@ class RPTnsBall;
 
 /**
  * @brief Predicted path of a ball
+ *
+ * @details Every RPTnsBall has one, and RPTnsPlayer calculates it after a hit.
+ * The players of the other side use the part between mpStart and mpEnd, where
+ * the ball is in reach, to find out where to go.
  */
 class RPTnsBallPredict : public RP_DEBUG_STUB_2 {
 public:
+    //! 5 seconds, with four steps per frame
     enum { cPointNum = 1200 };
 
+    /**
+     * @brief Position of the ball after a number of steps
+     */
     struct Point {
         nw4r::math::VEC3 pos; // at 0x0
-        int step;             // at 0xC
+        int step;             // at 0xC, from the start of the path
     };
 
 public:
@@ -31,22 +39,7 @@ public:
     virtual ~RPTnsBallPredict(); // at 0x8
 
     void Reset();
-
-    /**
-     * @brief Finds the path of a ball
-     *
-     * @param pBall Ball, which does not move
-     * @param isFarEnd Whether the path is for the far end of the court
-     */
     void Calc(RPTnsBall* pBall, BOOL isFarEnd);
-
-    /**
-     * @brief Gets a point on the part of the path where a player can hit
-     *
-     * @param t Ratio (0-1)
-     * @param[out] pPos Position
-     * @param[out] pStep Number of steps until the ball is there
-     */
     void GetPoint(f32 t, nw4r::math::VEC3* pPos, f32* pStep);
 
 public:

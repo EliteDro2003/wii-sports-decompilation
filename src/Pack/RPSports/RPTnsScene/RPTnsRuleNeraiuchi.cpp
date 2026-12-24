@@ -116,7 +116,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->mState == RPTnsBall::EState_Practice) {
+    if (pBall->mState == RPTnsBall::EState_Dead) {
         return;
     }
 
@@ -142,7 +142,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Target: {
-        pBall->mState = RPTnsBall::EState_Practice;
+        pBall->mState = RPTnsBall::EState_Dead;
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("SE_TR_Common_Sports_Training_GoodLong");
 
@@ -193,7 +193,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_End: {
-        pBall->mState = RPTnsBall::EState_Practice;
+        pBall->mState = RPTnsBall::EState_Dead;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3E);
 
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
