@@ -1654,12 +1654,14 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     }
 
     case cStep_Setup: {
+        // Cut to the batter while the old picture fades out
         pCamera->SetMode(RPBsbCamera::EMode_BatterIntro);
 
         if (mIsNext) {
             pSequence->NextBatter(FALSE, FALSE);
         }
 
+        // Name and results of the batter
         f32 length = sChangeInfoLength;
         pSequence->mpLytPlayerInfo->Show(pSequence->mpBatter, length);
         pSequence->mpBatter->mIsVisible = true;
