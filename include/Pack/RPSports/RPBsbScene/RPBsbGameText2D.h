@@ -35,31 +35,31 @@ public:
 
     /**
      * @brief Messages
-     * @details The names come from the places that show them, not from the
-     * texts. "Not used" means that nothing shows the message.
+     * @details The names follow the English texts in sports_message.bmg and the
+     * places that show them. "Not used" means that nothing shows the message.
      */
     enum EText {
-        EText_1 = 1,      //!< Not used, the text is unknown
-        EText_2,          //!< Not used, the text is unknown
-        EText_EarlyMiss,  //!< Advice: missed, the swing was too early
-        EText_EarlyFoul,  //!< Advice: hit backwards, the swing was too early
-        EText_LateMiss,   //!< Advice: missed, the swing was too late
-        EText_LateFoul,   //!< Advice: hit backwards, the swing was too late
+        EText_10Balls = 1, //!< Not used
+        EText_30Balls,     //!< Not used
+        EText_EarlyMiss,   //!< Advice: missed, the swing was too early
+        EText_EarlyFoul,   //!< Advice: hit backwards, the swing was too early
+        EText_LateMiss,    //!< Advice: missed, the swing was too late
+        EText_LateFoul,    //!< Advice: hit backwards, the swing was too late
         EText_Foul,
         EText_Single,
-        EText_Double,     //!< Also when the ball bounces out of the field
+        EText_Double,      //!< Also when the ball bounces out of the field
         EText_Triple,
-        EText_Homerun,    //!< Only in the home run training
-        EText_BigHomerun, //!< Only in the home run training
+        EText_Homerun,     //!< Only in the home run training
+        EText_BigHomerun,  //!< Only in the home run training
         EText_Strike,
         EText_Ball,
         EText_Walk,
         EText_StrikeOut,
-        EText_Out,        //!< Any out except a strikeout
-        EText_18,         //!< Not used, the text is unknown
-        EText_19,         //!< Not used, the text is unknown
-        EText_Change,     //!< The teams change sides
-        EText_Called,     //!< The game ends early, one team is too far ahead
+        EText_Out,         //!< Any out except a strikeout
+        EText_DoublePlay,  //!< Not used
+        EText_Error,       //!< Not used
+        EText_Change,      //!< The teams change sides
+        EText_Called,      //!< The game ends early, one team is too far ahead
     };
 
     /**

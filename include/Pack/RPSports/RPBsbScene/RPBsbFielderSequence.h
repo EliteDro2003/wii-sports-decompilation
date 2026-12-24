@@ -16,10 +16,10 @@ class RPBsbFielder;
 
 /**
  * @brief States of a player in the field, or of a runner of the batting team
- * @details Each RPBsbFielder owns one and calls Calc in Move (as a fielder) or
- * in MoveRunner (as a runner). The states decide where to run, and set the
- * velocity, the directions of the body, the animation and the target of the
- * glove. RPBsbFielder then moves the body and the glove.
+ * @details Each RPBsbFielder except RPBsbPitcher owns one. It calls Calc in
+ * Move (as a fielder) or in MoveRunner (as a runner). The states decide where
+ * to run, and set the velocity, the directions of the body, the animation and
+ * the target of the glove. RPBsbFielder then moves the body and the glove.
  *
  * Fielder:
  * - Wait: stands at his place between the pitches.
@@ -156,7 +156,7 @@ private:
     RPUtlSequenceState<RPBsbFielderSequence> mCatcherCatchState; // at 0x22C
     RPBsbFielder* mpFielder; // at 0x24C
     int mStep;               // at 0x250, step inside the current state
-    f32 mTimer;              // at 0x254, frames in the state or in the step
+    f32 mTimer;              // at 0x254, in frames
     bool mIsGloveSet; // at 0x258, the catcher's mitt follows this pitch
 };
 

@@ -49,7 +49,8 @@ static f32 sOutfielderSpeeds[2] = {1.0f, 0.8f};
 // Distance from the shoulder to the glove
 static f32 sGloveDistFar = 5.0f;
 static f32 sGloveDistNear = 3.0f;
-//! Limit while the glove reaches for the ball
+//! mGloveDistMax in a catch. It does not limit the glove there, it only scales
+//! the chance of an error (RPBsbFielder::GetErrorRatio)
 static f32 sGloveDistCatch = 8.0f;
 //! Part of the way to a new distance per frame
 static f32 sGloveDistSpeed = 0.1f;
@@ -317,9 +318,9 @@ void RPBsbFielderSequence::StartBaseRun() {
 
 /**
  * @brief Tests whether the fielder has caught the ball
- * @details True in mHoldState and mThrowState: from a few frames after the
- * glove has closed until he goes back to his place, also when he has thrown the
- * ball. The catch of a pitch does not count.
+ * @details True in mHoldState and mThrowState: from about 13 frames after the
+ * glove has closed (60 after a dive) until he goes back to his place, also when
+ * he has thrown the ball. The catch of a pitch does not count.
  */
 bool RPBsbFielderSequence::HasCaught() const {
     if (IsCurrentState(&mHoldState) || IsCurrentState(&mThrowState)) {
@@ -389,7 +390,7 @@ void RPBsbFielderSequence::CalcInit() {
 }
 
 /**
- * @brief Stands at the home position and faces the home plate
+ * @brief Stops the player where he is and turns him to the home plate
  */
 void RPBsbFielderSequence::EnterWait() {
     RPBsbFielder* pFielder = mpFielder;
@@ -419,7 +420,7 @@ void RPBsbFielderSequence::EnterWait() {
 }
 
 /**
- * @brief Does nothing until StartReady or StartReturn
+ * @brief Does nothing until StartReady, StartReturn or StartBaseRun
  */
 void RPBsbFielderSequence::CalcWait() {}
 
@@ -525,8 +526,9 @@ void RPBsbFielderSequence::EnterReady() {
  * @brief Decides whether the fielder goes after a batted ball
  * @details He looks at the ball at once and starts to run a little later. Only
  * the two best fielders of the infield (bases and shortstop) and of the
- * outfield run. Their rank depends on the angle to the ball, seen from the home
- * plate. The pitcher runs when he is one of the two nearest of all fielders.
+ * outfield run. Their rank depends on the angle between them and the place
+ * where the ball will be in 60 frames, seen from the home plate. The pitcher
+ * runs when he is one of the two fielders who are nearest to this place.
  */
 void RPBsbFielderSequence::CalcReady() {
     // Frames from the hit to the start of the chase. The one for the catcher is
@@ -1077,8 +1079,8 @@ void RPBsbFielderSequence::EnterDiveCatch() {
 
 /**
  * @brief Catches the ball in a dive, or drops it by chance
- * @details An error is three times as likely as in CalcCatch. See
- * EDiveCatchStep for the steps.
+ * @details The chance of an error is three times the one in CalcCatch, up to 1.
+ * See EDiveCatchStep for the steps.
  */
 void RPBsbFielderSequence::CalcDiveCatch() {
     static f32 sEffectTime = 50.0f;
@@ -1224,7 +1226,7 @@ void RPBsbFielderSequence::EnterThrow() {
 /**
  * @brief Throws the ball to first base
  * @details The batter is already out, this is only for show. Nobody catches the
- * ball, it disappears on its way. See EThrowStep for the steps.
+ * ball, it disappears after a short flight. See EThrowStep for the steps.
  */
 void RPBsbFielderSequence::CalcThrow() {
     static f32 sPushScale = 0.8f;
@@ -1690,8 +1692,8 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
 
 /**
  * @brief Sets the velocity that brings the glove to the target position
- * @details Used in a chase. The fielder faces the home plate all the time until
- * the ball has passed him or was dropped.
+ * @details Used in CalcChase and CalcGiveUp. The fielder turns to the target
+ * only when the ball has landed and passed him, or was dropped.
  *
  * @param step Time in frames
  */

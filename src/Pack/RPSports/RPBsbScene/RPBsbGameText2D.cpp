@@ -45,9 +45,9 @@ enum { EType_Batting, EType_Pitching, EType_Ball, EType_Game, EType_Advise };
 // Columns: ID, type, group and index of the text, delay, hold, lower. The last
 // entry ends the table.
 static RPBsbGameText2D::Entry ENTRIES[] = {
-    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_1, EType_Ball,
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_10Balls, EType_Ball,
                            0x5780, 0, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_2, EType_Ball,
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_30Balls, EType_Ball,
                            0x5780, 1, 0.0f, 0.0f, false),
     RPBsbGameText2D::Entry(RPBsbGameText2D::EText_EarlyMiss, EType_Advise,
                            0x578A, 0, 0.0f, 60.0f, false),
@@ -79,9 +79,9 @@ static RPBsbGameText2D::Entry ENTRIES[] = {
                            0x565E, 3, 0.0f, 0.0f, false),
     RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Out, EType_Game,
                            0x5672, 0, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_18, EType_Game,
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_DoublePlay, EType_Game,
                            0x5672, 1, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_19, EType_Game,
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Error, EType_Game,
                            0x5672, 2, 0.0f, 0.0f, false),
     RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Change, EType_Game,
                            0x5672, 3, 0.0f, 0.0f, false),
