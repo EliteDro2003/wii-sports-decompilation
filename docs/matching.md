@@ -433,6 +433,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `end = p->pos` (struct assignment) and a `Point&` reference fixed register order. `start.x = c ? a : b; up.x = down.x = start.x;` gives the odd `frsp` copy.
 - For a table lookup with several indices, put each index in its own enum local. The order of the declarations matters, and one local alone may not help (`RPBoxGlove::CalcMotion`).
 - When an inline fills a struct and returns it by value, give each member its own typed local. Declare the locals in reverse member order before the struct, assign them in member order, then copy them in. This fixed three rotated registers (`RPBsbDrawManager::CalcState1`).
+- Two levers can hide each other. In `getDevConfig` a pointer read declared before the initialised local arrays gave its address temporary the right number, but made the diff worse (18 to 72 lines). `const` on the arrays then fixed the rest. When a trace shows the wrong value moving to the right place, keep that form and vary the others on top of it.
 - Assigning through `ut::Color&` instead of `u32&` swaps two offset registers. `const T& x = getter()` instead of a copy can fix registers too.
 
 ## Swapped float registers
