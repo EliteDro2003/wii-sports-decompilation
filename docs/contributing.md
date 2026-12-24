@@ -6,6 +6,8 @@ We ask that you please follow these contribution guidelines to ensure consistenc
 
 Several agents or people working in parallel on one PC follow [agents_workflow.md](agents_workflow.md).
 
+What needs a comment, and how to clean up code without breaking the match: [readability.md](readability.md).
+
 ## Project Structure
 
 ```text
