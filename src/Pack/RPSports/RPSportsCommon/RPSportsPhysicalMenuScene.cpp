@@ -90,7 +90,7 @@ void RPSportsPhysicalMenuScene::LoadResource() {
 }
 
 /**
- * @brief Clears the last test and opens the menu
+ * @brief Clears the state of the last game or test and opens the menu
  */
 void RPSportsPhysicalMenuScene::Reset() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();

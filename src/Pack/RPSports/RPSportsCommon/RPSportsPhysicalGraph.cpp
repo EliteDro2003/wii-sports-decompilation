@@ -418,11 +418,16 @@ void RPSportsPhysicalGraph::LoadMonths() {
  * two ages: the higher one if their average is above the next newer point,
  * otherwise the lower one. This keeps the peaks of the graph.
  *
- * @bug Some tests can be missing from the graph. The first step does not count
- * a test that is only on the older day of a pair, so it joins the pairs later
- * than the second step expects. The tests in between are on neither side. For
- * example, with a test on every day and 31 days in the current month, days 28
- * and 29 of the last month are missing.
+ * @bug Tests of the two months before the current one can be missing. The first
+ * step does not count a test that is only on the older day of a pair, so it can
+ * join the pairs later than the second step expects. The tests in between are
+ * on neither side. For example, with a test on every day until May 31, April 28
+ * and 29 are missing. The graph opens with two months, so a player can see this
+ * from the fifth test on.
+ *
+ * The first step also counts a test on day 1 twice in a month with an even
+ * number of days. A test of an older month can then get two points, on its own
+ * day and on the day before.
  */
 void RPSportsPhysicalGraph::MergeMonths() {
     Month* pDst;
@@ -871,7 +876,7 @@ void RPSportsPhysicalGraph::DrawPoints(u8 alpha) {
  * newest
  * @details Days without a point are in the list too.
  *
- * @param scale Number of months (see EMonthScale)
+ * @param scale Number of months minus one (see EMonthScale)
  */
 void RPSportsPhysicalGraph::SetupPoints(int scale) {
     Month* pMonth3;
@@ -1068,7 +1073,7 @@ void RPSportsPhysicalGraph::StartPointAnm() {
     Month* pMonth = mMergedMonths;
 
     // Height of the last test, or the bottom of the graph without one. Calc has
-    // not set the position of a test two months ago, so its height is 0
+    // not set the position of a test two months ago, so its y is still 0
     if (mLastPoint == -1) {
         start.x = mBounds[EBound_RB].x;
         start.y = mBounds[EBound_RB].y;

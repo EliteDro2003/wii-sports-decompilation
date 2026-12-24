@@ -20,8 +20,9 @@ class RPSysLytResAccessor;
 /**
  * @brief Sports Pack Wii Fitness menu scene
  * @details Shows the past results and the button that starts a fitness test.
- * RPSportsLytPhysicalMenu handles the input and chooses the events. The scene
- * draws it and changes to the main menu, or to the preview of the first event.
+ * RPSportsLytPhysicalMenu handles the input, chooses the events and changes to
+ * the preview of the first event. The scene draws it and changes to the main
+ * menu when the player goes back.
  */
 class RPSportsPhysicalMenuScene : public RPSysScene {
 public:

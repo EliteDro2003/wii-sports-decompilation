@@ -242,7 +242,7 @@ private:
     Month mUnkMonths[MONTH_MAX]; // at 0xF98
     //! Points of the shown months
     PointList mPointList; // at 0x1730
-    //! Number of shown months (see EMonthScale)
+    //! Number of shown months minus one (see EMonthScale)
     s32 mMonthScale; // at 0x1914
     u8 _1918[0x191C - 0x1918];
     //! Month of mDate, 0 to 11
