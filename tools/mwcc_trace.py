@@ -7,6 +7,8 @@ Usage:
                              [--pcode] [--json FILE]
   python tools/mwcc_trace.py <unit> <function> --sched [--run before|after] [--grep RE]
                              [--nth N] [--src FILE] [--json FILE]
+  python tools/mwcc_trace.py <unit> <function> --frontend [--full] [--flags] [--grep RE]
+                             [--context N] [--log FILE] [--nth N] [--src FILE]
 
 <function> is the plain name (Calc), the qualified name (RPBoxBoxer::BlendMgr::Calc)
 or the mangled name (Calc__Q210RPBoxBoxer8BlendMgrFv; only its name and classes
@@ -56,6 +58,20 @@ let start in that cycle (two picks per cycle, and its units were taken).
 --run keeps one of the two runs, --grep the blocks with an instruction that
 matches the regular expression.
 
+--frontend shows what the optimizer did before any instruction existed. The
+compiler still holds the code that logs its intermediate code after each
+phase; this switches it on for one function. The first phase is printed in
+full: per flowgraph node (a basic block) its successors and predecessors, then
+the linear code as "index: operation operands". Operands are indices of
+earlier lines; "@123" is a compiler temporary; EASS is an assignment,
+EINDIRECT a read through an address. Each later phase prints only what it
+changed, as a diff with its own notes ("Found propagation at 93 from 91",
+"Removing dead assignment 12", "Replacing common sub at 40", loop and
+induction variable notes). Phases that changed nothing are listed in one line.
+--full prints every changed phase in full, --flags keeps the <flags> of the
+lines, --grep keeps the flowgraph nodes with a line that matches, --log saves
+the function's raw log. A constructor is "__ct", a destructor "__dt".
+
 The unit is compiled once with its own build command, without the compile
 cache and without sjiswrap, and with the output in a temporary folder. The
 compiler runs as a child of this script under the Win32 debug API
@@ -101,7 +117,9 @@ ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08"), COLORGRAPH_RET: b"\
                0x599740: bytes.fromhex("5356575583ec0c"), 0x599E90: bytes.fromhex("5356558b6c2410"),
                0x599817: bytes.fromhex("8b35d8706e00"), 0x59985E: bytes.fromhex("e8bd00000089c6"),
                0x59994C: bytes.fromhex("ff561485c0"), 0x5999BE: bytes.fromhex("ff551485c0"),
-               0x599A5D: bytes.fromhex("833d9403710000")}
+               0x599A5D: bytes.fromhex("833d9403710000"),
+               0x577683: bytes.fromhex("a16003710083783800"), 0x5776E0: bytes.fromhex("e81b5e0700eb"),
+               0x5ED52B: bytes.fromhex("68d4516b00"), 0x5776F0: bytes.fromhex("53565755803df1386e00")}
 
 COLORING_CLASS = 0x726060          # s8: the class being coloured
 N_REAL_REGISTERS = 0x710274        # s32[5]: the first virtual register number of each class
@@ -191,6 +209,15 @@ DG_NPRED = 0x18     # u16: predecessors that are not picked yet
 DGS_NEXT = 0x00     # DGSuccessor
 DGS_NODE = 0x04
 DGS_LATENCY = 0x08  # u16
+# The optimizer's own log of its intermediate code. The release compiler still
+# holds the code that writes it; only the switch is never set.
+IRO_LOG_ENABLE = 0x725E5C     # u8: the switch
+IRO_INIT_TEST = 0x577683      # in the per-file set-up: "if (...) open the log", normally not taken
+IRO_INIT_OPEN_LOG = 0x5776E0  # the call that opens the log, then back to the set-up
+IRO_LOG_FOPEN = 0x5ED52B      # in the open: the file name (0x100 bytes) is at [esp], fopen is next
+IRO_OPTIMIZER = 0x5776F0      # IRO_Optimizer(Object *function, ...): at [esp+4]
+IRO_DUMP_ALL = 0x70F24D       # u8: write the whole code after each phase
+
 # The caller of addsuccessor tells the kind of the dependence.
 SCHED_EDGE_KINDS = {0x599B80: "after", 0x599BE1: "serial", 0x599C20: "serial",
                     0x599C47: "branch", 0x599CB2: "mem-war", 0x599D70: "mem-raw",
@@ -342,6 +369,7 @@ class Debugger:
         self.stopped = False
         self.exit_code: Optional[int] = None
         self.pending: Optional[tuple] = None  # the debug event the child is stopped in
+        self.jump_to: Optional[int] = None
 
     # Memory and registers. Addresses are the ones of an image at IMAGE_BASE.
     def read(self, addr: int, size: int) -> bytes:
@@ -405,6 +433,10 @@ class Debugger:
 
     def stop(self) -> None:
         self.stopped = True
+
+    def jump(self, addr: int) -> None:
+        """From the handler: go on at this address, not at the breakpoint's instruction."""
+        self.jump_to = addr
 
     def _plant(self) -> None:
         for addr, want in ENTRY_BYTES.items():
@@ -516,6 +548,11 @@ class Debugger:
                 return DBG_CONTINUE  # the loader's own breakpoints at process start
             on_break(addr)
             if self.stopped:
+                return DBG_CONTINUE
+            if self.jump_to is not None:
+                ctx = self.context()
+                ctx.Eip, self.jump_to = self.jump_to + self.delta, None
+                self.set_context(ctx)
                 return DBG_CONTINUE
             # Run the real instruction alone, then put the breakpoint back.
             self.write(addr + self.delta, self.breaks[addr])
@@ -888,14 +925,50 @@ class SchedTracer(Tracer):
                                     "class_rule": self.dbg.u32(SCHED_CLASS_RULE)})
 
 
+class FrontTracer(Tracer):
+    """Switches on the optimizer's own log and has it write one function in full."""
+
+    def __init__(self, dbg: Debugger, want: Optional[str], nth: int, log_path: str):
+        super().__init__(dbg, want, nth)
+        self.log_path = log_path
+        self.log_text = ""
+
+    def on_break(self, addr: int) -> None:
+        dbg = self.dbg
+        if addr == IRO_INIT_TEST:
+            dbg.write(IRO_LOG_ENABLE, b"\x01")
+            dbg.jump(IRO_INIT_OPEN_LOG)
+        elif addr == IRO_LOG_FOPEN:
+            dbg.write(dbg.context().Esp, self.log_path.encode("mbcs") + b"\0")
+        elif addr == IRO_OPTIMIZER:
+            obj = dbg.u32(dbg.context().Esp + 4)
+            plain, qualified = self.object_name(obj) or "?", self.qualified_name(obj)
+            self.functions.append(qualified)
+            wanted = False
+            if self.want and name_matches(self.want, plain, qualified):
+                self.hits += 1
+                wanted = self.hits == self.nth
+            if wanted:
+                self.traces.append({"function": qualified, "plain": plain,
+                                    "number": len(self.functions)})
+            dbg.write(IRO_DUMP_ALL, b"\x01" if wanted else b"\0")
+
+
 def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[str] = None,
-              every: bool = False, sched: bool = False) -> Tracer:
+              every: bool = False, sched: bool = False, front: bool = False) -> Tracer:
     """Compiles the unit and traces one function, or with every=True all of them."""
     with tempfile.TemporaryDirectory(prefix="mwtrace_") as tmp:
         log = os.path.join(tmp, "compiler.log")
         dbg = Debugger(traced_command(unit, src, tmp), match.ROOT, log)
-        if sched:
-            tracer: Tracer = SchedTracer(dbg, function, nth, every)
+        if front:
+            iro_log = os.path.join(tmp, "optimizer.log")
+            if len(iro_log.encode("mbcs", "replace")) >= 0x100:
+                sys.exit("the temporary folder's path is too long for the compiler's log name")
+            tracer: Tracer = FrontTracer(dbg, function, nth, iro_log)
+            for a in (IRO_INIT_TEST, IRO_LOG_FOPEN, IRO_OPTIMIZER):
+                dbg.add_break(a)
+        elif sched:
+            tracer = SchedTracer(dbg, function, nth, every)
             dbg.add_break(CODEGEN)
         else:
             tracer = Tracer(dbg, function, nth, every)
@@ -910,6 +983,9 @@ def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[st
         if dbg.exit_code:
             with open(log, errors="replace") as f:
                 sys.exit(f"the compiler failed (exit code {dbg.exit_code}):\n{f.read()[-2000:]}")
+        if front and os.path.exists(tracer.log_path):  # the compiler closes it when it ends
+            with open(tracer.log_path, encoding="latin-1") as f:
+                tracer.log_text = f.read()
         return tracer
 
 
@@ -1109,6 +1185,76 @@ def print_sched(trace: dict, want_run: Optional[str], grep: Optional[str]) -> No
             print(f"run {number} of {len(runs)}, {when} colouring: no block to show")
 
 
+def front_sections(text: str, number: int):
+    """The log of optimizer run `number` -> [(phase, its notes, its dump lines)]."""
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("Starting function ")]
+    if not 0 < number <= len(starts):
+        return [], []
+    end = starts[number] if number < len(starts) else len(lines)
+    raw = lines[starts[number - 1]:end]
+    sections, notes = [], []
+    for l in raw[1:]:
+        m = re.match(r"(?:Dumping|Optimizing) function \S+ ((?:after|before) .*?)(?: \(tick \d+\))?$", l)
+        if m:
+            sections.append((m.group(1), notes, []))
+            notes = []
+        elif not l.strip() or l.startswith(("-----", "*****", "Dumps for pass")):
+            continue
+        elif sections and (l.startswith((" ", "Flowgraph", "Succ =", "Pred =", "MustReach",
+                                         "LoopDepth", "Dom:")) or re.match(r"\d+: ", l)):
+            # "Nop" is a line a phase deleted; MustReach and Dom say nothing about the code.
+            if not re.match(r"\s*\d+: Nop\b|MustReach|Dom:|Flowgraph$", l):
+                sections[-1][2].append(l.rstrip())
+        else:
+            notes.append(l.strip())
+    return sections, raw
+
+
+def front_select(dump: List[str], grep: str) -> List[str]:
+    """The flowgraph nodes of a dump that have a line matching the expression."""
+    groups: List[List[str]] = []
+    for l in dump:
+        if l.startswith("Flowgraph node") or not groups:
+            groups.append([])
+        groups[-1].append(l)
+    return [l for g in groups if any(re.search(grep, x) for x in g) for l in g]
+
+
+def print_front(sections, full: bool, flags: bool, grep: Optional[str], context: int) -> None:
+    from difflib import unified_diff
+
+    prev: Optional[List[str]] = None
+    quiet: List[str] = []
+
+    def flush():
+        if quiet:
+            print(f"     no change in {len(quiet)} phase(s): "
+                  + ", ".join(q.replace("after ", "").replace("IRO_", "") for q in quiet))
+            quiet.clear()
+
+    for number, (phase, notes, dump) in enumerate(sections):
+        if not flags:
+            dump = [re.sub(r"\s*<[^<>]*>", "", l) for l in dump]
+        if grep:
+            dump = front_select(dump, grep)
+        if prev is not None and dump == prev:
+            quiet.append(phase)
+            continue
+        flush()
+        print(f"==== [{number}] {phase}")
+        for note in notes if prev is not None else []:
+            print(f"   note: {note}")
+        if prev is None or full:
+            print("\n".join(dump))
+        else:
+            for d in unified_diff(prev, dump, lineterm="", n=context):
+                if not d.startswith(("---", "+++")):
+                    print(d)
+        prev = dump
+    flush()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("unit")
@@ -1124,7 +1270,14 @@ def main():
     ap.add_argument("--run", choices=["before", "after"],
                     help="--sched: only the run before or after colouring")
     ap.add_argument("--grep", metavar="RE",
-                    help="--sched: only the blocks with an instruction that matches")
+                    help="--sched, --frontend: only the blocks with a line that matches")
+    ap.add_argument("--frontend", action="store_true",
+                    help="show the optimizer's intermediate code after each phase")
+    ap.add_argument("--full", action="store_true",
+                    help="--frontend: every changed phase in full, not as a diff")
+    ap.add_argument("--flags", action="store_true", help="--frontend: keep the <flags> of the lines")
+    ap.add_argument("--context", type=int, default=3, help="--frontend: lines around a change")
+    ap.add_argument("--log", help="--frontend: also save the function's raw log to this file")
     args = ap.parse_args()
     if os.name != "nt":
         sys.exit("this tool uses the Win32 debug API and runs on Windows only")
@@ -1132,7 +1285,8 @@ def main():
         ap.error("give a function, or --list")
     unit = match.resolve_unit(args.unit)
     tracer = run_trace(unit, None if args.list else args.function, args.nth, args.src,
-                       sched=args.sched and not args.list)
+                       sched=args.sched and not args.list,
+                       front=args.frontend and not args.list)
     if args.list:
         for i, name in enumerate(tracer.functions, 1):
             print(f"{i:4} {name}")
@@ -1143,6 +1297,16 @@ def main():
         print("  " + "\n  ".join(dict.fromkeys(tracer.functions)))
         sys.exit(1)
     trace = tracer.traces[0]
+    if args.frontend:
+        print(f"{trace['function']} (optimizer run {trace['number']} of the unit)")
+        sections, raw = front_sections(tracer.log_text, trace["number"])
+        if args.log:
+            with open(args.log, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(raw) + "\n")
+        if not sections:
+            sys.exit("the compiler wrote no log for it (is the optimizer on for this unit?)")
+        print_front(sections, args.full, args.flags, args.grep, args.context)
+        return
     print(f"{trace['function']} (function {trace['number']} of the unit in compile order)")
     if args.json:
         with open(args.json, "w", encoding="utf-8", newline="\n") as f:
