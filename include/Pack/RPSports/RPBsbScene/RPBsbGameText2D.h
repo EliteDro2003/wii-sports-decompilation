@@ -16,15 +16,51 @@ class RPSysMessage;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Messages in the middle of the screen
+ * @brief Messages in the middle of the screen, such as "Strike" or "Out"
+ * @details RPBsbMain creates it. Show starts an Item, which plays the animation
+ * of the message and ends on its own.
+ *
+ * There are five types of messages. Each type has its own animation and its own
+ * text boxes in the layout, so two messages of one type cannot be shown at the
+ * same time.
+ *
+ * Other layouts use GetMessage for the texts of the same file.
  */
 class RPBsbGameText2D : public RPUtlLyt {
     RP_SINGLETON_DECL(RPBsbGameText2D);
 
 public:
     enum { cItemNum = 10 };
+
+    /**
+     * @brief Messages
+     * @details The names come from the places that show them, not from the
+     * texts. "Not used" means that nothing shows the message.
+     */
+    enum EText {
+        EText_1 = 1,      //!< Not used, the text is unknown
+        EText_2,          //!< Not used, the text is unknown
+        EText_EarlyMiss,  //!< Advice: missed, the swing was too early
+        EText_EarlyFoul,  //!< Advice: hit backwards, the swing was too early
+        EText_LateMiss,   //!< Advice: missed, the swing was too late
+        EText_LateFoul,   //!< Advice: hit backwards, the swing was too late
+        EText_Foul,
+        EText_Single,
+        EText_Double,     //!< Also when the ball bounces out of the field
+        EText_Triple,
+        EText_Homerun,    //!< Only in the home run training
+        EText_BigHomerun, //!< Only in the home run training
+        EText_Strike,
+        EText_Ball,
+        EText_Walk,
+        EText_StrikeOut,
+        EText_Out,        //!< Any out except a strikeout
+        EText_18,         //!< Not used, the text is unknown
+        EText_19,         //!< Not used, the text is unknown
+        EText_Change,     //!< The teams change sides
+        EText_Called,     //!< The game ends early, one team is too far ahead
+    };
 
     /**
      * @brief Entry of the message table
@@ -40,27 +76,42 @@ public:
               hold(hold_),
               lower(lower_) {}
 
-        int id;      // at 0x0
-        int type;    // at 0x4
-        u32 group;   // at 0x8
-        u32 idx;     // at 0xC
-        f32 delay;   // at 0x10
-        f32 hold;    // at 0x14
-        bool lower;  // at 0x18
+        int id;     // at 0x0, EText, or 0 at the end of the table
+        int type;   // at 0x4, chooses the animation and the text boxes
+        u32 group;  // at 0x8, group in the message file
+        u32 idx;    // at 0xC, index in the group
+        f32 delay;  // at 0x10, frames before the animation, 0 in every entry
+        f32 hold;   // at 0x14, frames that the animation stops in the middle
+        bool lower; // at 0x18, whether to show it lower on the screen
     };
 
     /**
-     * @brief One message
+     * @brief Plays one message
+     * @details It is in the object list while the message is shown.
      */
     class Item : public RPUtlObject {
+    private:
+        /**
+         * @brief Values of mStep
+         */
+        enum EStep {
+            EStep_Delay,
+            EStep_In,   //!< The first part of the animation
+            EStep_Hold, //!< The animation stops
+            EStep_Out,  //!< The rest of the animation
+        };
+
     public:
         Item() : mStep(0), mTimer(0.0f), mIsHold(false), mpEntry(NULL),
                  mpAnm(NULL), mpMessage(NULL) {
-            // Placeholder until the first message
+            // Never read
             std::swprintf(mText, LENGTHOF(mText), L"no message");
         }
         virtual ~Item(); // at 0x8
 
+        /**
+         * @brief Gets the EText, or 0 before the first message
+         */
         int GetID() const {
             return mpEntry != NULL ? mpEntry->id : 0;
         }
@@ -71,14 +122,14 @@ public:
         virtual void VF_0x24(); // at 0x24
 
     public:
-        int mStep;              // at 0x14
-        f32 mTimer;             // at 0x18
-        bool mIsHold;           // at 0x1C
-        wchar_t mText[30];      // at 0x1E
+        int mStep;         // at 0x14, EStep
+        f32 mTimer;        // at 0x18, frames in the step
+        bool mIsHold;      // at 0x1C, whether to stay in EStep_Hold
+        wchar_t mText[30]; // at 0x1E, never read
         char UNK_0x5A[0x60 - 0x5A];
-        Entry* mpEntry;   // at 0x60
-        RPUtlLytAnm* mpAnm;     // at 0x64
-        RPSysMessage* mpMessage; // at 0x68
+        Entry* mpEntry;          // at 0x60
+        RPUtlLytAnm* mpAnm;      // at 0x64
+        RPSysMessage* mpMessage; // at 0x68, never read
     };
 
 public:
@@ -91,12 +142,6 @@ public:
 
     RPSysMessage* GetMessage() const;
 
-    /**
-     * @brief Shows a message
-     *
-     * @param id Message ID (in the table)
-     * @param hold Whether the message stays on the screen
-     */
     void Show(int id, bool hold);
     bool IsShown(int id);
     bool IsAnyShown();
@@ -110,9 +155,9 @@ private:
     RPUtlLytAnm* GetEntryAnm(Entry* pEntry);
 
 private:
-    RPSysMessage* mpMessage; // at 0x2C
+    RPSysMessage* mpMessage; // at 0x2C, texts of all sports
     Item* mpItems[cItemNum]; // at 0x30
-    int unk58;               // at 0x58
+    int unk58;               // at 0x58, set to 0, never read
 };
 
 //! @}

@@ -14,9 +14,27 @@ class RPBsbLytHomerun;
 // guesses.
 
 /**
- * @brief Shows the results of the home run training
+ * @brief Shows which balls of the home run training became home runs
+ * @details RPBsbSequenceHomerun owns it. RPBsbLytHomerun draws a mark for each
+ * of the ten balls. With another number of balls this class does not touch the
+ * layout, but the game always uses ten.
+ *
+ * The index of a ball is the number of balls that are left after it: 9 for the
+ * first ball and 0 for the last one.
  */
 class RPBsbHomerun2D : public RPUtlObject {
+private:
+    /**
+     * @brief Values of mStep
+     */
+    enum EStep {
+        EStep_In,       //!< Starts to show the layout
+        EStep_Show,     //!< Waits for Hide
+        EStep_OutStart, //!< Starts to hide the layout
+        EStep_Out,      //!< Waits until mAlpha has run down
+        EStep_End,
+    };
+
 public:
     RPBsbHomerun2D();
     virtual ~RPBsbHomerun2D(); // at 0x8
@@ -34,12 +52,12 @@ public:
     void Hide();
 
 public:
-    RPBsbLytHomerun* mpLyt; // at 0x14
+    RPBsbLytHomerun* mpLyt; // at 0x14, set by the sequence
 
 private:
-    int mStep;     // at 0x18
-    f32 mAlpha;    // at 0x1C
-    int mBallNum;  // at 0x20
+    int mStep;    // at 0x18, EStep
+    f32 mAlpha;   // at 0x1C, never drawn, only times EStep_Out
+    int mBallNum; // at 0x20, balls of the game
 };
 
 //! @}

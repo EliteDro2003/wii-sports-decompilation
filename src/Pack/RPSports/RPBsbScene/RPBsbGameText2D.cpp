@@ -12,6 +12,9 @@ static const char* ANM_BALL = "bblGameText_00_ball_00.brlan";
 static const char* ANM_GAME = "bblGameText_00_game00.brlan";
 static const char* ANM_ADVISE = "bblGameText_00_advise_00.brlan";
 
+//! Frames until the animation of a message stops
+static const f32 IN_TIME = 30.0f;
+
 enum {
     EAnm_Batting,
     EAnm_Pitching,
@@ -21,6 +24,7 @@ enum {
     EAnm_Max
 };
 
+// Each type has two text boxes with the same text
 enum {
     EPane_Batting0,
     EPane_Batting1,
@@ -35,48 +39,79 @@ enum {
     EPane_Max
 };
 
+// Values of Entry::type
 enum { EType_Batting, EType_Pitching, EType_Ball, EType_Game, EType_Advise };
 
-// The last entry ends the table
+// Columns: ID, type, group and index of the text, delay, hold, lower. The last
+// entry ends the table.
 static RPBsbGameText2D::Entry ENTRIES[] = {
-    RPBsbGameText2D::Entry(1, EType_Ball, 0x5780, 0, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(2, EType_Ball, 0x5780, 1, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(3, EType_Advise, 0x578A, 0, 0.0f, 60.0f, false),
-    RPBsbGameText2D::Entry(4, EType_Advise, 0x578A, 1, 0.0f, 60.0f, false),
-    RPBsbGameText2D::Entry(5, EType_Advise, 0x578A, 2, 0.0f, 60.0f, false),
-    RPBsbGameText2D::Entry(6, EType_Advise, 0x578A, 3, 0.0f, 60.0f, false),
-    RPBsbGameText2D::Entry(7, EType_Batting, 0x5668, 0, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(8, EType_Batting, 0x5668, 1, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(9, EType_Batting, 0x5668, 2, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(10, EType_Batting, 0x5668, 3, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(11, EType_Batting, 0x5668, 4, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(12, EType_Batting, 0x5668, 5, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(13, EType_Pitching, 0x565E, 0, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(14, EType_Pitching, 0x565E, 1, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(15, EType_Pitching, 0x565E, 2, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(16, EType_Pitching, 0x565E, 3, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(17, EType_Game, 0x5672, 0, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(18, EType_Game, 0x5672, 1, 0.0f, 0.0f, true),
-    RPBsbGameText2D::Entry(19, EType_Game, 0x5672, 2, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(20, EType_Game, 0x5672, 3, 0.0f, 0.0f, false),
-    RPBsbGameText2D::Entry(21, EType_Game, 0x5672, 4, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_1, EType_Ball,
+                           0x5780, 0, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_2, EType_Ball,
+                           0x5780, 1, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_EarlyMiss, EType_Advise,
+                           0x578A, 0, 0.0f, 60.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_EarlyFoul, EType_Advise,
+                           0x578A, 1, 0.0f, 60.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_LateMiss, EType_Advise,
+                           0x578A, 2, 0.0f, 60.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_LateFoul, EType_Advise,
+                           0x578A, 3, 0.0f, 60.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Foul, EType_Batting,
+                           0x5668, 0, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Single, EType_Batting,
+                           0x5668, 1, 0.0f, 0.0f, true),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Double, EType_Batting,
+                           0x5668, 2, 0.0f, 0.0f, true),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Triple, EType_Batting,
+                           0x5668, 3, 0.0f, 0.0f, true),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Homerun, EType_Batting,
+                           0x5668, 4, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_BigHomerun, EType_Batting,
+                           0x5668, 5, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Strike, EType_Pitching,
+                           0x565E, 0, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Ball, EType_Pitching,
+                           0x565E, 1, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Walk, EType_Pitching,
+                           0x565E, 2, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_StrikeOut, EType_Pitching,
+                           0x565E, 3, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Out, EType_Game,
+                           0x5672, 0, 0.0f, 0.0f, true),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_18, EType_Game,
+                           0x5672, 1, 0.0f, 0.0f, true),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_19, EType_Game,
+                           0x5672, 2, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Change, EType_Game,
+                           0x5672, 3, 0.0f, 0.0f, false),
+    RPBsbGameText2D::Entry(RPBsbGameText2D::EText_Called, EType_Game,
+                           0x5672, 4, 0.0f, 0.0f, false),
     RPBsbGameText2D::Entry(0, 0, 0, 0, 0.0f, 0.0f, false),
 };
 
 RPBsbGameText2D::Item::~Item() {}
 
+/**
+ * @brief Goes back to the start
+ */
 void RPBsbGameText2D::Item::VF_0x14() {
     mStep = 0;
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Plays the message, then leaves the list
+ * @details The first part of the animation brings the message in. Then the
+ * animation stops for Entry::hold frames, and the rest of it ends the message.
+ */
 BOOL RPBsbGameText2D::Item::VF_0x18() {
     static f32 TIMER_STEP = 1.0f;
 
     mTimer += TIMER_STEP;
 
     switch (mStep) {
-    case 0: {
+    case EStep_Delay: {
         if (mTimer > mpEntry->delay) {
             mpAnm->Play();
             mTimer = 0.0f;
@@ -85,8 +120,8 @@ BOOL RPBsbGameText2D::Item::VF_0x18() {
         break;
     }
 
-    case 1: {
-        if (mTimer > 30.0f) {
+    case EStep_In: {
+        if (mTimer > IN_TIME) {
             mpAnm->Stop();
             mTimer = 0.0f;
             mStep++;
@@ -94,15 +129,16 @@ BOOL RPBsbGameText2D::Item::VF_0x18() {
         break;
     }
 
-    case 2: {
+    case EStep_Hold: {
         if (!mIsHold && mTimer > mpEntry->hold) {
+            // Go on from the current frame
             mpAnm->mpAnmObj->play(-1);
             mStep++;
         }
         break;
     }
 
-    case 3: {
+    case EStep_Out: {
         if (mpAnm->mpAnmObj->isFinished()) {
             Remove();
         }
@@ -113,10 +149,16 @@ BOOL RPBsbGameText2D::Item::VF_0x18() {
     return TRUE;
 }
 
+/**
+ * @brief Has nothing to draw, the layout does it
+ */
 BOOL RPBsbGameText2D::Item::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the item out of the list
+ */
 void RPBsbGameText2D::Item::VF_0x24() {
     Remove();
 }
@@ -131,6 +173,9 @@ RP_SINGLETON_IMPL(RPBsbGameText2D);
 
 RPBsbGameText2D::~RPBsbGameText2D() {}
 
+/**
+ * @brief Creates the items
+ */
 void RPBsbGameText2D::VF_0xC() {
     InitTables(EAnm_Max, EPane_Max);
 
@@ -139,6 +184,9 @@ void RPBsbGameText2D::VF_0xC() {
     }
 }
 
+/**
+ * @brief Loads the texts, the layout and the animations
+ */
 void RPBsbGameText2D::VF_0x10() {
     const void* pBinary = RPSysResourceManager::GetMessageResource(MSG_NAME);
     mpMessage = new RPSysMessage(pBinary);
@@ -158,6 +206,9 @@ void RPBsbGameText2D::VF_0x10() {
     VF_0x28();
 }
 
+/**
+ * @brief Binds each animation to the pane of its type and rewinds it
+ */
 void RPBsbGameText2D::VF_0x14() {
     mpLayout->unbindAllAnmObj();
 
@@ -177,6 +228,9 @@ RPSysMessage* RPBsbGameText2D::GetMessage() const {
     return mpMessage;
 }
 
+/**
+ * @brief Finds the entry of a message, or NULL
+ */
 inline RPBsbGameText2D::Entry* RPBsbGameText2D::FindEntry(int id) {
     for (int i = 0; ENTRIES[i].id != 0; i++) {
         if (id == ENTRIES[i].id) {
@@ -187,6 +241,11 @@ inline RPBsbGameText2D::Entry* RPBsbGameText2D::FindEntry(int id) {
     return NULL;
 }
 
+/**
+ * @brief Gets the text of a message
+ *
+ * @param id EText, it must be in the table
+ */
 inline const wchar_t* RPBsbGameText2D::GetText(int id) {
     Entry* pEntry = FindEntry(id);
     const wchar_t* pText = NULL;
@@ -198,6 +257,13 @@ inline const wchar_t* RPBsbGameText2D::GetText(int id) {
     return pText;
 }
 
+/**
+ * @brief Shows a message
+ * @details Does nothing when all items are in use.
+ *
+ * @param id EText, it must be in the table
+ * @param hold Whether the message stays on the screen, never set in the game
+ */
 void RPBsbGameText2D::Show(int id, bool hold) {
     Entry* pEntry = FindEntry(id);
 
@@ -206,6 +272,9 @@ void RPBsbGameText2D::Show(int id, bool hold) {
     }
 }
 
+/**
+ * @brief Tests whether a message is still on the screen
+ */
 bool RPBsbGameText2D::IsShown(int id) {
     for (int i = 0; i < cItemNum; i++) {
         Item* pItem = mpItems[i];
@@ -218,6 +287,9 @@ bool RPBsbGameText2D::IsShown(int id) {
     return false;
 }
 
+/**
+ * @brief Tests whether any message is still on the screen
+ */
 bool RPBsbGameText2D::IsAnyShown() {
     for (int i = 0; i < cItemNum; i++) {
         if (mpItems[i]->IsRegistered()) {
@@ -228,10 +300,16 @@ bool RPBsbGameText2D::IsAnyShown() {
     return false;
 }
 
+/**
+ * @brief Updates the layout
+ */
 BOOL RPBsbGameText2D::VF_0x18() {
     return RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Takes the layout and all items out of the list
+ */
 void RPBsbGameText2D::VF_0x24() {
     for (int i = 0; i < cItemNum; i++) {
         mpItems[i]->VF_0x24();
@@ -240,6 +318,9 @@ void RPBsbGameText2D::VF_0x24() {
     Remove();
 }
 
+/**
+ * @brief Finds the text boxes
+ */
 void RPBsbGameText2D::VF_0x28() {
     SetPane(EPane_Batting0, mpLayout->findTextBox("T_batting_00"));
     SetPane(EPane_Batting1, mpLayout->findTextBox("T_batting_01"));
@@ -253,6 +334,9 @@ void RPBsbGameText2D::VF_0x28() {
     SetPane(EPane_Advise1, mpLayout->findTextBox("T_advise_01"));
 }
 
+/**
+ * @brief Writes the text into both text boxes of its type
+ */
 void RPBsbGameText2D::SetText(Entry* pEntry) {
     int pane = EPane_Batting0;
 
@@ -289,6 +373,9 @@ void RPBsbGameText2D::SetText(Entry* pEntry) {
         ->setMessage(mpMessage, pEntry->group, pEntry->idx);
 }
 
+/**
+ * @brief Gets the animation for the type of a message
+ */
 inline RPUtlLytAnm* RPBsbGameText2D::GetEntryAnm(Entry* pEntry) {
     RPUtlLytAnm* pAnm = NULL;
 
@@ -322,7 +409,11 @@ inline RPUtlLytAnm* RPBsbGameText2D::GetEntryAnm(Entry* pEntry) {
     return pAnm;
 }
 
+/**
+ * @brief Starts a free item with a message
+ */
 void RPBsbGameText2D::ShowEntry(Entry* pEntry, bool hold) {
+    //! Y position of the layout for Entry::lower
     static f32 LOWER_Y = -90.0f;
 
     for (int i = 0; i < cItemNum; i++) {
@@ -335,6 +426,7 @@ void RPBsbGameText2D::ShowEntry(Entry* pEntry, bool hold) {
             pItem->mIsHold = hold;
             SetText(pEntry);
 
+            // Moves the whole layout, also a message that is still shown
             if (pEntry->lower) {
                 mpLayout->findPane("RootPane")
                     ->SetTranslate(nw4r::math::VEC3(0.0f, LOWER_Y, 0.0f));
