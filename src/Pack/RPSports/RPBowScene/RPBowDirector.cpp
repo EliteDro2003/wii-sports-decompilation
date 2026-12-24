@@ -22,8 +22,8 @@ static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３�
 extern "C" {
 
 // Draws a debug text (in RPUtlDraw). The color is packed ARGB
-void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
-                 f32 scale);
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+                   f32 scale);
 // Shows or hides a layout
 void RPBowLayoutManagerShow(RPBowLayoutManager* pSet, int idx, bool show);
 // Hides a finished layout and tells whether the layout is over (-1: current)
@@ -374,16 +374,16 @@ void RPBowDirectorDrawDebug(RPBowGameModeState* pState) {
     char buffer[256];
 
     if (pState->current.showDebugTryAgain) {
-        fn_801C38B8(400.0f, 100.0f, "トライアゲイン", -128, 1, 2.0f);
+        RPUtlDrawText(400.0f, 100.0f, "トライアゲイン", -128, 1, 2.0f);
     }
 
     if (pState->current.showDebugNagitaoshi) {
         std::sprintf(buffer, "%dピン", pState->pNagitaoshi->stages[0].score);
-        fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
+        RPUtlDrawText(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
         std::sprintf(buffer, "体力測定用得点 : %f ",
                      pState->pNagitaoshi->fitnessScore);
-        fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
+        RPUtlDrawText(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 
     if (pState->current.showCount) {
@@ -401,10 +401,10 @@ void RPBowDirectorDrawDebug(RPBowGameModeState* pState) {
         }
 
         std::sprintf(buffer, "%d 回成功", count);
-        fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
+        RPUtlDrawText(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
         std::sprintf(buffer, "体力測定用得点 : %f ", pState->pChallenge->fitnessScore);
-        fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
+        RPUtlDrawText(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 }
 

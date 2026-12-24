@@ -29,9 +29,9 @@ extern "C" BowlingPhysicsData lbl_804BCE80;
 
 extern "C" {
 // Draws a triangle strip: end, vertex, and begin (in RPUtility)
-void fn_801C3AB8();
-void fn_801C3ABC(f32 x, f32 y, f32 z);
-void fn_801C3AD0(u32 color, int vertexNum, int zMode);
+void RPUtlDrawEndStrip();
+void RPUtlDrawVertex3D(f32 x, f32 y, f32 z);
+void RPUtlDrawBeginStrip(u32 color, int vertexNum, int zMode);
 
 void RPBowLaneCalcFrame(void* pLane, BowlingPhysicsData* pData);
 void fn_80329350(LaneBvhData* pBvh); // empty
@@ -1049,7 +1049,7 @@ void RPBowLaneNagitaoshi::CollidePinWithLane(PinPhysicsBody*,
                                              nw4r::math::MTX34*, bool) {}
 
 static inline void DrawVertex(f32 x, f32 y, f32 z) {
-    fn_801C3ABC(x, y, z);
+    RPUtlDrawVertex3D(x, y, z);
 }
 
 /**
@@ -1077,43 +1077,43 @@ extern "C" void RPBowLaneNagitaoshiDraw(RPBowLaneNagitaoshi* pLane) {
     if (pLane->isDebugDraw) {
         // Two planes beside the lane
         f32 width = pLane->meshWidth;
-        fn_801C3AD0(0x8080FF80, 4, 1);
-        fn_801C3ABC(-width, 0.0f, 0.0f);
-        fn_801C3ABC(-width, 0.0f, -300.0f);
-        fn_801C3ABC(-width, 10.0f, 0.0f);
-        fn_801C3ABC(-width, 10.0f, -300.0f);
-        fn_801C3AB8();
+        RPUtlDrawBeginStrip(0x8080FF80, 4, 1);
+        RPUtlDrawVertex3D(-width, 0.0f, 0.0f);
+        RPUtlDrawVertex3D(-width, 0.0f, -300.0f);
+        RPUtlDrawVertex3D(-width, 10.0f, 0.0f);
+        RPUtlDrawVertex3D(-width, 10.0f, -300.0f);
+        RPUtlDrawEndStrip();
 
-        fn_801C3AD0(0x8080FF80, 4, 1);
-        fn_801C3ABC(width, 0.0f, 0.0f);
-        fn_801C3ABC(width, 10.0f, 0.0f);
-        fn_801C3ABC(width, 0.0f, -300.0f);
-        fn_801C3ABC(width, 10.0f, -300.0f);
-        fn_801C3AB8();
+        RPUtlDrawBeginStrip(0x8080FF80, 4, 1);
+        RPUtlDrawVertex3D(width, 0.0f, 0.0f);
+        RPUtlDrawVertex3D(width, 10.0f, 0.0f);
+        RPUtlDrawVertex3D(width, 0.0f, -300.0f);
+        RPUtlDrawVertex3D(width, 10.0f, -300.0f);
+        RPUtlDrawEndStrip();
 
         // Across the lane: where the pins are removed, the end of the lane, and
         // where the wall effect ends
         width = 50.0f;
-        fn_801C3AD0(0x8080FF80, 4, 1);
+        RPUtlDrawBeginStrip(0x8080FF80, 4, 1);
         DrawVertex(-width, 0.0f, pData->pinRemoveZ);
         DrawVertex(-width, 5.0f, pData->pinRemoveZ);
         DrawVertex(width, 0.0f, pData->pinRemoveZ);
         DrawVertex(width, 5.0f, pData->pinRemoveZ);
-        fn_801C3AB8();
+        RPUtlDrawEndStrip();
 
-        fn_801C3AD0(0x80FF8080, 4, 1);
+        RPUtlDrawBeginStrip(0x80FF8080, 4, 1);
         DrawVertex(-width, 0.0f, pData->laneEndZ);
         DrawVertex(-width, 5.0f, pData->laneEndZ);
         DrawVertex(width, 0.0f, pData->laneEndZ);
         DrawVertex(width, 5.0f, pData->laneEndZ);
-        fn_801C3AB8();
+        RPUtlDrawEndStrip();
 
-        fn_801C3AD0(0x80FFFF80, 4, 1);
+        RPUtlDrawBeginStrip(0x80FFFF80, 4, 1);
         DrawVertex(-width, 0.0f, pLane->wallEffectEndZ);
         DrawVertex(-width, 5.0f, pLane->wallEffectEndZ);
         DrawVertex(width, 0.0f, pLane->wallEffectEndZ);
         DrawVertex(width, 5.0f, pLane->wallEffectEndZ);
-        fn_801C3AB8();
+        RPUtlDrawEndStrip();
 
         // The walls, brighter where they face the light
         nw4r::math::VEC3 light(-1.0f, 1.0f, -1.0f);
@@ -1129,33 +1129,33 @@ extern "C" void RPBowLaneNagitaoshiDraw(RPBowLaneNagitaoshi* pLane) {
 
                 f32 level = 0.7f * shade + 0.3f;
                 int c = 255.0f * level;
-                fn_801C3AD0(0x80000000 | c | c << 8 | c << 16, 3, 1);
+                RPUtlDrawBeginStrip(0x80000000 | c | c << 8 | c << 16, 3, 1);
                 DrawVertex(pTri->vertex[0].x, pTri->vertex[0].y,
                            pTri->vertex[0].z);
                 DrawVertex(pTri->vertex[1].x, pTri->vertex[1].y,
                            pTri->vertex[1].z);
                 DrawVertex(pTri->vertex[2].x, pTri->vertex[2].y,
                            pTri->vertex[2].z);
-                fn_801C3AB8();
+                RPUtlDrawEndStrip();
             }
         }
 
         // The limits of the push on top of the wall at the positive X side
         f32 line = 0.5f * pData->laneWidth + pLane->wallTopInnerX;
-        fn_801C3AD0(0x80FFFF80, 4, 1);
-        fn_801C3ABC(line, 0.0f, 0.0f);
-        fn_801C3ABC(line, 0.0f, -300.0f);
-        fn_801C3ABC(line, 10.0f, 0.0f);
-        fn_801C3ABC(line, 10.0f, -300.0f);
-        fn_801C3AB8();
+        RPUtlDrawBeginStrip(0x80FFFF80, 4, 1);
+        RPUtlDrawVertex3D(line, 0.0f, 0.0f);
+        RPUtlDrawVertex3D(line, 0.0f, -300.0f);
+        RPUtlDrawVertex3D(line, 10.0f, 0.0f);
+        RPUtlDrawVertex3D(line, 10.0f, -300.0f);
+        RPUtlDrawEndStrip();
 
         line = 0.5f * pData->laneWidth + pLane->wallTopOuterX;
-        fn_801C3AD0(0x80FFFF80, 4, 1);
-        fn_801C3ABC(line, 0.0f, 0.0f);
-        fn_801C3ABC(line, 0.0f, -300.0f);
-        fn_801C3ABC(line, 10.0f, 0.0f);
-        fn_801C3ABC(line, 10.0f, -300.0f);
-        fn_801C3AB8();
+        RPUtlDrawBeginStrip(0x80FFFF80, 4, 1);
+        RPUtlDrawVertex3D(line, 0.0f, 0.0f);
+        RPUtlDrawVertex3D(line, 0.0f, -300.0f);
+        RPUtlDrawVertex3D(line, 10.0f, 0.0f);
+        RPUtlDrawVertex3D(line, 10.0f, -300.0f);
+        RPUtlDrawEndStrip();
     }
 
     // The hidden switch

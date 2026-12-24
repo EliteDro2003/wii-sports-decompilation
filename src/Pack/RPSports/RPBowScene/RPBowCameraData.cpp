@@ -8,8 +8,8 @@
 #include <cstring>
 
 // Draws a line of debug text
-extern "C" void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color,
-                            BOOL shadow, f32 scale);
+extern "C" void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color,
+                              BOOL shadow, f32 scale);
 
 /**
  * @brief Blends the positions and angles of two nodes into a third
@@ -51,18 +51,18 @@ void RPBowCameraData::debugPrintCameraInfo() {
     CameraAnimNode* pNode = &nodes[currentNodeIdx];
 
     std::sprintf(buffer, "カメラ名:%s", pNode->name);
-    fn_801C38B8(40.0f, 50.0f, buffer, -1, 0, 1.0f);
+    RPUtlDrawText(40.0f, 50.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "レート:%3.2f", timeState.linearTime);
-    fn_801C38B8(40.0f, 70.0f, buffer, -1, 0, 1.0f);
+    RPUtlDrawText(40.0f, 70.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "最終レート:%3.2f",
                  timeState.easedTime * pNode->normalizationFactor);
-    fn_801C38B8(40.0f, 90.0f, buffer, -1, 0, 1.0f);
+    RPUtlDrawText(40.0f, 90.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "レートスケール:%3.2f",
                  1.0f / pNode->normalizationFactor);
-    fn_801C38B8(40.0f, 110.0f, buffer, -1, 0, 0.8f);
+    RPUtlDrawText(40.0f, 110.0f, buffer, -1, 0, 0.8f);
 }
 
 /**

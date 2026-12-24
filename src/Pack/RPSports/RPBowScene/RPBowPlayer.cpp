@@ -94,8 +94,8 @@ struct RPBowSoundView : public RPBowSoundBase {
 // RPBowSound.cpp: plays the sound of a footstep
 extern "C" void fn_80315DB0(void* pSound, f32 strength);
 // RPUtlDraw.cpp: sets a color of a material
-extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2,
-                            GXColor* pColor);
+extern "C" void RPUtlDrawSetMatColor(RPGrpModel* pModel, int arg1, int arg2,
+                                     GXColor* pColor);
 
 extern "C" void RPBowPlayerCalcAnm(RPBowPlayer* pPlayer);
 
@@ -314,7 +314,7 @@ extern "C" void RPBowPlayerCalc(RPBowPlayer* pPlayer, f32 alpha,
             }
             color.a = static_cast<u8>(60.0f * shadowAlpha);
             GXColor arg = color;
-            fn_801C37EC(pPlayer->mpShadowModel, 0, 0, &arg);
+            RPUtlDrawSetMatColor(pPlayer->mpShadowModel, 0, 0, &arg);
         }
 
         // Turn the hands, and mirror the parts of a left-handed player

@@ -802,7 +802,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 - **Small loops unroll on their own.** A 4-iteration loop over panes unrolls, so write a plain `for`. A `for (n < 256)` bubble sort with a `break` comes out unrolled by 2 with `mtctr 0x80` (`RPSportsRecordLyt`).
 - A loop that contains a call is not unrolled. Four straight copies mean four written statements (often an inline helper).
 - **Repeated `if (mode == N)` blocks are not a loop.** MWCC will not unroll `for (i...) if (mode == i)` into five compares. Write them out. A loop can also make the function small enough to be inlined into its caller.
-- **Index arrays directly in an unrolled loop.** A `const VEC3& n = a[i];` reference made MWCC step a pointer from a new base. Writing `a[i].x` in the expression kept the original's offsets from `this` (`fn_801C3490`).
+- **Index arrays directly in an unrolled loop.** A `const VEC3& n = a[i];` reference made MWCC step a pointer from a new base. Writing `a[i].x` in the expression kept the original's offsets from `this` (`RPUtlDrawIsInView`).
 - `X* p = &arr[i]` or an enum limit gives full unrolling.
 - A fill loop from 1 with `src[i - 1]` unrolls differently.
 - A `u32` loop counter with an `int` index local fixes unrolled `%` loops.
@@ -904,7 +904,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - Holding the inner call of `g(f(x))` in a local first can change whether MWCC auto-inlines the function.
 - An inline is called, not expanded, inside `?:`.
 - **Template members.** Members of a class template are not inlined, even tiny ones. They come out weak at the end of the unit's `.text` (`RPSportsStateMachine.h`). A non-inline member of a primary class template that is defined outside the class stays out of line and lands after the callers.
-- **A function body that the original inlines elsewhere.** If one function is a standalone copy of a body the original inlines in a second function, the two may need different source: a plain function for the first and an `inline` helper for the second (`fn_801C3B94` and `fn_801C3D40`). Their stack slot order differs.
+- **A function body that the original inlines elsewhere.** If one function is a standalone copy of a body the original inlines in a second function, the two may need different source: a plain function for the first and an `inline` helper for the second (`RPUtlDrawLine` and `RPUtlDrawRect`). Their stack slot order differs.
 - **A constructor body without a vtable store** means the real constructor is inline and calls a member such as `Reset()`; the caller stores the vtable (`RPSportsStaticMem::CreateInstance`).
 
 ### The inline limit pragma
