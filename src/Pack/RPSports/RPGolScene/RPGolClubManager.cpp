@@ -900,7 +900,7 @@ f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
                 f32 mid = RPGolUtlInline::Clamp(
                     RPGolUtlInline::Map(0.0f, 1.0f, 20.0f, 75.0f, dist), 0.0f,
                     1.0f);
-                // A short putt that is too weak gets less help
+                // A short putt that is too weak gets almost no help
                 f32 min = power > best ? 0.01f : Lerp(mid, 1.0f, 0.01f);
                 f32 near = MapBiasClamp(0.05f, diff, 0.2f, min, 1.0f);
                 rate = Lerp(far, near, GetAssistRate(diff, inCup));
@@ -942,8 +942,8 @@ void RPGolClubManager::StartOverRumble() {
         ->GetController()
         ->stopRumbleMgr();
     mpRumbles[ERumble_Over].Start(RPGolPlayerManager::GetInstance()
-                           ->GetCurrentPlayer()
-                           ->GetController());
+                                      ->GetCurrentPlayer()
+                                      ->GetController());
 }
 
 // MATCH: The two functions below are only inlined. Their place in the file
