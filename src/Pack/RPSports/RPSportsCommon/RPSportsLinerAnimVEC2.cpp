@@ -1,7 +1,12 @@
 #include <RPSports/RPSportsCommon/RPSportsLinerAnimVEC2.h>
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
+/**
+ * @brief Constructor
+ *
+ * @param keyCapacity Number of keys to allocate, at most KEY_MAX
+ */
 RPSportsLinerAnimVEC2::RPSportsLinerAnimVEC2(s32 keyCapacity) {
     for (int i = 0; i < keyCapacity; i++) {
         mpKeys[i] = new Key;
@@ -16,6 +21,11 @@ RPSportsLinerAnimVEC2::RPSportsLinerAnimVEC2(s32 keyCapacity) {
     mPlayMode = EPlayMode_Once;
 }
 
+/**
+ * @brief Advances the animation by one frame
+ * @details It stops one frame before the last key, so GetValue never quite
+ * reaches the value of that key.
+ */
 void RPSportsLinerAnimVEC2::Calc() {
     if (mState == EState_Stop || mKeyNum == 0) {
         return;
@@ -32,6 +42,12 @@ void RPSportsLinerAnimVEC2::Calc() {
     mFrame++;
 }
 
+/**
+ * @brief Gets the value at the current frame
+ * @details The value is on the line between the keys around the frame. Before
+ * the first key, the line through the first two keys goes on. Without keys the
+ * result is the value of an unused key, which nothing has set.
+ */
 nw4r::math::VEC2 RPSportsLinerAnimVEC2::GetValue() {
     nw4r::math::VEC2 value(0.0f, 0.0f);
 
@@ -39,6 +55,7 @@ nw4r::math::VEC2 RPSportsLinerAnimVEC2::GetValue() {
         return mpKeys[0]->value;
     }
 
+    // Find the first key after the current frame
     int i;
     for (i = 1; i < mKeyNum; i++) {
         if (mpKeys[i] == NULL) {
@@ -63,6 +80,14 @@ nw4r::math::VEC2 RPSportsLinerAnimVEC2::GetValue() {
     return value;
 }
 
+/**
+ * @brief Adds a key
+ * @details Keys must come in frame order, and at most as many as the constructor
+ * allocated. Nothing checks this.
+ *
+ * @param frame Key frame
+ * @param value Key value
+ */
 void RPSportsLinerAnimVEC2::AddKey(s32 frame, nw4r::math::VEC2 value) {
     int i;
     for (i = 0; i < mKeyCapacity; i++) {

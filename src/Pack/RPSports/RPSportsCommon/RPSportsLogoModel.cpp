@@ -7,6 +7,9 @@
 
 // NOTE: All names are guesses, modeled on RPSportsMenuBgModel.
 
+/**
+ * @brief Creates the data of a resource inside a loaded .brres file
+ */
 static inline RPGrpHandle CreateSubData(RPGrpModelResManager* pResMgr,
                                         RPGrpModelResManager::Type type,
                                         RPGrpHandle fileHandle,
@@ -16,6 +19,12 @@ static inline RPGrpHandle CreateSubData(RPGrpModelResManager* pResMgr,
 
 RPSportsLogoModel::~RPSportsLogoModel() {}
 
+/**
+ * @brief Constructor
+ *
+ * @param viewNo Renderer view to create
+ * @param drawScene Model scene to draw
+ */
 RPSportsLogoModel::RPSportsLogoModel(u8 viewNo, u8 drawScene)
     : mViewNo(viewNo), mDrawScene(drawScene), mpModel(NULL) {
     mpCamera = new RPGrpCamera();
@@ -30,6 +39,11 @@ RPSportsLogoModel::RPSportsLogoModel(u8 viewNo, u8 drawScene)
     RPGrpRenderer::GetCurrent()->GetView(viewNo)->SetDrawScene(drawScene);
 }
 
+/**
+ * @brief Loads the model and its animation
+ *
+ * @param pArchive Archive to load from (NULL for the common archive of the game)
+ */
 void RPSportsLogoModel::createData(EGG::Archive* pArchive) {
     if (pArchive == NULL) {
         pArchive = RPSysResourceManager::LoadGameCommonArchive(-1, NULL);
@@ -54,6 +68,9 @@ void RPSportsLogoModel::createData(EGG::Archive* pArchive) {
     mpModel->SetDrawScene(mDrawScene);
 }
 
+/**
+ * @brief Resets the camera and the transform, and starts the animation
+ */
 void RPSportsLogoModel::initCamera() {
     nw4r::math::VEC3 camPos(0.0f, 0.0f, 65.0f);
     mpCamera->SetPosition(camPos);
@@ -68,6 +85,9 @@ void RPSportsLogoModel::initCamera() {
     mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Chr, 0, 0.0f);
 }
 
+/**
+ * @brief Updates the camera and the model, and enters the model for drawing
+ */
 void RPSportsLogoModel::calcView() {
     mpCamera->CalcMatrix();
 
@@ -87,6 +107,9 @@ void RPSportsLogoModel::calcView() {
     mpModel->Entry();
 }
 
+/**
+ * @brief Moves the model to the world position under a screen position
+ */
 void RPSportsLogoModel::setScreenPos(const nw4r::math::VEC2& rScreenPos) {
     RPGrpRenderer::GetCurrent()->GetView(mViewNo)->GetScreenToWorld(
         &mPos, rScreenPos);
