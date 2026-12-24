@@ -95,11 +95,11 @@ void RPSportsMailMgr::ListNormal(MailList* pList, RPSportsPlayer* pPlayer,
     // New record on this Golf course. A record of 99 means that the player had
     // not finished it before. The lower score is better
     if ((pPlayer->GetInitGolStandardBest(
-             static_cast<ECourse>(pStaticMem->GetUnkAC())) != 99 &&
+             static_cast<ECourse>(pStaticMem->GetGolCourse())) != 99 &&
          pPlayer->GetSkillLevel(0) >= BEST_SKILL_MIN) ||
         all) {
         if (sport == ESport_Gol) {
-            ECourse course = static_cast<ECourse>(pStaticMem->GetUnkAC());
+            ECourse course = static_cast<ECourse>(pStaticMem->GetGolCourse());
 
             if (pPlayer->GetInitGolStandardBest(course) >
                     pPlayer->GetGolStandardBest(course) ||
@@ -229,19 +229,19 @@ void RPSportsMailMgr::PostList(MailList* pList, RPSportsPlayer* pPlayer,
     // Course, in the order of the messages
     int course = 0;
     if (pStaticMem != NULL) {
-        if (static_cast<ECourse>(pStaticMem->GetUnkAC()) ==
+        if (static_cast<ECourse>(pStaticMem->GetGolCourse()) ==
             RPSportsPlayerData::ECourse_NineHole) {
             course = 3;
         }
-        if (static_cast<ECourse>(pStaticMem->GetUnkAC()) ==
+        if (static_cast<ECourse>(pStaticMem->GetGolCourse()) ==
             RPSportsPlayerData::ECourse_Beginner) {
             course = 0;
         }
-        if (static_cast<ECourse>(pStaticMem->GetUnkAC()) ==
+        if (static_cast<ECourse>(pStaticMem->GetGolCourse()) ==
             RPSportsPlayerData::ECourse_Intermediate) {
             course = 1;
         }
-        if (static_cast<ECourse>(pStaticMem->GetUnkAC()) ==
+        if (static_cast<ECourse>(pStaticMem->GetGolCourse()) ==
             RPSportsPlayerData::ECourse_Expert) {
             course = 2;
         }
@@ -715,11 +715,11 @@ void RPSportsMailMgr::GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
         } else {
             RPSysStringUtility::GetStringHalfSizeNumber(
                 pPlayer->GetInitGolStandardBest(
-                    static_cast<ECourse>(pStaticMem->GetUnkAC())),
+                    static_cast<ECourse>(pStaticMem->GetGolCourse())),
                 args[0], ARG_SIZE, true);
             RPSysStringUtility::GetStringHalfSizeNumber(
                 pPlayer->GetGolStandardBest(
-                    static_cast<ECourse>(pStaticMem->GetUnkAC())),
+                    static_cast<ECourse>(pStaticMem->GetGolCourse())),
                 args[1], ARG_SIZE, true);
         }
         pTagProcessor->PreProcessEx(pMsg, pBuffer, size, NULL, 2, args[0],
@@ -988,23 +988,23 @@ void RPSportsMailMgr::PostResult(RPSportsPlayer* pPlayer) {
 
         // The Tennis messages are in the opposite order
         if (sport == ESport_Tns) {
-            if (pStaticMem->mUnkC == 0) {
+            if (pStaticMem->mGame == 0) {
                 game = 2;
             }
-            if (pStaticMem->mUnkC == 1) {
+            if (pStaticMem->mGame == 1) {
                 game = 1;
             }
-            if (pStaticMem->mUnkC == 2) {
+            if (pStaticMem->mGame == 2) {
                 game = 0;
             }
         } else {
-            if (pStaticMem->mUnkC == 0) {
+            if (pStaticMem->mGame == 0) {
                 game = 0;
             }
-            if (pStaticMem->mUnkC == 1) {
+            if (pStaticMem->mGame == 1) {
                 game = 1;
             }
-            if (pStaticMem->mUnkC == 2) {
+            if (pStaticMem->mGame == 2) {
                 game = 2;
             }
         }

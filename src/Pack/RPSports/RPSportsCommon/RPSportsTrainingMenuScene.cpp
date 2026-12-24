@@ -85,8 +85,8 @@ void RPSportsTrainingMenuScene::UnlockNextGame(bool) {
     }
 
     RPSysSaveDataMgr* pSaveMgr = RP_GET_INSTANCE(RPSysSaveDataMgr);
-    int sport = RPSportsStaticMem::instance()->mUnk4;
-    int game = RPSportsStaticMem::instance()->mUnkC;
+    int sport = RPSportsStaticMem::instance()->mSport;
+    int game = RPSportsStaticMem::instance()->mGame;
     RPSportsSystemData data = pSaveMgr->getSportsSystemData();
 
     switch (sport) {
@@ -246,8 +246,8 @@ void RPSportsTrainingMenuScene::Exit() {}
  */
 static inline void SetNextGame(s32 sport, s32 game) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
-    pStaticMem->mUnk4 = sport;
-    pStaticMem->mUnkC = game;
+    pStaticMem->mSport = sport;
+    pStaticMem->mGame = game;
 }
 
 /**

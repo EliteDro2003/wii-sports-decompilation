@@ -307,7 +307,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             if (gLayoutSport == 1 &&
                 pPlayer->GetInitGolStandardBest(
                     static_cast<RPSportsPlayerData::ECourse>(
-                        RPSportsStaticMem::instance()->GetUnkAC())) ==
+                        RPSportsStaticMem::instance()->GetGolCourse())) ==
                     GOLF_NO_BEST) {
                 showRecord[i] = false;
             }

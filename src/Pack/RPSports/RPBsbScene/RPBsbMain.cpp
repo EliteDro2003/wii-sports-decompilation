@@ -148,7 +148,7 @@ void RPBsbMain::InitConfig(RPBsbConfig* pConfig) {
     }
 
     int mode = pStaticMem->mMode;
-    int level = pStaticMem->mUnkC;
+    int level = pStaticMem->mGame;
 
     pConfig->mTeams[0].handSecondary =
         pPlayerMgr->GetPlayer(0)->GetHandSecondary();

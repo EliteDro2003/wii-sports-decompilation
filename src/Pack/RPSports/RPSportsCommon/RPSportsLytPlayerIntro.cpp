@@ -380,7 +380,7 @@ void RPSportsLytPlayerIntro::UpdateColor() {
  */
 void RPSportsLytPlayerIntro::UpdateRecord() {
     s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
-    s32 game = RPSportsStaticMem::instance()->mUnkC;
+    s32 game = RPSportsStaticMem::instance()->mGame;
     RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 

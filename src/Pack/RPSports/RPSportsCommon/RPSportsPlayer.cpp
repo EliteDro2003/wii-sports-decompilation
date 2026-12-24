@@ -24,7 +24,7 @@ typedef RPSportsPlayerData::EGame EGame;
  * @brief Gets the training game that is being played
  */
 static inline EGame GetGame() {
-    return static_cast<EGame>(RPSportsStaticMem::instance()->mUnkC);
+    return static_cast<EGame>(RPSportsStaticMem::instance()->mGame);
 }
 
 RPSportsPlayer::RPSportsPlayer()

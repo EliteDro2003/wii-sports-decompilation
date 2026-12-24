@@ -812,7 +812,7 @@ void RPGolSequenceStroke::SetupScorecard() {
     for (int i = 0; i < playerNum; i++) {
         RPSportsPlayer* pPlayer =
             RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
-        u32 course = RPSportsStaticMem::instance()->GetUnkAC();
+        u32 course = RPSportsStaticMem::instance()->GetGolCourse();
         int best = pPlayer->GetGolStandardBest(
             static_cast<RPSportsPlayerData::ECourse>(course));
         int score = RPGolConfig::GetTotalParScore(i, TRUE);
