@@ -150,7 +150,10 @@ void RPTnsMiiManager::CreateVs() {
     // It does not when the block with the loop's exit test is not the last one
     // of the loop (tested with a dead statement after an "if (i >= cPlayerNum)
     // break;"). Then the start is the original's, registers included, but the
-    // three ids / indices arguments become copies of pIds and pIndices.
+    // three ids / indices arguments become copies of pIds and pIndices. A BOOL
+    // set in an if before the branches brings those back too, but costs five
+    // instructions. A form that does both for free is not known.
+    // Arrays of pairs are ruled out: each array has 9 ints on the stack.
     // Without the pointers there is one base per store in each branch and one
     // for the reads: five copies. No index type or operand order joins them.
     // What the rest depends on, each measured on 2026-12-24:
