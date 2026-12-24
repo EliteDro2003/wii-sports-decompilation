@@ -534,6 +534,10 @@ public:
     }
 
 private:
+    // Guessed helper: picks the digit models of one number
+    inline void SetNumbers(int i, int j);
+
+private:
     s8 mTeam;                 // at 0x41
     int mScore[TEAM_MAX][2];  // at 0x44
     f32 mAnmFrame;            // at 0x54
