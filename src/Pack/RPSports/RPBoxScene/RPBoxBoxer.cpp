@@ -745,7 +745,7 @@ void RPBoxBoxer::VF_0x20() {
 }
 
 /**
- * @brief Ends the frame
+ * @brief Ends the life rings when the scene ends
  */
 void RPBoxBoxer::VF_0x24() {
     mpEffect->Exit();
@@ -4113,7 +4113,8 @@ void RPBoxArm::CalcPose() {
             mPunch.mStateMgr.ChangeState(RPBoxPunch::EState_Hit);
             mFlags2 |= EFlag2_Miss;
         } else if (GetOther()->IsState(EIs_PunchStart) ||
-                   (!RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 1) &&
+                   (!RPBoxScene::GetInstance()->GetDirector()->IsFlag(
+                        RPBoxDirector::EFlag_KeepPunch) &&
                     mpBoxer->mActionMgr.GetState() ==
                         RPBoxBoxer::EAction_Hit) ||
                    mpBoxer->mControl == RPBoxBoxer::EControl_NoPunch) {
@@ -4379,10 +4380,10 @@ void RPBoxArm::CalcMtx() {
     }
 
     if (IsFlag2(EFlag2_Result)) {
-        if (mPunch.unk114 == 3) {
+        if (mPunch.unk114 == RPBoxHitStrength_Hard) {
             mFlags2 |= EFlag2_HardHit;
         }
-        if (mPunch.unk114 == 4) {
+        if (mPunch.unk114 == RPBoxHitStrength_Counter) {
             if (mPunch.mFlags & RPBoxPunch::EFlag_7) {
                 mFlags2 |= EFlag2_DodgeCounter;
             } else {
@@ -5136,7 +5137,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
 
             case RPBoxArm::EAction_Punch: {
                 // The director never sets this flag, so punches do not meet
-                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 2) &&
+                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(
+                        RPBoxDirector::EFlag_MeetPunch) &&
                     pArm->mPunchMgr.GetState() == RPBoxArm::EPunch_Go) {
                     result = RPBoxPunch::EResult_Block;
                 }

@@ -1694,7 +1694,8 @@ void RPBoxMain::ShowGauge(BOOL show) {
 }
 
 void RPBoxMain::CalcFTest(int score, int miss) {
-    RPBoxLayoutManager::GetInstance()->SetFTestScale(mTime / GetTimeMax());
+    RPBoxLayoutManager::GetInstance()->SetFTestTimeRatio(mTime /
+                                                         GetTimeMax());
 
     {
         RPBoxLayoutArg arg;

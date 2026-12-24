@@ -403,13 +403,13 @@ void RPBoxField::CalcScreen() {
 
     switch (mScreenMgr.GetState()) {
     case EScreen_Capture: {
-        // Scene 1 of the camera films the ring
+        // The camera films the boxers
         if (mScreenMgr.GetFrame() == 0.0f) {
             mFlags |= EFlag_Capture;
             RPBoxScene::GetInstance()
                 ->GetObjManager()
                 ->GetCameraManager()
-                ->mpHallScreen->StartScene(1);
+                ->mpHallScreen->StartScene(RPBoxCameraHallScreen::EScene_Film);
         }
 
         // Swap the movie for the live picture, after the first frames
@@ -435,12 +435,12 @@ void RPBoxField::CalcScreen() {
     case EScreen_Movie: {
         f32 wait = 15.0f;
 
-        // Scene 2 stops the camera. Start the next movie
+        // The camera stops and the next movie starts
         if (mScreenMgr.GetFrame() == 0.0f) {
             RPBoxScene::GetInstance()
                 ->GetObjManager()
                 ->GetCameraManager()
-                ->mpHallScreen->StartScene(2);
+                ->mpHallScreen->StartScene(RPBoxCameraHallScreen::EScene_Stop);
 
             mMovieFrame = 0.0f;
             if (++mMovie > MOVIE_MAX - 1) {

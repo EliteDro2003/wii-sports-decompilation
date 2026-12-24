@@ -21,6 +21,18 @@ enum RPBoxSide {
     RPBoxSide_Max
 };
 
+/**
+ * @brief Strength of a hit, see RPBoxArm::GetHitStrength
+ */
+// MATCH: RPBoxCtrl::CalcRumble needs an enum
+enum RPBoxHitStrength {
+    RPBoxHitStrength_None,
+    RPBoxHitStrength_Light,
+    RPBoxHitStrength_Middle,
+    RPBoxHitStrength_Hard,
+    RPBoxHitStrength_Counter,
+};
+
 // NOTE: No official symbols exist for these functions. Every use was inlined.
 
 /**
@@ -211,17 +223,7 @@ inline f32 RPBoxWrapTurn(f32 turn) {
     return turn;
 }
 
-/**
- * @brief Keeps a matrix close to another one
- * @details This function is in the unit of RPBoxSpring.
- *
- * @param[in,out] pMtx Matrix
- * @param pBase Matrix to stay close to
- * @param maxTilt Most that the Y-axis can tilt, as a sine (negative for no
- * limit)
- * @param maxTwist Most turn around the Y-axis, in units of half a circle
- * (negative for no limit)
- */
+// In the unit of RPBoxSpring
 void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
                    f32 maxTilt, f32 maxTwist);
 

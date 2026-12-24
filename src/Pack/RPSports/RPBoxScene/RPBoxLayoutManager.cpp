@@ -154,38 +154,38 @@ void RPBoxLayoutManager::SendExplain(const RPBoxLayoutArg& rArg) {
 void RPBoxLayoutManager::SendFTest(const RPBoxLayoutArg& rArg) {
     switch (rArg.command) {
     case RPBoxLayoutArg::EFTestCommand_OpenMitt: {
-        mpFTest->Open(1);
+        mpFTest->Open(RPBoxLytFTest::cKind_Mitt);
         break;
     }
 
     case RPBoxLayoutArg::EFTestCommand_CloseMitt: {
-        mpFTest->Close(1);
+        mpFTest->Close(RPBoxLytFTest::cKind_Mitt);
         break;
     }
 
     case RPBoxLayoutArg::EFTestCommand_OpenBall: {
-        mpFTest->Open(2);
+        mpFTest->Open(RPBoxLytFTest::cKind_Ball);
         break;
     }
 
     case RPBoxLayoutArg::EFTestCommand_CloseBall: {
-        mpFTest->Close(2);
+        mpFTest->Close(RPBoxLytFTest::cKind_Ball);
         break;
     }
 
     case RPBoxLayoutArg::EFTestCommand_OpenSandbag: {
-        mpFTest->Open(3);
+        mpFTest->Open(RPBoxLytFTest::cKind_Sandbag);
         break;
     }
 
     case RPBoxLayoutArg::EFTestCommand_CloseSandbag: {
-        mpFTest->Close(3);
+        mpFTest->Close(RPBoxLytFTest::cKind_Sandbag);
         break;
     }
 
-    case RPBoxLayoutArg::EFTestCommand_SetScale: {
-        f32 scale = rArg.scale;
-        mpFTest->SetTimeRatio(scale);
+    case RPBoxLayoutArg::EFTestCommand_SetTimeRatio: {
+        f32 ratio = rArg.timeRatio;
+        mpFTest->SetTimeRatio(ratio);
         break;
     }
 
@@ -267,8 +267,8 @@ bool RPBoxLayoutManager::IsExplainActive() const {
     return mpExplain->IsActive();
 }
 
-void RPBoxLayoutManager::SetFTestScale(f32 scale) {
-    mpFTest->SetTimeRatio(scale);
+void RPBoxLayoutManager::SetFTestTimeRatio(f32 ratio) {
+    mpFTest->SetTimeRatio(ratio);
 }
 
 void RPBoxLayoutManager::SetGaugeTime(int frame) {

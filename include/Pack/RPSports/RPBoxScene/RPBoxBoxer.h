@@ -1254,8 +1254,7 @@ public:
             return mActionMgr.GetState();
         }
         /**
-         * @brief Gets the strength of the hit
-         * @details 0 without a hit, 1 to 3 by the damage, 4 for a counter.
+         * @brief Gets the strength of the hit (RPBoxHitStrength)
          */
         int GetHitStrength() const {
             return mPunch.unk114;

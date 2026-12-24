@@ -45,7 +45,7 @@ static const int SWING_SES[] = {
     RPBoxSound::ESwingSe_Jab,  RPBoxSound::ESwingSe_Upper,
     RPBoxSound::ESwingSe_Hook, RPBoxSound::ESwingSe_Jab,
 };
-//! Effect (EHit) by strength of the hit, see RPBoxArm::GetHitStrength
+//! Effect (EHit) by RPBoxHitStrength
 static const int HIT_EFFECTS[] = {0, 0, 1, 2, 2};
 
 //! Distance from the body to the life ring in the own view, X is not used
@@ -655,14 +655,14 @@ void RPBoxEffect::Calc() {
                         mpBoxer->mSlot, i, RPBoxSound::EHitSe_Trainer, power);
                 } else {
                     int se = RPBoxSound::EHitSe_Small;
-                    if (strength == 4) {
+                    if (strength == RPBoxHitStrength_Counter) {
                         se = RPBoxSound::EHitSe_Counter;
                     } else if (pArm->mPunch.mResult ==
                                RPBoxPunch::EResult_Body) {
                         se = RPBoxSound::EHitSe_Body;
-                    } else if (strength == 2) {
+                    } else if (strength == RPBoxHitStrength_Middle) {
                         se = RPBoxSound::EHitSe_Middle;
-                    } else if (strength == 3) {
+                    } else if (strength == RPBoxHitStrength_Hard) {
                         se = RPBoxSound::EHitSe_Big;
                     }
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(

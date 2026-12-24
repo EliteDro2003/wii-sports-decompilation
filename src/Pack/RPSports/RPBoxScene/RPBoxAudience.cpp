@@ -50,16 +50,6 @@ static const u16 CHEER_WAIT = 120;
 static const u16 BACK_ICON_SIZE = 8;
 
 /**
- * @brief Values of RPBoxDirector::Actions::hitStrength, as in RPBoxCtrl
- */
-enum {
-    EHitStrength_Light = 1,
-    EHitStrength_Middle,
-    EHitStrength_Hard,
-    EHitStrength_Counter,
-};
-
-/**
  * @brief Limits a value to the range from 0 to 1
  */
 static inline f32 Clamp(f32 x) {
@@ -184,31 +174,31 @@ void RPBoxAudience::VF_0x20() {
             RPBoxScene::GetInstance()->GetDirector()->mActions.hitStrength;
 
         if (mVoiceTimer == 0) {
-            if (strength == EHitStrength_Middle) {
+            if (strength == RPBoxHitStrength_Middle) {
                 RPBoxScene::GetInstance()->GetSound()->PlayCheer(
                     RPBoxSound::ECheer_HitMid);
                 mVoiceTimer = CHEER_WAIT;
-            } else if (strength == EHitStrength_Hard ||
-                       strength == EHitStrength_Counter) {
+            } else if (strength == RPBoxHitStrength_Hard ||
+                       strength == RPBoxHitStrength_Counter) {
                 RPBoxScene::GetInstance()->GetSound()->PlayCheer(
                     RPBoxSound::ECheer_Hit);
                 mVoiceTimer = CHEER_WAIT;
             }
         }
 
-        if (strength == EHitStrength_Light) {
+        if (strength == RPBoxHitStrength_Light) {
             mSoundLevel += 0.04f;
             mAnmLevel += 0.04f;
             mAnmBurst += 0.32f;
-        } else if (strength == EHitStrength_Middle) {
+        } else if (strength == RPBoxHitStrength_Middle) {
             mSoundLevel += 0.05f;
             mAnmLevel += 0.05f;
             mAnmBurst += 0.4f;
-        } else if (strength == EHitStrength_Hard) {
+        } else if (strength == RPBoxHitStrength_Hard) {
             mSoundLevel += 0.1f;
             mAnmLevel += 0.1f;
             mAnmBurst += 0.8f;
-        } else if (strength == EHitStrength_Counter) {
+        } else if (strength == RPBoxHitStrength_Counter) {
             mSoundLevel += 0.2f;
             mAnmLevel += 0.2f;
             mAnmBurst += 1.6f;
