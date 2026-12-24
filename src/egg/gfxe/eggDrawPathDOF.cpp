@@ -161,17 +161,6 @@ void DrawPathDOF::internalDraw(u16 step) {
     }
 }
 
-// NOTE: Does not match yet (8 lines, order only). The original loads the far
-// and then the near Z of the first GXSetFog call after its color. Getters by
-// value load them in that order, but before the color. Getters that return a
-// reference load them after the color, but near first (4 lines). The getters do
-// return by value: with either one as a reference, linked units break.
-// Tried: locals and references for each argument, a color local, reference,
-// array or inline helper, and inline helpers around the call. Only GetNearZ as a
-// reference leaves 8 lines, only GetFarZ 6, but GetFarZ as a reference breaks
-// internalCalc. Overloads that are not const, getters that call another getter,
-// and casts on the arguments change nothing. A search of 300 seconds found
-// nothing below 4 lines.
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -230,10 +219,9 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
 
             StateGX::setPixelFormatGX(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
 
-            GXSetFog(GX_FOG_PERSP_LIN, (GXColor){0, 0, 63, 255},
-                     mFocusDist - mFocusRange / 2.0f,
+            GXSetFog(GX_FOG_PERSP_LIN, mFocusDist - mFocusRange / 2.0f,
                      mFocusDist + mFocusRange / 2.0f, rScreen.GetNearZ(),
-                     rScreen.GetFarZ());
+                     rScreen.GetFarZ(), (GXColor){0, 0, 63, 255});
             GXSetFogRangeAdj(GX_FALSE, 0, NULL);
 
             DrawGX::SetMat_ColorChannel(DrawGX::COLORCHAN_COLOR);
@@ -266,8 +254,8 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
             DrawGX::SetVtxState(DrawGX::VTX_TYPE_SCREEN_TEXTURE_LU);
             DrawGX::DrawScreenTexture(mtx, clear);
 
-            GXSetFog(GX_FOG_NONE, (GXColor){0, 0, 0, 255}, 0.0f, 1.0f, 0.0f,
-                     1.0f);
+            GXSetFog(GX_FOG_NONE, 0.0f, 1.0f, 0.0f, 1.0f,
+                     (GXColor){0, 0, 0, 255});
 
             StateGX::setPixelFormatGX(StateGX::getDefaultPixelFormat(),
                                       StateGX::getDefaultZFmt16());
