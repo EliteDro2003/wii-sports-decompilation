@@ -21,6 +21,10 @@ class RPUtlLytFrameCursor;
 
 /**
  * @brief Sports Pack golf course select scene
+ *
+ * The player selects the nine holes or one of the three courses with three
+ * holes, with the pointer or the direction buttons. The choice goes to
+ * RPSportsStaticMem, and the golf scene starts.
  */
 class RPGolCourseSelectScene : public RPSysScene {
 public:
@@ -39,56 +43,60 @@ public:
 private:
     static const int COURSE_MAX = 4;
 
+    //! State of the screen
     enum EState {
         EState_Start,
-        EState_In,
+        EState_In, //!< The screen appears
         EState_Wait,
     };
 
+    //! State of the button of a course
     enum EButtonState {
-        EButtonState_On, //!< Pointed at
+        EButtonState_On, //!< Selected
         EButtonState_Off,
         EButtonState_Push,
     };
 
+    //! State of the back button
     enum EBackState {
         EBackState_Start,
-        EBackState_In,
+        EBackState_In, //!< The button appears
         EBackState_Wait,
-        EBackState_Focus,
+        EBackState_Focus, //!< Pointed at
         EBackState_Push,
-        EBackState_End,
+        EBackState_End, //!< The scene can change
     };
 
     //! Button of a course
     struct Button {
-        int state;                    // at 0x0
-        int prevState;                // at 0x4
-        RPSysLytAnmObj* pActiveAnm;   // at 0x8
-        RPSysLytAnmObj* pPushAnm;     // at 0xC
-        RPSysLytBounding* pBounding;  // at 0x10
-        nw4r::lyt::Pane* pPane;       // at 0x14
+        int state;                   // at 0x0, EButtonState
+        int prevState;               // at 0x4, or -1 at the start
+        RPSysLytAnmObj* pActiveAnm;  // at 0x8
+        RPSysLytAnmObj* pPushAnm;    // at 0xC
+        RPSysLytBounding* pBounding; // at 0x10, pane for the pointer test
+        nw4r::lyt::Pane* pPane;      // at 0x14, pane that the animations move
     };
 
 private:
-    int unk44;                          // at 0x44
-    bool mIsHide;                       // at 0x48
+    int unk44;                          // at 0x44, set to 0, never read
+    bool mIsHide;                       // at 0x48, never set to true
     RPSysLayout* mpLayout;              // at 0x4C
     RPSysLytResAccessor* mpResAccessor; // at 0x50
     RPSysLytAnmObj* mpInAnm;            // at 0x54
     RPSysLytAnmObj* mpBgAnm;            // at 0x58
-    int mState;                         // at 0x5C
+    int mState;                         // at 0x5C, EState
     nw4r::lyt::Pane* mpBgPane;          // at 0x60
-    Button mButtons[COURSE_MAX];        // at 0x64
-    bool mIsDecided;                    // at 0xC4
+    //! Nine holes, beginner, intermediate and expert
+    Button mButtons[COURSE_MAX]; // at 0x64
+    bool mIsDecided;             // at 0xC4, a button was pushed
     //! Button that the control pad selects, or -1 for the pointer
-    int mCursor;                        // at 0xC8
-    int mLastCursor;                    // at 0xCC
-    RPUtlLytFrameCursor* mpFrameCursor; // at 0xD0
+    int mCursor;                         // at 0xC8
+    int mLastCursor;                     // at 0xCC, last selected button
+    RPUtlLytFrameCursor* mpFrameCursor;  // at 0xD0, frame around the selection
     RPSportsLytBackButton* mpBackButton; // at 0xD4
-    int mBackState;                     // at 0xD8
-    bool mIsBack;                       // at 0xDC
-    int mTimer;                         // at 0xE0
+    int mBackState;                      // at 0xD8, EBackState
+    bool mIsBack;                        // at 0xDC, go back to the main scene
+    int mTimer;                          // at 0xE0, frames since the start
 };
 
 //! @}
