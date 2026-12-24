@@ -376,8 +376,7 @@ f32 RPGolCameraPursuit::GetEdgeRate() {
     if (z < 1.0f) {
         f32 rate = nw4r::math::FSqrt(x * x + y * y) / (-z * mView.fovy);
         return RPGolTreeClamp(
-            RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate),
-                              0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate), 0.0f, 1.0f);
     }
     return 0.0f;
 }

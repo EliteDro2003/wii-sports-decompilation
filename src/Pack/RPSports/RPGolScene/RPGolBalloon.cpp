@@ -109,10 +109,9 @@ void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     // shrinks to almost 0
     f32 scale;
     if (depth < 150.0f) {
-        scale =
-            RPGolTreeClamp(
-                RPGolUtlInline::Map(0.001f, 15.0f, 0.0f, 150.0f, depth),
-                           0.001f, 15.0f);
+        scale = RPGolTreeClamp(
+            RPGolUtlInline::Map(0.001f, 15.0f, 0.0f, 150.0f, depth), 0.001f,
+            15.0f);
     } else if (depth < 3000.0f) {
         scale = RPGolUtlInline::Map(180.0f, 15.0f, 3000.0f, 150.0f, depth);
     } else {
