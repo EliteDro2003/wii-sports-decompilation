@@ -35,8 +35,8 @@ RP_SINGLETON_IMPL_EX(RPSysSceneCreator);
 const RPSysSceneCreator::SceneAttr RPSysSceneCreator::SCENE_ATTR_TABLE[] = {
     // clang-format off
     {ESceneID_RPSysBootScene,               EPackID_AllPack,    ECreateType_Standard, ELoadType_Blank, EExitType_Sibling,  EAudioType_Common, RP_COMMON_DIR,           /* Logo                         */ "ロゴ"},
-    {ESceneID_RPSysPlayerSelectScene,       EPackID_AllPack,    ECreateType_Standard, ELoadType_Blank, EExitType_2,        EAudioType_Common, RP_COMMON_DIR,           /* Player Select                */ "プレイヤーセレクト"},
-    {ESceneID_RPSysNunchukCheckScene,       EPackID_AllPack,    ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Scene,  RP_COMMON_DIR,           /* Nunchuk Check                */ "ヌンチャクチェック"},
+    {ESceneID_RPSysPlayerSelectScene,       EPackID_AllPack,    ECreateType_Standard, ELoadType_Blank, EExitType_NoPlayer, EAudioType_Common, RP_COMMON_DIR,           /* Player Select                */ "プレイヤーセレクト"},
+    {ESceneID_RPSysNunchukCheckScene,       EPackID_AllPack,    ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Scene,  RP_COMMON_DIR,           /* Nunchuk Check                */ "ヌンチャクチェック"},
 
 #if defined(PACK_SPORTS)
     {ESceneID_RPBsbScene,                   EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Standard, EAudioType_Scene,  "RPBsbScene/",           /* Baseball                     */ "野球"},
@@ -45,11 +45,11 @@ const RPSysSceneCreator::SceneAttr RPSysSceneCreator::SCENE_ATTR_TABLE[] = {
     {ESceneID_RPTnsScene,                   EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Standard, EAudioType_Scene,  "RPTnsScene/",           /* Tennis                       */ "テニス"},
     {ESceneID_RPBoxScene,                   EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Standard, EAudioType_Scene,  "RPBoxScene/",           /* Boxing                       */ "ボクシング"},
     {ESceneID_RPSportsPackTitleScene,       EPackID_SportsPack, ECreateType_Standard, ELoadType_Blank, EExitType_Sibling,  EAudioType_Common, "RPSportsTitle/",        /* Sports Pack                  */ "スポーツパック"},
-    {ESceneID_RPSportsMainScene,            EPackID_SportsPack, ECreateType_Standard, ELoadType_Blank, EExitType_2,        EAudioType_Common, "RPSportsCommon/",       /* Sports Menu Select           */ "スポーツメニューセレクト"},
-    {ESceneID_RPSportsTrainingMenuScene,    EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Common, "RPSportsTrainingMenu/", /* Training Menu                */ "トレーニングメニュー"},
-    {ESceneID_RPSportsPhysicalMenuScene,    EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Menu        */ "体力測定メニュー"},
-    {ESceneID_RPSportsPhysicalPreviewScene, EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Explanation */ "体力測定説明"},
-    {ESceneID_RPSportsPhysicalResultScene,  EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Results     */ "体力測定結果"},
+    {ESceneID_RPSportsMainScene,            EPackID_SportsPack, ECreateType_Standard, ELoadType_Blank, EExitType_NoPlayer, EAudioType_Common, "RPSportsCommon/",       /* Sports Menu Select           */ "スポーツメニューセレクト"},
+    {ESceneID_RPSportsTrainingMenuScene,    EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Common, "RPSportsTrainingMenu/", /* Training Menu                */ "トレーニングメニュー"},
+    {ESceneID_RPSportsPhysicalMenuScene,    EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Menu        */ "体力測定メニュー"},
+    {ESceneID_RPSportsPhysicalPreviewScene, EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Explanation */ "体力測定説明"},
+    {ESceneID_RPSportsPhysicalResultScene,  EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Common, "RPSportsPhysical/",     /* Physical Measure Results     */ "体力測定結果"},
     {ESceneID_RPGolCourseSelectScene,       EPackID_SportsPack, ECreateType_Sibling,  ELoadType_Blank, EExitType_Standard, EAudioType_Scene,  "RPGolScene/",           /* Golf Course Select           */ "ゴルフコースセレクト"},
 #endif
     
@@ -65,7 +65,7 @@ const RPSysSceneCreator::SceneAttr RPSysSceneCreator::SCENE_ATTR_TABLE[] = {
     {ESceneID_RPBomScene,                   EPackID_PartyPack,  ECreateType_Sibling,  ELoadType_Blank, EExitType_Standard, EAudioType_Scene,  "RPBomScene/",           /* Bomb                         */ "爆弾"},
     {ESceneID_RPPartyPackTitleScene,        EPackID_PartyPack,  ECreateType_Standard, ELoadType_Blank, EExitType_Sibling,  EAudioType_Common, "RPPartyTitle/",         /* Party Pack                   */ "パーティパック"},
     {ESceneID_RPPartyRootScene,             EPackID_PartyPack,  ECreateType_Standard, ELoadType_Blank, EExitType_Child,    EAudioType_Common, "RPPartyCommon/",        /* Tour Menu                    */ "ツアーメニュー"},
-    {ESceneID_RPPartyMainScene,             EPackID_PartyPack,  ECreateType_Sibling,  ELoadType_Blank, EExitType_3,        EAudioType_Common, "RPPartyCommon/",        /* Tour Menu                    */ "ツアーメニュー"},
+    {ESceneID_RPPartyMainScene,             EPackID_PartyPack,  ECreateType_Sibling,  ELoadType_Blank, EExitType_Menu,     EAudioType_Common, "RPPartyCommon/",        /* Tour Menu                    */ "ツアーメニュー"},
 #endif
     // clang-format on
 };
@@ -96,11 +96,12 @@ s32 RPSysSceneCreator::getEntryIndex(ESceneID id) {
 
 /**
  * @brief Requests a scene change after fading out
- * @details A scene id of -1 will select the current scene.
+ * @details The request fails while an async task runs. If the two scenes use
+ * different sound archives, all sound fades out too.
  *
- * @param id New scene ID
- * @param reconfigure Whether to fully reconfigure the scene
- * @return Success
+ * @param id New scene ID. Not used with reconfigure
+ * @param reconfigure Whether to create the current scene again instead
+ * @return Whether the scene change has started
  */
 bool RPSysSceneCreator::changeSceneAfterFade(s32 id, bool reconfigure) {
     bool success = false;
@@ -152,6 +153,7 @@ bool RPSysSceneCreator::changeSoftReset() {
 EGG::Scene* RPSysSceneCreator::create(s32 id) {
     RPSysScene* pScene = NULL;
 
+    // Only the scenes of the current pack exist in the program
     switch (getPackID(id)) {
     case EPackID_SportsPack: {
 #if defined(PACK_SPORTS)
@@ -189,6 +191,7 @@ EGG::Scene* RPSysSceneCreator::create(s32 id) {
         break;
     }
 
+    // Scenes that all packs share
     case EPackID_AllPack: {
         switch (id) {
         case ESceneID_RPSysBootScene: {
@@ -220,6 +223,7 @@ EGG::Scene* RPSysSceneCreator::create(s32 id) {
     }
     }
 
+    // Pass on the attributes that the scene itself needs
     if (pScene != NULL) {
         if (getLoadType(id) == ELoadType_Message) {
             pScene->enableLoadMessage();
@@ -236,9 +240,10 @@ EGG::Scene* RPSysSceneCreator::create(s32 id) {
 }
 
 /**
- * @brief Destroys the specified scene
- *
- * @param id Scene ID
+ * @brief Ends the program if a return to the Wii Menu or a power off was
+ * requested
+ * @details EGG::SceneManager calls this for each scene that it destroys. The
+ * scene needs nothing else from here.
  */
 void RPSysSceneCreator::destroy(s32 /* id */) {
     if (RP_GET_INSTANCE(RPSysSceneMgr)->isApplicationEndReserved()) {
