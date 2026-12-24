@@ -1446,26 +1446,24 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
-// Guessed helper. With it the tens are in r4 as in the original (30 to 18 lines).
-// What is left (5 instructions): the original keeps the index of the digit in r0 and
-// the model of the tens in r3; here the model takes r0 first and the index gets r5.
-// Found on 2026-12-23: MWCC colours values made while it writes the code before
+// Guessed helper. With it the tens are in r4 as in the original.
+// REVIEW: the store of NULL right before the store of pTens does nothing and
+// leaves no code. The owner accepted it on 2026-12-24 as the only form found
+// that matches. Writing the store of pTens twice works as well.
+// Why it is needed: MWCC colours values made while it writes the code before
 // named locals, and named locals from the last declared to the first. A local that
 // is set once and used once in the same block, with no store between, counts as a
-// made value. So the model of the tens must be a real local, declared before digit.
-// The unit is SAFE with either of these, but both have a line that does nothing, so
-// they are not committed (owner decision):
-//     RPGrpModel* pTens = mpNumber[1][tens][i * 4 + j * 2 + 1];
-//     mpDigit[i][j * DIGIT_MAX + 2] = NULL;   // or the next line written twice
-//     mpDigit[i][j * DIGIT_MAX + 2] = pTens;
-// The model of the ones must stay in place (as a real local it takes r5).
+// made value. The model of the tens must be a real local, declared before digit,
+// so that the index of the digit gets r0 and the model r3. The model of the ones
+// must stay in place (as a real local it takes r5).
 // No effect (about 70 forms): a local alone, const, void*, register, an own scope,
 // one variable for both models or reused for the hidden model, a second unused
 // local, an empty inline or an empty if on the local, a getter that returns a named
 // local, a setter by value, by const reference or with a constant test, digit
 // declared first or set between the load and the store. With the digit block
 // between the load and the store the registers are right, but the store moves
-// behind the branch.
+// behind the branch. The original most likely mentioned the model of the tens
+// once more in this block, for example in an assertion.
 inline void RPSportsText3DScore::SetNumbers(int i, int j) {
     int tens = mScore[i][j] / 10;
     int ones = mScore[i][j] - tens * 10;
@@ -1473,7 +1471,9 @@ inline void RPSportsText3DScore::SetNumbers(int i, int j) {
     if (tens > 0) {
         mpDigit[i][j * DIGIT_MAX + 0] = NULL;
         mpDigit[i][j * DIGIT_MAX + 1] = mpNumber[1][ones][i * 4 + j * 2];
-        mpDigit[i][j * DIGIT_MAX + 2] = mpNumber[1][tens][i * 4 + j * 2 + 1];
+        RPGrpModel* pTens = mpNumber[1][tens][i * 4 + j * 2 + 1];
+        mpDigit[i][j * DIGIT_MAX + 2] = NULL;
+        mpDigit[i][j * DIGIT_MAX + 2] = pTens;
 
         int digit = 1;
         if (i == 0) {
