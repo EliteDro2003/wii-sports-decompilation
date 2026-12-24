@@ -141,8 +141,8 @@ extern "C" bool RPBowLaneIsPinFallen(PinPhysicsBody* pBody);
 extern "C" void fn_80329350(LaneBvhData* pBvh);
 
 // Draws a pin's debug shapes (in RPBowPin.cpp)
-extern "C" void fn_80329658(PinPhysicsBody* pBody, bool flag0, bool flag1,
-                            bool flag2);
+extern "C" void RPBowPinDebugDraw(PinPhysicsBody* pBody, bool flag0,
+                                  bool flag1, bool flag2);
 
 // Begins a triangle strip (in RPUtility)
 extern "C" void fn_801C3AD0(u32 color, int arg1, int arg2);
@@ -195,12 +195,13 @@ public:
 };
 
 // Sets up a pin at its start position (in RPBowPin.cpp)
-extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                            f32 a, f32 b, f32 c, const f32* p0, const f32* p1,
-                            const f32* p2, const f32* p3);
+extern "C" void RPBowPinSetup(PinPhysicsBody* pBody,
+                              const nw4r::math::VEC3* pPos, f32 a, f32 b, f32 c,
+                              const f32* p0, const f32* p1, const f32* p2,
+                              const f32* p3);
 
 extern "C" void RPBowLaneBuildBackSlope();
-extern "C" void fn_8032A81C(PhysicsBody* pBody);
+extern "C" void RPBowPinCreate(PhysicsBody* pBody);
 
 // RPBowDebugRecord::addEvent. The call in ThrowBall passes a
 // temporary, so the last parameter has to be a reference there.
@@ -284,7 +285,7 @@ struct RPBowPinCopy : public PhysicsBody {
     nw4r::math::MTX34 invMtx;  // at 0x138
     f32 height;                // at 0x168
     f32 centerHeight;          // at 0x16C
-    PinSubVecs pinVecs[8];     // at 0x170
+    PinSphere pinVecs[8];      // at 0x170
     u8 isFallen;               // at 0x250
     u8 isActive;               // at 0x251
     int pOutlineRadii;         // at 0x254
@@ -341,10 +342,14 @@ struct RPBowSoundView : public RPBowSoundBase {
 extern "C" {
 // These are in RPBowRigid.cpp and RPBowPin.cpp
 
-void fn_80328C00(PinPhysicsBody* pBody);           // applies the step's changes
-void fn_80329F18(PinPhysicsBody* pBody);           // tests whether it settled
-void fn_8032A0A0(PinPhysicsBody* pBody);           // moves its sound
-void fn_8032A0BC(PinPhysicsBody* pBody, f32 rate); // starts a step
+// Applies the changes of the step
+void RPBowRigidApplyDeltas(PinPhysicsBody* pBody);
+// Tests whether the pin has settled
+void RPBowPinCheckSettled(PinPhysicsBody* pBody);
+// Moves the sound of the pin
+void RPBowPinMoveSound(PinPhysicsBody* pBody);
+// Starts a step
+void RPBowPinStep(PinPhysicsBody* pBody, f32 rate);
 }
 
 // What the player does to the rolling ball: the members of RPBowLane from
@@ -566,14 +571,14 @@ extern "C" inline f32 RPBowLaneGetElement(f32* pArray, int idx) {
  * @brief Puts the pin setter back into its first state
  */
 extern "C" inline void RPBowLaneResetPinsetter(RPBowPinsetter* p) {
-    p->mSequencePhase = 0;
-    p->mPrimaryState = 0;
-    p->mFrameTimer = 0.0f;
+    p->mNextStage = 0;
+    p->mStage = 0;
+    p->mFrame = 0.0f;
 }
 
 extern "C" inline void RPBowLaneSetPinFallen(PinPhysicsBody* pBody,
                                              bool value) {
-    pBody->unkFlag_0x250 = value;
+    pBody->isFallen = value;
 }
 
 /**
@@ -597,14 +602,14 @@ extern "C" inline void RPBowLaneSetPinActive(PinPhysicsBody* pBody,
  * @brief Tests whether the pin has hit the floor behind the lane
  */
 extern "C" inline int RPBowLaneHasPinHitPitFloor(PinPhysicsBody* pBody) {
-    return pBody->flag_0x290;
+    return pBody->hasHitPitFloor;
 }
 
 /**
  * @brief Tests whether the pin has hit the slope behind the pins
  */
 extern "C" inline int RPBowLaneHasPinHitSlope(PinPhysicsBody* pBody) {
-    return pBody->flag_0x29C;
+    return pBody->hasHitSlope;
 }
 
 /**
@@ -617,10 +622,10 @@ extern "C" inline void RPBowLaneSetPinSettleLimits(PinPhysicsBody* pBody,
                                                    f32 fallenMaxSpin,
                                                    f32 standingMaxMove,
                                                    f32 standingMaxSpin) {
-    pBody->field_0x27C = fallenMaxMove;
-    pBody->field_0x280 = fallenMaxSpin;
-    pBody->field_0x284 = standingMaxMove;
-    pBody->field_0x288 = standingMaxSpin;
+    pBody->fallenMaxMove = fallenMaxMove;
+    pBody->fallenMaxSpin = fallenMaxSpin;
+    pBody->standingMaxMove = standingMaxMove;
+    pBody->standingMaxSpin = standingMaxSpin;
 }
 
 extern "C" inline int RPBowLaneIsPinSettled(RPBowMisc* pBody) {
@@ -628,7 +633,7 @@ extern "C" inline int RPBowLaneIsPinSettled(RPBowMisc* pBody) {
 }
 
 extern "C" inline void* RPBowLaneGetPinEffect(PinPhysicsBody* pBody) {
-    return pBody->unkPtr_0x2A0;
+    return pBody->pEffect;
 }
 
 extern "C" inline void RPBowLaneSetPinBit(RPBowPinBits* pBits, int idx) {
@@ -667,7 +672,7 @@ extern "C" inline void RPBowLaneSetFullRack(RPBowLane* pLane) {
 }
 
 extern "C" inline bool RPBowLaneIsPinFallen(PinPhysicsBody* pBody) {
-    return pBody->unkFlag_0x250;
+    return pBody->isFallen;
 }
 
 extern "C" inline bool RPBowLaneIsPinActive(PinPhysicsBody* pBody) {
@@ -679,7 +684,7 @@ extern "C" inline bool RPBowLaneIsPinActive(PinPhysicsBody* pBody) {
  */
 extern "C" inline nw4r::math::VEC3*
 RPBowLaneGetPinStartPos(PinPhysicsBody* pBody) {
-    return &pBody->field_0xFC;
+    return &pBody->startPos;
 }
 
 extern "C" inline void RPBowLaneSetPinLinearDamping(RPBowBodyDamping* p,
@@ -804,7 +809,7 @@ f32 gUnusedTuning1;
  * @brief Gets the height of a standing pin's center above the lane
  */
 f32 RPBowLane::GetPinCenterHeight() {
-    return gBowlingPhysicsData.field_90;
+    return gBowlingPhysicsData.pinCenterHeight;
 }
 
 /**
@@ -860,8 +865,8 @@ void RPBowLane::Init(int type, int num, f32 xOffset,
     for (int i = 0; i < pinCount; i++) {
         pPinManager->pPinBodies[i] =
             new (RPBowLaneAllocBuffer(sizeof(PinPhysicsBody))) PinPhysicsBody;
-        fn_8032A81C(pPinManager->pPinBodies[i]);
-        pPinManager->pPinBodies[i]->fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+        RPBowPinCreate(pPinManager->pPinBodies[i]);
+        pPinManager->pPinBodies[i]->Init(10.0f, 0.5f, 1.0f, 0.0f);
     }
 
     for (int i = 0; i < EFFECT_NUM; i++) {
@@ -887,7 +892,7 @@ void RPBowLane::Init(int type, int num, f32 xOffset,
     pSoundObject = new RPBowSoundObject;
     replaySlot = 0;
     pPinSetter = pSetter;
-    pSetter->setOffsetXZ(xOffset, -pData->field_18);
+    pSetter->SetPos(xOffset, -pData->headPinDistance);
     RPBowLaneBuildBackSlope();
     pUnused = NULL;
     replaySaveZ = -9999.0f;
@@ -904,7 +909,7 @@ void RPBowLane::Reset() {
     std::memset(&throwContext, 0, sizeof(ThrowContext));
     replaySlot = 0;
     replayCount = 0;
-    resetPinSetterState(0);
+    ResetPinSetter(0);
     RPBowLaneSetFullRack(this);
 }
 
@@ -917,10 +922,10 @@ void RPBowLane::SetupPinRack() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
     for (int i = 0; i < pinCount; i++) {
-        f32 z = -pData->field_18;
+        f32 z = -pData->headPinDistance;
         nw4r::math::VEC3 pos;
-        f32 dx = pData->field_08;
-        f32 dz = -pData->field_0C;
+        f32 dx = pData->pinSpacingX;
+        f32 dz = -pData->pinSpacingZ;
         f32 left = 0.5f * -dx;
 
         if (i == 0) {
@@ -936,14 +941,15 @@ void RPBowLane::SetupPinRack() {
                                    0.0f, 3.0f * dz + z);
         }
 
-        fn_8032A7E4(pPinManager->pPinBodies[i], &pos, pData->field_8C,
-                    pData->field_90, pData->field_94, &pData->field_184,
-                    &pData->field_1C4, &pData->field_158, &pData->field_1A4);
+        RPBowPinSetup(pPinManager->pPinBodies[i], &pos, pData->pinHeight,
+                      pData->pinCenterHeight, pData->pinSpinLimit,
+                      &pData->sphereRadius0, &pData->sphereSpacing0,
+                      &pData->outlineRadius0, &pData->wideSphereRadius0);
     }
 
-    RPBowLaneSetMeshTuning(pLaneBvhData, pData->field_10, pData->field_20,
+    RPBowLaneSetMeshTuning(pLaneBvhData, pData->laneEndZ, pData->field_20,
                            pData->field_24, pData->field_28, pData->field_2C,
-                           pData->field_34);
+                           pData->backWallMinHeight);
 }
 
 /**
@@ -963,8 +969,8 @@ void RPBowLane::SetPins(PinStatus* pStatus) {
 
         pPinManager->pPinBodies[i]->Reset();
         RPBowLaneSetPinSettleLimits(pPinManager->pPinBodies[i],
-                                    pData->field_204, pData->field_208,
-                                    pData->field_204, pData->field_208);
+                                    pData->restMaxMove, pData->restMaxSpin,
+                                    pData->restMaxMove, pData->restMaxSpin);
     }
 
     std::memset(&throwContext, 0, sizeof(ThrowContext));
@@ -1006,7 +1012,7 @@ extern "C" void RPBowLanePlayPinHitEffect(RPBowLane* pLane,
  * @brief Updates the pin setter, then runs one frame of the lane
  */
 void RPBowLane::Update() {
-    if (updatePinSetter()) {
+    if (UpdatePinSetter()) {
         RPBowLaneCalcFrame(this, &gBowlingPhysicsData);
     }
 }
@@ -1187,8 +1193,8 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
         // Move the pins and find out which ones have fallen
         for (int i = 0; i < pLane->pinCount; i++) {
-            fn_8032A0BC(pLane->pPinManager->pPinBodies[i],
-                        pThrow->pinRadiusRate);
+            RPBowPinStep(pLane->pPinManager->pPinBodies[i],
+                         pThrow->pinRadiusRate);
             RPBowLaneSetPinFallen(
                 pLane->pPinManager->pPinBodies[i],
                 pLane->IsPinFallen(
@@ -1217,7 +1223,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                 if (reinterpret_cast<nw4r::math::VEC3*>(
                         RPBowLaneGetPinPos(reinterpret_cast<u8*>(
                             pLane->pPinManager->pPinBodies[i])))
-                        ->z < pData->field_40) {
+                        ->z < pData->pinRemoveZ) {
                     RPBowLaneSetPinActive(pLane->pPinManager->pPinBodies[i],
                                           false);
                 }
@@ -1242,7 +1248,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                         pLane->CollidePinWithBall(
                             pLane->pPinManager->pPinBodies[i], pData,
                             reinterpret_cast<ThrowContext*>(pThrow), &pose,
-                            &rest, &inv, pData->field_B8);
+                            &rest, &inv, pData->spinPushRate);
                     } else {
                         pLane->CollidePitPinWithBall(
                             pLane->pPinManager->pPinBodies[i], pData,
@@ -1266,9 +1272,9 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
             if (pThrow->throwState == ThrowContext::EState_Rolling) {
                 pThrow->isBesideLane = false;
                 if (pLane->pBall->GetPos().x - pLane->laneXOffset <
-                        -pData->field_44 ||
+                        -pData->besideLaneX ||
                     pLane->pBall->GetPos().x - pLane->laneXOffset >
-                        1.0f + pData->field_44) {
+                        1.0f + pData->besideLaneX) {
                     pThrow->isBesideLane = true;
                 }
             }
@@ -1276,13 +1282,13 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
         // Apply what the collisions did to the pins
         for (int i = 0; i < pLane->pinCount; i++) {
-            fn_80328C00(pLane->pPinManager->pPinBodies[i]);
+            RPBowRigidApplyDeltas(pLane->pPinManager->pPinBodies[i]);
         }
 
         // The wider pins last only for the first steps after the impact
         if (pThrow->throwState == ThrowContext::EState_Impact) {
             if (++pThrow->impactSteps >
-                reinterpret_cast<int&>(pData->field_138) * 4) {
+                reinterpret_cast<int&>(pData->widePinFrames) * 4) {
                 pThrow->pinRadiusRate = 0.0f;
             }
         }
@@ -1293,7 +1299,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
     // A ball that misses every pin starts the impact at the end of the pins
     if (pThrow->throwState == ThrowContext::EState_Rolling &&
-        pLane->GetBallPos().z < pData->field_10) {
+        pLane->GetBallPos().z < pData->laneEndZ) {
         pThrow->throwState = ThrowContext::EState_Impact;
         pThrow->impactVelocity = pLane->pBall->GetVec1C();
     }
@@ -1306,7 +1312,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
         pThrow->impactFrames++;
         f32 end = pLane->laneType == RPBowLane::EType_PowerThrows
                       ? -250.0f
-                      : pData->field_10;
+                      : pData->laneEndZ;
 
         if (pThrow->impactFrames > 60 &&
             (RPBowLaneGetLength(reinterpret_cast<Vec*>(
@@ -1314,17 +1320,17 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
              pLane->GetBallPos().z < end) &&
             pLane->GetBallPos().z < -10.0f) {
             // Fallen pins may move more and more and still count as settled
-            f32 maxMove = pData->field_20C * (pThrow->impactFrames - 60) +
-                          pData->field_204;
-            f32 maxSpin = pData->field_210 * (pThrow->impactFrames - 60) +
-                          pData->field_208;
+            f32 maxMove = pData->restMoveGrowth * (pThrow->impactFrames - 60) +
+                          pData->restMaxMove;
+            f32 maxSpin = pData->restSpinGrowth * (pThrow->impactFrames - 60) +
+                          pData->restMaxSpin;
 
             for (int i = 0; i < pLane->pinCount; i++) {
                 if (RPBowLaneIsPinActive(pLane->pPinManager->pPinBodies[i])) {
                     RPBowLaneSetPinSettleLimits(
                         pLane->pPinManager->pPinBodies[i], maxMove, maxSpin,
-                        pData->field_204, pData->field_208);
-                    fn_80329F18(pLane->pPinManager->pPinBodies[i]);
+                        pData->restMaxMove, pData->restMaxSpin);
+                    RPBowPinCheckSettled(pLane->pPinManager->pPinBodies[i]);
                     if (!RPBowLaneIsPinSettled(reinterpret_cast<RPBowMisc*>(
                             pLane->pPinManager->pPinBodies[i]))) {
                         movingNum++;
@@ -1350,7 +1356,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
             if (movingNum == 0 || standingNum == 0 || isTimeUp) {
                 pThrow->isOver = true;
-                pLane->triggerPinSetter(standingNum == 0);
+                pLane->StartPinSetter(standingNum == 0);
             }
         }
     }
@@ -1372,7 +1378,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     } else {
         if (pThrow->impactFrames > 480 && !pThrow->isOver) {
             pThrow->isOver = true;
-            pLane->triggerPinSetter(false);
+            pLane->StartPinSetter(false);
         }
         if (pThrow->throwState == ThrowContext::EState_Rolling ||
             pThrow->throwState == ThrowContext::EState_Impact) {
@@ -1408,7 +1414,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     // The ball rolled back to the player, or never left
     if (pThrow->throwState == ThrowContext::EState_Rolling &&
         pThrow->frameCount > 120 &&
-        pLane->GetBallPos().z > pData->field_58) {
+        pLane->GetBallPos().z > pData->freeBoxMaxZ) {
         pThrow->isBallReturned = true;
         pThrow->isDropped = true;
         if (pLane->laneType == RPBowLane::EType_PowerThrows) {
@@ -1419,7 +1425,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     // Move the sounds to the pins and to the ball
     for (int i = 0; i < pLane->pinCount; i++) {
         if (RPBowLaneIsPinActive(pLane->pPinManager->pPinBodies[i])) {
-            fn_8032A0A0(pLane->pPinManager->pPinBodies[i]);
+            RPBowPinMoveSound(pLane->pPinManager->pPinBodies[i]);
         }
     }
 
@@ -1444,35 +1450,39 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                     f32 dist = -mtx._23;
 
                     f32 color;
-                    if (dist <= pData->field_248) {
-                        color = pData->field_250;
-                    } else if (dist >= pData->field_24C) {
-                        color = pData->field_254;
+                    if (dist <= pData->effectColorNear) {
+                        color = pData->effectColorStart;
+                    } else if (dist >= pData->effectColorFar) {
+                        color = pData->effectColorEnd;
                     } else {
-                        color = (pData->field_254 - pData->field_250) *
-                                    ((dist - pData->field_248) /
-                                     (pData->field_24C - pData->field_248)) +
-                                pData->field_250;
+                        color =
+                            (pData->effectColorEnd - pData->effectColorStart) *
+                                ((dist - pData->effectColorNear) /
+                                 (pData->effectColorFar -
+                                  pData->effectColorNear)) +
+                            pData->effectColorStart;
                     }
 
                     f32 alpha;
-                    if (dist <= pData->field_258) {
-                        alpha = pData->field_260;
-                    } else if (dist >= pData->field_25C) {
-                        alpha = pData->field_264;
+                    if (dist <= pData->effectAlphaNear) {
+                        alpha = pData->effectAlphaStart;
+                    } else if (dist >= pData->effectAlphaFar) {
+                        alpha = pData->effectAlphaEnd;
                     } else {
-                        alpha = (pData->field_264 - pData->field_260) *
-                                    ((dist - pData->field_258) /
-                                     (pData->field_25C - pData->field_258)) +
-                                pData->field_260;
+                        alpha =
+                            (pData->effectAlphaEnd - pData->effectAlphaStart) *
+                                ((dist - pData->effectAlphaNear) /
+                                 (pData->effectAlphaFar -
+                                  pData->effectAlphaNear)) +
+                            pData->effectAlphaStart;
                     }
 
                     // The effect sits at the foot of the pin
                     int c = static_cast<int>(255.0f * color);
                     int a = static_cast<int>(255.0f * alpha);
-                    mtx._03 -= mtx._01 * pData->field_90;
-                    mtx._13 -= mtx._11 * pData->field_90;
-                    mtx._23 -= mtx._21 * pData->field_90;
+                    mtx._03 -= mtx._01 * pData->pinCenterHeight;
+                    mtx._13 -= mtx._11 * pData->pinCenterHeight;
+                    mtx._23 -= mtx._21 * pData->pinCenterHeight;
 
                     PIN_EFFECT(pLane, i)->setColor(c, c, c, a);
                     PIN_EFFECT(pLane, i)->setMtx(mtx);
@@ -1520,7 +1530,8 @@ void RPBowLane::UpdateBallState() {
         static_cast<f32>(pBall->GetAxisZ().z),
         static_cast<f32>(pBall->GetPos().z));
 
-    if (!throwContext.isSpeedMeasured && pBall->GetPos().z < pData->field_30) {
+    if (!throwContext.isSpeedMeasured &&
+        pBall->GetPos().z < pData->speedMeasureZ) {
         throwContext.isSpeedMeasured = true;
 
         // From units per step to km/h: 4.16665 ms per step (240 steps per
@@ -1546,29 +1557,31 @@ void RPBowLane::DebugDraw() {
 
     for (int i = 0; i < pinCount; i++) {
         if (RPBowLaneIsPinActive(pPinManager->pPinBodies[i])) {
-            fn_80329658(pPinManager->pPinBodies[i], pData->flag_00 != 0,
-                        pData->flag_01 != 0, pData->flag_02 != 0);
+            RPBowPinDebugDraw(pPinManager->pPinBodies[i],
+                              pData->drawPinSpheres != 0,
+                              pData->drawPinOutlines != 0,
+                              pData->drawPinMarkers != 0);
         }
     }
 
     fn_803345F0();
     DebugDrawFriction(pData);
 
-    if (pData->flag_04) {
-        f32 halfWidth = 10.0f * pData->field_14;
+    if (pData->drawBackSlope) {
+        f32 halfWidth = 10.0f * pData->laneWidth;
 
         fn_801C3AD0(0xFF50FF50, 4, 1);
-        RPBowLaneDrawVertex(-halfWidth, 10.0f, pData->field_2BC);
-        RPBowLaneDrawVertex(halfWidth, 10.0f, pData->field_2BC);
-        RPBowLaneDrawVertex(-halfWidth, pData->field_2C8, pData->field_2C0);
-        RPBowLaneDrawVertex(halfWidth, pData->field_2C8, pData->field_2C0);
+        RPBowLaneDrawVertex(-halfWidth, 10.0f, pData->slopeZ0);
+        RPBowLaneDrawVertex(halfWidth, 10.0f, pData->slopeZ0);
+        RPBowLaneDrawVertex(-halfWidth, pData->slopeY1, pData->slopeZ1);
+        RPBowLaneDrawVertex(halfWidth, pData->slopeY1, pData->slopeZ1);
         RPBowLaneEndDraw();
 
         fn_801C3AD0(0xFF50C050, 4, 1);
-        RPBowLaneDrawVertex(-halfWidth, pData->field_2C8, pData->field_2C0);
-        RPBowLaneDrawVertex(halfWidth, pData->field_2C8, pData->field_2C0);
-        RPBowLaneDrawVertex(-halfWidth, pData->field_2CC, pData->field_2C4);
-        RPBowLaneDrawVertex(halfWidth, pData->field_2CC, pData->field_2C4);
+        RPBowLaneDrawVertex(-halfWidth, pData->slopeY1, pData->slopeZ1);
+        RPBowLaneDrawVertex(halfWidth, pData->slopeY1, pData->slopeZ1);
+        RPBowLaneDrawVertex(-halfWidth, pData->slopeY2, pData->slopeZ2);
+        RPBowLaneDrawVertex(halfWidth, pData->slopeY2, pData->slopeZ2);
         RPBowLaneEndDraw();
     }
 }
@@ -1596,7 +1609,7 @@ void RPBowLane::ThrowBall(nw4r::math::VEC3* pVel, u8 isDropped) {
     pBall->UpdateMtx();
 
     nw4r::math::VEC3 point =
-        GetBallPos() + -*pVel * gBowlingPhysicsData.field_110 * 0.25f;
+        GetBallPos() + -*pVel * gBowlingPhysicsData.ballRadius * 0.25f;
     pBall->ApplyContact(EGG::Vector3f(point), EGG::Vector3f(*pVel * 0.25f),
                         1.0f, 0.0f, 0.0f);
 
@@ -1640,8 +1653,8 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
 
     // Each rate goes from 1 for a curved ball to 0 for a straight one, between
     // two limits of its own
-    f32 radiusRate = 1.0f - (dot - pData->field_130) /
-                       (pData->field_134 - pData->field_130);
+    f32 radiusRate = 1.0f - (dot - pData->widePinDotMin) /
+                       (pData->widePinDotMax - pData->widePinDotMin);
     if (radiusRate > 1.0f) {
         radiusRate = 1.0f;
     }
@@ -1649,8 +1662,8 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
         radiusRate = 0.0f;
     }
 
-    f32 ballHitRate = 1.0f - (dot - pData->field_144) /
-                       (pData->field_148 - pData->field_144);
+    f32 ballHitRate = 1.0f - (dot - pData->ballHitDotMin) /
+                       (pData->ballHitDotMax - pData->ballHitDotMin);
     if (ballHitRate > 1.0f) {
         ballHitRate = 1.0f;
     }
@@ -1658,8 +1671,8 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
         ballHitRate = 0.0f;
     }
 
-    f32 slopeRate = 1.0f - (dot - pData->field_14C) /
-                       (pData->field_150 - pData->field_14C);
+    f32 slopeRate = 1.0f - (dot - pData->slopeDotMin) /
+                       (pData->slopeDotMax - pData->slopeDotMin);
     if (slopeRate > 1.0f) {
         slopeRate = 1.0f;
     }
@@ -1676,7 +1689,7 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
     }
 
     // Without a full rack the slope always bounces the most
-    if (pData->flag_06) {
+    if (pData->curveHitsHarder) {
         pLane->throwContext.pinRadiusRate = radiusRate;
         pLane->throwContext.slopeRate = isFullRack ? slopeRate : 1.0f;
         pLane->throwContext.ballHitRate = ballHitRate;
@@ -1688,12 +1701,12 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
 
     pLane->throwContext.ballHitResponse =
         pLane->throwContext.ballHitRate *
-            (pData->field_13C - pData->field_BC) +
-        pData->field_BC;
+            (pData->curveBallHitTurn - pData->ballHitTurn) +
+        pData->ballHitTurn;
     pLane->throwContext.slopeBounce =
         pLane->throwContext.slopeRate *
-            (pData->field_140 - pData->field_E0) +
-        pData->field_E0;
+            (pData->curveSlopeBounce - pData->slopeBounce) +
+        pData->slopeBounce;
 }
 
 /**
@@ -1890,209 +1903,210 @@ void RPBowLane::SetDefaultTuning() {
     std::memset(&gBowlingPhysicsData, 0, sizeof(BowlingPhysicsData));
 
     // The ball
-    gBowlingPhysicsData.field_108 = 4.0f;
-    gBowlingPhysicsData.field_10C = 0.004f;
-    gBowlingPhysicsData.field_114 = 0.0001f;
-    gBowlingPhysicsData.field_118 = 0.0f;
-    gBowlingPhysicsData.field_11C = 0.3f;
-    gBowlingPhysicsData.field_124 = 0.1f;
-    gBowlingPhysicsData.field_128 = 0.0f;
+    gBowlingPhysicsData.ballMass = 4.0f;
+    gBowlingPhysicsData.ballGravity = 0.004f;
+    gBowlingPhysicsData.ballRestSpeed = 0.0001f;
+    gBowlingPhysicsData.ballDrag = 0.0f;
+    gBowlingPhysicsData.ballBounce = 0.3f;
+    gBowlingPhysicsData.ballMinSpeed = 0.1f;
+    gBowlingPhysicsData.ballSpinFriction = 0.0f;
     gBowlingPhysicsData.field_12C = 0.8f;
-    gBowlingPhysicsData.field_120 = 0.1f;
+    gBowlingPhysicsData.ballBackWallBounce = 0.1f;
 
-    // Mostly the pins. 110 is the ball's radius
-    gBowlingPhysicsData.field_70 = -0.0055f;
-    gBowlingPhysicsData.field_60 = 0.1f;
-    gBowlingPhysicsData.field_64 = 0.6f;
-    gBowlingPhysicsData.field_68 = 0.05f;
-    gBowlingPhysicsData.field_6C = 0.5f;
-    gBowlingPhysicsData.field_74 = 0.995f;
-    gBowlingPhysicsData.field_78 = 0.99f;
-    gBowlingPhysicsData.field_80 = 0.2f;
-    gBowlingPhysicsData.field_84 = 1.5f;
+    // The pins, and the radius of the ball
+    gBowlingPhysicsData.pinGravity = -0.0055f;
+    gBowlingPhysicsData.lanePushByDepth = 0.1f;
+    gBowlingPhysicsData.lanePushBySpeed = 0.6f;
+    gBowlingPhysicsData.pinPushByDepth = 0.05f;
+    gBowlingPhysicsData.pinPushBySpeed = 0.5f;
+    gBowlingPhysicsData.pinLinearDamping = 0.995f;
+    gBowlingPhysicsData.pinAngularDamping = 0.99f;
+    gBowlingPhysicsData.pinAngularResponse = 0.2f;
+    gBowlingPhysicsData.ballHitSpinRate = 1.5f;
     gBowlingPhysicsData.field_88 = 0.0f;
-    gBowlingPhysicsData.field_94 = 0.15f;
-    gBowlingPhysicsData.field_110 = 1.075f;
-    gBowlingPhysicsData.field_8C = 3.9f;
-    gBowlingPhysicsData.field_90 = 1.53f;
-    gBowlingPhysicsData.field_7C = 3.0f;
+    gBowlingPhysicsData.pinSpinLimit = 0.15f;
+    gBowlingPhysicsData.ballRadius = 1.075f;
+    gBowlingPhysicsData.pinHeight = 3.9f;
+    gBowlingPhysicsData.pinCenterHeight = 1.53f;
+    gBowlingPhysicsData.pinInteractionRadius = 3.0f;
 
-    // The pin spacing (08, 0C) and the sizes and positions of the lane
-    gBowlingPhysicsData.field_08 = 3.05f;
-    gBowlingPhysicsData.field_0C = 2.642f;
-    gBowlingPhysicsData.field_10 = -192.0f;
-    gBowlingPhysicsData.field_5C = -193.0f;
-    gBowlingPhysicsData.field_14 = 10.66f;
-    gBowlingPhysicsData.field_18 = 182.88f;
-    gBowlingPhysicsData.field_1C = 20.0f;
+    // The pin spacing and the sizes and positions of the lane
+    gBowlingPhysicsData.pinSpacingX = 3.05f;
+    gBowlingPhysicsData.pinSpacingZ = 2.642f;
+    gBowlingPhysicsData.laneEndZ = -192.0f;
+    gBowlingPhysicsData.returnWallZ = -193.0f;
+    gBowlingPhysicsData.laneWidth = 10.66f;
+    gBowlingPhysicsData.headPinDistance = 182.88f;
+    gBowlingPhysicsData.playerZ = 20.0f;
     gBowlingPhysicsData.field_20 = 1.2f;
     gBowlingPhysicsData.field_24 = 1.0f;
     gBowlingPhysicsData.field_28 = -208.6f;
     gBowlingPhysicsData.field_2C = -200.0f;
-    gBowlingPhysicsData.field_30 = -120.0f;
-    gBowlingPhysicsData.field_34 = 0.1f;
-    gBowlingPhysicsData.field_38 = 0.3f;
-    gBowlingPhysicsData.field_3C = 0.6f;
-    gBowlingPhysicsData.field_40 = -210.0f;
-    gBowlingPhysicsData.field_44 = 8.5f;
-    gBowlingPhysicsData.field_48 = 7.6f;
-    gBowlingPhysicsData.field_4C = 6.0f;
-    gBowlingPhysicsData.field_50 = 11.0f;
-    gBowlingPhysicsData.field_54 = -1.0f;
-    gBowlingPhysicsData.field_58 = 3.5f;
+    gBowlingPhysicsData.speedMeasureZ = -120.0f;
+    gBowlingPhysicsData.backWallMinHeight = 0.1f;
+    gBowlingPhysicsData.pinMeshThickness = 0.3f;
+    gBowlingPhysicsData.ballMeshThickness = 0.6f;
+    gBowlingPhysicsData.pinRemoveZ = -210.0f;
+    gBowlingPhysicsData.besideLaneX = 8.5f;
+    gBowlingPhysicsData.sideLanePinMaxX = 7.6f;
+    gBowlingPhysicsData.freeBoxMinX = 6.0f;
+    gBowlingPhysicsData.freeBoxMaxX = 11.0f;
+    gBowlingPhysicsData.freeBoxMinZ = -1.0f;
+    gBowlingPhysicsData.freeBoxMaxZ = 3.5f;
 
     // The radii of a pin's outline, from its foot to its head
-    gBowlingPhysicsData.field_158 = 0.3f;
-    gBowlingPhysicsData.field_15C = 0.45f;
-    gBowlingPhysicsData.field_160 = 0.55f;
-    gBowlingPhysicsData.field_164 = 0.62f;
-    gBowlingPhysicsData.field_168 = 0.53f;
-    gBowlingPhysicsData.field_16C = 0.5f;
-    gBowlingPhysicsData.field_170 = 0.3f;
-    gBowlingPhysicsData.field_174 = 0.32f;
-    gBowlingPhysicsData.field_178 = 0.35f;
-    gBowlingPhysicsData.field_17C = 0.3f;
-    gBowlingPhysicsData.field_180 = 0.0f;
+    gBowlingPhysicsData.outlineRadius0 = 0.3f;
+    gBowlingPhysicsData.outlineRadius1 = 0.45f;
+    gBowlingPhysicsData.outlineRadius2 = 0.55f;
+    gBowlingPhysicsData.outlineRadius3 = 0.62f;
+    gBowlingPhysicsData.outlineRadius4 = 0.53f;
+    gBowlingPhysicsData.outlineRadius5 = 0.5f;
+    gBowlingPhysicsData.outlineRadius6 = 0.3f;
+    gBowlingPhysicsData.outlineRadius7 = 0.32f;
+    gBowlingPhysicsData.outlineRadius8 = 0.35f;
+    gBowlingPhysicsData.outlineRadius9 = 0.3f;
+    gBowlingPhysicsData.outlineRadius10 = 0.0f;
 
     // The radii of a pin's eight collision spheres, from its foot to its head
-    gBowlingPhysicsData.field_184 = 0.35f;
-    gBowlingPhysicsData.field_188 = 0.62f;
-    gBowlingPhysicsData.field_18C = 0.65f;
-    gBowlingPhysicsData.field_190 = 0.55f;
-    gBowlingPhysicsData.field_194 = 0.35f;
-    gBowlingPhysicsData.field_198 = 0.33f;
-    gBowlingPhysicsData.field_19C = 0.37f;
-    gBowlingPhysicsData.field_1A0 = 0.4f;
+    gBowlingPhysicsData.sphereRadius0 = 0.35f;
+    gBowlingPhysicsData.sphereRadius1 = 0.62f;
+    gBowlingPhysicsData.sphereRadius2 = 0.65f;
+    gBowlingPhysicsData.sphereRadius3 = 0.55f;
+    gBowlingPhysicsData.sphereRadius4 = 0.35f;
+    gBowlingPhysicsData.sphereRadius5 = 0.33f;
+    gBowlingPhysicsData.sphereRadius6 = 0.37f;
+    gBowlingPhysicsData.sphereRadius7 = 0.4f;
 
     // The distances between these spheres
-    gBowlingPhysicsData.field_1C4 = 0.4f;
-    gBowlingPhysicsData.field_1C8 = 0.42f;
-    gBowlingPhysicsData.field_1CC = 0.45f;
-    gBowlingPhysicsData.field_1D0 = 0.45f;
-    gBowlingPhysicsData.field_1D4 = 0.42f;
-    gBowlingPhysicsData.field_1D8 = 0.42f;
-    gBowlingPhysicsData.field_1DC = 0.4f;
-    gBowlingPhysicsData.field_1E0 = 0.4f;
+    gBowlingPhysicsData.sphereSpacing0 = 0.4f;
+    gBowlingPhysicsData.sphereSpacing1 = 0.42f;
+    gBowlingPhysicsData.sphereSpacing2 = 0.45f;
+    gBowlingPhysicsData.sphereSpacing3 = 0.45f;
+    gBowlingPhysicsData.sphereSpacing4 = 0.42f;
+    gBowlingPhysicsData.sphereSpacing5 = 0.42f;
+    gBowlingPhysicsData.sphereSpacing6 = 0.4f;
+    gBowlingPhysicsData.sphereSpacing7 = 0.4f;
 
     // How much a hit of each sphere on the boards turns the pin
-    gBowlingPhysicsData.field_1E4 = 1.0f;
-    gBowlingPhysicsData.field_1E8 = 1.0f;
-    gBowlingPhysicsData.field_1EC = 1.0f;
-    gBowlingPhysicsData.field_1F0 = 1.0f;
-    gBowlingPhysicsData.field_1F4 = 1.0f;
-    gBowlingPhysicsData.field_1F8 = 1.0f;
-    gBowlingPhysicsData.field_1FC = 1.0f;
-    gBowlingPhysicsData.field_200 = 1.0f;
+    gBowlingPhysicsData.sphereTurn0 = 1.0f;
+    gBowlingPhysicsData.sphereTurn1 = 1.0f;
+    gBowlingPhysicsData.sphereTurn2 = 1.0f;
+    gBowlingPhysicsData.sphereTurn3 = 1.0f;
+    gBowlingPhysicsData.sphereTurn4 = 1.0f;
+    gBowlingPhysicsData.sphereTurn5 = 1.0f;
+    gBowlingPhysicsData.sphereTurn6 = 1.0f;
+    gBowlingPhysicsData.sphereTurn7 = 1.0f;
 
     // How the pins react to the floor, the lane, the ball and each other
-    gBowlingPhysicsData.field_F8 = 0.3f;
-    gBowlingPhysicsData.field_98 = 0.002f;
-    gBowlingPhysicsData.field_9C = 1.2f;
-    gBowlingPhysicsData.field_A0 = 0.1f;
-    gBowlingPhysicsData.field_A4 = 1.2f;
-    gBowlingPhysicsData.field_E8 = 0.8f;
-    gBowlingPhysicsData.field_EC = 0.0f;
-    gBowlingPhysicsData.field_E0 = 0.5f;
-    gBowlingPhysicsData.field_F0 = 0.3f;
-    gBowlingPhysicsData.field_DC = 1.0f;
-    gBowlingPhysicsData.field_D0 = 0.4f;
-    gBowlingPhysicsData.field_D4 = 0.4f;
-    gBowlingPhysicsData.field_D8 = 1.0f;
-    gBowlingPhysicsData.field_FC = 0.3f;
-    gBowlingPhysicsData.field_100 = 0.3f;
-    gBowlingPhysicsData.field_E4 = 0.1f;
-    gBowlingPhysicsData.field_BC = 0.35f;
-    gBowlingPhysicsData.field_A8 = 1.9f;
-    gBowlingPhysicsData.field_AC = 1.1f;
-    gBowlingPhysicsData.field_B8 = 0.00015f;
-    gBowlingPhysicsData.field_104 = 0.01f;
-    gBowlingPhysicsData.field_B0 = 0.8f;
-    gBowlingPhysicsData.field_B4 = 0.8f;
-    gBowlingPhysicsData.field_C0 = 1.3f;
-    gBowlingPhysicsData.field_C4 = 0.5f;
+    gBowlingPhysicsData.floorTurn = 0.3f;
+    gBowlingPhysicsData.floorPush = 0.002f;
+    gBowlingPhysicsData.floorPushBySpeed = 1.2f;
+    gBowlingPhysicsData.floorFriction = 0.1f;
+    gBowlingPhysicsData.floorFrictionTurn = 1.2f;
+    gBowlingPhysicsData.wallBounce = 0.8f;
+    gBowlingPhysicsData.backWallBounce = 0.0f;
+    gBowlingPhysicsData.slopeBounce = 0.5f;
+    gBowlingPhysicsData.pitFloorBounce = 0.3f;
+    gBowlingPhysicsData.boardsBounce = 1.0f;
+    gBowlingPhysicsData.pitFriction = 0.4f;
+    gBowlingPhysicsData.meshFriction = 0.4f;
+    gBowlingPhysicsData.meshFrictionTurn = 1.0f;
+    gBowlingPhysicsData.boardsTurn = 0.3f;
+    gBowlingPhysicsData.wallTurn = 0.3f;
+    gBowlingPhysicsData.slopeTurn = 0.1f;
+    gBowlingPhysicsData.ballHitTurn = 0.35f;
+    gBowlingPhysicsData.pinHitRate = 1.9f;
+    gBowlingPhysicsData.ballHitRate = 1.1f;
+    gBowlingPhysicsData.spinPushRate = 0.00015f;
+    gBowlingPhysicsData.pitPinPushByDepth = 0.01f;
+    gBowlingPhysicsData.pinHitRateBehind = 0.8f;
+    gBowlingPhysicsData.ballHitRateBehind = 0.8f;
+    gBowlingPhysicsData.pinBounce = 1.3f;
+    gBowlingPhysicsData.pinHitTurn = 0.5f;
     gBowlingPhysicsData.field_C8 = 0.5f;
     gBowlingPhysicsData.field_F4 = 0.5f;
     gBowlingPhysicsData.field_CC = 0.6f;
-    gBowlingPhysicsData.field_154 = 1.0f;
+    gBowlingPhysicsData.overlapFixRate = 1.0f;
 
     // The limits for a pin at rest, and how much they grow per frame
-    gBowlingPhysicsData.field_204 = 0.001f;
-    gBowlingPhysicsData.field_20C = gBowlingPhysicsData.field_204 / 120.0f;
-    gBowlingPhysicsData.field_208 = 0.07f;
-    gBowlingPhysicsData.field_210 = gBowlingPhysicsData.field_208 / 120.0f;
+    gBowlingPhysicsData.restMaxMove = 0.001f;
+    gBowlingPhysicsData.restMoveGrowth =
+        gBowlingPhysicsData.restMaxMove / 120.0f;
+    gBowlingPhysicsData.restMaxSpin = 0.07f;
+    gBowlingPhysicsData.restSpinGrowth =
+        gBowlingPhysicsData.restMaxSpin / 120.0f;
 
     // The speeds that set the volume of the sounds, and switches for sounds
-    gBowlingPhysicsData.field_214 = 0.014722f;
-    gBowlingPhysicsData.field_218 = 0.27f;
-    gBowlingPhysicsData.field_21C = 0.01f;
-    gBowlingPhysicsData.field_220 = 0.3f;
-    gBowlingPhysicsData.field_224 = 0.01f;
-    gBowlingPhysicsData.field_228 = 0.1f;
-    gBowlingPhysicsData.field_22C = 0.01f;
-    gBowlingPhysicsData.field_230 = 0.1f;
-    gBowlingPhysicsData.field_234 = 0.01f;
-    gBowlingPhysicsData.field_238 = 0.3f;
-    gBowlingPhysicsData.field_23C = 0.6f;
-    gBowlingPhysicsData.field_244 = 1;
-    gBowlingPhysicsData.field_245 = 1;
-    gBowlingPhysicsData.field_246 = 1;
+    gBowlingPhysicsData.ballFallMinSpeed = 0.014722f;
+    gBowlingPhysicsData.ballFallMaxSpeed = 0.27f;
+    gBowlingPhysicsData.ballPinMinSpeed = 0.01f;
+    gBowlingPhysicsData.ballPinMaxSpeed = 0.3f;
+    gBowlingPhysicsData.pinPinMinSpeed = 0.01f;
+    gBowlingPhysicsData.pinPinMaxSpeed = 0.1f;
+    gBowlingPhysicsData.pinLaneMinSpeed = 0.01f;
+    gBowlingPhysicsData.pinLaneMaxSpeed = 0.1f;
+    gBowlingPhysicsData.backWallMinSpeed = 0.01f;
+    gBowlingPhysicsData.backWallMaxSpeed = 0.3f;
+    gBowlingPhysicsData.rollMaxSpeed = 0.6f;
+    gBowlingPhysicsData.playBallPinSound = 1;
+    gBowlingPhysicsData.playPinPinSound = 1;
+    gBowlingPhysicsData.playPinLaneSound = 1;
     gBowlingPhysicsData.field_247 = 1;
     reinterpret_cast<int&>(gBowlingPhysicsData.field_240) = 60;
 
     // The friction of the lane: ten static and ten kinetic values, from the
     // player to the pins (see GetFriction)
     // MATCH: The first five are cleared, then set again below.
-    gBowlingPhysicsData.floats[0] = 0.0f;
-    gBowlingPhysicsData.floats[10] = 0.0f;
-    gBowlingPhysicsData.floats[1] = 0.0f;
-    gBowlingPhysicsData.floats[11] = 0.0f;
-    gBowlingPhysicsData.floats[2] = 0.0f;
-    gBowlingPhysicsData.floats[12] = 0.0f;
-    gBowlingPhysicsData.floats[3] = 0.0f;
-    gBowlingPhysicsData.floats[13] = 0.0f;
-    gBowlingPhysicsData.floats[4] = 0.0f;
-    gBowlingPhysicsData.floats[14] = 0.0f;
-    gBowlingPhysicsData.floats[5] = 0.02f;
-    gBowlingPhysicsData.floats[15] = 0.02f;
-    gBowlingPhysicsData.floats[6] = 0.03f;
-    gBowlingPhysicsData.floats[16] = 0.03f;
-    gBowlingPhysicsData.floats[7] = 0.03f;
-    gBowlingPhysicsData.floats[17] = 0.03f;
-    gBowlingPhysicsData.floats[8] = 0.01f;
-    gBowlingPhysicsData.floats[18] = 0.01f;
-    gBowlingPhysicsData.floats[9] = 0.01f;
-    gBowlingPhysicsData.floats[19] = 0.01f;
-    gBowlingPhysicsData.floats[0] = 0.007f;
-    gBowlingPhysicsData.floats[10] = 0.007f;
-    gBowlingPhysicsData.floats[1] = 0.007f;
-    gBowlingPhysicsData.floats[11] = 0.007f;
-    gBowlingPhysicsData.floats[2] = 0.007f;
-    gBowlingPhysicsData.floats[12] = 0.007f;
-    gBowlingPhysicsData.floats[3] = 0.008f;
-    gBowlingPhysicsData.floats[13] = 0.008f;
-    gBowlingPhysicsData.floats[4] = 0.009f;
-    gBowlingPhysicsData.floats[14] = 0.009f;
+    gBowlingPhysicsData.friction[0] = 0.0f;
+    gBowlingPhysicsData.friction[10] = 0.0f;
+    gBowlingPhysicsData.friction[1] = 0.0f;
+    gBowlingPhysicsData.friction[11] = 0.0f;
+    gBowlingPhysicsData.friction[2] = 0.0f;
+    gBowlingPhysicsData.friction[12] = 0.0f;
+    gBowlingPhysicsData.friction[3] = 0.0f;
+    gBowlingPhysicsData.friction[13] = 0.0f;
+    gBowlingPhysicsData.friction[4] = 0.0f;
+    gBowlingPhysicsData.friction[14] = 0.0f;
+    gBowlingPhysicsData.friction[5] = 0.02f;
+    gBowlingPhysicsData.friction[15] = 0.02f;
+    gBowlingPhysicsData.friction[6] = 0.03f;
+    gBowlingPhysicsData.friction[16] = 0.03f;
+    gBowlingPhysicsData.friction[7] = 0.03f;
+    gBowlingPhysicsData.friction[17] = 0.03f;
+    gBowlingPhysicsData.friction[8] = 0.01f;
+    gBowlingPhysicsData.friction[18] = 0.01f;
+    gBowlingPhysicsData.friction[9] = 0.01f;
+    gBowlingPhysicsData.friction[19] = 0.01f;
+    gBowlingPhysicsData.friction[0] = 0.007f;
+    gBowlingPhysicsData.friction[10] = 0.007f;
+    gBowlingPhysicsData.friction[1] = 0.007f;
+    gBowlingPhysicsData.friction[11] = 0.007f;
+    gBowlingPhysicsData.friction[2] = 0.007f;
+    gBowlingPhysicsData.friction[12] = 0.007f;
+    gBowlingPhysicsData.friction[3] = 0.008f;
+    gBowlingPhysicsData.friction[13] = 0.008f;
+    gBowlingPhysicsData.friction[4] = 0.009f;
+    gBowlingPhysicsData.friction[14] = 0.009f;
 
-    // What changes when a curved ball hits the pins (see RPBowLaneStartImpact).
-    // 1A4 to 1C0 are the wider collision spheres.
-    gBowlingPhysicsData.field_1A0 = 0.39999998f;
-    gBowlingPhysicsData.field_130 = 0.9978f;
-    gBowlingPhysicsData.field_134 = 0.9995f;
-    reinterpret_cast<int&>(gBowlingPhysicsData.field_138) = 24;
-    gBowlingPhysicsData.field_1A8 = 0.62f;
-    gBowlingPhysicsData.field_1AC = 0.65f;
-    gBowlingPhysicsData.field_1B0 = 0.55f;
-    gBowlingPhysicsData.field_1B4 = 0.35f;
-    gBowlingPhysicsData.field_1B8 = 0.33f;
-    gBowlingPhysicsData.field_1BC = 0.37f;
-    gBowlingPhysicsData.field_1A4 = 0.55f;
-    gBowlingPhysicsData.field_1C0 = 0.8f;
-    gBowlingPhysicsData.field_144 = 0.9982f;
-    gBowlingPhysicsData.field_148 = 0.9995f;
-    gBowlingPhysicsData.field_13C = 0.6f;
-    gBowlingPhysicsData.field_14C = 0.9982f;
-    gBowlingPhysicsData.field_150 = 0.9995f;
-    gBowlingPhysicsData.field_140 = 1.15f;
+    // What changes when a curved ball hits the pins (see RPBowLaneStartImpact)
+    gBowlingPhysicsData.sphereRadius7 = 0.39999998f;
+    gBowlingPhysicsData.widePinDotMin = 0.9978f;
+    gBowlingPhysicsData.widePinDotMax = 0.9995f;
+    reinterpret_cast<int&>(gBowlingPhysicsData.widePinFrames) = 24;
+    gBowlingPhysicsData.wideSphereRadius1 = 0.62f;
+    gBowlingPhysicsData.wideSphereRadius2 = 0.65f;
+    gBowlingPhysicsData.wideSphereRadius3 = 0.55f;
+    gBowlingPhysicsData.wideSphereRadius4 = 0.35f;
+    gBowlingPhysicsData.wideSphereRadius5 = 0.33f;
+    gBowlingPhysicsData.wideSphereRadius6 = 0.37f;
+    gBowlingPhysicsData.wideSphereRadius0 = 0.55f;
+    gBowlingPhysicsData.wideSphereRadius7 = 0.8f;
+    gBowlingPhysicsData.ballHitDotMin = 0.9982f;
+    gBowlingPhysicsData.ballHitDotMax = 0.9995f;
+    gBowlingPhysicsData.curveBallHitTurn = 0.6f;
+    gBowlingPhysicsData.slopeDotMin = 0.9982f;
+    gBowlingPhysicsData.slopeDotMax = 0.9995f;
+    gBowlingPhysicsData.curveSlopeBounce = 1.15f;
 
     gUnusedTuning0 = 0.5f;
     gPinSplitMinSpeed = 0.05f;
@@ -2100,25 +2114,25 @@ void RPBowLane::SetDefaultTuning() {
     gUnusedTuning1 = 0.0f;
 
     // The slope behind the pins
-    gBowlingPhysicsData.field_2BC = -197.0f;
-    gBowlingPhysicsData.field_2C0 = -197.0f;
-    gBowlingPhysicsData.field_2C4 = -200.0f;
-    gBowlingPhysicsData.field_2C8 = 1.7f;
-    gBowlingPhysicsData.field_2CC = 0.8f;
+    gBowlingPhysicsData.slopeZ0 = -197.0f;
+    gBowlingPhysicsData.slopeZ1 = -197.0f;
+    gBowlingPhysicsData.slopeZ2 = -200.0f;
+    gBowlingPhysicsData.slopeY1 = 1.7f;
+    gBowlingPhysicsData.slopeY2 = 0.8f;
 
     // The color and the opacity of the pins' effects by distance, and the speed
-    // for a pin hit effect (268)
-    gBowlingPhysicsData.field_248 = 191.0f;
-    gBowlingPhysicsData.field_24C = 192.0f;
-    gBowlingPhysicsData.field_250 = 1.0f;
-    gBowlingPhysicsData.field_254 = 0.0f;
-    gBowlingPhysicsData.field_258 = 191.0f;
-    gBowlingPhysicsData.field_25C = 192.0f;
-    gBowlingPhysicsData.field_260 = 1.0f;
-    gBowlingPhysicsData.field_264 = 0.0f;
-    gBowlingPhysicsData.field_268 = 0.005f;
+    // for a pin hit effect
+    gBowlingPhysicsData.effectColorNear = 191.0f;
+    gBowlingPhysicsData.effectColorFar = 192.0f;
+    gBowlingPhysicsData.effectColorStart = 1.0f;
+    gBowlingPhysicsData.effectColorEnd = 0.0f;
+    gBowlingPhysicsData.effectAlphaNear = 191.0f;
+    gBowlingPhysicsData.effectAlphaFar = 192.0f;
+    gBowlingPhysicsData.effectAlphaStart = 1.0f;
+    gBowlingPhysicsData.effectAlphaEnd = 0.0f;
+    gBowlingPhysicsData.hitEffectMinSpeed = 0.005f;
 
-    gBowlingPhysicsData.flag_06 = 1; // a curved ball hits harder
+    gBowlingPhysicsData.curveHitsHarder = 1; // a curved ball hits harder
     ApplyTuning();
 }
 
@@ -2128,27 +2142,27 @@ void RPBowLane::SetDefaultTuning() {
 void RPBowLane::ApplyTuning() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
-    throwContext.ballMass = (*pData).field_108;
-    throwContext.ballGravity = (*pData).field_10C;
-    throwContext.ballRadius = (*pData).field_110;
-    throwContext.ballRestSpeed = (*pData).field_114;
-    throwContext.ballDrag = (*pData).field_118;
-    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).field_11C;
-    throwContext.contact.field_1C = (*pData).field_128;
+    throwContext.ballMass = (*pData).ballMass;
+    throwContext.ballGravity = (*pData).ballGravity;
+    throwContext.ballRadius = (*pData).ballRadius;
+    throwContext.ballRestSpeed = (*pData).ballRestSpeed;
+    throwContext.ballDrag = (*pData).ballDrag;
+    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).ballBounce;
+    throwContext.contact.field_1C = (*pData).ballSpinFriction;
 
     for (int i = 0; i < pinCount; i++) {
         RPBowLaneSetPinLinearDamping(
             reinterpret_cast<RPBowBodyDamping**>(pPinManager)[i],
-            (*pData).field_74);
+            (*pData).pinLinearDamping);
         RPBowLaneSetPinAngularDamping(
             reinterpret_cast<RPBowBodyDamping**>(pPinManager)[i],
-            (*pData).field_78);
+            (*pData).pinAngularDamping);
         RPBowLaneSetPinInteractionRadius(
             reinterpret_cast<RPBowBodyDamping**>(pPinManager)[i],
-            (*pData).field_7C);
+            (*pData).pinInteractionRadius);
         RPBowLaneSetPinAngularResponse(
             reinterpret_cast<RPBowBodyDamping**>(pPinManager)[i],
-            (*pData).field_80);
+            (*pData).pinAngularResponse);
     }
 
     if (pBall != NULL) {
@@ -2174,8 +2188,8 @@ void RPBowLane::GetFriction(BowlingPhysicsData* pData, float* pStatic,
 
     // The next test overwrites these two
     if (z > 0.0f) {
-        *pStatic = pData->floats[0];
-        *pKinetic = pData->floats[10];
+        *pStatic = pData->friction[0];
+        *pKinetic = pData->friction[10];
     }
 
     if (z > 0.0f || z < end) {
@@ -2185,8 +2199,8 @@ void RPBowLane::GetFriction(BowlingPhysicsData* pData, float* pStatic,
         f32 t = 9.0f * (z / end);
         int idx = (int)t;
         f32 frac = t - idx;
-        f32* p0 = &pData->floats[idx];
-        f32* p1 = &pData->floats[idx + 1];
+        f32* p0 = &pData->friction[idx];
+        f32* p1 = &pData->friction[idx + 1];
         *pStatic = frac * (p1[0] - p0[0]) + p0[0];
         *pKinetic = frac * (p1[10] - p0[10]) + p0[10];
     }
@@ -2199,24 +2213,24 @@ void RPBowLane::GetFriction(BowlingPhysicsData* pData, float* pStatic,
  * The largest value is the brightest.
  */
 void RPBowLane::DebugDrawFriction(BowlingPhysicsData* pData) {
-    if (!pData->flag_03) {
+    if (!pData->drawFriction) {
         return;
     }
 
     f32 max = 0.0f;
     for (int i = 0; i < 10; i++) {
-        if (pData->floats[i] > max) {
-            max = pData->floats[i];
+        if (pData->friction[i] > max) {
+            max = pData->friction[i];
         }
-        if (pData->floats[i + 10] > max) {
-            max = pData->floats[i + 10];
+        if (pData->friction[i + 10] > max) {
+            max = pData->friction[i + 10];
         }
     }
 
     f32 scale = 250.0f / max;
     for (int i = 0; i < 32; i++) {
-        f32 z0 = i / 32.0f * pData->field_10;
-        f32 z1 = (i + 1) / 32.0f * pData->field_10;
+        f32 z0 = i / 32.0f * pData->laneEndZ;
+        f32 z1 = (i + 1) / 32.0f * pData->laneEndZ;
         f32 staticFriction;
         f32 kineticFriction;
         GetFriction(pData, &staticFriction, &kineticFriction, z0);
@@ -2246,21 +2260,21 @@ void RPBowLane::DebugDrawFriction(BowlingPhysicsData* pData) {
  * The normals of the edges are for the sphere test, RPBowKColTestTriangle.
  */
 extern "C" void RPBowLaneBuildBackSlope() {
-    f32 w = 10.0f * gBowlingPhysicsData.field_14;
+    f32 w = 10.0f * gBowlingPhysicsData.laneWidth;
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
     f32 vertices[4][3][3] = {
-        {{-w, pData->field_2C8, pData->field_2C0},
-         {w, 10.0f, pData->field_2BC},
-         {-w, 10.0f, pData->field_2BC}},
-        {{w, 10.0f, pData->field_2BC},
-         {-w, pData->field_2C8, pData->field_2C0},
-         {w, pData->field_2C8, pData->field_2C0}},
-        {{-w, pData->field_2CC, pData->field_2C4},
-         {w, pData->field_2C8, pData->field_2C0},
-         {-w, pData->field_2C8, pData->field_2C0}},
-        {{w, pData->field_2C8, pData->field_2C0},
-         {-w, pData->field_2CC, pData->field_2C4},
-         {w, pData->field_2CC, pData->field_2C4}},
+        {{-w, pData->slopeY1, pData->slopeZ1},
+         {w, 10.0f, pData->slopeZ0},
+         {-w, 10.0f, pData->slopeZ0}},
+        {{w, 10.0f, pData->slopeZ0},
+         {-w, pData->slopeY1, pData->slopeZ1},
+         {w, pData->slopeY1, pData->slopeZ1}},
+        {{-w, pData->slopeY2, pData->slopeZ2},
+         {w, pData->slopeY1, pData->slopeZ1},
+         {-w, pData->slopeY1, pData->slopeZ1}},
+        {{w, pData->slopeY1, pData->slopeZ1},
+         {-w, pData->slopeY2, pData->slopeZ2},
+         {w, pData->slopeY2, pData->slopeZ2}},
     };
 
     for (int i = 0; i < 4; i++) {

@@ -16,6 +16,8 @@ class Archive;
 
 /**
  * @brief Holds the Bowling archives and the global parameter file
+ * @details RPBowScene creates it, loads it with RPBowResourceManagerLoad and
+ * destroys it when the scene exits.
  */
 class RPBowResourceManager : public IRPSysHostIOSocket {
 public:
@@ -29,9 +31,9 @@ public:
         return pGlobalFile;
     }
 
-    void* pGlobalFile;         // at 0x4
+    void* pGlobalFile;         // at 0x4 (BowExcelGlobal.bin, tuning values)
     EGG::Archive* pCommonArc;  // at 0x8
-    EGG::Archive* pLocalArc;   // at 0xC
+    EGG::Archive* pLocalArc;   // at 0xC (files that depend on the language)
 
     static RPBowResourceManager* sInstance;
 };
