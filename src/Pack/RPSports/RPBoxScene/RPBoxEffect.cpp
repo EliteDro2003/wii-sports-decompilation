@@ -648,10 +648,10 @@ void RPBoxEffect::Calc() {
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mpBoxer->mpLegs[i]->mPush > 0.0f) {
+        if (mpBoxer->mpLegs[i]->mLandPower > 0.0f) {
             RPBoxScene::GetInstance()->GetSound()->PlayStep(
                 mpBoxer->mSlot, mpBoxer->IsTraining(),
-                mpBoxer->mpLegs[i]->mPush);
+                mpBoxer->mpLegs[i]->mLandPower);
         }
     }
 
