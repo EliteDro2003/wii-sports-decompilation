@@ -23,8 +23,8 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// Always inlined, so the linker strips this copy. It is not marked inline because
-// that would put its string outside the unit's string pool.
+// MATCH: Always inlined, so the linker strips this copy. It is not marked
+// inline because that would put its string outside the unit's string pool.
 RPSportsLytTrainingRanking::Item::Item(
     RPSportsLytTrainingRanking* pOwner, int idx) {
     mpOwner = pOwner;
@@ -39,6 +39,12 @@ RPSportsLytTrainingRanking::RPSportsLytTrainingRanking() : mFlags(0) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Loads the layouts, writes the title and creates the buttons
+ *
+ * @param pArchive Archive that holds trainingResult.arc and the cursor
+ * @param pMessage Sports message resource
+ */
 void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
                                       RPSysMessage* pMessage) {
     mpMessage = pMessage;
@@ -50,6 +56,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
         NULL);
     mpLayout = RPSysLayout::create(NULL, pAccessor, "trainingResult_01.brlyt");
 
+    // Animations, panes and texts
     const char* anmNames[Anm_Max] = {
         "trainingResult_01_inoutScene_00.brlan",
         "trainingResult_01_inButton_00.brlan",
@@ -82,6 +89,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
         mpTexts[i] = mpLayout->findTextBox(textNames[i]);
     } while (--i >= 0);
 
+    // Name of the training game
     u32 title = 0x74A4;
     RPSportsBaseScene::ESport sport =
         RPSportsBaseScene::GetInstance()->GetSport();
@@ -90,78 +98,80 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
     case RPSportsBaseScene::ESport_Tns:
         switch (game) {
         case 0:
-            title = 0x74A4;
+            title = 0x74A4; // Returning Balls
             break;
         case 1:
-            title = 0x74A5;
+            title = 0x74A5; // Timing Your Swing
             break;
         case 2:
-            title = 0x74A6;
+            title = 0x74A6; // Target Practice
             break;
         }
         break;
     case RPSportsBaseScene::ESport_Bsb:
         switch (game) {
         case 0:
-            title = 0x74A7;
+            title = 0x74A7; // Hitting Home Runs
             break;
         case 1:
-            title = 0x74A9;
+            title = 0x74A9; // Swing Control
             break;
         case 2:
-            title = 0x74A8;
+            title = 0x74A8; // Batting Practice
             break;
         }
         break;
     case RPSportsBaseScene::ESport_Bow:
         switch (game) {
         case 0:
-            title = 0x74AA;
+            title = 0x74AA; // Picking Up Spares
             break;
         case 1:
-            title = 0x74AC;
+            title = 0x74AC; // Power Throws
             break;
         case 2:
-            title = 0x74AB;
+            title = 0x74AB; // Spin Control
             break;
         }
         break;
     case RPSportsBaseScene::ESport_Gol:
         switch (game) {
         case 0:
-            title = 0x74AD;
+            title = 0x74AD; // Putting
             break;
         case 1:
-            title = 0x74AE;
+            title = 0x74AE; // Hitting the Green
             break;
         case 2:
-            title = 0x74AF;
+            title = 0x74AF; // Target Practice
             break;
         }
         break;
     case RPSportsBaseScene::ESport_Box:
         switch (game) {
         case 0:
-            title = 0x74B2;
+            title = 0x74B2; // Working the Bag
             break;
         case 1:
-            title = 0x74B1;
+            title = 0x74B1; // Dodging
             break;
         case 2:
-            title = 0x74B0;
+            title = 0x74B0; // Throwing Punches
             break;
         }
         break;
     }
     mpTexts[Text_GameTitle]->setMessage(pMessage, title, 0);
-    mpTexts[Text_Button0]->setMessage(pMessage, 0x74B8, 0);
-    mpTexts[Text_Button1]->setMessage(pMessage, 0x74B9, 0);
+    mpTexts[Text_Button0]->setMessage(pMessage, 0x74B8, 0); // Again
+    mpTexts[Text_Button1]->setMessage(pMessage, 0x74B9, 0); // Quit
 
+    // Rows
     i = PLAYER_MAX - 1;
     do {
         mpItems[i]->Load(pAccessor, mpMessage);
     } while (--i >= 0);
 
+    // Buttons, see RPSportsResultSequence::SequenceRanking for their IDs
     RPSportsLytButton::Arg arg;
     arg.id = 0;
     arg.pLayout = mpLayout;
@@ -186,6 +196,9 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
     RPSportsLayoutCursorBase::Load(pArchive);
 }
 
+/**
+ * @brief Creates the layout of the row
+ */
 void RPSportsLytTrainingRanking::Item::Load(RPSysLytResAccessor* pAccessor,
                                             RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "trainingResult_02.brlyt");
@@ -222,6 +235,10 @@ void RPSportsLytTrainingRanking::Item::Load(RPSysLytResAccessor* pAccessor,
     } while (--i >= 0);
 }
 
+/**
+ * @brief Shows or hides the line of the row
+ * @details The first row has a line only with two players.
+ */
 inline void RPSportsLytTrainingRanking::Item::Reset() {
     mpLayout->unbindAllAnmObj();
 
@@ -236,6 +253,12 @@ inline void RPSportsLytTrainingRanking::Item::Reset() {
     }
 }
 
+/**
+ * @brief Hides the ranking
+ * @details The rows read mPlayerNum before it is set below, so the first call
+ * gives them the wrong number. This does no harm: the scene is reset again for
+ * each later player, and the ranking comes after the last one.
+ */
 void RPSportsLytTrainingRanking::Reset() {
     mFlags = EFlag_Finished;
 
@@ -262,6 +285,9 @@ void RPSportsLytTrainingRanking::Reset() {
     mTimer = 60;
 }
 
+/**
+ * @brief Shows the winner's effect if the row has the best rank
+ */
 inline void RPSportsLytTrainingRanking::Item::CalcEffect() {
     if (mScore.mRank == 0) {
         nw4r::math::VEC3 pos(
@@ -279,9 +305,13 @@ static inline nw4r::math::VEC3 GetPanePos(const nw4r::lyt::Pane* pPane) {
     return nw4r::math::VEC3(rMtx._03, rMtx._13, rMtx._23);
 }
 
+/**
+ * @brief Runs the opening of the ranking, and updates the buttons and the rows
+ */
 void RPSportsLytTrainingRanking::Calc() {
     if (mFlags & EFlag_Open) {
         if (!(mFlags & EFlag_Started)) {
+            // Start the in animation
             mFlags |= EFlag_Started;
             mFlags &= ~EFlag_Finished;
             mFlags &= ~EFlag_ShowButton;
@@ -293,6 +323,7 @@ void RPSportsLytTrainingRanking::Calc() {
                 RPSysFrameCtrl::cPlayMode_OneTime);
             mpAnms[Anm_InOutScene]->setRate(1.0f);
         } else if (mpAnms[Anm_InOutScene]->isFinished()) {
+            // The rows have arrived: move the winner's effect to its place
             if (!(mFlags & EFlag_Finished)) {
                 int i = mPlayerNum - 1;
                 do {
@@ -301,6 +332,7 @@ void RPSportsLytTrainingRanking::Calc() {
             }
             mFlags |= EFlag_Finished;
 
+            // Show the buttons after a delay, then accept input
             if (mFlags & EFlag_ShowButton) {
                 if (mpAnms[Anm_InButton]->isFinished()) {
                     SetEnable(true);
@@ -321,6 +353,8 @@ void RPSportsLytTrainingRanking::Calc() {
             return;
         }
 
+        // Close the ranking. This never runs: nothing clears EFlag_Open while
+        // the ranking is shown
         if (mFlags & EFlag_Started) {
             mFlags &= ~EFlag_Started;
             mFlags &= ~EFlag_Finished;
@@ -342,6 +376,7 @@ void RPSportsLytTrainingRanking::Calc() {
         }
     }
 
+    // Anm_2Play to Anm_4Play place the rows
     mpLayout->unbindAllAnmObj();
     RPSysLayout::bindAnmObjToPane(mpAnms[Anm_InOutScene], mpPanes[Pane_Scene]);
     RPSysLayout::bindAnmObjToPane(mpAnms[Anm_InButton], mpPanes[Pane_Button]);
@@ -353,6 +388,7 @@ void RPSportsLytTrainingRanking::Calc() {
 
     mpLayout->calc();
 
+    // Each row is its own layout and follows a pane of this one
     int i = mPlayerNum - 1;
     u8 alpha = mpPanes[Pane_Scene]->GetGlbAlpha();
     do {
@@ -362,11 +398,20 @@ void RPSportsLytTrainingRanking::Calc() {
     } while (--i >= 0);
 }
 
-// Always inlined, so the linker strips this copy. It still places its int-to-float
-// constant in .sdata2, so it is not marked inline.
+/**
+ * @brief Places the row and updates its layout
+ *
+ * MATCH: Always inlined, so the linker strips this copy. It still places its
+ * int-to-float constant in .sdata2, so it is not marked inline.
+ *
+ * @param rPos Position of the row's pane in the main layout
+ * @param alpha Row alpha
+ */
 void RPSportsLytTrainingRanking::Item::Calc(const nw4r::math::VEC3& rPos,
                                             u8 alpha) {
     nw4r::math::VEC3 pos = rPos;
+    // On a wide screen both layouts stretch their panes sideways. Take the
+    // stretch out of the position, because the row's layout applies it again
     if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
         pos.x *= static_cast<f32>(
                      EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_STD)) /
@@ -390,7 +435,7 @@ void RPSportsLytTrainingRanking::UpdateScores() {
     int i = mPlayerNum - 1;
     do {
         scores[i] = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetBestScore(i);
-        scores[i].mUnk20 = i;
+        scores[i].mUnk20 = i; // Survives the sort
     } while (--i >= 0);
 
     RPSportsScore::Sort(scores, scores, mPlayerNum);
@@ -403,6 +448,9 @@ void RPSportsLytTrainingRanking::UpdateScores() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Shows the rank, the name and the score of the row's player
+ */
 void RPSportsLytTrainingRanking::Item::Update() {
     RPSportsPlayer* pPlayer =
         RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mUnk20);
@@ -413,6 +461,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
 
     CalcEffect();
 
+    // The rank of the winner blinks. Players with equal scores share a rank
     RPSysLayout::unbindAnmObjToPane(mpAnms[Anm_BlinkIcon], mpPanes[Pane_Rank]);
     if (mScore.mRank == 0) {
         RPSysLayout::bindAnmObjToPane(mpAnms[Anm_BlinkIcon],
@@ -420,13 +469,20 @@ void RPSportsLytTrainingRanking::Item::Update() {
         mpAnms[Anm_BlinkIcon]->play();
     }
 
+    // Name and player color. The message (sports_message.bmg) only shows the
+    // name, not the mark of a professional
     mpTexts[Text_Name]->setMessage(pMessage, 0x746D, 0, 2, pPlayer->GetName(),
                                    pPlayer->GetProString());
 
     mpWindows[Window_Face]->applyPlayerColor(mScore.mUnk20, true);
     mpPictures[Picture_Bg]->applyPlayerColor(mScore.mUnk20);
 
-    int type = 0;
+    // Message for the score of the game
+    enum {
+        EType_OneValue,
+        EType_TwoValues, // Number of home runs and total distance
+    };
+    int type = EType_OneValue;
     int half = 0;
     u32 id = 0x7472;
     RPSportsBaseScene::ESport sport =
@@ -450,7 +506,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
         switch (game) {
         case 0:
             id = 0x747C;
-            type = 1;
+            type = EType_TwoValues;
             break;
         case 1:
             id = 0x747D;
@@ -480,6 +536,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
             break;
         case 1:
             id = 0x7487;
+            // No effect: GetString ignores it for this game
             half = 1;
             break;
         case 2:
@@ -502,8 +559,9 @@ void RPSportsLytTrainingRanking::Item::Update() {
         break;
     }
 
+    // Each message has a form for a singular and one for a plural value
     switch (type) {
-    case 0: {
+    case EType_OneValue: {
         bool singular = mScore.GetString(0, mBuffers[0], BUFFER_LEN, half);
         u32 idx = singular ? 0 : 1;
         mpTexts[Text_Score]->setMessage(pMessage, id, idx, 1, mBuffers[0]);
@@ -511,7 +569,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
         mpTexts[Text_ScoreSub]->SetVisible(false);
         break;
     }
-    case 1: {
+    case EType_TwoValues: {
         bool singular = mScore.GetString(0, mBuffers[0], BUFFER_LEN, half);
         u32 idx = singular ? 0 : 1;
         mScore.GetString(1, mBuffers[1], BUFFER_LEN, half);
@@ -524,6 +582,9 @@ void RPSportsLytTrainingRanking::Item::Update() {
     }
 }
 
+/**
+ * @brief Draws the row and the player's Mii icon
+ */
 inline void RPSportsLytTrainingRanking::Item::Draw(u8 alpha) {
     mpLayout->draw();
 
@@ -535,6 +596,9 @@ inline void RPSportsLytTrainingRanking::Item::Draw(u8 alpha) {
                                  color);
 }
 
+/**
+ * @brief Draws the ranking, its rows and the cursor
+ */
 void RPSportsLytTrainingRanking::Draw() {
     if (IsClosed()) {
         return;
@@ -552,6 +616,9 @@ void RPSportsLytTrainingRanking::Draw() {
     RPSportsLayoutCursorBase::Draw();
 }
 
+/**
+ * @brief Starts showing the ranking
+ */
 void RPSportsLytTrainingRanking::Open() {
     mFlags |= EFlag_Open;
     SetEnable(false);

@@ -32,6 +32,10 @@ class Pane;
 /**
  * @brief Ranking shown after a training game with more than one player
  * (trainingResult_01.brlyt)
+ * @details RPSportsBaseScene owns it. RPSportsResultSequence opens it after the
+ * result of the last player, and waits for one of the two buttons: 0 plays the
+ * game again, 1 quits to the training menu. A new scene follows both, so
+ * nothing closes the ranking.
  */
 class RPSportsLytTrainingRanking : public RPSportsLayoutCursorBase {
 public:
@@ -40,6 +44,7 @@ public:
 
     /**
      * @brief One player's row (trainingResult_02.brlyt)
+     * @details The rows go from the best player to the worst.
      */
     class Item {
         friend class RPSportsLytTrainingRanking;
@@ -49,28 +54,18 @@ public:
 
         void Load(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage);
         void Reset();
-
-        /**
-         * @brief Shows the player and score
-         */
         void Update();
 
         void SetScore(RPSportsScore score);
 
         void CalcEffect();
 
-        /**
-         * @brief Places the row and updates its layout
-         *
-         * @param rPos Position of the row's pane in the main layout
-         * @param alpha Row alpha
-         */
         void Calc(const nw4r::math::VEC3& rPos, u8 alpha);
         void Draw(u8 alpha);
 
     private:
         enum {
-            Anm_BlinkIcon,
+            Anm_BlinkIcon, //!< Blinks the rank of the winner
             Anm_Max
         };
         enum {
@@ -92,8 +87,8 @@ public:
             Text_RankShadow,
             Text_Rank,
             Text_Name,
-            Text_Score,
-            Text_ScoreSub,
+            Text_Score,    //!< Score with one value
+            Text_ScoreSub, //!< Score with two values
             Text_Max
         };
         enum {
@@ -101,16 +96,18 @@ public:
             BUFFER_LEN = 128,
         };
 
-        RPSysLayout* mpLayout;                  // at 0x0
-        RPSysLytAnmObj* mpAnms[Anm_Max];        // at 0x4
-        nw4r::lyt::Pane* mpPanes[Pane_Max];     // at 0x8
+        RPSysLayout* mpLayout;                    // at 0x0
+        RPSysLytAnmObj* mpAnms[Anm_Max];          // at 0x4
+        nw4r::lyt::Pane* mpPanes[Pane_Max];       // at 0x8
         RPSysLytPicture* mpPictures[Picture_Max]; // at 0x14
-        RPSysLytWindow* mpWindows[Window_Max];  // at 0x1C
-        RPSysLytTextBox* mpTexts[Text_Max];     // at 0x20
-        RPSysEffect* mpEffect;                  // at 0x34
-        RPSportsLytTrainingRanking* mpOwner;    // at 0x38
-        int mIndex;                             // at 0x3C
-        RPSportsScore mScore;                   // at 0x40
+        RPSysLytWindow* mpWindows[Window_Max];    // at 0x1C
+        RPSysLytTextBox* mpTexts[Text_Max];       // at 0x20
+        RPSysEffect* mpEffect;                    // at 0x34, for the winner
+        RPSportsLytTrainingRanking* mpOwner;      // at 0x38
+        int mIndex;                               // at 0x3C, row number
+        //! Score of the player in this row. Its mUnk20 is the player number
+        RPSportsScore mScore; // at 0x40
+        //! Text of each value of the score
         wchar_t mBuffers[BUFFER_NUM][BUFFER_LEN]; // at 0x64
     };
 
@@ -119,27 +116,18 @@ public:
 
     virtual void OnDecide(RPSportsLytButton* pButton); // at 0x8
 
-    /**
-     * @brief Loads the layouts and creates the buttons
-     *
-     * @param pArchive Archive that holds trainingResult.arc
-     * @param pMessage Sports message resource
-     */
     void Load(EGG::Archive* pArchive, RPSysMessage* pMessage);
 
     void Reset();
     void Calc();
     void Draw();
-
-    /**
-     * @brief Starts showing the ranking
-     */
     void Open();
 
 private:
     enum {
         Anm_InOutScene,
         Anm_InButton,
+        // Places of the rows. The number of players is the index
         Anm_2Play,
         Anm_3Play,
         Anm_4Play,
@@ -164,28 +152,31 @@ private:
         Text_Max
     };
     enum {
-        EFlag_Open = 1 << 0,       //!< The ranking should be shown
+        EFlag_Open = 1 << 0,       //!< Set by Open, until Reset
         EFlag_Started = 1 << 1,    //!< The in animation has started
-        EFlag_Finished = 1 << 2,   //!< The current in or out animation has finished
+        EFlag_Finished = 1 << 2,   //!< The in or out animation is over
         EFlag_ShowButton = 1 << 3, //!< The button animation has started
     };
 
     void UpdateScores();
 
+    /**
+     * @brief Tests whether the ranking is not shown
+     */
     bool IsClosed() const {
         return !(mFlags & EFlag_Started) && (mFlags & EFlag_Finished);
     }
 
 private:
-    RPSysMessage* mpMessage;              // at 0x20
-    RPSysLayout* mpLayout;                // at 0x24
-    RPSysLytAnmObj* mpAnms[Anm_Max];      // at 0x28
-    nw4r::lyt::Pane* mpPanes[Pane_Max];   // at 0x3C
-    RPSysLytTextBox* mpTexts[Text_Max];   // at 0x60
-    u32 mFlags;                           // at 0x6C
-    Item* mpItems[PLAYER_MAX];            // at 0x70
-    int mPlayerNum;                       // at 0x80
-    int mTimer;                           // at 0x84
+    RPSysMessage* mpMessage;            // at 0x20
+    RPSysLayout* mpLayout;              // at 0x24
+    RPSysLytAnmObj* mpAnms[Anm_Max];    // at 0x28
+    nw4r::lyt::Pane* mpPanes[Pane_Max]; // at 0x3C
+    RPSysLytTextBox* mpTexts[Text_Max]; // at 0x60
+    u32 mFlags;                         // at 0x6C
+    Item* mpItems[PLAYER_MAX];          // at 0x70
+    int mPlayerNum;                     // at 0x80, at least 2
+    int mTimer; // at 0x84, frames between the in animation and the buttons
 };
 
 //! @}
