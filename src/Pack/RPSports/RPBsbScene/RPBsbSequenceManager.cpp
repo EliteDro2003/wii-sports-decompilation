@@ -231,8 +231,9 @@ void RPBsbSequenceManager::CalcMain() {
 
 /**
  * @brief Leaves the game
- * @details A match goes back to the title. A training shows its result. An
- * event of the fitness test stores its score and goes on with the test.
+ * @details A training shows its result. An event of the fitness test stores its
+ * score and goes on with the test. The case for a match is never reached,
+ * because RPBsbSequenceVs does not end (see there).
  */
 void RPBsbSequenceManager::EnterEnd() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();

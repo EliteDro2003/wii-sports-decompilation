@@ -22,8 +22,8 @@ class RPUtlDohGraphSun;
  * @brief Runs the game and owns the stadium, the remotes and the sun
  * @details RPBsbMain owns it. Setup creates the sequence for the type of the
  * game (match or one of the three trainings). This class updates it in each
- * frame and calls its draw functions in the passes of the renderer. When the
- * sequence is over, it passes the result on and changes the scene.
+ * frame and calls its draw functions in the passes of the renderer. When a
+ * training is over, it passes the result on. A match does this by itself.
  */
 class RPBsbSequenceManager : public RPUtlBaseSequence, public RPUtlObject {
 public:
