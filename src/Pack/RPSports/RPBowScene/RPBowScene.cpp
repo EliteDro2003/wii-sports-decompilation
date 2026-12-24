@@ -511,10 +511,12 @@ void RPBowScene::OnLoadResource() {
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
-    RPBowChallengeDataManagerSetFile(mpObstacleMgrs[0],
-                fn_80320D9C(RPBowResourceManager::sInstance, "GateChallengeData.bin"));
-    RPBowChallengeDataManagerSetFile(mpObstacleMgrs[1],
-                fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
+                                       "GateChallengeData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[1],
+        fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",

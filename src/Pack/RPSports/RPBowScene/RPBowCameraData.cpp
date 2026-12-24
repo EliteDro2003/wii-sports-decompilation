@@ -150,9 +150,6 @@ void RPBowCameraData::updateCameraAnimation() {
     }
 }
 
-/**
- * @brief Tells whether the current animation has finished
- */
 bool RPBowCameraData::isCameraAnimFinished() {
     return timeState.linearTime >= 0.999f;
 }
@@ -182,15 +179,12 @@ void RPBowCameraData::initCameraAnimations() {
     }
 }
 
-/**
- * @brief Starts a camera animation
- */
 void RPBowCameraData::setCameraAnimationNode(s32 nodeIndex) {
     startNode(nodeIndex);
 }
 
 /**
- * @brief Resets the controller to the first animation
+ * @brief Starts the first animation and computes the normalization factors
  */
 void RPBowCameraData::resetCameraController() {
     startNode(ENode_Idle);

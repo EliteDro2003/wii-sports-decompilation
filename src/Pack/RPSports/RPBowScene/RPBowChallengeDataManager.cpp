@@ -97,9 +97,6 @@ void RPBowChallengeDataManagerSaveObstacles(RPBowObstacleRecordStore* pStore) {
     }
 }
 
-/**
- * @brief Restores the saved obstacles
- */
 void RPBowChallengeDataManagerRestoreObstacles(
     RPBowObstacleRecordStore* pStore) {
     for (int i = 0; i < RPBowChallengeDataManager::OBSTACLE_MAX; i++) {
@@ -107,9 +104,6 @@ void RPBowChallengeDataManagerRestoreObstacles(
     }
 }
 
-/**
- * @brief Gets the size of the data file
- */
 int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr) {
     return static_cast<RPBowObstacleFile*>(pMgr->pFile)->stageNum *
                sizeof(ObstacleSet) +

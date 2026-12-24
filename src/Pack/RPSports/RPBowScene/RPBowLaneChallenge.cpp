@@ -32,8 +32,10 @@ extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             void* p254, f32 param294, void* p25C);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
-extern "C" void RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
-extern "C" void RPBowChallengeDataManagerSaveObstacles(RPBowChallengeDataManager* pMgr);
+extern "C" void
+RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
+extern "C" void
+RPBowChallengeDataManagerSaveObstacles(RPBowChallengeDataManager* pMgr);
 
 static inline void ConstructPin(PinPhysicsBody* pPin,
                                 BowlingPhysicsData* pData) {

@@ -26,16 +26,6 @@ static const int PIN_SPHERE_NUM = 8;
 // A pin's outline: points at equal heights from each other, foot to head
 static const int PIN_OUTLINE_NUM = 11;
 
-// RPBowLaneHit::type. HIT_BACK_SLOPE does not come from the collision mesh.
-enum {
-    HIT_BOARDS = 0,
-    HIT_GUTTER = 1,
-    HIT_WALL = 2, // a guess: walls of Power Throws
-    HIT_BACK_WALL = 3,
-    HIT_PIT_FLOOR = 5,
-    HIT_BACK_SLOPE = 6
-};
-
 // PinPhysicsBody::mode_0x28C, which the pin setter changes
 enum {
     PIN_MODE_FREE,
@@ -50,7 +40,7 @@ extern RPBowWallTriangle gBackSlopes[4];
 extern "C" {
 // Lowest speed that counts when two pins share a push
 extern f32 gPinSplitMinSpeed;
-// A standing pin has moved less than this from its start position
+// How far a pin may be from its start position and still count as standing
 extern f32 gPinStandMoveLimit;
 void fn_8031630C(void* pSound, int type, f32 strength, f32 pitch);
 void RPBowLaneStartImpact(RPBowLane* pLane);
@@ -60,21 +50,25 @@ void RPBowLanePlayPinHitEffect(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
 /**
  * @brief Collides a pin with the lane and with what is behind the lane
  *
- * Uses the eight collision spheres of the pin. It ignores the boards as long as
- * the pin still stands on them (isHit is 0). CollidePinWithFloor is for that case.
+ * Uses the eight collision spheres of the pin. It ignores the boards until the
+ * pin goes over their edge or touches something else, which sets isHit. Until
+ * then CollidePinWithFloor holds the pin, also when it has fallen over.
  */
-void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                        ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                        nw4r::math::MTX34* pRestMtx,
-                        nw4r::math::MTX34* pInvMtx, bool active) {
-    bool hasSideLimits = isSideLane && laneType != 2;
+void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin,
+                                   BowlingPhysicsData* pData,
+                                   ThrowContext* pThrow,
+                                   nw4r::math::MTX34* pMtx,
+                                   nw4r::math::MTX34* pRestMtx,
+                                   nw4r::math::MTX34* pInvMtx, bool active) {
+    bool hasSideLimits = isSideLane && laneType != EType_SpinControl;
 
     if (PIN_HIT(pPin)->mode != PIN_MODE_FREE) {
         return;
     }
 
-    // Has the pin left the boards: is it over the back end or over a side? Not
-    // if it still stands at its start position.
+    // Has the pin left the boards: is it over the back end or over a side? The
+    // test for a pin at its start position fails for every standing pin: that
+    // position is on the floor, and state.position is the center of the pin.
     if (PIN_HIT(pPin)->isHit == 0) {
         bool isStanding = false;
         nw4r::math::VEC3 move = pPin->field_0xFC - pPin->state.position;
@@ -124,7 +118,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                               FALSE, radius);
 
         // The normal lanes of the automatic players have no slope
-        if (!isSideLane || laneType == 2) {
+        if (!isSideLane || laneType == EType_SpinControl) {
             for (int j = 0; j < 4; j++) {
                 RPBowWallTriangle* pTri = &gBackSlopes[j];
                 RPBowWallContact contact;
@@ -139,7 +133,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                     hits[num].pos.x = contact.pos.x;
                     hits[num].pos.y = contact.pos.y;
                     hits[num].pos.z = contact.pos.z;
-                    hits[num].type = HIT_BACK_SLOPE;
+                    hits[num].type = RPBowLaneHit::EType_BackSlope;
                     num++;
                 }
             }
@@ -160,7 +154,8 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
             vel = point - prev;
             f32 speed = -nw4r::math::VEC3Dot(&vel, &normal);
 
-            if (PIN_HIT(pPin)->isHit == 0 && pHit->type == HIT_BOARDS) {
+            if (PIN_HIT(pPin)->isHit == 0 &&
+                pHit->type == RPBowLaneHit::EType_Boards) {
                 continue;
             }
 
@@ -172,7 +167,8 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
             // sweeps the pins away.
             if (PIN_HIT(pPin)->pSound != NULL &&
                 !PIN_HIT(pPin)->hasLaneSound && pData->field_246 &&
-                (pHit->type != HIT_BOARDS || !PIN_HIT(pPin)->IsJustHit())) {
+                (pHit->type != RPBowLaneHit::EType_Boards ||
+                 !PIN_HIT(pPin)->IsJustHit())) {
                 f32 volume = (speed - pData->field_22C) /
                              (pData->field_230 - pData->field_22C);
                 if (volume > 0.0f) {
@@ -188,15 +184,15 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
             }
 
             // Bounce off. Each surface has its own strength.
-            if (pHit->type == HIT_WALL) {
+            if (pHit->type == RPBowLaneHit::EType_Wall) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_E8;
                 }
-            } else if (pHit->type == HIT_BACK_WALL) {
+            } else if (pHit->type == RPBowLaneHit::EType_BackWall) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_EC;
                 }
-            } else if (pHit->type == HIT_BACK_SLOPE) {
+            } else if (pHit->type == RPBowLaneHit::EType_BackSlope) {
                 if (speed > 0.0f) {
                     if (pThrow != NULL) {
                         force += normal * speed * pThrow->slopeBounce;
@@ -205,31 +201,31 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                     }
                 }
                 PIN_HIT(pPin)->hasHitSlope = true;
-            } else if (pHit->type == HIT_BOARDS ||
-                       pHit->type == HIT_GUTTER) {
+            } else if (pHit->type == RPBowLaneHit::EType_Boards ||
+                       pHit->type == RPBowLaneHit::EType_Gutter) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_DC;
                 }
-            } else if (pHit->type == HIT_PIT_FLOOR) {
+            } else if (pHit->type == RPBowLaneHit::EType_PitFloor) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_F0;
                 }
             }
 
             // How much the push turns the pin depends on the surface
-            if (pHit->type == HIT_BOARDS) {
+            if (pHit->type == RPBowLaneHit::EType_Boards) {
                 fn_803281C4(pPin, point, force,
                             pData->field_FC * (&pData->field_1E4)[i], 1, 1);
-            } else if (pHit->type == HIT_WALL) {
+            } else if (pHit->type == RPBowLaneHit::EType_Wall) {
                 fn_803281C4(pPin, point, force, pData->field_100, 1, 1);
-            } else if (pHit->type == HIT_BACK_SLOPE) {
+            } else if (pHit->type == RPBowLaneHit::EType_BackSlope) {
                 fn_803281C4(pPin, point, force, pData->field_E4, 1, 1);
             } else {
                 fn_803281C4(pPin, point, force, -1.0f, 1, 1);
             }
 
             // Move the pins in the pit away while the sweeper is out
-            if (pHit->type == HIT_PIT_FLOOR &&
+            if (pHit->type == RPBowLaneHit::EType_PitFloor &&
                 setterAnimation.sweeperDistance > 0.0f) {
                 fn_80328918(PIN_BOUNDS(pPin),
                             nw4r::math::VEC3(0.0f, 0.0f, -0.03f));
@@ -237,7 +233,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
 
             // Friction of the pit floor. It does not depend on the hit, and it
             // cannot do more than stop the pin.
-            if (pHit->type == HIT_PIT_FLOOR && speed > 0.0f &&
+            if (pHit->type == RPBowLaneHit::EType_PitFloor && speed > 0.0f &&
                 point.z < -195.0f) {
                 nw4r::math::VEC3 slide = vel;
                 slide.y = 0.0f;
@@ -257,7 +253,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
 
             // Friction of the other surfaces. It grows with the speed of the
             // hit.
-            if (pHit->type != HIT_PIT_FLOOR && speed > 0.0f) {
+            if (pHit->type != RPBowLaneHit::EType_PitFloor && speed > 0.0f) {
                 nw4r::math::VEC3 slide = vel;
                 slide -= normal * nw4r::math::VEC3Dot(&normal, &slide);
                 if (0.0f != nw4r::math::VEC3Dot(&slide, &slide)) {
@@ -305,16 +301,17 @@ static inline f32 GetRadius(PinPhysicsBody* pPin, int i) {
 }
 
 /**
- * @brief Collides a pin that still stands on the boards with them
+ * @brief Collides a pin with the boards, until CollidePinWithLane takes over
  *
- * Tests the outline of the pin against a floor at height 0. Before the impact
- * (throwState 2), only the foot counts. Pins that the pin setter lifts have no
- * floor.
+ * Tests the outline of the pin against a floor at height 0. Before the impact,
+ * only the foot counts. Pins that the pin setter lifts have no floor.
  */
-void RPBowLane::CollidePinWithFloor(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                        ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                        nw4r::math::MTX34* pRestMtx,
-                        nw4r::math::MTX34* pInvMtx) {
+void RPBowLane::CollidePinWithFloor(PinPhysicsBody* pPin,
+                                    BowlingPhysicsData* pData,
+                                    ThrowContext* pThrow,
+                                    nw4r::math::MTX34* pMtx,
+                                    nw4r::math::MTX34* pRestMtx,
+                                    nw4r::math::MTX34* pInvMtx) {
     if (PIN_HIT(pPin)->isHit != 0) {
         return;
     }
@@ -341,7 +338,7 @@ void RPBowLane::CollidePinWithFloor(PinPhysicsBody* pPin, BowlingPhysicsData* pD
     nw4r::math::VEC3Normalize(&out, &out);
 
     for (int i = 0; i < PIN_OUTLINE_NUM; i++) {
-        if (pThrow->throwState != 2 && i != 0) {
+        if (pThrow->throwState != ThrowContext::EState_Impact && i != 0) {
             return;
         }
 
@@ -450,7 +447,7 @@ static inline void ResetBodyBasis(PinPhysicsBody* pPin) {
  */
 void RPBowLane::MovePin(PinPhysicsBody* pPin, BowlingPhysicsData* pData) {
     f32 gravity;
-    if ((isSideLane && laneType == 0) || pPin->unkFlag_0x250) {
+    if ((isSideLane && laneType == EType_Standard) || pPin->unkFlag_0x250) {
         gravity = -0.004f;
     } else if ((pinStatus.pinBits[0] & 0x3FF) == 0x240) {
         gravity = -0.004f;
@@ -498,9 +495,11 @@ void RPBowLane::MovePin(PinPhysicsBody* pPin, BowlingPhysicsData* pData) {
  * There is also a wall at the start position of the sweeper. It keeps the pins
  * from moving back toward the player, even when the sweeper is not out.
  */
-void RPBowLane::CollidePinWithSweeper(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
+void RPBowLane::CollidePinWithSweeper(PinPhysicsBody* pPin,
+                                      nw4r::math::MTX34* pMtx) {
     if (setterAnimation.sweeperDistance > 0.0f) {
-        f32 limit = setterAnimation.sweeperStartZ - setterAnimation.sweeperDistance;
+        f32 limit =
+            setterAnimation.sweeperStartZ - setterAnimation.sweeperDistance;
         if (pPin->mode_0x28C == PIN_MODE_FREE) {
             for (int i = 0; i < PIN_SPHERE_NUM; i++) {
                 nw4r::math::VEC3 pos;
@@ -790,10 +789,12 @@ static inline nw4r::math::VEC3* GetPtr(const nw4r::math::VEC3& rVec) {
  * a position in the scene. So the push from the spin depends on where the ball
  * is.
  */
-void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                        ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                        nw4r::math::MTX34* pRestMtx,
-                        nw4r::math::MTX34* pInvMtx, f32 power) {
+void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
+                                   BowlingPhysicsData* pData,
+                                   ThrowContext* pThrow,
+                                   nw4r::math::MTX34* pMtx,
+                                   nw4r::math::MTX34* pRestMtx,
+                                   nw4r::math::MTX34* pInvMtx, f32 power) {
     nw4r::math::VEC3 rel = pPin->state.position - GetThrowPos(&throwContext);
     f32 reach = pData->field_8C - pData->field_90 + GetBallSize();
     if (nw4r::math::VEC3Dot(&rel, &rel) > reach * reach) {
@@ -891,7 +892,7 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                 if (nw4r::math::VEC3Dot(&tangent, &crossCenter) *
                         nw4r::math::VEC3Dot(&tangent, &crossTip) <=
                     0.0f) {
-                    if (pThrow->throwState != 2) {
+                    if (pThrow->throwState != ThrowContext::EState_Impact) {
                         RPBowLaneStartImpact(this);
                     }
                     pThrow->isPinHit = true;
@@ -1017,7 +1018,7 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
             ExtendMin(&posMin, push);
             ExtendMax(&posMax, push);
 
-            if (pThrow->throwState != 2) {
+            if (pThrow->throwState != ThrowContext::EState_Impact) {
                 RPBowLaneStartImpact(this);
             }
             pThrow->isPinHit = true;
@@ -1045,7 +1046,8 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
             if (force < 0.0f) {
                 force = 0.0f;
             }
-            fn_803281C4(pPin, point, normal * force, pThrow->ballHitResponse, 1, 1);
+            fn_803281C4(pPin, point, normal * force, pThrow->ballHitResponse, 1,
+                        1);
 
             if (speed > 0.0f) {
                 EGG::Vector3f linVel;
@@ -1100,7 +1102,7 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
  * below 2.4, but the next test sets 34 for every speed below 3.
  */
 void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
-                        bool active) {
+                            bool active) {
     *reinterpret_cast<f32*>(pLaneBvhData->pLaneMesh->pEntry + 0x10) =
         pData->field_3C;
 
@@ -1134,14 +1136,16 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
         contacts[i].field_04 = staticFriction;
         contacts[i].field_08 = kineticFriction;
 
-        if (hits[i].type == HIT_GUTTER) {
+        if (hits[i].type == RPBowLaneHit::EType_Gutter) {
             isGutter = true;
         }
-        if (hits[i].type == HIT_BOARDS && hits[i].pos.y < 0.01f) {
+        if (hits[i].type == RPBowLaneHit::EType_Boards &&
+            hits[i].pos.y < 0.01f) {
             isOnBoards = true;
         }
 
-        if (!pThrow->isBackWallSoundPlayed && hits[i].type == HIT_BACK_WALL) {
+        if (!pThrow->isBackWallSoundPlayed &&
+            hits[i].type == RPBowLaneHit::EType_BackWall) {
             f32 volume = (-LANE_BALL->GetVec1C().z - pData->field_234) /
                          (pData->field_238 - pData->field_234);
             if (volume > 0.0f) {
@@ -1164,7 +1168,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
         if (LANE_BALL->GetPos().z < pData->field_10) {
             contacts[i].field_04 = 0.05f;
             contacts[i].field_08 = 0.05f;
-            if (hits[i].type == HIT_BACK_WALL) {
+            if (hits[i].type == RPBowLaneHit::EType_BackWall) {
                 reinterpret_cast<f32&>(contacts[i].field_00) =
                     pData->field_120;
                 pThrow->isBackWallHit = true;
@@ -1252,7 +1256,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
 
         if (LANE_BALL->GetPos().z > pData->field_10) {
             volume = (-velY - pData->field_214) /
-                         (pData->field_218 - pData->field_214);
+                     (pData->field_218 - pData->field_214);
             if (volume > 0.0f) {
                 // The ball fell on something
                 if (LANE_BALL->GetPos().y > 0.1f + GetBallRadius(BALL_VIEW)) {
@@ -1300,7 +1304,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
             } else {
                 // The ball rolls. Below this height it is in the gutter.
                 volume = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
-                           pData->field_23C;
+                         pData->field_23C;
                 if (LANE_BALL->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {
                         fn_80315A88(pSoundObject, SE_TR_GutterFall, isSideLane,
@@ -1323,7 +1327,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
  * sank
  */
 bool RPBowLane::IsPinFallen(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                        const nw4r::math::MTX34& rMtx) {
+                            const nw4r::math::MTX34& rMtx) {
     nw4r::math::VEC3 move = pPin->state.position - pPin->field_0xFC;
     move.y = 0.0f;
 
@@ -1340,12 +1344,13 @@ bool RPBowLane::IsPinFallen(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 /**
  * @brief Pushes a pin that is behind the lane out of the ball
  *
- * The lane uses it instead of CollidePinWithBall for a pin that has touched the pit floor
- * or the slope. The ball gets no push back.
+ * The lane uses it instead of CollidePinWithBall for a pin that has touched the
+ * pit floor or the slope. The ball gets no push back.
  */
-void RPBowLane::CollidePitPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                        ThrowContext*, nw4r::math::MTX34*,
-                        nw4r::math::MTX34*, nw4r::math::MTX34*) {
+void RPBowLane::CollidePitPinWithBall(PinPhysicsBody* pPin,
+                                      BowlingPhysicsData* pData, ThrowContext*,
+                                      nw4r::math::MTX34*, nw4r::math::MTX34*,
+                                      nw4r::math::MTX34*) {
     for (int i = 0; i < PIN_SPHERE_NUM; i++) {
         nw4r::math::VEC3 pos;
         nw4r::math::VEC3 vel;
