@@ -208,7 +208,8 @@ void RPBoxLytFTest::SetScore(int score, BOOL isLost) {
  * @brief Fades the layout out
  *
  * The game never gets here. RPBoxMain::CalcTrainingEnd would send the command
- * at frame 40 of a phase, but leaves that phase at frame 10.
+ * at frame 40 of a phase, but leaves that phase at frame 10. So the layout
+ * stays open until the scene ends or starts again.
  */
 void RPBoxLytFTest::Close(int /* kind */) {
     mKind = cKind_None;

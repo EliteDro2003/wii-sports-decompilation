@@ -19,7 +19,7 @@ static const f32 RIGHT_SCALE = 0.85f;
  */
 enum {
     UP_START_FRAMES = 12, //!< Pause before the first sound
-    UP_LIGHT_FRAMES = 10, //!< Time from there to each light
+    UP_LIGHT_FRAMES = 10, //!< Time before each light
     UP_END_FRAMES = 30,   //!< Pause after the last light
     DOWN_END_FRAMES = 16, //!< Pause after a loss of life
     FADE_FRAMES = 25,     //!< Time to fade out
@@ -421,8 +421,8 @@ void RPBoxLifeRing::CalcUp() {
 /**
  * @brief Turns the last light off
  *
- * Not reached, because nothing sets EState_Down. SetLife turns all lights off
- * at once.
+ * Not reached, because nothing sets EState_Down. SetLife turns the lost lights
+ * off at once.
  */
 void RPBoxLifeRing::CalcDown() {
     if (mTimer != 0) {

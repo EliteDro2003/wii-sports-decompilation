@@ -22,9 +22,9 @@ class RPSysEffect;
 /**
  * @brief Ring of ten lights that shows how much life is left
  *
- * RPBoxEffect has two for each boxer: one next to the boxer in its own view and
- * one in the view of the opponent. RPBoxSandbag has one for the sandbags. Blue
- * is boxer 0, red is boxer 1 and the sandbags.
+ * RPBoxEffect has two for each boxer but the trainer: one next to the boxer in
+ * its own view and one in the view of the opponent. RPBoxSandbag has one for
+ * the sandbags. Blue is boxer 0, red is boxer 1 and the sandbags.
  *
  * The lights run counterclockwise from the top, and the last one goes off
  * first. The owner calls Show for each change of the life, Hide when the ring
@@ -141,7 +141,7 @@ public:
      */
     enum ESwitch {
         ESwitch_On,
-        ESwitch_Off, //!< Also for a change to EState_Blink
+        ESwitch_Off,
 
         ESwitch_Max
     };
