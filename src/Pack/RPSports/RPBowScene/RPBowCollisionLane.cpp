@@ -73,7 +73,8 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
         return;
     }
 
-    // Has the pin left the boards: is it over the back end or over a side?
+    // Has the pin left the boards: is it over the back end or over a side? Not
+    // if it still stands at its start position.
     if (PIN_HIT(pPin)->isHit == 0) {
         bool isStanding = false;
         nw4r::math::VEC3 move = pPin->field_0xFC - pPin->state.position;
@@ -215,7 +216,7 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 }
             }
 
-            // Each surface turns the pin by another amount
+            // How much the push turns the pin depends on the surface
             if (pHit->type == HIT_BOARDS) {
                 fn_803281C4(pPin, point, force,
                             pData->field_FC * (&pData->field_1E4)[i], 1, 1);
@@ -306,9 +307,9 @@ static inline f32 GetRadius(PinPhysicsBody* pPin, int i) {
 /**
  * @brief Collides a pin that still stands on the boards with them
  *
- * Tests the outline of the pin against a floor at height 0. Before the
- * impact (throwState 2), only the foot counts. Pins that the pin setter lifts
- * have no floor.
+ * Tests the outline of the pin against a floor at height 0. Before the impact
+ * (throwState 2), only the foot counts. Pins that the pin setter lifts have no
+ * floor.
  */
 void RPBowLane::VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
@@ -1116,6 +1117,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
     bool isOnBoards = false;
     f32 staticFriction;
     f32 kineticFriction;
+    // A dropped ball gets the friction of the back of the lane
     if (pThrow->flag_0xB4) {
         fn_80323D0C(pData, &staticFriction, &kineticFriction, -150.0f);
     } else {
