@@ -435,8 +435,8 @@ void RPSysEffectCreator::update() {
                 pT0->mMomentum + (pT1->mMomentum - pT0->mMomentum) * mFrame;
         }
 
-        // Go on. At the newer step, the next update has to calculate another one,
-        // which replaces the older step.
+        // Go on. At the newer step, the next update has to calculate another
+        // one, which replaces the older step.
         mFrame += mFrameRate;
 
         if (mFrame >= 1.0f) {
