@@ -89,7 +89,7 @@ struct RPBowPinHitState {
 // These macros work in the member functions of a lane
 #define LANE_BALL pBall
 #define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
-#define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVec1C())
+#define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVelocity())
 
 /**
  * @brief The protected members of the ball that these tests use

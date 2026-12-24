@@ -807,8 +807,8 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
             }
 
             // Play the effect, but not for the outer side of a wall
-            f32 speed =
-                -nw4r::math::VEC3Dot(&contact.normal, &LANE_BALL->GetVec1C());
+            f32 speed = -nw4r::math::VEC3Dot(&contact.normal,
+                                             &LANE_BALL->GetVelocity());
 
             bool isInnerSide = true;
             if (LANE_BALL->GetPos().x > 0.0f) {
@@ -889,8 +889,9 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 
         if (!pThrow->isBackWallSoundPlayed &&
             hits[i].type == RPBowLaneHit::EType_BackWall) {
-            f32 volume = (-LANE_BALL->GetVec1C().z - pData->backWallMinSpeed) /
-                         (pData->backWallMaxSpeed - pData->backWallMinSpeed);
+            f32 volume =
+                (-LANE_BALL->GetVelocity().z - pData->backWallMinSpeed) /
+                (pData->backWallMaxSpeed - pData->backWallMinSpeed);
             if (volume > 0.0f) {
                 void* pSound = pSoundObject;
                 if (volume > 1.0f) {
@@ -906,10 +907,10 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
     // throw ends
     if (pThrow->isDropped || pThrow->isEnding ||
         LANE_BALL->GetPos().z < pData->laneEndZ) {
-        nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
+        nw4r::math::VEC3 vel = LANE_BALL->GetVelocity();
         vel.x *= 0.98f;
         vel.z *= 0.98f;
-        LANE_BALL->SetVec1C(RPBowVector(vel));
+        LANE_BALL->SetVelocity(RPBowVector(vel));
     }
 
     if (num != 0) {
@@ -924,23 +925,23 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
             response, NULL, 1);
 
         f32 volume;
-        f32 velY = LANE_BALL->GetVec1C().y;
+        f32 velY = LANE_BALL->GetVelocity().y;
         LANE_BALL->SetPos(BALL_POS + response[0]);
-        LANE_BALL->SetVec1C(BALL_VEL + response[1]);
+        LANE_BALL->SetVelocity(BALL_VEL + response[1]);
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
         // Keep a ball that rolls forward above the minimum speed
         if (LANE_BALL->GetPos().z > pData->laneEndZ && !pThrow->isDropped &&
             !hasTouchedPit && !pThrow->isEnding &&
-            LANE_BALL->GetVec1C().z < 0.0f) {
-            f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
+            LANE_BALL->GetVelocity().z < 0.0f) {
+            f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVelocity());
             if (0.0f == speed) {
-                LANE_BALL->SetVec1C(RPBowVector(
+                LANE_BALL->SetVelocity(RPBowVector(
                     nw4r::math::VEC3(0.0f, 0.0f, -pData->ballMinSpeed)));
             } else if (speed < pData->ballMinSpeed) {
                 nw4r::math::VEC3 dir;
-                nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVec1C());
-                LANE_BALL->SetVec1C(RPBowVector(dir * pData->ballMinSpeed));
+                nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVelocity());
+                LANE_BALL->SetVelocity(RPBowVector(dir * pData->ballMinSpeed));
             }
         }
 
@@ -955,7 +956,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                             volume);
             } else {
                 fn_80315C58(pSoundObject, SE_LV_BowlRoll, isSideLane,
-                            nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
+                            nw4r::math::VEC3Len(&LANE_BALL->GetVelocity()) /
                                 pData->rollMaxSpeed);
             }
         }
@@ -963,16 +964,16 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 
     // After the first hit, the ball cannot get faster
     if (pThrow->throwState == ThrowContext::EState_Impact) {
-        if (nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) >
+        if (nw4r::math::VEC3Len(&LANE_BALL->GetVelocity()) >
             nw4r::math::VEC3Len(reinterpret_cast<nw4r::math::VEC3*>(
                 &pThrow->impactVelocity))) {
-            nw4r::math::VEC3 dir = LANE_BALL->GetVec1C();
+            nw4r::math::VEC3 dir = LANE_BALL->GetVelocity();
             nw4r::math::VEC3Normalize(&dir, &dir);
-            LANE_BALL->SetVec1C(RPBowVector(
+            LANE_BALL->SetVelocity(RPBowVector(
                 dir * nw4r::math::VEC3Len(reinterpret_cast<nw4r::math::VEC3*>(
                           &pThrow->impactVelocity))));
         }
-        pThrow->impactVelocity = LANE_BALL->GetVec1C();
+        pThrow->impactVelocity = LANE_BALL->GetVelocity();
     }
 
     // The throw is over when the ball leaves the lane over a wall
@@ -1004,7 +1005,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                 push.x = -wallTopPush;
             }
         }
-        LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(push));
+        LANE_BALL->SetVelocity(BALL_VEL + RPBowVector(push));
     }
 
     // Test whether the ball hits the hidden switch, or count until the pins get

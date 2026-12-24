@@ -5,9 +5,16 @@
 #include <nw4r/math.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// The helpers below have unknown owners, so they keep their address names.
 
-extern "C" f32 fn_801C32BC(int type, f32 t) {
+/**
+ * @brief Bends a ratio with a curve that goes from 0 to 1
+ *
+ * @param type 0: no curve, 1: sine (fast at first), 2: square (slow at first),
+ * 3: square root (fast at first), 4: cosine (slow at both ends)
+ * @param t Ratio, limited to 0 to 1
+ * @return 0 for any other type
+ */
+extern "C" f32 RPUtlMathLibEase(int type, f32 t) {
     if (t < 0.0f) {
         t = 0.0f;
     }
@@ -31,19 +38,27 @@ extern "C" f32 fn_801C32BC(int type, f32 t) {
     return 0.0f;
 }
 
-// An unknown pair of points.
-struct RPUtlLytPointPair {
-    EGG::Vector3f mFirst;  // at 0x0
-    EGG::Vector3f mSecond; // at 0xC
+/**
+ * @brief Two vectors, the same layout as RPSportsUtlModelRigidVecPair
+ */
+struct RPUtlMathLibVecPair {
+    EGG::Vector3f mMin; // at 0x0
+    EGG::Vector3f mMax; // at 0xC
 };
 
-extern "C" EGG::Vector3f fn_801C32B4(const RPUtlLytPointPair* pPair) {
-    return pPair->mFirst + pPair->mSecond;
+/**
+ * @brief Adds both ends of a range, see RPSportsUtlModelRigidVecPair
+ */
+extern "C" EGG::Vector3f RPUtlMathLibAddPair(const RPUtlMathLibVecPair* pPair) {
+    return pPair->mMin + pPair->mMax;
 }
 
-extern "C" void fn_801C3250(nw4r::math::VEC3* pOut,
-                            const nw4r::math::MTX34* pMtx,
-                            const nw4r::math::VEC3* pVec) {
+/**
+ * @brief Turns a vector by a matrix, without its translation
+ */
+extern "C" void RPUtlMathLibRotate(nw4r::math::VEC3* pOut,
+                                   const nw4r::math::MTX34* pMtx,
+                                   const nw4r::math::VEC3* pVec) {
     f32 x = pMtx->_00 * pVec->x + pMtx->_01 * pVec->y + pMtx->_02 * pVec->z;
     f32 y = pMtx->_10 * pVec->x + pMtx->_11 * pVec->y + pMtx->_12 * pVec->z;
     f32 z = pMtx->_20 * pVec->x + pMtx->_21 * pVec->y + pMtx->_22 * pVec->z;
