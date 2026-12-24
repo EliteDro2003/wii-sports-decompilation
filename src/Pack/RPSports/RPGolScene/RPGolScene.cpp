@@ -4,6 +4,9 @@
 
 RPGolScene::~RPGolScene() {}
 
+/**
+ * @brief Creates RPGolMain, which owns the parts of the game
+ */
 void RPGolScene::OnConfigure() {
     RPGolMain::CreateInstance();
     mpMain = RPGolMain::GetInstance();

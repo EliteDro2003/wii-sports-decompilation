@@ -25,12 +25,24 @@ static const char* PANE_NAMES[] = {
 
 static const char* TEXT_BOX_NAMES[] = {"T_name_00", "T_name_01"};
 
-// Always inlined. Its place here gives the order of the constants.
+/**
+ * @brief Shows a digit of the clock
+ */
+// MATCH: Its place here gives the order of the constants.
 void RPBoxLytGauge::SetDigit(u16 anm, u16 pane, u16 digit) {
     InitAnmFrame(anm, pane, DIGIT_FRAMES[digit]);
 }
 
+/**
+ * @brief Sets the clock
+ *
+ * The clock runs three times as fast as real time: a round of 3600 frames is
+ * shown as three minutes.
+ *
+ * @param frame Remaining time in frames
+ */
 void RPBoxLytGauge::SetTime(int frame) {
+    // Round up, so that the clock shows 0:00 only at the end
     if (frame != 0 && frame != 3600) {
         frame += 20;
     }
@@ -58,11 +70,16 @@ void RPBoxLytGauge::SetTime(int frame) {
     mSecond = second;
 }
 
+/**
+ * @brief Sets the names, the faces and the colors of the boxers
+ *
+ * @param rArg Command with the icons, the names and playMode
+ */
 void RPBoxLytGauge::SetNames(const RPBoxLayoutArg& rArg) {
     mpIcon0 = rArg.icon0;
     mpIcon1 = rArg.icon1;
 
-    if (rArg.playMode == 2) {
+    if (rArg.playMode == RPBoxLayoutArg::EPlay_Single) {
         StopAnmAt(cAnm_PlayerCpu, cPane_Frame, 0);
     } else {
         StopAnmAt(cAnm_Player2P, cPane_Frame, 0);
@@ -73,12 +90,20 @@ void RPBoxLytGauge::SetNames(const RPBoxLayoutArg& rArg) {
     }
 }
 
+/**
+ * @brief Turns the lamps of all rounds off
+ */
 inline void RPBoxLytGauge::ClearRounds() {
     for (u8 i = 0; i < cRoundNum; i++) {
         PlayAnmForce(cAnm_RoundOff0 + i, cPane_Round0 + i);
     }
 }
 
+/**
+ * @brief Lights the lamp of a round, and turns the others off
+ *
+ * @param round Round from 0, or cRoundNum for none
+ */
 void RPBoxLytGauge::SetRound(int round) {
     mRound = round;
 
@@ -89,7 +114,14 @@ void RPBoxLytGauge::SetRound(int round) {
     }
 }
 
+/**
+ * @brief Moves the layout in from the bottom of the screen, or out again
+ *
+ * SetTime has to come first. After Reset the clock has no digits, and
+ * DIGIT_FRAMES would be read past its end.
+ */
 void RPBoxLytGauge::SetVisible(BOOL visible) {
+    // Bind the animations of the lamps and the digits again
     SetRound(mRound);
 
     SetDigit(cAnm_Minute, cPane_Minute, mMinute);
@@ -109,12 +141,15 @@ void RPBoxLytGauge::SetVisible(BOOL visible) {
 
 void RPBoxLytGauge::Exit() {}
 
+/**
+ * @brief Updates the layout, and hides it when it has moved out
+ */
 void RPBoxLytGauge::Calc() {
     if (!mIsVisible) {
         return;
     }
 
-    unk30 = RPBoxLayoutManager::GetInstance()->GetFrameStep();
+    mFrameStep = RPBoxLayoutManager::GetInstance()->GetFrameStep();
 
     if (mOutTimer > 0) {
         mOutTimer--;
@@ -134,6 +169,9 @@ inline void RPBoxLytGauge::DrawIcon(RPSysKokeshiIcon* pIcon, int pane) {
     }
 }
 
+/**
+ * @brief Draws the layout and the faces of the boxers
+ */
 void RPBoxLytGauge::Draw() {
     if (!mIsVisible) {
         return;
@@ -144,6 +182,9 @@ void RPBoxLytGauge::Draw() {
     DrawIcon(mpIcon1, cPane_Player1);
 }
 
+/**
+ * @brief Hides the layout, and forgets the boxers, the round and the time
+ */
 void RPBoxLytGauge::Reset() {
     mppPanes[cPane_Gauge]->SetVisible(false);
     mpIcon0 = NULL;
@@ -157,9 +198,15 @@ void RPBoxLytGauge::Reset() {
     InitAnmFrame(cAnm_Second, cPane_Second, DIGIT_FRAMES[0]);
 
     mIsVisible = false;
+    // No digit, so that SetTime sets all of them
     mMinute = mSecond10 = mSecond = cDigitNum;
 }
 
+/**
+ * @brief Loads the layout and its animations, and finds the panes
+ *
+ * @param pName Name of the layout file
+ */
 void RPBoxLytGauge::LoadResource(const char* pName) {
     mpLayout = RPSysLayout::create(
         NULL, RPBoxLayoutManager::GetInstance()->GetAccessor(), pName);
@@ -179,6 +226,9 @@ void RPBoxLytGauge::LoadResource(const char* pName) {
     }
 }
 
+/**
+ * @brief Creates the tables that LoadResource fills
+ */
 void RPBoxLytGauge::Create() {
     mppAnms = new RPSysLytAnmObj*[cAnmNum];
     mppPanes = new nw4r::lyt::Pane*[cPaneNum];

@@ -11,15 +11,14 @@
 class RPGrpCamera;
 
 /**
- * @brief Renderer view for 3D graphics
+ * @brief View that draws a model scene with a camera
+ *
+ * RPGrpRenderer::CreateView3D creates it. PrepareDraw clears the view's area
+ * and gives the camera to the model scene. Draw then draws the model scene,
+ * together with its effects and the render passes of the draw objects.
  */
 class RPGrpViewRender3D : public RPGrpView {
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param no View ID
-     */
     explicit RPGrpViewRender3D(u8 no);
 
     /**
@@ -29,13 +28,7 @@ public:
         return EType_Render3D;
     }
 
-    /**
-     * @brief Attaches a new camera to this view
-     *
-     * @param pCamera New camera
-     * @return Previously attached camera
-     */
-    virtual RPGrpCamera* AttachCamera(RPGrpCamera* pCamera) override;
+    virtual RPGrpCamera* AttachCamera(RPGrpCamera* pCamera) override; // at 0x10
 
     /**
      * @brief Gets the camera currently attached to this view
@@ -44,31 +37,16 @@ public:
         return mpCamera;
     }
 
-    /**
-     * @brief Updates this view's state
-     */
-    virtual void Calc() override; // at 0x1C
-
-    /**
-     * @brief Prepares this view for a new frame
-     */
-    virtual void PrepareDraw() override; // at 0x20
-
-    /**
-     * @brief Renders the contents of this view
-     */
-    virtual void Draw() override; // at 0x24
-
-    /**
-     * @brief Prepares this view for a new render pass
-     */
+    virtual void Calc() override;          // at 0x1C
+    virtual void PrepareDraw() override;   // at 0x20
+    virtual void Draw() override;          // at 0x24
     virtual void PrepareDrawGX() override; // at 0x28
 
 private:
-    //! Camera attached to this view
+    //! Camera attached to this view (NULL: the default camera)
     RPGrpCamera* mpCamera; // at 0x20
 
-    u8 unk24;
+    u8 unk24; // at 0x24, set to 0 and not read
 };
 
 //! @}

@@ -73,16 +73,20 @@ public:
 
     /**
      * @brief Collides a ball with the object
+     *
+     * @param pBall Ball
+     * @param isReal FALSE when the step is only a prediction
      */
-    virtual void CollideBall(RPTnsBall* /* pBall */, int /* arg1 */) {
+    virtual void CollideBall(RPTnsBall* /* pBall */, int /* isReal */) {
     } // at 0x34
     /**
      * @brief Collides a player with the object
      *
      * @param pMove Movement of the player
      * @param pPos Position to check
-     * @param part Part of the player
-     * @param pArg Unknown
+     * @param part Part of the player, RPTnsPlayerMoveWalkBase::EPart
+     * @param pArg Not NULL when the step is real, NULL when it is only a
+     * prediction
      * @param radius Radius around the position
      */
     virtual void CollidePlayer(RPTnsPlayerMoveWalkBase* /* pMove */,

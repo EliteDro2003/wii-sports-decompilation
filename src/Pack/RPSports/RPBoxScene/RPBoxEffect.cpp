@@ -333,10 +333,10 @@ void RPBoxEffect::CalcRing() {
         }
 
         // With two players, the sounds come from the sides
-        int sound = RPBoxLifeRing::ESound_1;
+        int sound = RPBoxLifeRing::ESound_Center;
         if (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
             RPBoxMain::EMode_Versus) {
-            sound = RPBoxLifeRing::ESound_0;
+            sound = RPBoxLifeRing::ESound_Split;
         }
         mpRings[i]->Calc(sound);
     }

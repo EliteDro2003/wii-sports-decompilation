@@ -1,4 +1,5 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
@@ -275,9 +276,12 @@ void RPTnsCtrlCpuTrainer::SetState(int state) {
         break;
 
     case EState_Toss:
+        // In the pause the player changed between the baseline and the net, see
+        // RPTnsRuleRenzoku::FinishBall
         if (mIsPause) {
             if (mpPlayer->mFlags & RPTnsPlayer::EFlag_CanToss) {
-                RPSndAudioMgr::GetInstance()->startSystemSe(0x31);
+                RPSndAudioMgr::GetInstance()->startSystemSe(
+                    SE_TR_ZeneiKoueiChange);
             }
             mIsPause = FALSE;
         }

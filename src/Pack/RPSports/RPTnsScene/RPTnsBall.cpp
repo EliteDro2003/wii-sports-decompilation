@@ -528,7 +528,7 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
  */
 void RPTnsBall::Step(BOOL isReal) {
     mStep++;
-    // Length of a step (0.97)
+    // Duration of a step (0.97)
     f32 time = RPTnsMain::GetInstance()->mStepTime;
 
     // Drag and gravity
@@ -920,7 +920,7 @@ static inline void SetColor(RPGrpModelMaterial* pMaterial,
     pColor->colors[1].b = static_cast<u8>(sColor1.b * (1.0f - rBrightness));
     pColor->colors[1].a = 0;
 
-    pMaterial->SetSyncFlags(0x10);
+    pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
 }
 
 /**

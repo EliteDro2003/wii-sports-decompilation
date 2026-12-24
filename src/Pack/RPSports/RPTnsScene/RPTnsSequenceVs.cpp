@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceVs.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytGameStart.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytReplay.h>
@@ -33,7 +34,14 @@
 
 #include <nw4r/math.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! View for the transitions, which cover the whole screen
+static const u8 VIEW_ALL = 7;
+//! Views for the "Win" and "Lose" texts: one per half of a split screen.
+//! Without a split screen only the first one is used
+static const u8 VIEW_HALF0 = 4;
+static const u8 VIEW_HALF1 = 5;
+
+// MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
  * @brief Puts the players on the court for the first point
@@ -110,7 +118,7 @@ void RPTnsSequenceVs::Serve::Calc() {
         pMain->GetObjManager()->mpDemoCameraCtrl->SetControl(TRUE);
     }
 
-    if (pRule->mState != 1) {
+    if (pRule->mState != RPTnsRuleBase::EState_Ready) {
         pMain->GetLayoutManager()->GetLytVsScore()->Hide();
         pServerIcon->Hide();
         pBallScore->Hide();
@@ -136,11 +144,16 @@ void RPTnsSequenceVs::Serve::Calc() {
         }
     }
 
-    // The names come back as soon as a player presses the pad
+    // The D-pad and the stick of the Nunchuk end the wait of the name icons.
+    // The game never sets a wait time, so this changes nothing
     int i = RPTnsConfig::GetInstance()->GetPlayerNum();
     while (--i >= 0) {
-        if (EGG::CoreControllerMgr::instance()->getNthController(i)->downTrigger(
-                0x000F000F)) {
+        if (EGG::CoreControllerMgr::instance()
+                ->getNthController(i)
+                ->downTrigger(EGG::cCORE_FSSTICK_BUTTONS |
+                              EGG::cCORE_BUTTON_UP | EGG::cCORE_BUTTON_DOWN |
+                              EGG::cCORE_BUTTON_LEFT |
+                              EGG::cCORE_BUTTON_RIGHT)) {
             pNameIcon->ClearWaitTime();
         }
     }
@@ -150,14 +163,18 @@ void RPTnsSequenceVs::Serve::Calc() {
  * @brief Waits for the end of the point
  */
 void RPTnsSequenceVs::Rally::Calc() {
-    if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRuleMatch()->mState ==
-        3) {
+    if (RPTnsMain::GetInstance()
+            ->GetSequenceManager()
+            ->GetRuleMatch()
+            ->mState == RPTnsRuleBase::EState_End) {
         SetNextPhase(EPhase_Replay);
     }
 }
 
 /**
- * @brief Points the audience at the middle of a team
+ * @brief Makes the audience look at the point between the players of a team
+ *
+ * @param player One player of the team
  */
 static inline void WatchTeam(RPTnsMain* pMain, int player) {
     RPTnsPlayer* pPlayer = pMain->GetPlayerManager()->GetPlayer(player);
@@ -171,6 +188,9 @@ static inline void WatchTeam(RPTnsMain* pMain, int player) {
 
 /**
  * @brief Updates the score and plays the replay of the point
+ *
+ * @details It also runs after the first fault of a serve. The score then stays
+ * the same, and no voice calls it.
  */
 void RPTnsSequenceVs::Replay::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -178,6 +198,7 @@ void RPTnsSequenceVs::Replay::Calc() {
     RPTnsReplay* pReplay = pMain->GetReplay();
     RPTnsCameraReplay* pCamera;
 
+    // The camera stops at the place where the point ended, and the crowd cheers
     if (IsFirst(294)) {
         pMain->GetObjManager()->mpDemoCameraCtrl->SetControl(FALSE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
@@ -185,7 +206,7 @@ void RPTnsSequenceVs::Replay::Calc() {
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags &=
             ~RPTnsCameraNormal::EFlag_UpdateBall;
         pMain->GetObjManager()->GetAudience()->Cheer();
-        pMain->GetReplay()->AddKey(4, NULL, 0);
+        pMain->GetReplay()->AddKey(RPTnsReplay::EKey_Audience, NULL, 0);
     }
 
     WatchTeam(pMain, pRule->mPointPlayer);
@@ -194,6 +215,7 @@ void RPTnsSequenceVs::Replay::Calc() {
         return;
     }
 
+    // Call the score and count it up on the screen
     if (IsFirst(323)) {
         pReplay->Stop();
         PlayScoreVoice();
@@ -205,9 +227,12 @@ void RPTnsSequenceVs::Replay::Calc() {
     TNS_WAIT_WHILE(326,
                    !pMain->GetLayoutManager()->GetLytVsScore()->IsScoreEnd());
 
+    // Change to the replay: with the replay transition after a game, else with
+    // a cross fade
     if (pRule->IsGameEnd()) {
         if (IsFirst(340)) {
-            RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScene(7, 0);
+            RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScene(
+                VIEW_ALL, RPSportsWipeScene::EType_Replay);
         }
 
         TNS_WAIT_WHILE(343, !RPSportsBaseScene::GetInstance()
@@ -215,8 +240,8 @@ void RPTnsSequenceVs::Replay::Calc() {
                                  ->IsSceneCovered());
     } else {
         if (IsFirst(354)) {
-            StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
-                           0);
+            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                           VIEW_ALL, 0);
         }
 
         if (Wait(357, 1)) {
@@ -224,6 +249,7 @@ void RPTnsSequenceVs::Replay::Calc() {
         }
     }
 
+    // Start the replay a little before the second-last shot
     if (IsFirst(398)) {
         pMain->GetLayoutManager()->GetServerIcon()->Reset();
         pMain->GetLayoutManager()->GetMiss()->Reset();
@@ -234,7 +260,8 @@ void RPTnsSequenceVs::Replay::Calc() {
         } while (--i >= 0);
 
         pReplay->Start(2);
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(3, TRUE);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Replay, TRUE);
         pCamera =
             pMain->GetDrawManager()->GetCameraManager(0)->mpCameraReplay;
         pCamera->mpBall =
@@ -245,12 +272,13 @@ void RPTnsSequenceVs::Replay::Calc() {
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Show();
 
         if (pRule->mResult == RPTnsRuleMatch::EResult_Match) {
-            RPSndAudioMgr::GetInstance()->startStreamOnce(0x43);
+            RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_GameSetReplay);
         }
     }
 
-    pMain->GetSystemSound()->Play(0x32);
+    pMain->GetSystemSound()->Play(SE_LV_Kansei_Replay);
 
+    // After a game, show the new number of games before a player can skip
     if (pRule->IsGameEnd()) {
         if (Wait(409, 45)) {
             return;
@@ -262,18 +290,19 @@ void RPTnsSequenceVs::Replay::Calc() {
                 ->GetBallScore()->UpdateCount();
         }
 
-        TNS_WAIT_WHILE(417,
-                       !pMain->GetLayoutManager()->GetBallScore()->IsFinished());
+        TNS_WAIT_WHILE(
+            417, !pMain->GetLayoutManager()->GetBallScore()->IsFinished());
     }
 
-    // The player that got the point can skip the replay. If it is a CPU, then
-    // everyone can.
+    // The player that won the point can skip the replay. After a fault or a
+    // double fault, mPointPlayer is the server, who can skip it then. If this
+    // player is a CPU, then everyone can.
     RPTnsPlayer* pPlayer =
         pMain->GetPlayerManager()->GetPlayer(pRule->mPointPlayer);
     if (pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         if (EGG::CoreControllerMgr::instance()
                 ->getNthController(pPlayer->mpData->mChannel)
-                ->downTrigger(0xC00)) {
+                ->downTrigger(EGG::cCORE_BUTTON_A | EGG::cCORE_BUTTON_B)) {
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
                 "SE_TR_Common_Sports_DemoSkipButton",
                 1 << pPlayer->mpData->mChannel);
@@ -282,7 +311,10 @@ void RPTnsSequenceVs::Replay::Calc() {
             SetNextPhase(EPhase_Next);
         }
     } else if (pMain->GetSequenceManager()->IsSkip()) {
-        RPTnsMain::GetInstance()->GetLayoutManager()->GetBallScore()->UpdateCount();
+        RPTnsMain::GetInstance()
+            ->GetLayoutManager()
+            ->GetBallScore()
+            ->UpdateCount();
         SetNextPhase(EPhase_Next);
     }
 
@@ -292,7 +324,7 @@ void RPTnsSequenceVs::Replay::Calc() {
 }
 
 /**
- * @brief Starts the next point, or ends the match
+ * @brief Starts the next point or the next game, or ends the match
  */
 void RPTnsSequenceVs::Next::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -311,23 +343,28 @@ void RPTnsSequenceVs::Next::Calc() {
 
     if (pRule->mResult != RPTnsRuleMatch::EResult_Match) {
         if (IsFirst(498)) {
-            StartWhiteFade(pWipe, 7, 1);
+            StartCrossFade(pWipe, VIEW_ALL, 1);
         }
 
         if (Wait(499, 1)) {
             return;
         }
 
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(0, FALSE);
+        // Go back from the replay to the normal cameras, without a blend
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, FALSE);
+        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, FALSE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
             RPTnsCameraNormal::EFlag_UpdateBall;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
             RPTnsCameraNormal::EFlag_UpdateBall;
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
-            RPTnsCameraNormal::EBlend_None;
-        pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mBlendType =
-            RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()
+            ->GetCameraManager(0)
+            ->mpCameraNormal->mBlendType = RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()
+            ->GetCameraManager(1)
+            ->mpCameraNormal->mBlendType = RPTnsCameraNormal::EBlend_None;
         BOOL isSplit = pSequenceMgr->IsVersus();
         pMain->GetDrawManager()->SetSplit(isSplit);
         pMain->GetDrawManager()->DisableDof();
@@ -338,6 +375,8 @@ void RPTnsSequenceVs::Next::Calc() {
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
             RPTnsCameraNormal::EFlag_ServeView;
 
+        // Announce what the next point can decide. After a fault this shows the
+        // same text again
         if (pRule->IsScore(3, 3)) {
             pMain->GetLayoutManager()->GetLytText()->Show(
                 RPTnsLytText::EText_Deuce);
@@ -352,6 +391,7 @@ void RPTnsSequenceVs::Next::Calc() {
                 RPTnsLytText::EText_MatchPoint);
         }
 
+        // Start the next game or the next point
         if (pRule->mResult == RPTnsRuleMatch::EResult_Game) {
             pRule->StartGame();
             pMain->GetPlayerManager()->ClearFlag(RPTnsPlayer::EFlag_CanToss);
@@ -368,6 +408,9 @@ void RPTnsSequenceVs::Next::Calc() {
 
 /**
  * @brief Shows the winners and the losers
+ *
+ * @details With a split screen, each half shows one team. Without it, the
+ * screen shows the team of the humans, or the winners when only CPUs play.
  */
 void RPTnsSequenceVs::GameSet::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -378,7 +421,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(601)) {
-        StartWhiteFade(pWipe, 7, 1);
+        StartCrossFade(pWipe, VIEW_ALL, 1);
     }
 
     if (Wait(602, 1)) {
@@ -390,6 +433,8 @@ void RPTnsSequenceVs::GameSet::Calc() {
         pMain->GetDrawManager()->SetSplit(isSplit);
     }
 
+    // From here on, winner is the view of the winners: 0 when view 0 shows
+    // them. isSwap turns view 0 to the far end
     int winner = pRule->mWinner;
     BOOL isSwap = FALSE;
 
@@ -409,6 +454,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
         winner = 0;
     }
 
+    // Humans at the far end: the camera is there
     if (!pMain->GetDrawManager()->mIsSplit) {
         RPTnsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1));
         RPTnsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3));
@@ -421,9 +467,11 @@ void RPTnsSequenceVs::GameSet::Calc() {
         }
     }
 
+    // Set up the cameras and the poses of the players
     if (IsFirst(724)) {
         int i = RPTnsDrawManager::cViewNum - 1;
         do {
+            // EPose_Win for the winners, else EPose_Lose
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
                 ->mpCameraGameSet->SetPose(i != winner);
@@ -432,8 +480,10 @@ void RPTnsSequenceVs::GameSet::Calc() {
                 ->mpCameraGameSet->mIsMirrored = i == 0 ? isSwap != 0 : TRUE;
         } while (--i >= 0);
 
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(7, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(7, FALSE);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_GameSet, FALSE);
+        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(
+            RPTnsCameraManager::ECamera_GameSet, FALSE);
         pMain->GetDrawManager()->DisableDof();
         pMain->GetReplay()->Stop();
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Hide();
@@ -459,6 +509,8 @@ void RPTnsSequenceVs::GameSet::Calc() {
         pMain->GetObjManager()->GetAudience()->Cheer();
     }
 
+    // Players 0 and 1 are in teams 0 and 1, so the team works as a player
+    // number
     WatchTeam(pMain, pRule->mWinner);
 
     TNS_WAIT_WHILE(737, !pWipe->IsFadeEnd());
@@ -467,27 +519,29 @@ void RPTnsSequenceVs::GameSet::Calc() {
         return;
     }
 
+    // Show "Win" or "Lose" in each view, with the sound of view 0 or, with a
+    // split screen, only that of the winners
     if (IsFirst(766)) {
         bool isWinner1;
         int text0;
         int text1;
         BOOL isWinner0;
         if (winner == 0) {
-            text0 = 0;
-            text1 = 1;
+            text0 = RPSportsText3D::EType_Win;
+            text1 = RPSportsText3D::EType_Lose;
             isWinner0 = TRUE;
         } else {
-            text0 = 1;
-            text1 = 0;
+            text0 = RPSportsText3D::EType_Lose;
+            text1 = RPSportsText3D::EType_Win;
             isWinner0 = FALSE;
         }
 
         if (pMain->GetDrawManager()->mIsSplit) {
             isWinner1 = !isWinner0;
-            pWipe->StartText(4, text0, !isWinner1, 0.0f, 0.0f);
-            pWipe->StartText(5, text1, isWinner1, 0.0f, 0.0f);
+            pWipe->StartText(VIEW_HALF0, text0, !isWinner1, 0.0f, 0.0f);
+            pWipe->StartText(VIEW_HALF1, text1, isWinner1, 0.0f, 0.0f);
         } else {
-            pWipe->StartText(4, text0, true, 0.0f, 0.0f);
+            pWipe->StartText(VIEW_HALF0, text0, true, 0.0f, 0.0f);
         }
     }
 
@@ -495,9 +549,10 @@ void RPTnsSequenceVs::GameSet::Calc() {
         return;
     }
 
-    RPSndAudioMgr::GetInstance()->startStreamOnce(0x41);
+    RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_GameResultDisp);
 
-    TNS_WAIT_WHILE(777, !pWipe->IsTextEnd(0) | !pWipe->IsTextEnd(1));
+    TNS_WAIT_WHILE(777, !pWipe->IsTextEnd(RPSportsText3D::EType_Win) |
+                            !pWipe->IsTextEnd(RPSportsText3D::EType_Lose));
 
     if (Wait(788, 20)) {
         return;
@@ -509,8 +564,11 @@ void RPTnsSequenceVs::GameSet::Calc() {
 /**
  * @brief Remembers that a player's team won against the strongest CPU
  *
- * NOTE: This helper is a guess. It gives the end of the loop in Result::Calc its
- * registers.
+ * @details CPU 0 is the strongest one. It is enough when one of the two
+ * opponents is that CPU.
+ *
+ * MATCH: This helper is a guess. Without it, the registers in Result::Calc
+ * change.
  */
 static inline void CheckDefeatChampion(RPSportsPlayer* pSportsPlayer,
                                        RPTnsPlayer* pOpponent0,
@@ -526,24 +584,29 @@ static inline void CheckDefeatChampion(RPSportsPlayer* pSportsPlayer,
 }
 
 /**
- * @brief Updates the players and starts the results
+ * @brief Saves the skill and the records of the players and starts the results
+ *
+ * @details Only humans who played against two CPUs get a new skill.
  */
 void RPTnsSequenceVs::Result::Calc() {
-    // NOTE: The const fixes the registers of pMain, pScene and isDone
+    // MATCH: Without the const, the registers of pMain, pScene and isDone
+    // change
     RPTnsMain* const pMain = RPTnsMain::GetInstance();
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
     if (IsFirst(809)) {
-        StartWhiteFade(pWipe, 7, 1);
+        StartCrossFade(pWipe, VIEW_ALL, 1);
     }
 
     if (Wait(811, 1)) {
         return;
     }
 
+    // Switch to the camera of the results, with no players and no audience
     if (IsFirst(842)) {
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(5, TRUE);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Result, TRUE);
         pMain->GetPlayerManager()->SetFlag(RPTnsPlayer::EFlag_Hide);
         pMain->GetObjManager()->Disable(RPTnsObjManager::EObj_Audience);
         pMain->GetDrawManager()->SetSplit(FALSE);
@@ -559,6 +622,7 @@ void RPTnsSequenceVs::Result::Calc() {
     TNS_WAIT_WHILE(845, !pWipe->IsFadeEnd());
 
     RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
+    // A human can control two characters, but counts only once
     BOOL isDone[RPTnsPlayerManager::cPlayerNum] = {FALSE};
 
     if (IsFirst(920)) {
@@ -585,8 +649,8 @@ void RPTnsSequenceVs::Result::Calc() {
                 continue;
             }
 
-            // @bug This compares the skill with that of another channel's
-            // partner. The test for the same channel looks inverted.
+            // With two humans in a team, the skill of each cannot fall: the
+            // graph still has the old skill of this player
             f32 skill = pPlayer->mpData->mSkill;
             if (pPlayer->GetPartner()->mCtrlKind ==
                     RPTnsPlayerManager::ECtrl_Player &&
@@ -623,6 +687,10 @@ static inline BOOL IsScore(int score0, int score1, int target0, int target1) {
 
 /**
  * @brief Plays the voice that calls the score
+ *
+ * @details Nothing plays after the first fault of a serve. With a split screen
+ * the voice names the teams left and right. Else it names them front and rear,
+ * as the camera sees them.
  */
 void RPTnsSequenceVs::PlayScoreVoice() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -634,18 +702,24 @@ void RPTnsSequenceVs::PlayScoreVoice() {
         return;
     }
 
-    // Score of the server, score of the other team
-    const u32 scoreIds[4][4] = {{0, 0x48, 0x49, 0x4A},
-                                {0x4B, 0x4C, 0x4D, 0x4E},
-                                {0x4F, 0x50, 0x51, 0x52},
-                                {0x53, 0x54, 0x55, 0x56}};
+    // Score of the server, score of the other team. The first entry is never
+    // used, because this runs after a point
+    const u32 scoreIds[4][4] = {
+        {0, VOICE_TR_Love_Fifteen, VOICE_TR_Love_Thirty, VOICE_TR_Love_Forty},
+        {VOICE_TR_Fifteen_Love, VOICE_TR_Fifteen_all, VOICE_TR_Fifteen_Thirty,
+         VOICE_TR_Fifteen_Forty},
+        {VOICE_TR_Thirty_Love, VOICE_TR_Thirty_Fifteen, VOICE_TR_Thirty_all,
+         VOICE_TR_Thirty_Forty},
+        {VOICE_TR_Forty_Love, VOICE_TR_Forty_Fifteen, VOICE_TR_Forty_Thirty,
+         VOICE_TR_Forty_all_Deuce}};
 
     int score0 = pRule->mScores[0];
     int score1 = pRule->mScores[1];
 
     if (score0 <= 3 && score1 <= 3) {
+        // Only the first deuce of a match is called "Forty all, deuce"
         if (IsScore(score0, score1, 3, 3) && pRule->mDeuceNum > 1) {
-            pAudioMgr->startSystemSe(0x57);
+            pAudioMgr->startSystemSe(VOICE_TR_Deuce);
         } else {
             int server = pRule->mServerPosition;
             pAudioMgr->playSystemSe(
@@ -654,27 +728,32 @@ void RPTnsSequenceVs::PlayScoreVoice() {
         return;
     }
 
+    // Game or advantage
     u32 id;
     if (pMain->GetDrawManager()->mIsSplit) {
-        if (pRule->mResult != 0) {
+        if (pRule->mResult != RPTnsRuleMatch::EResult_Point) {
             if (pRule->mWinner == 0) {
-                id = 0x5E;
+                id = VOICE_TR_Game_won_by_Left_Team;
             } else {
-                id = 0x5F;
+                id = VOICE_TR_Game_won_by_Right_Team;
             }
         } else if (IsScore(score0, score1, 4, 3)) {
-            id = 0x5A;
+            id = VOICE_TR_Advantage_Left_Team;
         } else if (IsScore(score0, score1, 3, 4)) {
-            id = 0x5B;
+            id = VOICE_TR_Advantage_Right_Team;
         }
     } else {
-        u32 gameIds[2] = {0x5C, 0x5D};
-        u32 advantageIds[2] = {0x58, 0x59};
+        u32 gameIds[2] = {VOICE_TR_Game_won_by_Front_Team,
+                          VOICE_TR_Game_won_by_Rear_Team};
+        u32 advantageIds[2] = {VOICE_TR_Advantage_Front_Team,
+                               VOICE_TR_Advantage_Rear_Team};
 
         RPTnsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1));
         RPTnsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3));
         int kind0 = pPlayer0->mCtrlKind;
         int kind1 = pPlayer1->mCtrlKind;
+        // With a human in team 1 the camera is at their end, so team 0 is the
+        // rear team
         int isBack;
         if (kind0 == RPTnsPlayerManager::ECtrl_Player ||
             kind1 == RPTnsPlayerManager::ECtrl_Player) {
@@ -683,7 +762,7 @@ void RPTnsSequenceVs::PlayScoreVoice() {
             isBack = 0;
         }
 
-        if (pRule->mResult != 0) {
+        if (pRule->mResult != RPTnsRuleMatch::EResult_Point) {
             id = gameIds[isBack ^ pRule->mWinner];
         } else if (IsScore(score0, score1, 4, 3)) {
             id = advantageIds[isBack];
@@ -696,10 +775,11 @@ void RPTnsSequenceVs::PlayScoreVoice() {
 }
 
 /**
- * @brief Gets how much the skill changes for a score of the losers
+ * @brief Gets how much the points of the losers change the skill
+ *
+ * @details Fewer points for the losers mean a bigger change.
  */
 static inline f32 GetSkillChange(const RPTnsRuleMatch* pRule, int loser) {
-    // Fewer points for the losers mean a bigger change
     f32 value;
     switch (pRule->mScores[loser]) {
     case 0:
@@ -753,10 +833,16 @@ static inline void UpdatePlayerDifficulty(const RPTnsRuleMatch* pRule,
     }
 }
 
-// NOTE: The two inline helpers are guesses. Reading mpRuleMatch directly instead of
-// through GetRuleMatch gives pRule its register.
 /**
  * @brief Updates the skill and the difficulty of the players after a game
+ *
+ * @details This only counts for a human who plays against two CPUs. The skill
+ * loses 5% and then gains a quarter of this sum: 60, plus or minus 20 to 60
+ * for a won or lost game, plus up to 120 for the difficulty at the start of the
+ * match. A human who controls two characters loses the 5% once but gains twice.
+ *
+ * MATCH: The two inline helpers are guesses. mpRuleMatch is read directly, as
+ * GetRuleMatch gives pRule another register.
  */
 void RPTnsSequenceVs::UpdateSkill() {
     int i;
@@ -765,6 +851,7 @@ void RPTnsSequenceVs::UpdateSkill() {
     int winner = pRule->GetWinner();
     int loser = winner ^ 1;
 
+    // Allow one update of each data. Two characters can share it
     i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
         RPTnsMain::GetInstance()
@@ -786,6 +873,7 @@ void RPTnsSequenceVs::UpdateSkill() {
         }
     } while (--i >= 0);
 
+    // Add the result to the skill
     f32 value = GetSkillChange(pRule, winner ^ 1);
 
     i = RPTnsPlayerManager::cPlayerNum - 1;

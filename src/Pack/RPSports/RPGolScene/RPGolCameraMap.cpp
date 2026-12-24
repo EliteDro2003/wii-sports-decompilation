@@ -21,7 +21,7 @@ static inline void AddTo(f32& rX, f32 step, f32 max) {
  * @brief Tests whether the player has started to address the ball
  */
 static inline bool IsAddress(const RPGolPlayer* pPlayer) {
-    return 0.0f != pPlayer->unk74;
+    return 0.0f != pPlayer->mAddressRate;
 }
 static inline f32 Abs(f32 x) {
     return x > 0.0f ? x : -x;

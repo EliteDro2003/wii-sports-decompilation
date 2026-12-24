@@ -18,14 +18,22 @@ class RPTnsPlayer;
 
 /**
  * @brief Swing of a player's racket
+ *
+ * @details Every RPTnsPlayer has one. At the start of a swing, FindHit
+ * simulates it to see whether it will hit the ball. SubCalc then turns the
+ * racket and hits the ball at that moment.
+ *
+ * The angles are in radians, in the player's own half: 0 points at the net and
+ * positive angles are on the right side. The pitch turns the racket up or down
+ * around that direction, and its sign is turned on the left side.
  */
 class RPTnsSwing : public RP_DEBUG_STUB_2 {
 public:
     enum EState {
-        EState_Forehand,
-        EState_Backhand,
-        EState_Serve,
-        EState_None,
+        EState_Forehand, //!< Swing on the right side, also for the left hand
+        EState_Backhand, //!< Swing on the left side
+        EState_Serve,    //!< Swing on the side of the player's hand
+        EState_None,     //!< No swing
     };
 
 public:
@@ -35,80 +43,28 @@ public:
     void Reset();
 
     void PreCalc();
-    /**
-     * @brief Moves the racket and hits the ball
-     */
     void SubCalc();
     void Calc();
 
-    /**
-     * @brief Moves the racket by one ball step
-     *
-     * @return Whether the swing ended
-     */
     BOOL Step();
-    /**
-     * @brief Starts a swing
-     *
-     * @param type EState
-     */
     void Start(int type);
 
-    /**
-     * @brief Tests whether a ball is in the area that a swing covers
-     *
-     * @param pBallPos Position of the ball
-     * @param pCenter Center of the swing
-     * @param angle Angle of the racket
-     * @param min Minimum distance
-     * @param max Maximum distance
-     * @param pitchRange Limit for the pitch of the racket
-     * @param angleRange Limit for the difference from the angle of the racket
-     */
     BOOL IsInArea(const nw4r::math::VEC3* pBallPos,
                   const nw4r::math::VEC3* pCenter, f32 angle, f32 min, f32 max,
                   f32 pitchRange, f32 angleRange) const;
-    /**
-     * @brief Tests whether the racket can hit a ball now
-     */
     BOOL IsHit(const nw4r::math::VEC3* pBallPos);
 
-    // These save the state and the angle, and go back to them
     void SaveState();
     void RestoreState();
 
-    /**
-     * @brief Tests whether a swing would hit the ball
-     *
-     * @param type Swing to test, EState
-     * @param[out] pAngle Angle of the racket at the hit, in degrees (optional)
-     * @param[out] pHitPos Position of the ball at the hit (optional)
-     * @param[out] pPitch Pitch of the racket at the hit (optional)
-     * @param delay Ball steps before the swing starts
-     * @return Ball that the swing would hit, or NULL
-     */
     RPTnsBall* Simulate(int type, f32* pAngle, nw4r::math::VEC3* pHitPos,
                         f32* pPitch, int delay);
-    /**
-     * @brief Finds the hit of the current swing
-     *
-     * @return Ball that the swing will hit, or NULL
-     */
     RPTnsBall* FindHit();
 
-    /**
-     * @brief Gets the pitch and the reach that put the racket on a position
-     */
     void CalcReach(const nw4r::math::VEC3* pPos, f32* pPitch,
                    f32* pReach) const;
-    /**
-     * @brief Updates the position and the orientation of the racket
-     */
     void CalcRacket();
 
-    /**
-     * @brief Stops the swing from hitting another ball
-     */
     void DisableHit();
 
 public:
@@ -117,16 +73,16 @@ public:
     f32 mAngle;                  // at 0xC
     f32 mHitAngle;               // at 0x10
     f32 mHitPitch;               // at 0x14
-    f32 mHitReach;               // at 0x18
-    f32 mPitch;                  // at 0x1C
+    f32 mHitReach;               // at 0x18, from the center to the ball
+    f32 mPitch;                  // at 0x1C, follows mTargetPitch
     f32 mTargetPitch;            // at 0x20
-    nw4r::math::VEC3 mRacketPos; // at 0x24
-    RPUtlDir mRacketDir;         // at 0x30
-    f32 mRemotePitch;            // at 0x54
+    nw4r::math::VEC3 mRacketPos; // at 0x24, of the handle, on the court
+    RPUtlDir mRacketDir;         // at 0x30, on the court
+    f32 mRemotePitch;            // at 0x54, set by RPTnsCtrlPlayer
     BOOL mIsMiss;                // at 0x58, the swing hits no ball
-    int mSoundTime;              // at 0x5C
-    f32 mHeightRate;             // at 0x60
-    BOOL mIsHitEnable;           // at 0x64
+    int mSoundTime;              // at 0x5C, frames until the sound
+    f32 mHeightRate;             // at 0x60, vertical reach (0-1)
+    BOOL mIsHitEnable;           // at 0x64, FALSE from a toss to the swing
     f32 mStartAngle;             // at 0x68
     f32 mEndAngle;               // at 0x6C
     int mSavedState;             // at 0x70

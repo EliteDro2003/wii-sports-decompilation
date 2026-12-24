@@ -43,7 +43,9 @@ static inline bool IsLayoutFinished(int layout) {
 }
 
 /**
- * @brief Tests whether the ball still moves, or has just left the course
+ * @brief Tests whether the ball still moves
+ * @details A lost ball (water, out of bounds) no longer counts as moving after
+ * one second.
  */
 static inline bool IsBallMoving() {
     RPGolBall* pBall = GetBall();
@@ -55,7 +57,9 @@ static inline bool IsBallMoving() {
 }
 
 /**
- * @brief Moves the player to the current hole
+ * @brief Moves the pin, the tee and the player to those of the current hole
+ *
+ * @param keepPos Whether to keep the position and the direction of the player
  */
 static inline void SetupHole(BOOL keepPos) {
     RPGolSequenceOnepat* pSequence = GetSequence();
@@ -73,7 +77,7 @@ static inline void SetupHole(BOOL keepPos) {
 }
 
 /**
- * @brief Selects the places of the pin and the tee for all holes
+ * @brief Selects a random pin and tee for every hole, each one level higher
  */
 static inline void SelectHoles() {
     RPGolSequenceOnepat* pSequence = GetSequence();
@@ -84,6 +88,9 @@ static inline void SelectHoles() {
     }
 }
 
+/**
+ * @brief Selects the holes, and prepares the first one with all balls
+ */
 void RPGolSequenceOnepat::Start::Calc() {
     BeginStep();
 
@@ -109,6 +116,10 @@ void RPGolSequenceOnepat::Start::Calc() {
     }
 }
 
+/**
+ * @brief Shows the player from the front with the introduction, then fades to
+ * the view of the shot
+ */
 void RPGolSequenceOnepat::Intro::Calc() {
     BeginStep();
 
@@ -144,6 +155,9 @@ void RPGolSequenceOnepat::FitnessStart::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mGameStart);
 }
 
+/**
+ * @brief Shows the "Start" caption
+ */
 void RPGolSequenceOnepat::GameStart::Calc() {
     BeginStep();
 
@@ -161,6 +175,9 @@ void RPGolSequenceOnepat::GameStart::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Fades to the next hole and shows its number
+ */
 void RPGolSequenceOnepat::NextHole::Calc() {
     BeginStep();
 
@@ -196,6 +213,10 @@ void RPGolSequenceOnepat::NextHole::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Lets the player putt, and waits until the ball stops
+ * @details There is no wind, and the map is zoomed in from the start.
+ */
 void RPGolSequenceOnepat::Shot::Calc() {
     BeginStep();
 
@@ -217,6 +238,7 @@ void RPGolSequenceOnepat::Shot::Calc() {
         RPGolPlayerManager::GetInstance()->UpdateLayout();
         RPGolSequenceManager::CalcGuide();
     }
+    // Wait for the putt
     if (StepWhile(!GetBall()->IsMoving() || RPGolSequenceManager::IsGuideEnd(),
                   false)) {
         return;
@@ -234,7 +256,7 @@ void RPGolSequenceOnepat::Shot::Calc() {
 }
 
 /**
- * @brief Gets the distance from the ball to the pin on the ground
+ * @brief Gets the distance between two points, seen from above
  */
 static inline f32 Dist(const RPGolVec3& rA, const RPGolVec3& rB) {
     RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
@@ -245,6 +267,10 @@ static inline f32 GetPinDist(const RPGolBall* pBall) {
     return Dist(pBall->GetPos(), RPGolFieldManager::GetInstance()->GetPinPos());
 }
 
+/**
+ * @brief Counts the putt, and shows its result for two seconds, or until the
+ * player presses the A Button
+ */
 void RPGolSequenceOnepat::Result::Calc() {
     BeginStep();
 
@@ -265,6 +291,7 @@ void RPGolSequenceOnepat::Result::Calc() {
         GetSequence()->ShowResult();
     }
 
+    // MATCH: The original has this call, although nothing uses the result.
     IsStep();
     if (StepFrame(120, IsPressA())) {
         return;
@@ -297,6 +324,9 @@ void RPGolSequenceOnepat::Result::Calc() {
     }
 }
 
+/**
+ * @brief Shows for two seconds that the player has cleared all holes
+ */
 void RPGolSequenceOnepat::Cleared::Calc() {
     BeginStep();
 
@@ -327,6 +357,9 @@ void RPGolSequenceOnepat::Cleared::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mEnd);
 }
 
+/**
+ * @brief Closes the shot information after the last ball is lost
+ */
 void RPGolSequenceOnepat::Failed::Calc() {
     BeginStep();
 
@@ -342,6 +375,9 @@ void RPGolSequenceOnepat::Failed::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mEnd);
 }
 
+/**
+ * @brief Fades to the same putt again after a miss
+ */
 void RPGolSequenceOnepat::Retry::Calc() {
     BeginStep();
 
@@ -366,6 +402,12 @@ void RPGolSequenceOnepat::Retry::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Ends the game with the number of cleared holes
+ * @details A game without a miss is marked as perfect, but only if the player
+ * has no platinum medal in this training game yet.
+ */
+// MATCH: The registers of the original show this function.
 inline void RPGolSequenceOnepat::End::Finish(RPGolSequenceOnepat* pSequence) {
     int score = pSequence->GetScore();
     int clearNum = pSequence->mClearNum;
@@ -383,6 +425,9 @@ inline void RPGolSequenceOnepat::End::Finish(RPGolSequenceOnepat* pSequence) {
     EndTraining(score, clearNum, isPerfect);
 }
 
+/**
+ * @brief Shows the "Finish" caption, and ends the game
+ */
 void RPGolSequenceOnepat::End::Calc() {
     BeginStep();
 
@@ -402,6 +447,11 @@ void RPGolSequenceOnepat::End::Calc() {
     }
 }
 
+/**
+ * @brief Gets the score for the fitness test, from 0 to 1000
+ * @details A cleared hole gives 90 points, and a ball that is left gives 10.
+ * The other 50 points are for few practice swings: each one costs 4.
+ */
 int RPGolSequenceOnepat::GetScore() const {
     int base = mClearNum * 90 + mBallNum * 10;
     int bonus = nw4r::ut::Max(
@@ -415,12 +465,17 @@ int RPGolSequenceOnepat::GetScore() const {
     return score;
 }
 
+/**
+ * @brief Shows the shot information with the balls
+ * @details The last entry is the first ball. From there come the lost ones,
+ * the ball for this putt and those that wait.
+ */
 void RPGolSequenceOnepat::ShowShotInfo() {
     RPGolLayoutManager::GetInstance()->Show(
         RPGolLayoutManager::ELayout_ShotInfo, true);
 
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-    pArg->mMode = 2;
+    pArg->mMode = RPGolLayoutArg::EMode_Onepat;
     pArg->mIsHideInfo = false;
 
     for (int i = 0; i < BALL_NUM; i++) {
@@ -435,6 +490,10 @@ void RPGolSequenceOnepat::ShowShotInfo() {
     }
 }
 
+/**
+ * @brief Shows the result of the putt: "Nice in", or the distance to the pin
+ * @details "Try again" goes with the distance as long as balls are left.
+ */
 void RPGolSequenceOnepat::ShowResult() {
     if (0.0f == mDistance) {
         RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartText(
