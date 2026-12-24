@@ -2,11 +2,11 @@
 # Exit code 1 when the PC stays busy. Tune the values below for the machine.
 param(
   [double]$MinFreeGB = 6,     # do not start a build with less free memory
-  [int]$MaxCpu = 93,          # do not start a build above this CPU load (percent)
+  [int]$MaxCpu = 85,          # do not start a build above this CPU load (percent)
   [int]$Tries = 30,           # about 16 seconds each, so 30 is 8 minutes
   [int]$JobsIdle = 6,         # jobs when the load is under 50%
   [int]$JobsShared = 4,       # jobs when the load is under 75%
-  [int]$JobsBusy = 3          # jobs otherwise
+  [int]$JobsBusy = 2          # jobs otherwise
 )
 for ($n = 0; ; $n++) {
   $cpu = (1..3 | ForEach-Object { (Get-CimInstance Win32_Processor).LoadPercentage; Start-Sleep 1 } | Measure-Object -Average).Average
