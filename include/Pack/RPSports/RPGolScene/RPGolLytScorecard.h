@@ -12,8 +12,11 @@
 // guesses.
 
 /**
- * @brief Scorecard with every hole (glfScorecard_00.brlyt and
- * glfScorecard_01.brlyt for each player)
+ * @brief Scorecard with every hole, after stroke play
+ * @details RPGolLayoutManager owns it. glfScorecard_00.brlyt holds the header
+ * with the holes and their pars. Each player has a row, which is a layout of
+ * its own (glfScorecard_01.brlyt). The rows stack up from the bottom, and the
+ * header moves up with their number.
  */
 class RPGolLytScorecard : public RPSportsLayoutBase {
 public:
@@ -35,6 +38,8 @@ private:
         EState_Out,
     };
 
+    //! Colors of a score, with the names of the files. Calc uses them the other
+    //! way around: "bogey" (orange) is under par, "birdie" (blue) is over par
     enum EScoreAnm {
         EScoreAnm_Bogey,
         EScoreAnm_Par,
@@ -50,15 +55,15 @@ private:
 
     //! Scores of one player
     struct Row {
-        RPSysLayout* pLayout;                            // at 0x0
-        char unk4[0xC - 0x4];                            // at 0x4
-        nw4r::lyt::Pane* pRootPane;                      // at 0xC
-        RPSysLytTextBox* pScoreTexts[HOLE_MAX];          // at 0x10
-        RPSysLytAnmObj* pAnms[HOLE_MAX][EScoreAnm_Max];  // at 0x34
-        int anms[HOLE_MAX];                              // at 0xA0, or -1
-        RPSysLytTextBox* pTotalText;                     // at 0xC4
-        RPSysLytPicture* pBasePictures[2];               // at 0xC8
-        RPSysLytTextBox* pNameTexts[2];                  // at 0xD0
+        RPSysLayout* pLayout;                           // at 0x0
+        char unk4[0xC - 0x4];                           // at 0x4
+        nw4r::lyt::Pane* pRootPane;                     // at 0xC
+        RPSysLytTextBox* pScoreTexts[HOLE_MAX];         // at 0x10
+        RPSysLytAnmObj* pAnms[HOLE_MAX][EScoreAnm_Max]; // at 0x34
+        int anms[HOLE_MAX];                // at 0xA0, EScoreAnm or -1 for none
+        RPSysLytTextBox* pTotalText;       // at 0xC4
+        RPSysLytPicture* pBasePictures[2]; // at 0xC8, have the player color
+        RPSysLytTextBox* pNameTexts[2];    // at 0xD0
     };
 
     //! Animations of the number and of the par of a hole
@@ -67,21 +72,21 @@ private:
         RPSysLytAnmObj* pParAnm;  // at 0x4
     };
 
-    RPSysLayout* mpLayout;                   // at 0xC
-    nw4r::lyt::Pane* mpScorecardPane;        // at 0x10, parent of the rows
-    nw4r::lyt::Pane* mpHeaderPane;           // at 0x14
-    RPSysMessage* mpMessage;                 // at 0x18
-    int mState;                              // at 0x1C
-    RPSysLytAnmObj* mpInAnm;                 // at 0x20
-    RPSysLytAnmObj* mpOutAnm;                // at 0x24
-    Row mRows[ROW_MAX];                      // at 0x28
-    f32 mRowHeight;                          // at 0x388
-    f32 mHeaderPos;                          // at 0x38C
-    RPSysLytTextBox* mpHoleTexts[HOLE_MAX];  // at 0x390
-    RPSysLytTextBox* mpParTexts[HOLE_MAX];   // at 0x3B4
+    RPSysLayout* mpLayout;                     // at 0xC
+    nw4r::lyt::Pane* mpScorecardPane;          // at 0x10, parent of the rows
+    nw4r::lyt::Pane* mpHeaderPane;             // at 0x14
+    RPSysMessage* mpMessage;                   // at 0x18
+    int mState;                                // at 0x1C
+    RPSysLytAnmObj* mpInAnm;                   // at 0x20
+    RPSysLytAnmObj* mpOutAnm;                  // at 0x24
+    Row mRows[ROW_MAX];                        // at 0x28, from the bottom up
+    f32 mRowHeight;                            // at 0x388
+    f32 mHeaderPos;                            // at 0x38C, Y with one row
+    RPSysLytTextBox* mpHoleTexts[HOLE_MAX];    // at 0x390
+    RPSysLytTextBox* mpParTexts[HOLE_MAX];     // at 0x3B4
     HoleAnm mHoleAnms[HOLE_MAX][EHoleAnm_Max]; // at 0x3D8
-    int mHoleStates[HOLE_MAX];               // at 0x468, EHoleAnm or -1
-    RPSysLytTextBox* mpParTotalText;         // at 0x48C
+    int mHoleStates[HOLE_MAX];       // at 0x468, EHoleAnm or -1 for none
+    RPSysLytTextBox* mpParTotalText; // at 0x48C
 };
 
 //! @}
