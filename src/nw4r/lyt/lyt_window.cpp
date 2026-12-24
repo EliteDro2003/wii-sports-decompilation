@@ -462,22 +462,10 @@ void Window::DrawContent(const math::VEC2& rBase,
     // clang-format on
 }
 
-// Only registers differ. The original keeps the flip table in r21, below the
-// addresses of the texture coordinates, ours takes r31. About 60 forms of the
-// table getter, the coordinate helpers and the draw macro kept r31. The getter
-// has to be inline, otherwise two stores swap.
-// A reference to the row of the own corner in the last statement of the four
-// "TexCoord" helpers leaves 42 lines instead of 226, but then DrawFrame4 and
-// DrawFrame8 no longer match, so the helpers are right as they are. Other types
-// for "useVtxColor" and a helper for the color pointer did not help.
-// Only GetLTTexCoord matters for this. Closest form: read the own corner into
-// "const u8 x0 = rInfo.coords[VERTEXCOLOR_LT][ix]" and "y0" before "texSize"
-// and use both below. That leaves 20 lines (r10 and r12 swapped), also if only
-// DrawFrame uses it, but DrawFrame4 needs the form without locals. Tried with
-// it: other types and orders for the locals, locals in only some places, getters
-// for the coordinate or the row, and the same locals in all four helpers.
-// No parameter order of the four "TexCoord" helpers changes anything, in this form
-// or in the 20-line one.
+// The top-left corner does not match through GetLTTexCoord: the original reads
+// the corner values once and keeps them. The helper cannot have such locals,
+// because DrawFrame4 and DrawFrame8 need it without them. So the corner is
+// written out in the function, as in doldecomp/forecast.
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
 
@@ -504,7 +492,40 @@ void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
     detail::DrawQuad(point, size, 1, texCoords,                                \
                      useVtxColor ? vtxColors : NULL, alpha);
 
-    DRAW_FRAME(LT, TEXTUREFLIP_NONE);
+    // The top-left corner is written out here (same as GetLTTexCoord, but
+    // the corner values live in this function's own locals)
+    GetLTFrameSize(&point, &size, rBase, mSize, rFrameSize);
+    {
+        u8 ltx;
+        u8 lty;
+        int iy;
+        int ix;
+        const TextureFlipInfo& rInfo = GetTexutreFlipInfo(TEXTUREFLIP_NONE);
+        math::VEC2* pTexCoords = texCoords[0];
+        ix = rInfo.idx[FLIPINDEX_X];
+        iy = rInfo.idx[FLIPINDEX_Y];
+
+        f32 th = texSize.height;
+        f32 tw = texSize.width;
+        math::VEC2 tsize(tw, th);
+        ltx = rInfo.coords[VERTEXCOLOR_LT][ix];
+        lty = rInfo.coords[VERTEXCOLOR_LT][iy];
+
+        pTexCoords[VERTEXCOLOR_LT][ix] = pTexCoords[VERTEXCOLOR_LB][ix] = ltx;
+        pTexCoords[VERTEXCOLOR_LT][iy] = pTexCoords[VERTEXCOLOR_RT][iy] = lty;
+
+        pTexCoords[VERTEXCOLOR_RB][ix] = pTexCoords[VERTEXCOLOR_RT][ix] =
+            ltx + size.width /
+            ((rInfo.coords[VERTEXCOLOR_RT][ix] - ltx) * tsize[ix]);
+
+        pTexCoords[VERTEXCOLOR_RB][iy] = pTexCoords[VERTEXCOLOR_LB][iy] =
+            lty + size.height /
+            ((rInfo.coords[VERTEXCOLOR_LB][iy] - lty) * tsize[iy]);
+    }
+
+    detail::DrawQuad(point, size, 1, texCoords,
+                     useVtxColor ? vtxColors : NULL, alpha);
+
     DRAW_FRAME(RT, TEXTUREFLIP_H);
     DRAW_FRAME(RB, TEXTUREFLIP_180);
     DRAW_FRAME(LB, TEXTUREFLIP_V);
