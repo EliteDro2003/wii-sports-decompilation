@@ -488,8 +488,8 @@ void RPBsbSequenceVs::Exit() {
  * @details An ID is the rank of the CPU player, 0 is the strongest. The CPU
  * team starts with the player who fits its skill. The others are weaker and
  * weaker, and stronger ones follow when there are no weaker ones. The other
- * team gets random players that are left. With two players both teams are
- * random.
+ * team starts at a random ID and gets the next IDs that are left. With two
+ * players, both teams together get 18 IDs in a row from a random one on.
  */
 void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
     int used[100];
@@ -1163,8 +1163,8 @@ void RPBsbSequenceVs::CalcGameSet() {
                     StartTextResult(EView_Text, 1, true);
 
                     // Show the pitcher of the first team. For the second team
-                    // show the pitcher if it was not at bat last, else the
-                    // player at bat.
+                    // show the pitcher if it was not at bat last, else its
+                    // first batter.
                     if (flags & RPBsbJudge::cFlag_Win0) {
                         mpCameras[0]->SetMode(RPBsbCamera::EMode_PitcherWin);
                     } else if (mScoreTeam == 0) {
@@ -1309,7 +1309,8 @@ void RPBsbSequenceVs::CalcEnd() {}
 /**
  * @brief Brings the next batter in
  *
- * @param keepTrail Whether to keep the trail of the last batter's bat
+ * @param keepTrail Whether to keep the trail of the last batter's bat. TRUE at
+ * the start of the match, when there is no last batter.
  * @param isFirst Whether to use the first batter of the team instead
  */
 void RPBsbSequenceVs::NextBatter(BOOL keepTrail, BOOL isFirst) {
@@ -1469,14 +1470,16 @@ void RPBsbSequenceVs::SetupCameras() {
 }
 
 /**
- * @brief Shows the pitcher when a camera goes to its view for a pitch
+ * @brief Shows the pitcher in place of the fielder when the main camera goes to
+ * its view for a pitch
  */
 void RPBsbSequenceVs::ShowPitcherForPitch() {
     ShowPitcher(TRUE, FALSE);
 }
 
 /**
- * @brief Shows the pitcher when a camera goes to a view that zooms in
+ * @brief Shows the pitcher in place of the fielder when the main camera goes to
+ * a view that zooms in
  */
 void RPBsbSequenceVs::ShowPitcherForZoom() {
     ShowPitcher(TRUE, FALSE);

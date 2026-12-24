@@ -26,7 +26,7 @@ static f32 sMaxPitchTime = 100.0f;
 static f32 sFinishDelay = 60.0f;
 //! From the finish caption to the end of the game
 static f32 sFinishLength = 120.0f;
-//! Between two balls when the player has hit all balls, and none
+//! Between two balls, for 30 hits so far and for none
 static f32 sNextBallDelayMin = 30.0f;
 static f32 sNextBallDelayMax = 120.0f;
 //! Values for RPBsbPitcher and RPBsbBatter. With these they are ready for the

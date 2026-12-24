@@ -127,7 +127,7 @@ private:
     // MATCH: Nested after the states, the vtables come out in this order
 
     /**
-     * @brief Introduces the batter at the start and between two plays
+     * @brief Introduces a new batter
      * @details Fades to a view of the batter, shows RPBsbLytPlayerInfo, then
      * fades to the view for a pitch. RPBsbJudgeSequence waits for the end.
      */

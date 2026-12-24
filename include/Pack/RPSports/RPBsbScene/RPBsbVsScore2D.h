@@ -17,8 +17,8 @@ class RPBsbScore;
 /**
  * @brief Shows the score, the inning and the counts during a match
  * @details RPBsbSequenceVs owns it, RPBsbLytVsGame is the layout. The counts of
- * balls, strikes and outs follow RPBsbScore by themselves, with a delay. The
- * sequence and the judge start the other changes.
+ * balls, strikes and outs follow RPBsbScore by themselves, with a delay.
+ * RPBsbSequenceVs and RPBsbJudgeSequence start the other changes.
  */
 class RPBsbVsScore2D : public RPUtlObject {
 public:

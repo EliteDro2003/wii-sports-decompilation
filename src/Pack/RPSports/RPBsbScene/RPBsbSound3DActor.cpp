@@ -82,6 +82,11 @@ void RPBsbSound3DActor::HoldRoll(u32 id, f32 volume) {
 /**
  * @brief Plays a sound of the ball
  *
+ * @bug A catch by a fielder (SE_TR_FieldPlayerCatch) should have the plain
+ * volume, like a catch by the catcher. The second test overwrites it with the
+ * raised volume of the other sounds. So a slow ball is too loud in the glove,
+ * by up to 0.4.
+ *
  * @param id Sound
  * @param volume Volume from 0 to 1
  * @param remoteFlag Remote speakers to use
@@ -92,7 +97,7 @@ void RPBsbSound3DActor::StartBall(u32 id, f32 volume, u32 remoteFlag) {
     nw4r::snd::SoundHandle* pHandle = startSound(id, 0);
     if (pHandle != NULL) {
         f32 v = 0.0f;
-        // This has no effect, the next test overwrites it
+        // No effect, see the bug above
         if (id == SE_TR_FieldPlayerCatch) {
             v = volume;
         }
