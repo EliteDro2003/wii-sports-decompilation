@@ -13,7 +13,11 @@
 // guesses.
 
 /**
- * @brief Tennis racket
+ * @brief Racket of a player
+ *
+ * @details RPTnsPlayer owns it. RPTnsAvatar puts it in the hand of the player
+ * and then calls Calc. It has two more models: one for the shadow, and one in a
+ * single color for a player that is drawn as a shade.
  */
 class RPTnsRacket : public RPUtlModel {
 public:
@@ -21,21 +25,17 @@ public:
     virtual ~RPTnsRacket(); // at 0x8
 
     void LoadResource();
-    /**
-     * @brief Updates the models. Keeps the head out of the court and the net
-     *
-     * @param pBasePos Position of the player, where the head is always free
-     */
     void Calc(const nw4r::math::VEC3* pBasePos);
     void Entry();
 
 public:
-    RPUtlModel* mpShadowModel;  // at 0x44
-    RPUtlModel* mpColorModel;   // at 0x48
-    BOOL mIsColor;              // at 0x4C, shows mpColorModel
-    nw4r::math::VEC3 mHeadPos;  // at 0x50
+    RPUtlModel* mpShadowModel; // at 0x44
+    RPUtlModel* mpColorModel;  // at 0x48, in a single color
+    BOOL mIsColor;             // at 0x4C, draws mpColorModel instead
+    nw4r::math::VEC3 mHeadPos; // at 0x50, before Calc moves the racket out
 
 private:
+    //! Center of the head, from the hand
     static const nw4r::math::VEC3 sHeadOffset;
 };
 

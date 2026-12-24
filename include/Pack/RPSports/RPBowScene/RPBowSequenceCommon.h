@@ -31,8 +31,8 @@ enum {
     GUIDANCE_DELAY = 300,
     //! An input hides it again only after this count
     GUIDANCE_MIN_COUNT = 390,
-    //! Same as GUIDANCE_DELAY, for a player with a skill level below 1. The
-    //! D-pad and the buttons do not restart this one
+    //! Same as GUIDANCE_DELAY, for a player with a skill level below 1. Only
+    //! the zoomed aim restarts this one
     GUIDANCE_DELAY_BEGINNER = 40
 };
 

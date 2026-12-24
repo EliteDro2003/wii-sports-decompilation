@@ -79,8 +79,8 @@ public:
     f32 aimRotation;      // at 0x58, in radians
     int idleCount;        // at 0x5C, frames without an input while aiming
     bool isDownNumShown;  // at 0x60, the number shows at once: no pin fell
-    //! The result has no replay: the ball left the lane without hitting a pin
-    //! down, or did not get far
+    //! The result has no replay: the ball left the lane and no pin fell, or it
+    //! did not get far
     bool isReplayOff;     // at 0x61
     int skipCount;        // at 0x64, presses of A that close the tutorial
     int endCount;         // at 0x68, frames since the end of the replay, or 0

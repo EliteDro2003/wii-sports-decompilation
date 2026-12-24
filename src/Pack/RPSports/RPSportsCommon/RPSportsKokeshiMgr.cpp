@@ -590,7 +590,7 @@ void RPSportsKokeshiMgr::UpdateHighlight(int num) {
             RPGrpModel* pBodyModel = mppHeads[i][j]->GetBodyModel();
 
             pManager->SetMaterialType(pHeadModel,
-                                      RPGrpModelRfl::MaterialType_0);
+                                      RPGrpModelRfl::MaterialType_Normal);
             pManager->SetMatTevColorEffect(pBodyModel, 255, 0, 0, 0);
         }
     }
@@ -602,7 +602,7 @@ void RPSportsKokeshiMgr::UpdateHighlight(int num) {
         RPGrpModel* pBodyModel = pHead->GetBodyModel();
 
         pManager->SetMaterialType(pHeadModel,
-                                  RPGrpModelRfl::MaterialType_2);
+                                  RPGrpModelRfl::MaterialType_FlatColor);
         pManager->SetBrightnessColor(pHeadModel, mHighlightColor);
         pManager->SetMatTevColorEffect(pBodyModel, mHighlightColor.a,
                                        mHighlightColor.r, mHighlightColor.g,

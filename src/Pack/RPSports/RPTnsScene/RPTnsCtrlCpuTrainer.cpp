@@ -162,7 +162,10 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
     // The same as in RPTnsCtrl::OnServe, with other speeds: a ball that is hit
     // higher flies faster and flatter
     nw4r::math::VEC3 velocity;
-    if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->unkC == 0) {
+    if (RPTnsMain::GetInstance()
+            ->GetSequenceManager()
+            ->GetRule()
+            ->mServeSide == 0) {
         velocity.x = -nw4r::math::SinRad(angle);
     } else {
         velocity.x = nw4r::math::SinRad(angle);

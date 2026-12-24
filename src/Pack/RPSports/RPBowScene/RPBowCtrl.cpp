@@ -173,8 +173,8 @@ struct RPBowAimWork {
 
 /**
  * @brief The aim and the throw of the current player
- * @details RPBowScene owns the only one, as RPBowSoundManager. The sequences
- * see it as RPBowSequenceAim and update it while a player aims and throws.
+ * @details RPBowScene owns the only one, as RPBowAim. The sequences see it as
+ * RPBowSequenceAim and update it while a player aims and throws.
  */
 struct RPBowAimState {
     u8 _00[0x4];
@@ -230,10 +230,10 @@ extern "C" bool RPBowAccAnalyzerGetRumble(RPBowAccAnalyzer* pSwing,
 extern "C" void RPBowRemoteStartRumble(void* pController, f32 power, int frame);
 
 // Gets the matrix of the ball in the player's hand
-extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx,
-                            RPBowAimHolder* pHolder);
+extern "C" void RPBowPlayerGetBallMtx(nw4r::math::MTX34* pOutMtx,
+                                      RPBowAimHolder* pHolder);
 // Gets the position of the player
-extern "C" nw4r::math::VEC3 fn_8031FCB4(RPBowAimHolder* pHolder);
+extern "C" nw4r::math::VEC3 RPBowPlayerGetWalkPos(RPBowAimHolder* pHolder);
 extern "C" f32 RPBowCtrlGetAngleRate(const RPBowAimState* pState, f32 rad);
 extern "C" f32 RPBowCtrlGetSpin(void* pThis, f32 column, f32 row);
 
@@ -731,7 +731,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
 
     // Start the swing, and pose the player's arm
     if (CheckStarted(pState->pSwing)) {
-        reinterpret_cast<RPBowPlayer*>(pState->pHolder)->startThrow();
+        reinterpret_cast<RPBowPlayer*>(pState->pHolder)->StartThrow();
         pState->work.isSwingStarted = 1;
         StartAimSe(SE_TR_PushB_forThrow,
                    RPBowRemoteGetChannelFlag(pState->pController));
@@ -757,7 +757,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
     // The ball stays in the hand until the release
     if (!pState->work.isThrown) {
         nw4r::math::MTX34 mtx;
-        fn_8031EFE4(&mtx, pState->pHolder);
+        RPBowPlayerGetBallMtx(&mtx, pState->pHolder);
         pState->pLane->throwContext.ballMtx = mtx;
 
         if (pState->pSwing->track.isReleased) {
@@ -857,7 +857,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
     }
 
     // The sounds of this object come from 40 cm above the player's position
-    pState->pSeObject->SetPosition(fn_8031FCB4(pState->pHolder) +
+    pState->pSeObject->SetPosition(RPBowPlayerGetWalkPos(pState->pHolder) +
                                    nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
 }
 

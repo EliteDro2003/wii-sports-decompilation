@@ -531,8 +531,8 @@ BOOL RPBsbField::IsInAngle(RPBsbBall* pBall, f32 angle) {
 
 /**
  * @brief Tests a sphere against the stadium
- * @details Sets unk14 of the result to whether the part is solid, and unk15 to
- * true.
+ * @details Sets isSolid of the result to whether the part is solid, and
+ * hasTouched to true.
  *
  * @param pResult[in,out] What the sphere touches, only changed after a contact.
  * ignoreAttribute is an input.
@@ -543,17 +543,17 @@ BOOL RPBsbField::IsInAngle(RPBsbBall* pBall, f32 angle) {
 BOOL RPBsbField::Check(Result* pResult, const nw4r::math::VEC3* pPos,
                        f32 radius) {
     if (RPBsbKCol::Check(pResult, pPos, radius)) {
-        pResult->unk15 = true;
+        pResult->hasTouched = true;
 
         switch (pResult->attribute) {
         case EAttribute_Stand:
         case EAttribute_OuterWall:
         case EAttribute_FairEdge:
         case EAttribute_FoulEdge:
-            pResult->unk14 = false;
+            pResult->isSolid = false;
             break;
         default:
-            pResult->unk14 = true;
+            pResult->isSolid = true;
             break;
         }
 
@@ -594,7 +594,7 @@ BOOL RPBsbField::CheckBall(Result* pResult, RPBsbBall* pBall) {
         f32 dot = nw4r::math::VEC3Dot(&normal, &vel);
 
         // Bounce off a solid part, unless the ball already moves away from it
-        if (pResult->unk14 && dot < 0.0f) {
+        if (pResult->isSolid && dot < 0.0f) {
             pPhysics->mIsLanded = isTouching;
             pPhysics->SetPos(pos + normal);
 

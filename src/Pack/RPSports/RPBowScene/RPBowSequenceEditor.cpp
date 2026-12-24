@@ -74,9 +74,9 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* pIsRightHanded, u8, int stage,
         stage = 9;
     }
 
-    pPlayer->reset(0, 1);
-    pObjMgr->setLaneGroupVisibility(0, *pIsRightHanded);
-    pPlayer->mCurrentGroup = 0;
+    pPlayer->ResetThrow(0, 1);
+    pObjMgr->setPlayerHand(0, *pIsRightHanded);
+    pPlayer->mCurrentPlayer = 0;
 
     PinStatus status;
 
@@ -93,8 +93,8 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* pIsRightHanded, u8, int stage,
 
     static_cast<RPBowLaneNagitaoshi*>(pLane)->lastRow = stage + 3;
     pLane->SetPins(&status);
-    pLane->resetPinSetterState(0);
-    pObjMgr->setAlternateMode(1);
+    pLane->ResetPinSetter(0);
+    pObjMgr->setPowerThrows(1);
 }
 
 void RPBowSequenceEditor::EndGame() {}
@@ -132,7 +132,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
 BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
-    pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    pPlayer->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
 
     pCameraData->updateCameraAnimation();
 
@@ -155,18 +155,19 @@ BOOL RPBowSequenceEditor::Update() {
     }
 
     if (pinTotal == 0) {
-        pObjMgr->entities.alleyModels->mSceneFlags =
+        pObjMgr->entities.pField->mSceneFlags =
             RPBowField::ESceneFlag_Lanes | RPBowField::ESceneFlag_StaticPins;
     } else {
-        RPBowField* pAlley = pObjMgr->entities.alleyModels;
+        RPBowField* pAlley = pObjMgr->entities.pField;
         pAlley->mSceneFlags = RPBowField::ESceneFlag_PowerThrows;
-        pAlley->mBumperPosition = 0.5f * gBowlingPhysicsDataNagitaoshi.field_14;
+        pAlley->mBumperPosition =
+            0.5f * gBowlingPhysicsDataNagitaoshi.laneWidth;
     }
 
     RPBowLaneNagitaoshiUpdate(pLane);
 
     RPBowPinModelNagitaoshi* pPins =
-        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.primaryProp);
+        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.pPins91);
 
     int count = 0;
     for (int i = 0; i < 91; i++) {
@@ -191,7 +192,7 @@ BOOL RPBowSequenceEditor::Update() {
  */
 void RPBowSequenceEditor::DebugAction(u32 state, int action) {
     if (action == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
-        pObjMgr->updateRenderModeAlpha(state, 1.0f);
+        pObjMgr->updateVisibility(state, 1.0f);
     }
 
     if (state == 1 && action == RPGrpRenderer::RENDERPASS_DRAW) {

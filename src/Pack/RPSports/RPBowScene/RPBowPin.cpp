@@ -13,20 +13,16 @@
 // NOTE: No official symbols exist for this unit. These functions belong to
 // PinPhysicsBody. Names are guesses.
 
-// The pin's run-time state. RPBowPhysics.h still gives most of these fields
-// placeholder types.
-struct PinRunState {
-    s32 field_0x264; // at 0x264
-    u8 flag_0x268;   // at 0x268
-    u8 flag_0x269;   // at 0x269
-    u8 flag_0x26A;   // at 0x26A
-    s32 field_0x26C; // at 0x26C
-    s32 field_0x270; // at 0x270
-    s32 field_0x274; // at 0x274
-    s32 field_0x278; // at 0x278
-    u8 _27C[0x2B0 - 0x27C];
-    s32 field_0x2B0; // at 0x2B0
-};
+static const int PIN_SPHERE_NUM = 8;
+
+// A pin's outline: points at equal heights from each other, foot to head
+static const int PIN_OUTLINE_NUM = 11;
+
+// A standing pin has settled after more than this many frames at rest
+static const int PIN_SETTLE_FRAMES = 20;
+
+// Radius of the head sphere while enlargeSteps counts down
+#define PIN_BIG_HEAD_RADIUS 2.0f
 
 // The sound object's virtual functions by slot. TRPSndObject puts
 // set3DPosition one slot too low, so the position call goes through this.
@@ -54,10 +50,6 @@ struct RPBowSoundView : public RPBowSoundBase {
     virtual void Set3DPosition(const nw4r::math::VEC3& rPos); // at 0x48
 };
 
-static inline PinRunState& GetRunState(PinPhysicsBody* pBody) {
-    return *reinterpret_cast<PinRunState*>(&pBody->field_0x264);
-}
-
 static inline void CopyVec(nw4r::math::VEC3& rOut,
                            const nw4r::math::VEC3& rIn) {
     rOut.x = rIn.x;
@@ -74,55 +66,68 @@ static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
 }
 
 PinPhysicsBody::PinPhysicsBody() {
-    unkPtr_0x298 = NULL;
-    unkPtr_0x2A0 = NULL;
+    pSound = NULL;
+    pEffect = NULL;
 }
 
 extern "C" {
 
 /**
- * @brief Loads the pin's sound object and tail effect
+ * @brief Creates the pin's sound object and its trail effect
  */
-void fn_8032A81C(PinPhysicsBody* pBody) {
-    pBody->unkPtr_0x298 = new RPBowSoundObject();
-    pBody->unkPtr_0x2A0 = new RPSysEffect("Bow_pinltail", 0, 0);
+void RPBowPinCreate(PinPhysicsBody* pBody) {
+    pBody->pSound = new RPBowSoundObject();
+    pBody->pEffect = new RPSysEffect("Bow_pinltail", 0, 0);
 }
 
 /**
- * @brief Sets up a pin's start position and parameters
+ * @brief Sets the pin's place in the rack and its shape
+ *
+ * The pin keeps the pointers. PinPhysicsBody::Reset moves it to the place.
+ *
+ * @param pPos Place of the foot
+ * @param height Height of the pin
+ * @param centerHeight Height of the center of mass above the foot
+ * @param pSphereRadii Radii of the eight collision spheres, from the foot up
+ * @param pSphereSpacings Distances between these spheres
+ * @param pOutlineRadii Radii of the 11 outline points
+ * @param spinLimit Highest spin per step
+ * @param pWideSphereRadii Radii of the spheres after a hit by a curved ball
  */
-void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                 f32 param168, f32 param16C, void* p258, void* p260,
-                 void* p254, f32 param294, void* p25C) {
-    pBody->field_0xFC.x = pPos->x;
-    pBody->field_0xFC.y = pPos->y;
-    pBody->field_0xFC.z = pPos->z;
-    pBody->field_0x168 = param168;
-    pBody->field_0x16C = param16C;
-    pBody->unkPtr_0x254 = p254;
-    pBody->unkPtr_0x258 = p258;
-    pBody->unkPtr_0x260 = p260;
-    pBody->field_0x294 = param294;
-    pBody->unkPtr_0x25C = p25C;
+void RPBowPinSetup(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
+                   f32 height, f32 centerHeight, f32* pSphereRadii,
+                   f32* pSphereSpacings, f32* pOutlineRadii, f32 spinLimit,
+                   f32* pWideSphereRadii) {
+    pBody->startPos.x = pPos->x;
+    pBody->startPos.y = pPos->y;
+    pBody->startPos.z = pPos->z;
+    pBody->height = height;
+    pBody->centerHeight = centerHeight;
+    pBody->pOutlineRadii = pOutlineRadii;
+    pBody->pSphereRadii = pSphereRadii;
+    pBody->pSphereSpacings = pSphereSpacings;
+    pBody->spinLimit = spinLimit;
+    pBody->pWideSphereRadii = pWideSphereRadii;
 }
 
 } // extern "C"
 
 /**
- * @brief Puts the pin back at its start position and clears its state
+ * @brief Stands the pin at its start position and clears its state
+ *
+ * The shape, the spin limit, the limits for a standing pin at rest and isActive
+ * stay as they are.
  */
 void PinPhysicsBody::Reset() {
-    PinRunState& rRun = GetRunState(this);
-
     PhysicsBody::Reset();
-    std::memset(pinVecs, 0, sizeof(pinVecs));
+    std::memset(spheres, 0, sizeof(spheres));
 
     f32 y;
     f32 z;
     f32 x;
-    x = field_0xFC.x;
-    y = field_0xFC.y + field_0x16C;
-    z = field_0xFC.z;
+    x = startPos.x;
+    y = startPos.y + centerHeight;
+    z = startPos.z;
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
@@ -138,42 +143,48 @@ void PinPhysicsBody::Reset() {
     state.basisZ = axisZ;
     restMtx = mtx;
 
-    unkFlag_0x250 = false;
-    rRun.field_0x264 = 0;
-    rRun.flag_0x268 = 0;
-    rRun.flag_0x269 = 0;
-    rRun.field_0x26C = 0;
-    rRun.field_0x270 = 0;
-    rRun.field_0x274 = 0;
-    rRun.field_0x278 = 0;
-    rRun.flag_0x26A = 0;
-    field_0x27C = 0.0f;
-    field_0x280 = 0.0f;
-    flag_0x290 = 0;
-    mode_0x28C = 0;
-    flag_0x29C = 0;
-    unkCounter_0x2A4 = 0;
+    isFallen = false;
+    hasLeftBoards = 0;
+    flag_0x268 = 0;
+    hasBallSound = 0;
+    pinSoundFlags[0] = 0;
+    pinSoundFlags[1] = 0;
+    pinSoundFlags[2] = 0;
+    pinSoundFlags[3] = 0;
+    hasLaneSound = 0;
+    fallenMaxMove = 0.0f;
+    fallenMaxSpin = 0.0f;
+    hasHitPitFloor = 0;
+    mode = 0;
+    hasHitSlope = 0;
+    settleFrames = 0;
     isSettled = false;
-    unkCounter_0x2AC = 0;
-    rRun.field_0x2B0 = 0;
+    offBoardsSteps = 0;
+    enlargeSteps = 0;
 }
 
 extern "C" {
 
 /**
- * @brief Gets one of the pin's stored vector pairs
+ * @brief Gets one of the pin's eight collision spheres
+ *
+ * @param idx Index of the sphere, from the foot up
+ * @param[out] pPos Center
+ * @param[out] pRadius Radius
+ * @param[out] pMove Movement of the center since the last step
  */
-void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
-                 f32* pValue, nw4r::math::VEC3* pVec2) {
-    pVec1->x = pBody->pinVecs[idx].vec1.x;
-    pVec1->y = pBody->pinVecs[idx].vec1.y;
-    pVec1->z = pBody->pinVecs[idx].vec1.z;
-    pVec2->x = pBody->pinVecs[idx].vec2.x;
-    pVec2->y = pBody->pinVecs[idx].vec2.y;
-    pVec2->z = pBody->pinVecs[idx].vec2.z;
-    *pValue = pBody->pinVecs[idx].field_0x18;
+void RPBowPinGetSphere(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pPos,
+                       f32* pRadius, nw4r::math::VEC3* pMove) {
+    pPos->x = pBody->spheres[idx].pos.x;
+    pPos->y = pBody->spheres[idx].pos.y;
+    pPos->z = pBody->spheres[idx].pos.z;
+    pMove->x = pBody->spheres[idx].move.x;
+    pMove->y = pBody->spheres[idx].move.y;
+    pMove->z = pBody->spheres[idx].move.z;
+    *pRadius = pBody->spheres[idx].radius;
 }
 
+// Shortens a spin that is longer than rMax. maxSq is the square of rMax.
 static inline void LimitSpin(nw4r::math::VEC3& rSpin, f32 maxSq,
                              const f32& rMax) {
     if (rSpin.x * rSpin.x + rSpin.y * rSpin.y > maxSq) {
@@ -183,62 +194,69 @@ static inline void LimitSpin(nw4r::math::VEC3& rSpin, f32 maxSq,
 }
 
 /**
- * @brief Steps the pin and moves its eight collision spheres along with it
+ * @brief Starts a physics step: moves the pin and its collision spheres
+ *
+ * @param radiusRate Radius of the spheres, from 0 (normal) to 1 (wide)
  */
-void fn_8032A0BC(PinPhysicsBody* pBody, f32 step) {
+void RPBowPinStep(PinPhysicsBody* pBody, f32 radiusRate) {
     pBody->restMtx = GetBodyMtx(*pBody);
     pBody->PhysicsBody::Calc();
 
-    f32 y = -pBody->field_0x16C + static_cast<f32*>(pBody->unkPtr_0x258)[0];
+    // With its normal radius, the lowest sphere ends at the foot
+    f32 y = -pBody->centerHeight + pBody->pSphereRadii[0];
 
-    for (int i = 0; i < 8; i++) {
-        nw4r::math::VEC3 last = pBody->pinVecs[i].vec1;
+    for (int i = 0; i < PIN_SPHERE_NUM; i++) {
+        nw4r::math::VEC3 last = pBody->spheres[i].pos;
 
-        CopyVec(pBody->pinVecs[i].vec1,
+        CopyVec(pBody->spheres[i].pos,
                 pBody->state.position + pBody->state.basisY * y);
 
-        f32 from = static_cast<f32*>(pBody->unkPtr_0x258)[i];
-        f32 to = static_cast<f32*>(pBody->unkPtr_0x25C)[i];
-        pBody->pinVecs[i].field_0x18 = from + step * (to - from);
+        f32 from = pBody->pSphereRadii[i];
+        f32 to = pBody->pWideSphereRadii[i];
+        pBody->spheres[i].radius = from + radiusRate * (to - from);
 
-        CopyVec(pBody->pinVecs[i].vec2, pBody->pinVecs[i].vec1 - last);
-        y += static_cast<f32*>(pBody->unkPtr_0x260)[i];
+        CopyVec(pBody->spheres[i].move, pBody->spheres[i].pos - last);
+        y += pBody->pSphereSpacings[i];
     }
 
-    if (GetRunState(pBody).field_0x2B0 != 0) {
-        GetRunState(pBody).field_0x2B0--;
-        pBody->pinVecs[7].field_0x18 = 2.0f;
+    if (pBody->enlargeSteps != 0) {
+        pBody->enlargeSteps--;
+        pBody->spheres[PIN_SPHERE_NUM - 1].radius = PIN_BIG_HEAD_RADIUS;
     }
 
-    f32 maxSq = pBody->field_0x294 * pBody->field_0x294;
-    LimitSpin(pBody->state.angularVelXY, maxSq, pBody->field_0x294);
-    LimitSpin(pBody->state.angularVelYZ, maxSq, pBody->field_0x294);
-    LimitSpin(pBody->state.angularVelZX, maxSq, pBody->field_0x294);
+    f32 maxSq = pBody->spinLimit * pBody->spinLimit;
+    LimitSpin(pBody->state.angularVelXY, maxSq, pBody->spinLimit);
+    LimitSpin(pBody->state.angularVelYZ, maxSq, pBody->spinLimit);
+    LimitSpin(pBody->state.angularVelZX, maxSq, pBody->spinLimit);
 
-    if (pBody->unkCounter_0x2AC != 0) {
-        pBody->unkCounter_0x2AC++;
+    if (pBody->offBoardsSteps != 0) {
+        pBody->offBoardsSteps++;
     }
 }
 
 /**
- * @brief Moves the pin's sound object to the pin
+ * @brief Moves the sound object to the pin
  */
-void fn_8032A0A0(PinPhysicsBody* pBody) {
-    static_cast<RPBowSoundView*>(pBody->unkPtr_0x298)
+void RPBowPinMoveSound(PinPhysicsBody* pBody) {
+    static_cast<RPBowSoundView*>(pBody->pSound)
         ->Set3DPosition(pBody->state.position);
 }
 
 /**
- * @brief Decides whether the pin has come to rest. A pin that fell off the
- * back of the deck counts as settled at once; otherwise it must stay still
- * for more than 20 frames.
+ * @brief Updates isSettled: whether the pin has come to rest
+ *
+ * The lane calls it once per frame near the end of a throw. A pin that sank
+ * behind the end of the lane has settled, even if it still moves. A fallen pin
+ * has settled as soon as it moves and spins slowly enough, and a standing one
+ * only when it stays that slow for more than 20 frames.
  */
-void fn_80329F18(PinPhysicsBody* pBody) {
+void RPBowPinCheckSettled(PinPhysicsBody* pBody) {
     if (pBody->state.position.y < -0.2f && pBody->state.position.z < -193.1f) {
         pBody->isSettled = true;
         return;
     }
 
+    // A fallen pin that leans by more than 60 degrees may move twice as fast
     f32 scale = 1.0f;
     if (pBody->state.basisY.y < 0.5f) {
         scale = 2.0f;
@@ -246,17 +264,18 @@ void fn_80329F18(PinPhysicsBody* pBody) {
 
     f32 maxMove;
     f32 maxSpin;
-    if (pBody->unkFlag_0x250) {
-        maxMove = 0.7f * (pBody->field_0x27C * scale);
-        maxSpin = 0.7f * (pBody->field_0x280 * scale);
+    if (pBody->isFallen) {
+        maxMove = 0.7f * (pBody->fallenMaxMove * scale);
+        maxSpin = 0.7f * (pBody->fallenMaxSpin * scale);
     } else {
-        maxMove = 0.2f * pBody->field_0x284;
-        maxSpin = 0.15f * pBody->field_0x288;
+        maxMove = 0.2f * pBody->standingMaxMove;
+        maxSpin = 0.15f * pBody->standingMaxSpin;
     }
 
-    nw4r::math::VEC3 move = pBody->state.position - pBody->state.previousPosition;
+    nw4r::math::VEC3 move =
+        pBody->state.position - pBody->state.previousPosition;
     if (PSVECMag(move) > maxMove) {
-        pBody->unkCounter_0x2A4 = 0;
+        pBody->settleFrames = 0;
         pBody->isSettled = false;
         return;
     }
@@ -264,12 +283,12 @@ void fn_80329F18(PinPhysicsBody* pBody) {
     if (PSVECMag(pBody->state.angularVelXY) > maxSpin ||
         PSVECMag(pBody->state.angularVelYZ) > maxSpin ||
         PSVECMag(pBody->state.angularVelZX) > maxSpin) {
-        pBody->unkCounter_0x2A4 = 0;
+        pBody->settleFrames = 0;
         pBody->isSettled = false;
         return;
     }
 
-    if (++pBody->unkCounter_0x2A4 > 20 || pBody->unkFlag_0x250) {
+    if (++pBody->settleFrames > PIN_SETTLE_FRAMES || pBody->isFallen) {
         pBody->isSettled = true;
         return;
     }
@@ -278,13 +297,13 @@ void fn_80329F18(PinPhysicsBody* pBody) {
 }
 
 /**
- * @brief Stands the pin upright at its rest height
+ * @brief Stands the pin upright on the boards, at the place where it is now
  */
-void fn_80329E04(PinPhysicsBody* pBody) {
+void RPBowPinStandUp(PinPhysicsBody* pBody) {
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
-    f32 y = pBody->field_0xFC.y + pBody->field_0x16C;
+    f32 y = pBody->startPos.y + pBody->centerHeight;
     f32 x = pBody->state.position.x;
     f32 z = pBody->state.position.z;
     nw4r::math::MTX34 mtx(axisX.x, axisY.x, axisZ.x, x,
@@ -299,14 +318,15 @@ void fn_80329E04(PinPhysicsBody* pBody) {
 }
 
 /**
- * @brief Draws the pin's debug view
+ * @brief Draws the pin's debug shapes
  *
  * @param showSpheres Draw the collision spheres
- * @param showOutline Draw the pin's outline
- * @param showState Draw the hit and settled markers
+ * @param showOutline Draw rings of dots along the outline
+ * @param showMarkers Draw a yellow sphere over a pin that has left the boards,
+ * and a blue one over a pin that has settled
  */
-void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
-                 BOOL showState) {
+void RPBowPinDebugDraw(PinPhysicsBody* pBody, BOOL showSpheres,
+                       BOOL showOutline, BOOL showMarkers) {
     GXColor color;
     nw4r::math::VEC3 line[2];
     nw4r::math::MTX34 mtx;
@@ -314,10 +334,11 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
     nw4r::math::MTX34 invMtx;
     nw4r::math::MTX34Inv(&invMtx, &bodyMtx);
 
-    if (showState) {
+    // Markers above the head
+    if (showMarkers) {
         EGG::DrawGX::BeginDrawSphere();
 
-        if (GetRunState(pBody).field_0x264 != 0) {
+        if (pBody->hasLeftBoards != 0) {
             color.r = 255; color.g = 255; color.b = 0; color.a = 96;
 
             nw4r::math::MTX34Identity(&mtx);
@@ -326,7 +347,7 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
             nw4r::math::VEC3 pos =
                 pBody->state.position +
                 pBody->state.basisY *
-                    (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
+                    (0.5f + (pBody->height - pBody->centerHeight)) +
                 pBody->state.basisX * -0.5f;
             nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
             EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
@@ -341,23 +362,24 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
             nw4r::math::VEC3 pos =
                 pBody->state.position +
                 pBody->state.basisY *
-                    (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
+                    (0.5f + (pBody->height - pBody->centerHeight)) +
                 pBody->state.basisX * 0.5f;
             nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
             EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
         }
     }
 
+    // Collision spheres
     if (showSpheres) {
         EGG::DrawGX::BeginDrawSphere();
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < PIN_SPHERE_NUM; i++) {
             color.r = 0; color.g = 0; color.b = 255; color.a = 160;
 
             nw4r::math::VEC3 pos;
             nw4r::math::VEC3 move;
             f32 radius;
-            fn_8032A3C0(pBody, i, &pos, &radius, &move);
+            RPBowPinGetSphere(pBody, i, &pos, &radius, &move);
 
             nw4r::math::MTX34Identity(&mtx);
             nw4r::math::VEC3 scale(radius, radius, radius);
@@ -368,10 +390,11 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
         }
     }
 
+    // Outline: 16 dots around the axis at each of its heights
     if (showOutline) {
         EGG::DrawGX::BeginDrawSphere();
 
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < PIN_OUTLINE_NUM; i++) {
             for (int j = 0; j < 16; j++) {
                 color.r = 255; color.g = 255; color.b = 0; color.a = 255;
 
@@ -382,17 +405,19 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
                 nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
 
                 nw4r::math::VEC3 pos(
-                    static_cast<f32*>(pBody->unkPtr_0x254)[i] * std::cosf(angle),
-                    pBody->field_0x168 / 10.0f * i - pBody->field_0x16C,
-                    static_cast<f32*>(pBody->unkPtr_0x254)[i] * std::sinf(angle));
+                    pBody->pOutlineRadii[i] * std::cosf(angle),
+                    pBody->height / 10.0f * i - pBody->centerHeight,
+                    pBody->pOutlineRadii[i] * std::sinf(angle));
                 nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
                 nw4r::math::MTX34Mult(&mtx, &bodyMtx, &mtx);
 
-                EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_4X8, mtx, color);
+                EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_4X8, mtx,
+                                         color);
             }
         }
     }
 
+    // Axes: X in red, Z in green
     if (showSpheres || showOutline) {
         CopyVec(line[0], -pBody->state.basisX * 1.6f + pBody->state.position);
         CopyVec(line[1], pBody->state.basisX * 1.6f + pBody->state.position);
