@@ -309,8 +309,8 @@ public:
     /**
      * @brief Gets the arm of the hand that is used more (guess)
      */
-    int GetMainSide() const {
-        return ((mModeFlags >> 6) & 1) ^ 1;
+    RPBoxSide GetMainSide() const {
+        return static_cast<RPBoxSide>(((mModeFlags >> 6) & 1) ^ 1);
     }
     BOOL IsRightHand() const {
         return !(mModeFlags & EFlag_LeftHand);
@@ -941,13 +941,7 @@ public:
     public:
         class Collider;
 
-        //! NOTE: Names are a guess, see RPBoxCtrlCpu::EHand
-        enum ESide {
-            ESide_Left,
-            ESide_Right,
-
-            ESide_Max
-        };
+        typedef RPBoxSide ESide;
 
         static const int SIDE_MAX = 2;
 
@@ -1111,7 +1105,7 @@ public:
         /**
          * @brief Gets the side of this arm, see gRPBoxSideSigns
          */
-        int GetSide() const {
+        ESide GetSide() const {
             return mSide;
         }
         /**
@@ -1159,7 +1153,7 @@ public:
         }
 
     public:
-        int mSide;                          // at 0x148
+        ESide mSide;                        // at 0x148
         int mPunchNo;                       // at 0x14C
         RPBoxSpring* mpSpring;              // at 0x150
         Collider* mpCollider;          // at 0x154

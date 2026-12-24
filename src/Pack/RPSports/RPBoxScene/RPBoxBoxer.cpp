@@ -3067,7 +3067,7 @@ void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
  ******************************************************************************/
 
 RPBoxBoxer::Arm::Arm(RPBoxBoxer* pBoxer, int side)
-    : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
+    : RPBoxBodyPart(pBoxer), mSide(static_cast<ESide>(side)), mPunch(side != 0), mpBlendLoop(NULL),
       mpBlendArm(NULL) {
     mpPosHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
     mpTiltHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
@@ -3177,33 +3177,10 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: 4 lines differ, all registers are right. The original loads the side of the
-// combination after the branch on combo, not before it, and the operands of the subf
-// for the compare with GetMainSide() are swapped.
-// The registers need three things together: isFree from an inline, the side of the
-// combination in a local, and mSide without its getter in the first compare. The
-// load moves behind the branch when the side is read in the condition (assigned
-// there, or in an inline), but then other registers change (32 lines or more).
-// mSide == GetMainSide() has the right operands in the wrong registers (14 lines).
-// A local for the main side, casts, a flag, and inlines of the boxer and of the arm
-// give nothing better. About 440 forms tried, and eight searches with match.py
-// permute, one from here and one from IsSide(mSide) (best 8 lines).
-// Later, about 4600 more forms. The order of all instructions is right (only
-// registers and the operands of that subf differ) with an inline of the arm,
-// `BOOL IsMySide(int side) const { return GetSide() == side; }`, in the condition:
-// combo != 0 && IsMySide(mpBoxer->mpCombination->GetSide()). That gives 30 lines, or
-// 24 with one RPBoxBoxer* local, set before isFree, for the combination. Then the
-// boxer, the combination and its side share a register as in the original, but it is
-// r3 and isFree gets r5; the original has them the other way round.
-// The parameter order of RPBoxPunch::Start is not the cause: all 120 mixes of its
-// integers and floats give the same code in this form, and with IsMySide.
-// Later, about 600 forms that also change the headers: the types of both mSide
-// members and of their getters, the return type and body of GetMainSide, getters
-// that return a named local (members and static inlines), IsMySide for the compare
-// with the main side, and the combination's side in a nested if. All give one of the
-// codes above. The compare with the main side only ever comes out as
-// `subf r0, r5, r0`; the original has `subf r0, r0, r5` with mSide in r0, so mSide is
-// the left operand and still the value that is read last.
+// The sides that are compared here have to be enums (RPBoxSide): with int getters
+// the side of the combination is loaded before the branch on combo, and the operands
+// of the compare with the main side come out swapped. isFree has to come from an
+// inline.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3344,8 +3321,7 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            int side = mpBoxer->mpCombination->GetSide();
-            if (combo != 0 && mSide == side) {
+            if (combo != 0 && mSide == mpBoxer->mpCombination->GetSide()) {
                 combo = 0;
                 ratio = 0.0f;
             }
@@ -3358,7 +3334,7 @@ void RPBoxArm::Calc() {
             }
 
             mPunch.Start(kind, &mSmoothTilt, &mGuardPos, &mTargetPose,
-                         &mpBoxer->mMtx, mpBoxer->GetMainSide() == GetSide(),
+                         &mpBoxer->mMtx, mSide == mpBoxer->GetMainSide(),
                          combo, input.power, one, mpBoxer->GetNearRatio());
             mActionMgr.ChangeState(EAction_Punch);
             mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
@@ -4375,7 +4351,7 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     ESide leanSide =
-        pWeave->mLean.x >= 0.0f ? ESide_Right : ESide_Left;
+        pWeave->mLean.x >= 0.0f ? RPBoxSide_Right : RPBoxSide_Left;
     f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 
@@ -4757,6 +4733,17 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // Static inline getters that return a named local (for the hit arm, the array, the
 // index, the kind of punch and mLength) give the same two codes, or load mLength
 // twice (40 lines or more).
+// Later, about 900 forms with the register of each value printed. The four values
+// (boxer, index, pointer, mLength) need r5 to r8 in this order. mLength takes r7 as
+// soon as it is coloured before the last of the other three: it is coloured after
+// inline locals and after the shared load of mpBoxer, but before every named local
+// of this function, at block or at function scope. So the ESide local gives the
+// boxer and the index, and the pointer then comes too late. A wrapper class around
+// mpArms folds the addi away, and other types for unk3D4 change nothing.
+// Closest new lead: `int total = mLength; int length = total;` with total, not
+// mLength, in the last RPBoxLerp, together with the ESide local and the pointer
+// local. Then all four registers are right, but the two conversions of that
+// RPBoxLerp swap their stack slots and hit moves from r5 to r7 (34 lines).
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
