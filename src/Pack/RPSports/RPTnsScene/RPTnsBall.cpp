@@ -529,7 +529,7 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
 void RPTnsBall::Step(BOOL isReal) {
     mStep++;
     // Length of a step (0.97)
-    f32 time = RPTnsMain::GetInstance()->unk4;
+    f32 time = RPTnsMain::GetInstance()->mStepTime;
 
     // Drag and gravity
     f32 drag = std::pow(0.9986f, time);
