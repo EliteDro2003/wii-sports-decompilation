@@ -132,6 +132,24 @@ namespace ef {
 //   getters, output parameters, one variable for both keys or shared with the
 //   exact path, s8, bool or a reference for the flag, local arrays of keys,
 //   indices or bytes, a loop over the two keys.
+//
+// Round 9 (no change to the code):
+// - Two forms of one value (int and u32 operands, a const and a plain pointer)
+//   leave no copy in this block: see "An extra or missing move" in
+//   docs/matching.md. An int or const int& local for the random byte and an
+//   inline for the value pointers, in six statement orders, with and without
+//   key pointers (288 forms per function): no gain.
+// - Better targets from the model, which now also lets pValue1 or pInterp
+//   share the register of its key (the code generator does that when the
+//   pointer is one expression). U8: a load from the first key right after its
+//   address, with a result that is not used, is enough too. Rotate: one copy
+//   of `time - prevFrame`, with pInterp in the register of the first key. F32:
+//   two copies, of pValue0 and of the second multiply, with pValue1 in the
+//   register of the second key. No form is known that leaves the load, the
+//   copy of the difference or the copy of the multiply.
+// - U8 has the order of the original without any copy when the first key is
+//   complete before the second. Then only two registers differ: the address of
+//   the first key would have to be numbered after the neg of its own flag.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {

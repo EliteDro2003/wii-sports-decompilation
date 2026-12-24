@@ -584,6 +584,11 @@ First check `const`: see [const and references](#const-and-references).
 - **Reload through a local when the original keeps the tested value.** `LaneContext* pLane = pRoot->pLaneA; if (pLane != NULL) { pLane->Call(); ... }` keeps the pointer in `r3` for the first call.
 - An extra `ps_mr` in a vector `+=` can come from later code in the same block. A named local for the argument of the next `cos` call removed it.
 - An `int` local converted to `u32` (the return of an inline, or a second local) adds a copy that later disappears. It can move the vtable load ahead of `mr r3, r4` (`RPBoxArm::TouchArm`).
+- **The same value written twice inside one block mostly leaves no copy.** Measured on small functions with `--sched --run before` (key addresses of the form `p + idx * size`):
+  - An `int` against a `u32` operand in the multiply: the optimizer keeps two multiplies, the back end merges them, no `mr` is left. An `mr` of the address stays only when both results are changed in place afterwards (`+ 12` and `+ 4`).
+  - A `u16` operand: two multiplies and an extra mask. `idx * size + size` against `(idx + 1) * size`: one multiply, no copy.
+  - A byte read through a pointer to const and through a plain pointer: two loads stay. With only another type (`u8*`, a key struct, `s8`, `bool`): one load, no copy.
+  - What does leave an `mr`: an inline that returns a pointer into a local that is changed later (a walker), an `int` local assigned to a `u32` or `u8` local, a `const int&` bound to a byte, a value written through `*p++` into a small local array. The instructions of the same block read the source of the copy, only later blocks read the copy.
 
 ### A member or pointer is loaded again
 
