@@ -7,23 +7,39 @@
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPUtility/RPSportsUtlModelRigid.h>
 
-// Types and helpers that the collision tests of the Bowling lanes share. No
-// official symbols exist for them. Names are guesses.
+// Types and helpers that the collision tests of the Bowling lanes share: the
+// normal lane (RPBowCollisionLane.cpp), Power Throws and Spin Control.
 
 //! @addtogroup rp_bow
 //! @{
 
 struct RPBowBoundsPair;
 
-// One lane collision result
+/**
+ * @brief One contact of a sphere with the lane, a wall or an obstacle
+ */
 struct RPBowLaneHit {
+    // Each triangle of the lane's collision mesh has a type. The code adds
+    // contacts of the types 2, 6 and 9. The names of 2 and 5 are guesses.
+    enum EType {
+        EType_Boards = 0,
+        EType_Gutter = 1,
+        EType_Wall = 2, //!< Walls of Power Throws
+        EType_BackWall = 3,
+        EType_PitFloor = 5,  //!< The floor behind the lane
+        EType_BackSlope = 6, //!< gBackSlopes
+        EType_Obstacle = 9,  //!< RPBowLaneChallenge
+    };
+
     nw4r::math::VEC3 normal; // at 0x0
     f32 depth;               // at 0xC
-    int type;                // at 0x10
+    int type;                // at 0x10 (EType)
     nw4r::math::VEC3 pos;    // at 0x14
 };
 
-// The result of the sphere test against one triangle
+/**
+ * @brief The result of the sphere test against one triangle, fn_803349E0
+ */
 struct RPBowWallContact {
     nw4r::math::VEC3 pos;    // at 0x0
     nw4r::math::VEC3 normal; // at 0xC
@@ -32,25 +48,31 @@ struct RPBowWallContact {
     u8 _1E[0x6];
 };
 
-// The part of a pin that these tests read as integers and flags. The shared
-// header still types these members as floats.
+/**
+ * @brief PinPhysicsBody with the types that the collision tests use
+ */
 struct RPBowPinHitState {
     u8 _000[0x264];
-    int isHit;            // at 0x264
-    u8 flag_0x268;        // at 0x268
-    u8 hasBallSound;      // at 0x269
-    u8 hasLaneSound;      // at 0x26A
+    int isHit; // at 0x264
+    u8 _268;
+    u8 hasBallSound;      // at 0x269 (the sound of the ball was played)
+    u8 hasLaneSound;      // at 0x26A (the sound of the lane was played)
     u8 _26B;
-    u32 pinSoundFlags[8]; // at 0x26C
-    int mode;             // at 0x28C
-    u8 flag_0x290;        // at 0x290
+    u32 pinSoundFlags[4]; // at 0x26C (one bit for each pin that it hit with a
+                          // sound, 30 in a word)
+    f32 settleLimits[4];  // at 0x27C (see RPBowLaneSetPinSettleLimits)
+    int mode;             // at 0x28C (see RPBowLane::MovePin)
+    u8 isSliding;         // at 0x290 (touched the floor behind the lane)
     u8 _291[0x7];
     void* pSound;         // at 0x298
-    u8 flag_0x29C;        // at 0x29C
+    u8 isOnSlope;         // at 0x29C (touched the slope behind the lane)
     u8 _29D[0xF];
-    int hitFrame;         // at 0x2AC
-    int field_0x2B0;      // at 0x2B0
+    int hitFrame;         // at 0x2AC (counts up from the hit, 0 before it)
+    int enlargeFrames;    // at 0x2B0 (counts down while the pin is enlarged)
 
+    /**
+     * @brief Tests whether the pin was hit less than 20 steps ago
+     */
     bool IsJustHit() const {
         if (hitFrame == 0) {
             return false;
@@ -62,43 +84,62 @@ struct RPBowPinHitState {
 #define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
 #define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
 
-#define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(pBall)
+// These macros work in the member functions of a lane
+#define LANE_BALL pBall
 #define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
 #define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVec1C())
 
-// The protected members of the ball that these tests use
+/**
+ * @brief The protected members of the ball that these tests use
+ */
 struct RPBowBallView {
     u8 _00[0x6C];
-    f32 radius;         // at 0x6C
+    f32 radius; // at 0x6C
     u8 _70[0x70];
-    EGG::Vector3f spin; // at 0xE0
+    EGG::Vector3f spin; // at 0xE0 (around the ball's own axes)
 };
 
 #define BALL_VIEW reinterpret_cast<RPBowBallView*>(pBall)
 
+// RPBowCollisionLane.cpp
 bool CheckBallLaneIntersection(f32* pPos, f32 radius);
 
 extern "C" {
+// RPBowSound.cpp: a pin hits another pin
 void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
+
+// RPBowRigid.cpp: pushes a body, and includes a delta in its inner or outer box
 void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
                  const nw4r::math::VEC3& rForce, f32 scale, int linear,
                  int angular);
 void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
 void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
+
+// RPBowPin.cpp: gets one of the pin's eight collision spheres
 void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
                  f32* pValue, nw4r::math::VEC3* pVec2);
+
+// RPBowLane.cpp
 bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
-                 const BowlingPhysicsData* pData);
+                             const BowlingPhysicsData* pData);
+
+// RPBowSound.cpp: two that play any sound, the rolling ball, the back wall, and
+// a pin that hits the lane
 void fn_80315998(void* pSound, u32 id, int num, f32 strength);
 void fn_80315A88(void* pSound, u32 id, int type, f32 strength);
 void fn_80315C58(void* pSound, u32 id, int type, f32 strength);
 void fn_80315F14(void* pSound, int type, f32 strength);
 void fn_80316070(void* pSound, int type, f32 strength);
+
+// RPBowKColManager.cpp: the contacts of a sphere with the walls of Power
+// Throws, and with the lane
 int fn_80329480(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
                 const nw4r::math::VEC3* pPos, f32 radius, f32 width);
 int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
                 const nw4r::math::VEC3* pPos, BOOL allowType3,
                 BOOL useAltQuery, f32 radius);
+
+// RPBowKCol.cpp: tests a sphere against one triangle
 BOOL fn_803349E0(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
                  const nw4r::math::VEC3* pVertex,
                  const nw4r::math::VEC3* pFace, const nw4r::math::VEC3* pEdge0,
@@ -110,14 +151,14 @@ static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
     return pBall->radius;
 }
 
-// The original's conversion from VEC3 copies the components one by one. The
-// shared Vector3f constructor copies whole words.
+// MATCH: Vector3f with a conversion from VEC3 that copies one component after
+// the other. The constructor of Vector3f copies whole words.
 struct RPBowVector : public EGG::Vector3f {
     RPBowVector(const nw4r::math::VEC3& rVec)
         : EGG::Vector3f(rVec.x, rVec.y, rVec.z) {}
 };
 
-// The original's assignment from VEC3 copies the components one by one
+// MATCH: VEC3 with an assignment that copies one component after the other
 struct RPBowPoint : public nw4r::math::VEC3 {
     RPBowPoint& operator=(const nw4r::math::VEC3& rVec) {
         x = rVec.x;
@@ -140,6 +181,9 @@ static inline void SetContactPlane(ThrowPosState_A* pContact,
     pContact->field_18 = depth;
 }
 
+/**
+ * @brief Gets the position of the ball
+ */
 static inline nw4r::math::VEC3 GetThrowPos(const ThrowContext* pThrow) {
     return nw4r::math::VEC3(pThrow->ballMtx._03, pThrow->ballMtx._13,
                             pThrow->ballMtx._23);

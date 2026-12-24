@@ -910,7 +910,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         if (pThrow->switchFrames ==
             (field_0x29D8 ? field_0x20E0 : field_0x20DC)) {
             for (int i = 0; i < pinCount; i++) {
-                PIN_HIT(pPinManager->pPinBodies[i])->field_0x2B0 = 40;
+                PIN_HIT(pPinManager->pPinBodies[i])->enlargeFrames = 40;
             }
         }
     }

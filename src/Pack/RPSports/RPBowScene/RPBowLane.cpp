@@ -834,7 +834,7 @@ extern "C" u32* RPBowLaneAllocBuffer(int size) {
  * @param pSetter Pin setter of this lane
  */
 void RPBowLane::Init(int type, int num, f32 xOffset,
-                            RPBowPinsetter* pSetter) {
+                     RPBowPinsetter* pSetter) {
     laneXOffset = xOffset;
     laneType = type;
     showEffects = false;

@@ -10,40 +10,59 @@
 //! @{
 
 /**
- * @brief The Spin Control lane: a normal rack behind a set of obstacles
+ * @brief The lane of Spin Control: ten pins behind obstacles that the ball must
+ * curve around
+ *
+ * RPBowSequenceChallenge runs the training. It places the obstacles of each
+ * stage through mpObstacleMgr. The ball can push them away. After the first
+ * touch it slowly loses the spin around the vertical axis, which the lane alone
+ * does not take away.
+ *
+ * The obstacles are bodies like the pins, with a box of 12 triangles as their
+ * shape. "Width" below is ObstacleInstance::baseScale, half the width of the
+ * box.
  */
 class RPBowLaneChallenge : public RPBowLane {
 public:
     virtual void SetupPinRack(); // at 0x1C
     virtual void CollidePinWithSweeper(PinPhysicsBody* pPin,
-                         nw4r::math::MTX34* pMtx); // at 0x30
+                                       nw4r::math::MTX34* pMtx); // at 0x30
     virtual void CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
-                         bool active); // at 0x3C
-    virtual void SaveReplayExtra();            // at 0x44
-    virtual void RestoreReplayExtra();            // at 0x48
+                             bool active); // at 0x3C
+    virtual void SaveReplayExtra();        // at 0x44
+    virtual void RestoreReplayExtra();     // at 0x48
 
-    f32 field_0x2080; // at 0x2080
-    f32 field_0x2084; // at 0x2084
-    f32 field_0x2088; // at 0x2088 (obstacle linear damping)
-    f32 field_0x208C; // at 0x208C (obstacle angular damping)
-    f32 field_0x2090; // at 0x2090 (obstacle interaction radius)
-    f32 field_0x2094; // at 0x2094 (obstacle angular response)
-    f32 field_0x2098; // at 0x2098
-    f32 field_0x209C; // at 0x209C
-    f32 field_0x20A0; // at 0x20A0
-    f32 field_0x20A4; // at 0x20A4
-    f32 field_0x20A8; // at 0x20A8
-    f32 field_0x20AC; // at 0x20AC
-    f32 field_0x20B0; // at 0x20B0
-    f32 field_0x20B4; // at 0x20B4
-    f32 field_0x20B8; // at 0x20B8
-    f32 field_0x20BC; // at 0x20BC
-    f32 field_0x20C0; // at 0x20C0
-    f32 field_0x20C4; // at 0x20C4
+    // The tuning. RPBowLaneChallengeInit sets it.
+    f32 obstacleFriction;          // at 0x2080 (static and kinetic)
+    f32 obstacleSpinFriction;      // at 0x2084 (spin around the contact's
+                                   // normal that each step takes away)
+    f32 obstacleLinearDamping;     // at 0x2088
+    f32 obstacleAngularDamping;    // at 0x208C
+    f32 obstacleInteractionRadius; // at 0x2090
+    f32 obstacleAngularResponse;   // at 0x2094
+
+    // How hard the ball pushes an obstacle, between two widths
+    f32 pushWidthMin;   // at 0x2098
+    f32 pushWidthMax;   // at 0x209C
+    f32 pushRateNarrow; // at 0x20A0
+    f32 pushRateWide;   // at 0x20A4
+
+    // How much the ball bounces off an obstacle, between two widths
+    f32 bounceNarrow;   // at 0x20A8
+    f32 bounceWide;     // at 0x20AC
+    f32 bounceWidthMin; // at 0x20B0
+    f32 bounceWidthMax; // at 0x20B4
+
+    // The size of the hit effect, between two sound volumes
+    f32 effectVolumeMin; // at 0x20B8
+    f32 effectScaleMin;  // at 0x20BC
+    f32 effectVolumeMax; // at 0x20C0
+    f32 effectScaleMax;  // at 0x20C4
+
     RPBowChallengeDataManager* mpObstacleMgr; // at 0x20C8
-    int mStage;                               // at 0x20CC
-    bool field_0x20D0;                        // at 0x20D0
-    bool mIsObstacleHit[48];                  // at 0x20D1
+    int mStage;                               // at 0x20CC (only written)
+    bool isObstacleTouched;                   // at 0x20D0 (in this throw)
+    bool mIsObstacleHit[48];                  // at 0x20D1 (sound was played)
     // total size: 0x2104
 };
 

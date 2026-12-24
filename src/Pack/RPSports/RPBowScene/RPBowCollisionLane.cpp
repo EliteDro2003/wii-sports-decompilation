@@ -156,7 +156,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                         force += normal * speed * pData->field_140;
                     }
                 }
-                PIN_HIT(pPin)->flag_0x29C = true;
+                PIN_HIT(pPin)->isOnSlope = true;
             } else if (pHit->type == 0 || pHit->type == 1) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_DC;
@@ -196,7 +196,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                         fn_803281C4(pPin, point, friction, -1.0f, 1, 1);
                     }
                 }
-                PIN_HIT(pPin)->flag_0x290 = true;
+                PIN_HIT(pPin)->isSliding = true;
             }
 
             if (pHit->type != 5 && speed > 0.0f) {
