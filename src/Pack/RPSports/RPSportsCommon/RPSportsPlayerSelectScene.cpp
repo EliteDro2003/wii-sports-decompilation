@@ -606,9 +606,9 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     pLyt->SetHand(0, pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
     pLyt->SetHand(1, pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
     pLyt->SetHand(2, pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
-    pLyt->SetHand(3, pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
+    pLyt->SetHand(3, pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
     pLyt->SetHand(4, pData->getHandPrimary(RPSportsPlayerData::ESport_Gol));
-    pLyt->SetHand(5, pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
+    pLyt->SetHand(5, pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
 
     s32 player = mPlayer;
     pLyt->SetPlayer(RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(player),
@@ -673,13 +673,13 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
             RPSportsPlayerData::ESport_Bsb);
         pData->setHandPrimary(
             static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(3)),
-            RPSportsPlayerData::ESport_Box);
+            RPSportsPlayerData::ESport_Bow);
         pData->setHandPrimary(
             static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(4)),
             RPSportsPlayerData::ESport_Gol);
         pData->setHandPrimary(
             static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(5)),
-            RPSportsPlayerData::ESport_Bow);
+            RPSportsPlayerData::ESport_Box);
 
         if (mPlayer + 1 >= mpEntryMgr->GetPlayerNum()) {
             SetState(EState_ConfirmStart, EWindow_NewPlayer);

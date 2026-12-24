@@ -1,62 +1,57 @@
 #include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
 
 /**
- * @brief Constructor
+ * @brief Sets the same defaults as RPSportsUtlModelRigidParam
  */
 RPBowBallHistoryEntry::RPBowBallHistoryEntry() {
-    currentState[3] = 0.00000011920929f;
-    currentState[4] = 0.00000011920929f;
-    currentState[5] = 0.0f;
-    currentState[6] = 0.0f;
+    rigidValues[3] = 0.00000011920929f;
+    rigidValues[4] = 0.00000011920929f;
+    rigidValues[5] = 0.0f;
+    rigidValues[6] = 0.0f;
 }
 
-/**
- * @brief Destructor
- */
 RPBowBallHistoryEntry::~RPBowBallHistoryEntry() {}
 
-/**
- * @brief Constructor
- */
-ThrowPosState_B::ThrowPosState_B() {}
+RPBowBallEvent::RPBowBallEvent() {}
 
 /**
- * @brief Allocates the history arrays based on the requested count
+ * @brief Allocates the arrays: room for 8 contacts per entry and for 100
+ * events
  *
- * @param count Number of entries to allocate
+ * @param count Number of entries. With 0, nothing is recorded
  */
 void RPBowDebugRecord::allocate(u32 count) {
     maxCount = count;
-    maxCount8 = count * 8;
+    maxContacts = count * 8;
 
     if (count != 0) {
-        limit20B = 100;
+        maxEvents = 100;
 
         pEntries = new RPBowBallHistoryEntry[count];
-        pArray20A = new ThrowPosState_A[maxCount8];
-        pArray20B = new ThrowPosState_B[limit20B];
+        pContacts = new ThrowPosState_A[maxContacts];
+        pEvents = new RPBowBallEvent[maxEvents];
     } else {
-        limit20B = 0;
+        maxEvents = 0;
         pEntries = NULL;
-        pArray20A = NULL;
-        pArray20B = NULL;
+        pContacts = NULL;
+        pEvents = NULL;
     }
 }
 
 /**
- * @brief Resets the manager indices and pointers
+ * @brief Starts a new recording from the beginning of the arrays
  */
 void RPBowDebugRecord::reset() {
     currentIndex = 0;
     pActiveEntry = NULL;
-    index20A = 0;
-    index20B = 0;
+    contactIndex = 0;
+    eventIndex = 0;
 }
 
 /**
- * @brief Records a new physics state into the history
- *
- * @param pSrc Source physics state
+ * @brief Starts a new entry with the current state of the ball
+ * @details Does nothing when the entries are full. The last entry then stays
+ * the active one.
  */
 void RPBowDebugRecord::recordState(BallPhysicsState* pSrc) {
     RPBowBallHistoryEntry *pDst;
@@ -78,155 +73,157 @@ void RPBowDebugRecord::recordState(BallPhysicsState* pSrc) {
 
     pDst->unk_0 = pSrc->unk_60;
 
-    // this whole section just feels like one massive fakematch...
+    // MATCH: each value is copied on its own
+    pDst->rigidValues[0]   = pSrc->rigidValues[0];
+    pDst->rigidValues[1]   = pSrc->rigidValues[1];
+    pDst->rigidValues[2]   = pSrc->rigidValues[2];
+    pDst->rigidValues[3]   = pSrc->rigidValues[3];
+    pDst->rigidValues[4]   = pSrc->rigidValues[4];
+    pDst->rigidValues[5]   = pSrc->rigidValues[5];
+    pDst->rigidValues[6]   = pSrc->rigidValues[6];
+    pDst->rigidValues[7]   = pSrc->rigidValues[7];
+    pDst->rigidValues[8]   = pSrc->rigidValues[8];
+    pDst->rigidValues[9]   = pSrc->rigidValues[9];
+    pDst->rigidValues[10]  = pSrc->rigidValues[10];
+    pDst->rigidValues[11]  = pSrc->rigidValues[11];
+    pDst->rigidValues[12]  = pSrc->rigidValues[12];
+    pDst->rigidValues[13]  = pSrc->rigidValues[13];
+    pDst->rigidValues[14]  = pSrc->rigidValues[14];
+    pDst->rigidValues[15]  = pSrc->rigidValues[15];
+    pDst->rigidValues[16]  = pSrc->rigidValues[16];
+    pDst->rigidValues[17]  = pSrc->rigidValues[17];
+    pDst->rigidValues[18]  = pSrc->rigidValues[18];
+    pDst->rigidValues[19]  = pSrc->rigidValues[19];
+    pDst->rigidValues[20]  = pSrc->rigidValues[20];
+    pDst->rigidValues[21]  = pSrc->rigidValues[21];
+    pDst->rigidValues[22]  = pSrc->rigidValues[22];
+    pDst->rigidValues[23]  = pSrc->rigidValues[23];
+    pDst->rigidValues[24]  = pSrc->rigidValues[24];
+    pDst->rigidValues[25]  = pSrc->rigidValues[25];
+    pDst->rigidValues[26]  = pSrc->rigidValues[26];
+    pDst->rigidValues[27]  = pSrc->rigidValues[27];
+    pDst->rigidValues[28]  = pSrc->rigidValues[28];
+    pDst->rigidValues[29]  = pSrc->rigidValues[29];
+    pDst->rigidValues[30]  = pSrc->rigidValues[30];
+    pDst->rigidValues[31]  = pSrc->rigidValues[31];
+    pDst->rigidValues[32]  = pSrc->rigidValues[32];
+    pDst->rigidValues[33]  = pSrc->rigidValues[33];
+    pDst->rigidValues[34]  = pSrc->rigidValues[34];
+    pDst->rigidValues[35]  = pSrc->rigidValues[35];
+    pDst->rigidValues[36]  = pSrc->rigidValues[36];
+    pDst->rigidValues[37]  = pSrc->rigidValues[37];
 
-    pDst->currentState[0]   = pSrc->currentState[0];
-    pDst->currentState[1]   = pSrc->currentState[1];
-    pDst->currentState[2]   = pSrc->currentState[2];
-    pDst->currentState[3]   = pSrc->currentState[3];
-    pDst->currentState[4]   = pSrc->currentState[4];
-    pDst->currentState[5]   = pSrc->currentState[5];
-    pDst->currentState[6]   = pSrc->currentState[6];
-    pDst->currentState[7]   = pSrc->currentState[7];
-    pDst->currentState[8]   = pSrc->currentState[8];
-    pDst->currentState[9]   = pSrc->currentState[9];
-    pDst->currentState[10]  = pSrc->currentState[10];
-    pDst->currentState[11]  = pSrc->currentState[11];
-    pDst->currentState[12]  = pSrc->currentState[12];
-    pDst->currentState[13]  = pSrc->currentState[13];
-    pDst->currentState[14]  = pSrc->currentState[14];
-    pDst->currentState[15]  = pSrc->currentState[15];
-    pDst->currentState[16]  = pSrc->currentState[16];
-    pDst->currentState[17]  = pSrc->currentState[17];
-    pDst->currentState[18]  = pSrc->currentState[18];
-    pDst->currentState[19]  = pSrc->currentState[19];
-    pDst->currentState[20]  = pSrc->currentState[20];
-    pDst->currentState[21]  = pSrc->currentState[21];
-    pDst->currentState[22]  = pSrc->currentState[22];
-    pDst->currentState[23]  = pSrc->currentState[23];
-    pDst->currentState[24]  = pSrc->currentState[24];
-    pDst->currentState[25]  = pSrc->currentState[25];
-    pDst->currentState[26]  = pSrc->currentState[26];
-    pDst->currentState[27]  = pSrc->currentState[27];
-    pDst->currentState[28]  = pSrc->currentState[28];
-    pDst->currentState[29]  = pSrc->currentState[29];
-    pDst->currentState[30]  = pSrc->currentState[30];
-    pDst->currentState[31]  = pSrc->currentState[31];
-    pDst->currentState[32]  = pSrc->currentState[32];
-    pDst->currentState[33]  = pSrc->currentState[33];
-    pDst->currentState[34]  = pSrc->currentState[34];
-    pDst->currentState[35]  = pSrc->currentState[35];
-    pDst->currentState[36]  = pSrc->currentState[36];
-    pDst->currentState[37]  = pSrc->currentState[37];
+    pDst->modelValues[0]  = pSrc->modelValues[0];
+    pDst->modelValues[1]  = pSrc->modelValues[1];
+    pDst->modelValues[2]  = pSrc->modelValues[2];
+    pDst->modelValues[3]  = pSrc->modelValues[3];
+    pDst->modelValues[4]  = pSrc->modelValues[4];
+    pDst->modelValues[5]  = pSrc->modelValues[5];
+    pDst->modelValues[6]  = pSrc->modelValues[6];
+    pDst->modelValues[7]  = pSrc->modelValues[7];
+    pDst->modelValues[8]  = pSrc->modelValues[8];
+    pDst->modelValues[9]  = pSrc->modelValues[9];
+    pDst->modelValues[10] = pSrc->modelValues[10];
+    pDst->modelValues[11] = pSrc->modelValues[11];
+    pDst->modelValues[12] = pSrc->modelValues[12];
+    pDst->modelValues[13] = pSrc->modelValues[13];
 
-    pDst->previousState[0]  = pSrc->previousState[0];
-    pDst->previousState[1]  = pSrc->previousState[1];
-    pDst->previousState[2]  = pSrc->previousState[2];
-    pDst->previousState[3]  = pSrc->previousState[3];
-    pDst->previousState[4]  = pSrc->previousState[4];
-    pDst->previousState[5]  = pSrc->previousState[5];
-    pDst->previousState[6]  = pSrc->previousState[6];
-    pDst->previousState[7]  = pSrc->previousState[7];
-    pDst->previousState[8]  = pSrc->previousState[8];
-    pDst->previousState[9]  = pSrc->previousState[9];
-    pDst->previousState[10] = pSrc->previousState[10];
-    pDst->previousState[11] = pSrc->previousState[11];
-    pDst->previousState[12] = pSrc->previousState[12];
-    pDst->previousState[13] = pSrc->previousState[13];
+    // MATCH: the last values are read through a pointer to pSrc
+    pDst->modelValues[14] = (*(new_var = &pSrc))->modelValues[14];
+    pDst->modelValues[15] = (*new_var)->modelValues[15];
+    pDst->modelValues[16] = (*new_var)->modelValues[16];
+    pDst->modelValues[17] = (*new_var)->modelValues[17];
+    pDst->modelValues[18] = (*new_var)->modelValues[18];
 
-    // TODO: fakematch
-    pDst->previousState[14] = (*(new_var = &pSrc))->previousState[14];
-    pDst->previousState[15] = (*new_var)->previousState[15];
-    pDst->previousState[16] = (*new_var)->previousState[16];
-    pDst->previousState[17] = (*new_var)->previousState[17];
-    pDst->previousState[18] = (*new_var)->previousState[18];
-
-    pActiveEntry->throwCount = 0;
-    pActiveEntry->flag_114 = 0;
+    pActiveEntry->contactCount = 0;
+    pActiveEntry->hasPinContact = 0;
 }
 
 /**
- * @brief Sets rotational/positional vectors for the active entry
+ * @brief Stores what a pin did to the ball in the active entry
+ * @details A later pin in the same step replaces the values.
  *
- * @param pVec1 First vector
- * @param pVec2 Second vector
- * @param pVec3 Third vector
+ * @param pPosChange Change of the position
+ * @param pVelocityChange Change of the velocity
+ * @param pSpinChange Change of the spin
  */
-void RPBowDebugRecord::setVectors(nw4r::math::VEC3* pVec1, nw4r::math::VEC3* pVec2, nw4r::math::VEC3* pVec3) {
+void RPBowDebugRecord::setPinContact(nw4r::math::VEC3* pPosChange,
+                                     nw4r::math::VEC3* pVelocityChange,
+                                     nw4r::math::VEC3* pSpinChange) {
     float f0, f1, f2;
     if (!pActiveEntry) {
         return;
     }
 
-    // TODO: fakematch
+    // MATCH: the temporaries and the repeated reads of pActiveEntry
     RPBowBallHistoryEntry* pTempEntry = pActiveEntry;
 
-    f0 = pVec1->x;
-    f1 = pVec1->y;
-    pTempEntry->vec1.x = f0;
-    f0 = pVec1->z;
-    pTempEntry->vec1.y = f1;
-    f2 = pVec2->x;
-    pTempEntry->vec1.z = f0;
-    f1 = pVec2->y;
+    f0 = pPosChange->x;
+    f1 = pPosChange->y;
+    pTempEntry->posChange.x = f0;
+    f0 = pPosChange->z;
+    pTempEntry->posChange.y = f1;
+    f2 = pVelocityChange->x;
+    pTempEntry->posChange.z = f0;
+    f1 = pVelocityChange->y;
 
     pTempEntry = pActiveEntry;
 
-    f0 = pVec2->z;
-    pTempEntry->vec2.x = f2;
-    f2 = pVec3->x;
-    pTempEntry->vec2.y = f1;
-    f1 = pVec3->y;
-    pTempEntry->vec2.z = f0;
-    f0 = pVec3->z;
+    f0 = pVelocityChange->z;
+    pTempEntry->velocityChange.x = f2;
+    f2 = pSpinChange->x;
+    pTempEntry->velocityChange.y = f1;
+    f1 = pSpinChange->y;
+    pTempEntry->velocityChange.z = f0;
+    f0 = pSpinChange->z;
 
     pTempEntry = pActiveEntry;
 
-    pTempEntry->vec3.x = f2;
-    pTempEntry->vec3.y = f1;
-    pTempEntry->vec3.z = f0;
+    pTempEntry->spinChange.x = f2;
+    pTempEntry->spinChange.y = f1;
+    pTempEntry->spinChange.z = f0;
 
-    pActiveEntry->flag_114 = 1;
+    pActiveEntry->hasPinContact = 1;
 }
 
 /**
- * @brief Copies an array of position states into the manager's A array
- *
- * @param pSrcArr Source array
- * @param count Number of elements to copy
+ * @brief Adds the contacts of the ball to the active entry
+ * @details Contacts that do not fit in the array are dropped, but the entry
+ * still counts them.
  */
-void RPBowDebugRecord::addThrowPosStateA(ThrowPosState_A* pSrcArr, int count) {
+void RPBowDebugRecord::addContacts(ThrowPosState_A* pSrcArr, int count) {
     if (!pActiveEntry) return;
 
-    pActiveEntry->index20A = index20A;
-    pActiveEntry->throwCount = count;
+    pActiveEntry->firstContact = contactIndex;
+    pActiveEntry->contactCount = count;
 
     for (int i = 0; i < count; i++) {
-        if ((int)index20A < (int)maxCount8) {
-            pArray20A[index20A] = *pSrcArr;
-            index20A++;
+        if ((int)contactIndex < (int)maxContacts) {
+            pContacts[contactIndex] = *pSrcArr;
+            contactIndex++;
         }
         pSrcArr++;
     }
 }
 
 /**
- * @brief Appends a state into the manager's B array
+ * @brief Adds an event, unless the array is full
  *
- * @param val1 Flag value
- * @param pVec1 First vector
- * @param pVec2 Second vector
+ * @param type ERPBowBallEvent
+ * @param pVec1 Depends on the type
+ * @param pVec2 Depends on the type
  */
-void RPBowDebugRecord::addThrowPosStateB(u8 val1, nw4r::math::VEC3* pVec1, nw4r::math::VEC3* pVec2) {
+void RPBowDebugRecord::addEvent(u8 type, nw4r::math::VEC3* pVec1,
+                                nw4r::math::VEC3* pVec2) {
     float new_var;
-    if (pArray20B && (int)index20B < (int)limit20B) {
+    if (pEvents && (int)eventIndex < (int)maxEvents) {
 
-        ThrowPosState_B* pTarget = &pArray20B[index20B++];
+        RPBowBallEvent* pTarget = &pEvents[eventIndex++];
 
         f32 v1x = pVec1->x;
-        pTarget->flag_04 = val1;
+        pTarget->type = type;
 
-        // TODO: fakematch
+        // MATCH: goes through new_var
         new_var = pVec1->y;
         f32 v1y = new_var;
         pTarget->vec1.x = v1x;
@@ -245,19 +242,22 @@ void RPBowDebugRecord::addThrowPosStateB(u8 val1, nw4r::math::VEC3* pVec1, nw4r:
 
         pTarget->vec2.z = v2z;
 
-        pTarget->field_00 = currentIndex;
+        pTarget->entryIndex = currentIndex;
     }
 }
 
 /**
- * @brief Checks a trigger on controller 0 and does nothing with it
- * (likely a debug check whose body was compiled out)
+ * @brief Reads the 2 button of the first controller and does nothing with it
+ * @details Only when the recorder has entries. Probably a debug command whose
+ * body is not in the released game.
  *
- * @param pObj Unknown object data array
+ * @param pRecord Really the RPBowDebugRecord. Element 3 is pEntries
  */
-void UpdateControllerState(u32* pObj) {
-    if (pObj[3] != 0) {
-        if (EGG::CoreControllerMgr::instance()->getNthController(0)->downTrigger(0x100)) {
+void PollDebugRecordButton(u32* pRecord) {
+    if (pRecord[3] != 0) {
+        if (EGG::CoreControllerMgr::instance()
+                ->getNthController(0)
+                ->downTrigger(EGG::cCORE_BUTTON_2)) {
             return;
         }
     }

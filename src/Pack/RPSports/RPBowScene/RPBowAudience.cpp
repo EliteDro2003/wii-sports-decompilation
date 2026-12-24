@@ -7,12 +7,12 @@ u8 gBowAudienceAtResult;
 
 // These three are in RPBowIdleAnm.
 // Goes up with each action that the idle behavior reacts to
-extern u32 lbl_804BF9F4;
+extern u32 gRPBowIdleAnmActionCount;
 
 // Resets an idle behavior
-void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
+void RPBowIdleAnmReset(NpcIdleState* pIdleState, int param_2, int param_3);
 // Advances an idle behavior by one frame
-NpcIdleStateSub* fn_8034C95C(NpcIdleState* pIdleState);
+NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState);
 
 BackgroundNpcConfig gBackgroundNpcParams;
 
@@ -116,7 +116,7 @@ void RPBowAudience::reset() {
     mMovement.behaviorState = EBehavior_Away;
     mMovement.stateTimer = -1;
 
-    fn_8034CFC4(&mIdleState, 999, 0);
+    RPBowIdleAnmReset(&mIdleState, 999, 0);
     isVisible = 0;
 
     for (int j = 0; j < 600; j++) {
@@ -219,12 +219,12 @@ void RPBowAudience::updateMovement(nw4r::math::VEC3* pOutPosition,
         // Begin with a turn, and do not react to an earlier action
         if (mMovement.stateTimer == 0) {
             mIdleState.sub.field_0x2C = true;
-            mIdleState.sub.unk_0x8 = lbl_804BF9F4;
+            mIdleState.sub.unk_0x8 = gRPBowIdleAnmActionCount;
         }
 
         setAnimation(0);
 
-        NpcIdleStateSub* pRet = fn_8034C95C(&mIdleState);
+        NpcIdleStateSub* pRet = RPBowIdleAnmUpdate(&mIdleState);
         f32 target = pRet->targetRotation;
         f32 speed = pRet->rotationSpeed;
         offset = pRet->pos;

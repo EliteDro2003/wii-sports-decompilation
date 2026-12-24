@@ -15,12 +15,38 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern const u8 lbl_80383990[24];
-const u8 lbl_80383990[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
-                             6, 1, 7, 3, 0, 5, 1, 5, 2, 5, 3, 5};
+//! The twelve edges of a box, as pairs of a corner and a direction. It is
+//! RPUtlBoxShape::Edge in RPUtlCollisionBox.h, and RPTnsWall uses it. Why it is
+//! in this file is unknown.
+extern const u8 BOX_EDGES[24];
+const u8 BOX_EDGES[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
+                          6, 1, 7, 3, 0, 5, 1, 5, 2, 5, 3, 5};
 
-s32 lbl_804BF6E8;
+/**
+ * @brief Values of gLayoutSport
+ */
+enum ELayoutSport { ELayoutSport_Bow, ELayoutSport_Gol };
 
+//! Sport that uses the layouts which Golf and Bowling share (see ELayoutSport).
+//! The layout manager of each sport sets it.
+s32 gLayoutSport;
+
+//! Message group in sports_message.bmg: "Pro" (or nothing) and the name
+static const int MSG_NAME = 23121;
+
+//! Delay of the sound in Bowling (frames). It has no effect: the timer of
+//! Bowling starts at 9999 and only counts up (RPBowDirector.cpp)
+static const int SE_DELAY = 30;
+
+//! How long the layout stays when it closes without a button (frames)
+static const int AUTO_CLOSE_FRAME = 102;
+
+/**
+ * @brief Loads the layout and finds its panes
+ *
+ * @param pAccessor Accessor of playerIntroduction.arc
+ * @param pMessage Messages of the sports (sports_message.bmg)
+ */
 void RPSportsLytPlayerChange::Init(RPSysLytResAccessor* pAccessor,
                                   RPSysMessage* pMessage) {
     mpMessage = pMessage;
@@ -48,11 +74,14 @@ void RPSportsLytPlayerChange::Init(RPSysLytResAccessor* pAccessor,
     mpNameText = mpLayout->findTextBox("T_pName_00");
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPSportsLytPlayerChange::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
 
-    mState = 0;
+    mState = EState_Closed;
     mLedStates[3] = -1;
     mLedStates[2] = -1;
     mLedStates[1] = -1;
@@ -65,11 +94,24 @@ void RPSportsLytPlayerChange::Reset() {
     mIsSePlayed = false;
 }
 
+/**
+ * @brief Opens the A button prompt in the corner of the layout
+ */
 static inline void ShowButton(RPSysLayout* pLayout) {
     RPSportsSkipAButton* p = RPSportsBaseScene::GetInstance()->GetSkipAButton();
-    p->Open(pLayout->findPane("N_ABuPosition_00"), 1, 0.0f, 0.0f);
+    p->Open(pLayout->findPane("N_ABuPosition_00"),
+            RPSportsSkipAButton::EMode_All, 0.0f, 0.0f);
 }
 
+/**
+ * @brief Turns one light of the remote on or off
+ *
+ * @param pAnms Animations of the lights: off, on
+ * @param ppPanes Panes of the lights
+ * @param pStates State of each light, or -1 when it has no animation yet
+ * @param i Light
+ * @param on 1 for on, 0 for off
+ */
 static inline void UpdateLed(RPSysLytAnmObj* (*pAnms)[2],
                              nw4r::lyt::Pane** ppPanes, s32* pStates, int i,
                              int on) {
@@ -90,11 +132,18 @@ static inline void UpdateLed(RPSysLytAnmObj* (*pAnms)[2],
     }
 }
 
+/**
+ * @brief Runs the states and updates the lights and the name
+ *
+ * @param pArg State of the game. Uses the player and the timer
+ */
 void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
-    if ((mState == 1 || mState == 2) && !mIsSePlayed) {
-        if (lbl_804BF6E8 == 1 || pArg->timer > 30) {
+    // Play the sound once
+    if ((mState == EState_In || mState == EState_Wait) && !mIsSePlayed) {
+        if (gLayoutSport == ELayoutSport_Gol || pArg->timer > SE_DELAY) {
             u32 playerFlag = 0;
-            s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
+            s32 remote =
+                RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
 
             if (remote == 0) {
                 playerFlag = 1 << 0;
@@ -119,8 +168,9 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // Run the state
     switch (mState) {
-    case 0: {
+    case EState_Closed: {
         if (!mIsOpen) {
             break;
         }
@@ -139,10 +189,12 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         mLedStates[1] = -1;
         mLedStates[0] = -1;
 
-        mState = 1;
+        mState = EState_In;
         mpBasePicture->applyPlayerColor(pArg->player);
 
-        if (lbl_804BF6E8 == 1 && RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
+        // A single player in Golf does not have to press a button
+        if (gLayoutSport == ELayoutSport_Gol &&
+            RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             mIsAuto = true;
         } else {
             mIsAuto = false;
@@ -156,18 +208,19 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         break;
     }
 
-    case 1: {
+    case EState_In: {
         if (mpAnmIn->isFinished()) {
-            mState = 2;
+            mState = EState_Wait;
             RPSportsBaseScene::GetInstance()->GetLytABPress()->Open(
                 pArg->player);
         }
         break;
     }
 
-    case 2: {
+    case EState_Wait: {
         RPSportsBaseScene::GetInstance()->GetSkipAButton()->ClearPlayers();
 
+        // The A and B button prompt comes first. No pause until it is done
         if (!RPSportsBaseScene::GetInstance()->GetLytABPress()->IsFinished()) {
             RPSportsBaseScene::GetInstance()->GetSkipAButton()->SetVisible(0);
             RPSportsBaseScene::GetInstance()->SetPauseEnable(FALSE);
@@ -185,7 +238,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
             RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
             next = true;
         }
-        if (mIsAuto && mWaitTimer > 102) {
+        if (mIsAuto && mWaitTimer > AUTO_CLOSE_FRAME) {
             next = true;
         }
 
@@ -203,20 +256,21 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
             mLedStates[1] = -1;
             mLedStates[0] = -1;
 
-            mState = 3;
+            mState = EState_Out;
         }
         break;
     }
 
-    case 3: {
+    case EState_Out: {
         if (mpAnmOut->isFinished() &&
             RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsClosed()) {
-            mState = 0;
+            mState = EState_Closed;
         }
         break;
     }
     }
 
+    // Turn on the light of the player's remote
     for (int i = 0; i < LED_MAX; i++) {
         int on = 0;
         s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
@@ -229,18 +283,21 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         UpdateLed(mpLedAnms, mpLedPanes, mLedStates, i, on);
     }
 
-    RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
+    // Show the picture of the strap when players have to share a remote
+    RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
     bool visible = false;
-    s32 num = pSaveMgr->GetPlayerNum();
-    if (pSaveMgr->GetRemoteNum() < num) {
+    s32 num = pPlayerMgr->GetPlayerNum();
+    if (pPlayerMgr->GetRemoteNum() < num) {
         visible = true;
     }
     mpStrapPane->SetVisible(visible);
 
-    RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(pArg->player);
-    pRecord->GetName();
-    mpNameText->setMessage(mpMessage, 0x5A51, 0, 2, pRecord->GetName(),
-                           pRecord->GetProString());
+    RPSportsPlayer* pPlayer =
+        RPSportsPlayerMgr::GetInstance()->GetPlayer(pArg->player);
+    // MATCH: The call without a use is in the original
+    pPlayer->GetName();
+    mpNameText->setMessage(mpMessage, MSG_NAME, 0, 2, pPlayer->GetName(),
+                           pPlayer->GetProString());
 
     mpLayout->calc();
 }
@@ -250,5 +307,5 @@ void RPSportsLytPlayerChange::Draw() {
 }
 
 bool RPSportsLytPlayerChange::IsClosed() {
-    return mState == 0;
+    return mState == EState_Closed;
 }

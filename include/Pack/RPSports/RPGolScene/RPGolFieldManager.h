@@ -31,7 +31,16 @@ class RPUtlMapData;
 // guesses.
 
 /**
- * @brief Owner of the course models
+ * @brief The course: its models, objects, lights, shadows, map and wind
+ *
+ * RPGolMain creates and owns it. The files of the current course give the
+ * models, the collision and the map data (RPUtlMapData). The map data places
+ * the trees, the tees, the pins, the targets and the sky. RPGolConfig chooses
+ * the current tee and pin.
+ *
+ * Calc() and PostCalc() run once per frame, but not while the game is stopped.
+ * PreCalc() and CalcModel() also run then, because the models must be added to
+ * the draw lists in each frame.
  */
 class RPGolFieldManager : public RPGolDebugObject {
 public:
@@ -46,113 +55,34 @@ public:
     void PreCalc();
     void Calc();
     void PostCalc();
-    /**
-     * @brief Updates the models (also while the game is stopped)
-     */
     void CalcModel();
-    /**
-     * @brief Sets up the course, once every manager is reset
-     */
     void SetupFirst();
-    /**
-     * @brief Moves the training objects to the start of a shot
-     */
-    void SetupTraining();
-    /**
-     * @brief Moves the course objects to the start of a shot
-     *
-     * @param retry Whether the last shot does not count
-     */
+    void SetupPin();
     void SetupShot(BOOL retry);
 
-    /**
-     * @brief Draws the flare of the sun
-     */
     void DrawSun();
-    /**
-     * @brief Draws in the opaque pass of the main view
-     */
     void DrawOpa();
-    /**
-     * @brief Draws over the map view
-     */
     void DrawMap();
-    /**
-     * @brief Draws over the small view (empty)
-     */
     void DrawSmall();
 
-    /**
-     * @brief Adds a model to a shadow texture
-     *
-     * @param idx Shadow texture (0-2)
-     * @param pModel Model that casts the shadow
-     * @param useMaterial Whether to draw it with its own material
-     */
     static void AddShadowModel(int idx, RPGrpModel* pModel, BOOL useMaterial);
-    /**
-     * @brief Sets the opacity of a shadow texture
-     *
-     * @param idx Shadow texture (0-2)
-     */
     static void SetShadowAlpha(int idx, f32 alpha);
 
-    /**
-     * @brief Sets the wind that moves the flags
-     *
-     * @param speed Wind speed (0-15)
-     * @param angle Wind direction, in radians
-     */
     void SetPinWind(int speed, f32 angle);
-
-    /**
-     * @brief Shakes the flag of the current pin
-     */
     void AddPinShake(f32 shake);
 
-    /**
-     * @brief Sets the wind of the course
-     *
-     * @param dir Wind direction, in eighths of a turn
-     * @param speed Wind speed (0-15)
-     */
     void SetWind(int dir, int speed);
     int GetWindSpeed();
-    /**
-     * @brief Plays the sound of the wind
-     */
     void PlayWindSound();
 
-    /**
-     * @brief Gets the frame of the animation of a target pin
-     */
     int GetTargetPinFrame(int idx);
-    /**
-     * @brief Marks the point where a ball hit a target
-     *
-     * @param idx Target pin (0-9)
-     * @param target Target that moves the pin
-     */
     void StartTargetPin(int idx, const RPGolVec3& rPos, int target);
+    void RestartTargetEffect();
 
-    /**
-     * @brief Removes the marker of the target from the map
-     */
-    void KillTargetEffect();
-
-    /**
-     * @brief Counts the trees around a point
-     */
     int CountNearTrees(const RPGolVec3& rPos, f32 radius);
 
-    /**
-     * @brief Gets the world position of a point on a target
-     */
     void GetTargetWorldPos(int target, const RPGolVec3& rLocalPos,
                            RPGolVec3* pPos);
-    /**
-     * @brief Gets the position of the target that is closest to a point
-     */
     const RPGolVec3& GetNearestTargetPos(const RPGolVec3& rPos);
 
     /**
@@ -162,83 +92,32 @@ public:
     BOOL TestHitTarget(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                        int* pScore, int* pTarget, RPGolVec3* pLocalPos,
                        f32 radius);
-    // NOTE: The radius is not used
     BOOL TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                      f32 radius);
     BOOL TestHitPole(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                      f32 radius);
-    //! @return RPGolTree::EHit
     int TestHitTree(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                     f32 radius);
     /**@}*/
 
-    /**
-     * @brief Gets the velocity of the wind at a height
-     */
     void GetWindVelocity(RPGolVec3* pOut, f32 height);
 
-    /**
-     * @brief Selects the models of the trees for a camera
-     */
-    void fn_80292678(RPGolCameraBase* pCamera);
+    void SelectTreeModels(RPGolCameraBase* pCamera);
+    void OffsetSun(const RPGolVec3& rOffset);
 
-    /**
-     * @brief Moves the sun
-     *
-     * @param rOffset Position of the camera
-     */
-    void fn_80290B4C(const RPGolVec3& rOffset);
-
-    /**
-     * @brief Hides the grid that shows the slope of the green
-     */
     void HideGrid();
-    /**
-     * @brief Shows or hides the grid that shows the slope of the green
-     */
     void ToggleGrid();
-    /**
-     * @brief Moves the grid to the pin and turns it to the player
-     */
     void CalcGrid();
 
-    /**
-     * @brief Turns on the shadow volumes
-     */
     void EnableShadow();
-    /**
-     * @brief Turns off the shadow volumes
-     */
     void DisableShadow();
 
-    /**
-     * @brief Gets the position of the tee that all pins share
-     */
     static const RPGolVec3& GetCommonTeePos();
-
-    /**
-     * @brief Gets the position of the current tee
-     */
-    const RPGolVec3& fn_802922EC() const;
-
-    /**
-     * @brief Gets the position of the pin (or of the target)
-     */
+    const RPGolVec3& GetTeePos() const;
     const RPGolVec3& GetPinPos() const;
-
-    /**
-     * @brief Tests whether the current tee is the first level of a training
-     */
-    BOOL IsFirstLevel() const;
-    /**
-     * @brief Gets the direction of the current tee, or NULL if the tee is not
-     * the first level
-     */
+    BOOL IsCommonTee() const;
     const RPGolVec3* GetTeeDir() const;
 
-    /**
-     * @brief Tests whether the map is hidden
-     */
     BOOL IsMapHidden();
 
     // NOTE: The setters have no symbols. Names are guesses.
@@ -257,7 +136,17 @@ private:
     enum { SHADOW_NUM = 3, TARGET_PIN_NUM = 10 };
 
     /**
+     * @brief Shadow textures of the course model
+     */
+    enum EShadow {
+        EShadow_Player, //!< Player and club
+        EShadow_Tree,
+        EShadow_Pin,
+    };
+
+    /**
      * @brief Kinds of objects in the map data
+     * @details The game ignores the kinds without a name.
      */
     enum EObject {
         EObject_Tee = 0x10000,
@@ -296,51 +185,54 @@ private:
     void SetupCupGrid();
     void UpdateGridColor();
 
-    // NOTE: Only inlined. The loops must be methods of their own to match.
+    // MATCH: These are only inlined. The loops must be methods of their own.
     void LoadTargetPins();
     void CalcTrees();
     void CalcTargets();
     void CalcTargetPins();
     BOOL IsWindHidden() const;
 
-    RPGrpShadowTexture* mpShadows[SHADOW_NUM]; // at 0x4
-    int mShadowTimer;            // at 0x10, frames until shadow 1 turns off
-    char unk14[0x18 - 0x14];
-    RPUtlMapData* mpMapData;     // at 0x18
-    int mTreeNum;                // at 0x1C
-    RPGolTree* mpTrees;          // at 0x20
-    int mTreeWaterNum;           // at 0x24
-    RPGolTreeWater* mpTreeWaters; // at 0x28
-    RPGolTeeObj* mpTeeObj;       // at 0x2C
-    int mTargetNum;              // at 0x30
-    RPGolTarget* mpTargets;      // at 0x34
-    RPGolSky* mpSky;             // at 0x38
-    int mPinNum;                 // at 0x3C
-    RPGolPin* mpPins;            // at 0x40
-    RPGolPin* mpCurrentPin;      // at 0x44
-    int mTeeNum;                 // at 0x48
-    RPGolTee* mpTees;            // at 0x4C
-    RPGolTee* mpCurrentTee;      // at 0x50
-    RPGolCup* mpCup;             // at 0x54
-    RPUtlDohGraphSun* mpSun;     // at 0x58
-    RPGolVec3 mSunPos;           // at 0x5C
-    RPGolWind* mpWind;           // at 0x68
-    bool mIsWindVisible;         // at 0x6C
-    RPGolModel* mpCourse;        // at 0x70
-    RPGolModel* mpMap;           // at 0x74
-    RPGolModel* mpMapTree;       // at 0x78, or NULL
-    bool mIsGrid;                // at 0x7C
-    f32 mGridRate;               // at 0x80, from 0 to 1
-    RPGolTargetPin* mpTargetPins; // at 0x84
-    bool mIsMapVisible;          // at 0x88
-    bool mIsMapWait;             // at 0x89, wait until A is released
-    RPSysEffect* mpHoleEffect;      // at 0x8C
-    RPSysEffect* mpHoleGreenEffect; // at 0x90
-    RPSysEffect* mpPlayerEffect;    // at 0x94
-    RPSysEffect* mpBarEffect;       // at 0x98
-    RPSysEffect* mpBarPointEffect;  // at 0x9C
-    RPSysEffect* mpTargetEffect;    // at 0xA0
-    bool mIsKillTarget;             // at 0xA4
+    RPGrpShadowTexture* mpShadows[SHADOW_NUM]; // at 0x4, by EShadow
+    //! Frames for which the shadow of the trees is still drawn
+    int mShadowTimer;                          // at 0x10
+    char unk14[0x18 - 0x14];                   // at 0x14, never used
+    RPUtlMapData* mpMapData;                   // at 0x18
+    int mTreeNum;                              // at 0x1C
+    RPGolTree* mpTrees;                        // at 0x20
+    int mTreeWaterNum;                         // at 0x24
+    RPGolTreeWater* mpTreeWaters;              // at 0x28
+    RPGolTeeObj* mpTeeObj;                     // at 0x2C, or NULL
+    int mTargetNum;                            // at 0x30
+    RPGolTarget* mpTargets;                    // at 0x34
+    RPGolSky* mpSky;                           // at 0x38
+    int mPinNum;                               // at 0x3C
+    RPGolPin* mpPins;                          // at 0x40
+    RPGolPin* mpCurrentPin;                    // at 0x44
+    int mTeeNum;                               // at 0x48
+    RPGolTee* mpTees;                          // at 0x4C
+    RPGolTee* mpCurrentTee;                    // at 0x50
+    RPGolCup* mpCup;                           // at 0x54
+    RPUtlDohGraphSun* mpSun;                   // at 0x58
+    RPGolVec3 mSunPos;                         // at 0x5C
+    RPGolWind* mpWind;                         // at 0x68
+    bool mIsWindVisible;                       // at 0x6C, set by the sequence
+    RPGolModel* mpCourse;                      // at 0x70
+    RPGolModel* mpMap;                         // at 0x74
+    RPGolModel* mpMapTree;                     // at 0x78, or NULL
+    bool mIsGrid;                              // at 0x7C
+    //! Color of the grid, from 0 to 1
+    f32 mGridRate;                             // at 0x80
+    RPGolTargetPin* mpTargetPins;              // at 0x84
+    bool mIsMapVisible;                        // at 0x88, set by the sequence
+    //! Hide the map until A is released
+    bool mIsMapWait;                           // at 0x89
+    RPSysEffect* mpHoleEffect;                 // at 0x8C
+    RPSysEffect* mpHoleGreenEffect;            // at 0x90
+    RPSysEffect* mpPlayerEffect;               // at 0x94
+    RPSysEffect* mpBarEffect;                  // at 0x98
+    RPSysEffect* mpBarPointEffect;             // at 0x9C
+    RPSysEffect* mpTargetEffect;               // at 0xA0
+    bool mIsRestartTarget;                     // at 0xA4
 
     static RPGolFieldManager* spInstance;
 };

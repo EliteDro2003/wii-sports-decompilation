@@ -13,8 +13,12 @@
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
+//! Message groups in common_message.bmg
+static const int MSG_RANGE = 900; //!< Use the remote jacket, keep enough room
+static const int MSG_BREAK = 901; //!< Take a break
+
 /**
- * @brief Constructor
+ * @brief Creates the state machine and sets the functions of each state
  */
 RPSportsLytPlayAdvice::RPSportsLytPlayAdvice() {
     mpStateMachine =
@@ -77,7 +81,7 @@ void RPSportsLytPlayAdvice::Reset() {
 }
 
 /**
- * @brief Updates the state and the layout
+ * @brief Runs the state and updates the layout
  */
 void RPSportsLytPlayAdvice::Calc() {
     mpStateMachine->Calc();
@@ -87,12 +91,18 @@ void RPSportsLytPlayAdvice::Calc() {
     }
 }
 
+/**
+ * @brief Starts the in animation
+ */
 void RPSportsLytPlayAdvice::EnterIn() {
     mpLayout->unbindAllAnmObj();
     mpLayout->bindAnmObj(mpAnms[EAnm_In]);
     mpAnms[EAnm_In]->play();
 }
 
+/**
+ * @brief Waits for the in animation and for a save in the background
+ */
 void RPSportsLytPlayAdvice::CalcIn() {
     if (mpAnms[EAnm_In]->isFinished() &&
         RP_GET_INSTANCE(RPSysSaveDataMgr)->isAsyncFinish()) {
@@ -100,6 +110,9 @@ void RPSportsLytPlayAdvice::CalcIn() {
     }
 }
 
+/**
+ * @brief Starts the animation that brings in the A button
+ */
 void RPSportsLytPlayAdvice::EnterInAButton() {
     mpLayout->unbindAllAnmObj();
     mpLayout->bindAnmObj(mpAnms[EAnm_InAButton]);
@@ -112,6 +125,9 @@ void RPSportsLytPlayAdvice::CalcInAButton() {
     }
 }
 
+/**
+ * @brief Makes the A button blink
+ */
 void RPSportsLytPlayAdvice::EnterWait() {
     mpLayout->unbindAllAnmObj();
     mpLayout->bindAnmObj(mpAnms[EAnm_BlinkAButton]);
@@ -120,6 +136,9 @@ void RPSportsLytPlayAdvice::EnterWait() {
 
 void RPSportsLytPlayAdvice::CalcWait() {}
 
+/**
+ * @brief Plays the sound of the button and lets the blink animation end
+ */
 void RPSportsLytPlayAdvice::EnterDecide() {
     RP_GET_INSTANCE(RPSndAudioMgr)
         ->startSystemSeWithRemote("RP_COMMON_SE_KEY_A_04_CTSP", mPlayerFlag);
@@ -129,6 +148,9 @@ void RPSportsLytPlayAdvice::EnterDecide() {
     mpAnms[EAnm_BlinkAButton]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
 }
 
+/**
+ * @brief Goes on when the blink animation has ended
+ */
 void RPSportsLytPlayAdvice::CalcDecide() {
     if (mpAnms[EAnm_BlinkAButton]->isFinished()) {
         if (mIsOut) {
@@ -139,6 +161,9 @@ void RPSportsLytPlayAdvice::CalcDecide() {
     }
 }
 
+/**
+ * @brief Starts the out animation
+ */
 void RPSportsLytPlayAdvice::EnterOut() {
     mpLayout->unbindAllAnmObj();
     mpLayout->bindAnmObj(mpAnms[EAnm_Out]);
@@ -152,7 +177,7 @@ void RPSportsLytPlayAdvice::CalcOut() {
 }
 
 /**
- * @brief Draws the layout
+ * @brief Draws the window unless it is hidden
  */
 void RPSportsLytPlayAdvice::Draw() {
     if (mpStateMachine->GetState() != EState_Hidden) {
@@ -164,7 +189,8 @@ void RPSportsLytPlayAdvice::Draw() {
  * @brief Opens the window if it is hidden
  *
  * @param advice Advice to show (see EAdvice)
- * @param isOut Whether to play the out animation at the end
+ * @param isOut Whether to play the out animation at the end. Without it the
+ * window stays on the screen
  */
 void RPSportsLytPlayAdvice::Open(int advice, bool isOut) {
     if (mpStateMachine->IsState(EState_Hidden)) {
@@ -175,11 +201,11 @@ void RPSportsLytPlayAdvice::Open(int advice, bool isOut) {
         RPSysLytPicture* pRange = mpLayout->findPicture("P_range_00");
 
         if (advice == EAdvice_Break) {
-            pText->setMessage(pMessage, 0x385, 0);
+            pText->setMessage(pMessage, MSG_BREAK, 0);
             pBreak->SetVisible(true);
             pRange->SetVisible(false);
         } else {
-            pText->setMessage(pMessage, 0x384, 0);
+            pText->setMessage(pMessage, MSG_RANGE, 0);
             pBreak->SetVisible(false);
             pRange->SetVisible(true);
         }

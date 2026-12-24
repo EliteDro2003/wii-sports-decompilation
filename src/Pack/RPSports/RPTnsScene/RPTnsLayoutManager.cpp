@@ -15,6 +15,9 @@
 
 RPTnsLayoutManager::~RPTnsLayoutManager() {}
 
+/**
+ * @brief Creates the layouts that the game needs
+ */
 RPTnsLayoutManager::RPTnsLayoutManager() {
     mpMiss = NULL;
     mpServerIcon = NULL;
@@ -29,6 +32,7 @@ RPTnsLayoutManager::RPTnsLayoutManager() {
 
     mpLayouts = new RPTnsRingList<RPTnsLytBase*>(LAYOUT_MAX);
 
+    // Layouts of the game mode
     switch (RPTnsConfig::GetInstance()->GetGameMode()) {
     case RPTnsConfig::EGameMode_Vs: {
         mpNameIcon = new RPTnsNameIcon2D();
@@ -71,6 +75,8 @@ RPTnsLayoutManager::RPTnsLayoutManager() {
     }
     }
 
+    // The training and the fitness test share their game modes, but not this
+    // layout
     switch (RPSportsBaseScene::GetInstance()->GetMode()) {
     case RPSportsBaseScene::EMode_Training: {
         mpLytTrainingPoint = new RPTnsLytTrainingPoint();
@@ -86,6 +92,9 @@ RPTnsLayoutManager::RPTnsLayoutManager() {
     }
 }
 
+/**
+ * @brief Loads the files of every layout
+ */
 void RPTnsLayoutManager::LoadResource() {
     mpLayouts->Rewind();
 
@@ -95,6 +104,9 @@ void RPTnsLayoutManager::LoadResource() {
     }
 }
 
+/**
+ * @brief Resets every layout
+ */
 void RPTnsLayoutManager::Reset() {
     mpLayouts->Rewind();
 
@@ -104,6 +116,10 @@ void RPTnsLayoutManager::Reset() {
     }
 }
 
+/**
+ * @brief Runs the game logic of every layout
+ * @details It stops together with the rest of the game logic. See RPTnsLytBase.
+ */
 void RPTnsLayoutManager::Calc() {
     mpLayouts->Rewind();
 
@@ -113,6 +129,9 @@ void RPTnsLayoutManager::Calc() {
     }
 }
 
+/**
+ * @brief Updates the animations and panes of every layout, in every frame
+ */
 void RPTnsLayoutManager::CalcView() {
     mpLayouts->Rewind();
 
@@ -122,6 +141,9 @@ void RPTnsLayoutManager::CalcView() {
     }
 }
 
+/**
+ * @brief Draws every layout
+ */
 void RPTnsLayoutManager::UserDraw() {
     mpLayouts->Rewind();
 
@@ -131,11 +153,16 @@ void RPTnsLayoutManager::UserDraw() {
     }
 }
 
+/**
+ * @brief Tells every layout that the game is paused or continued
+ *
+ * @param enter Whether the pause starts
+ */
 void RPTnsLayoutManager::PauseCallBack(bool enter) {
     mpLayouts->Rewind();
 
     RPTnsLytBase* pLayout;
     while ((pLayout = mpLayouts->Next()) != NULL) {
-        pLayout->OnDebugDraw(enter);
+        pLayout->OnPause(enter);
     }
 }

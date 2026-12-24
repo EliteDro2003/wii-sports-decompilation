@@ -17,19 +17,24 @@
 
 #include <math.h>
 
-//! Button that each hand can punch with
+//! Buttons of the Nunchuk and of the Wii Remote, only for flags that nothing
+//! reads
 static const u32 sButtons[RPBoxCtrl::HAND_MAX] = {
     WPAD_BUTTON_FS_Z | WPAD_BUTTON_FS_C,
     WPAD_BUTTON_B,
 };
 
-//! Tilt where the body starts to lean
+//! Acceleration where the body starts to lean, in g
 static const nw4r::math::_VEC3 sLeanMin = {0.0f, 0.0f, 0.0f};
-//! Tilt where the body leans the most
+//! Acceleration where the body leans the most
 static const nw4r::math::_VEC3 sLeanMax = {1.0f, 1.0f, 1.0f};
 
+//! Largest difference between the hands where no punch can start, in g
+static const f32 CALM_DIFF_MAX = 0.7f;
+
 /**
- * @brief Takes a value of the controller unless it is broken
+ * @brief Takes a value of the controller unless it is not a number or far too
+ * large
  */
 static inline void SetAcc(f32* pOut, f32 value) {
     if (value != NAN) {
@@ -40,6 +45,9 @@ static inline void SetAcc(f32* pOut, f32 value) {
     }
 }
 
+/**
+ * @brief Sets the axes of a matrix, NULL keeps an axis
+ */
 static inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
                            const nw4r::math::VEC3* pY,
                            const nw4r::math::VEC3* pZ) {
@@ -60,6 +68,9 @@ static inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
     }
 }
 
+/**
+ * @brief Gets the axes of a matrix, NULL skips an axis
+ */
 static inline void GetAxes(const nw4r::math::MTX34& rMtx,
                            nw4r::math::VEC3* pX, nw4r::math::VEC3* pY,
                            nw4r::math::VEC3* pZ) {
@@ -88,6 +99,11 @@ void RPBoxCtrl::Start() {
     mpCtrlCpu->StartMitt();
 }
 
+/**
+ * @brief Gets the player that controls the boxer
+ *
+ * @return Player, or -1 without one
+ */
 int RPBoxCtrl::GetPlayer() {
     if (mMode == EMode_Player) {
         if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_Training)) {
@@ -99,6 +115,11 @@ int RPBoxCtrl::GetPlayer() {
     return -1;
 }
 
+/**
+ * @brief Gets the channel of the player's controller
+ *
+ * @return Channel, or -1 without a player
+ */
 s8 RPBoxCtrl::GetChannel() {
     if (mMode == EMode_Player) {
         return RPSportsPlayerMgr::GetInstance()->GetChannel(GetPlayer());
@@ -107,19 +128,30 @@ s8 RPBoxCtrl::GetChannel() {
     return -1;
 }
 
+/**
+ * @brief Blocks punches while both hands move alike, and calculates a lean
+ * @details When the accelerations of both hands are about equally strong, the
+ * player leans or holds still (guess), and no punch can start. While a punch
+ * runs, nothing is blocked.
+ *
+ * Nothing reads the lean. RPBoxWeave gets it from the tilts of the arms.
+ */
 void RPBoxCtrl::CalcLean() {
     mLean = RPUtlDohMath::VEC3_ZERO;
 
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub(&diff, &mAccs[0], &mAccs[1]);
+    // MATCH: The result is not used
     nw4r::math::VEC3Len(&diff);
 
-    if (nw4r::math::FAbs(mAccLens[0] - mAccLens[1]) <= 0.7f) {
-        f32 rate = mpBoxer->mPunchProgress;
-        if (rate == 0.0f) {
+    if (nw4r::math::FAbs(mAccLens[0] - mAccLens[1]) <= CALM_DIFF_MAX) {
+        f32 progress = mpBoxer->mPunchProgress;
+        // CalcPlayer takes one off at once, so this blocks the current frame
+        if (progress == 0.0f) {
             mWaitFrame = 2;
         }
 
+        // Lean from the average of both hands
         nw4r::math::VEC3 avg;
         nw4r::math::VEC3Add(&avg, &mAccs[0], &mAccs[1]);
         nw4r::math::VEC3Scale(&avg, &avg, 0.5f);
@@ -144,12 +176,23 @@ void RPBoxCtrl::CalcLean() {
     }
 }
 
+/**
+ * @brief Reads the controllers of the player: buttons, tilt and punches
+ * @details Index 0 is the Nunchuk and 1 the Wii Remote until the end, where a
+ * left-handed boxer swaps them.
+ *
+ * @bug mLastInputs is already swapped. When the acceleration of a controller is
+ * unusable, that hand of a left-handed player gets the old tilt of the other
+ * hand.
+ */
 void RPBoxCtrl::CalcPlayer() {
     int channel = GetChannel();
     if (channel == -1) {
         return;
     }
 
+    // Stays set for the second pass: without a Nunchuk, the Wii Remote gets the
+    // replacement sample below too
     BOOL isInvalid = FALSE;
     EGG::CoreController* pCtrl =
         EGG::CoreControllerMgr::instance()->getNthController(channel);
@@ -164,6 +207,7 @@ void RPBoxCtrl::CalcPlayer() {
             EGG::CoreStatus* pStatus = pCtrl->getCoreStatus(0);
             nw4r::math::VEC3 acc(0.0f, -1.0f, 0.0f);
 
+            // Samples since the last frame, the oldest one first
             switch (i) {
             case 0: {
                 if (pStatus->dev_type == WPAD_DEV_FREESTYLE) {
@@ -192,6 +236,7 @@ void RPBoxCtrl::CalcPlayer() {
             }
             }
 
+            // Buttons
             if (pStatus->hold & sButtons[i]) {
                 mInputs[i].flags |= EFlag_Hold;
             }
@@ -209,6 +254,7 @@ void RPBoxCtrl::CalcPlayer() {
             mpAccAnalyzers[i]->addSample(0.0f, 0.0f, -1.0f);
         }
 
+        // Look for a punch
         mpAccAnalyzers[i]->calc();
         accs[i] = mpAccAnalyzers[i]->GetAverageAcc();
         lens[i] = nw4r::math::FSqrt(accs[i].x * accs[i].x +
@@ -216,6 +262,9 @@ void RPBoxCtrl::CalcPlayer() {
                                     accs[i].z * accs[i].z);
         f32 diff = nw4r::math::FAbs(lens[i] - 1.0f);
 
+        // Tilt: the direction of the acceleration, unless it is over 3 g. It is
+        // turned around X, by 25 degrees for the Nunchuk and 18 for the Wii
+        // Remote
         if (lens[i] > 0.0f && diff <= 2.0f) {
             nw4r::math::MTX34 rot;
             nw4r::math::MTX34 mtx;
@@ -229,6 +278,7 @@ void RPBoxCtrl::CalcPlayer() {
             PSMTXRotRad(rot, 'x', NW4R_MATH_PI * (i == 0 ? -0.14f : -0.1f));
             nw4r::math::VEC3TransformCoord(&up, &rot, &up);
 
+            // Any front that is not close to the up axis, it is not used later
             front = RPUtlDohMath::AXIS_ZN;
             f32 dot = nw4r::math::VEC3Dot(&up, &front);
             if (dot > 0.5f) {
@@ -256,6 +306,7 @@ void RPBoxCtrl::CalcPlayer() {
 
     CalcLean();
 
+    // Punches, unless CalcLean blocks them
     if (mWaitFrame != 0) {
         mWaitFrame--;
     }
@@ -268,7 +319,7 @@ void RPBoxCtrl::CalcPlayer() {
                 mInputs[i].flags |= RPBoxArmInput::EFlag_Punch;
 
                 if (mpAccAnalyzers[i]->mPunch == RPBoxAccAnalyzer::EPunch_1) {
-                    mInputs[i].flags |= EFlag_Punch1;
+                    mInputs[i].flags |= EFlag_Straight;
                 } else if (mpAccAnalyzers[i]->mPunch ==
                            RPBoxAccAnalyzer::EPunch_2) {
                     mInputs[i].flags |= RPBoxArmInput::EFlag_CloseA;
@@ -288,6 +339,8 @@ void RPBoxCtrl::CalcPlayer() {
         }
     }
 
+    // From controllers to arms: a left-handed boxer has the Wii Remote in the
+    // left hand
     if (mpBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand) {
         RPBoxArmInput temp = mInputs[1];
         mInputs[1] = mInputs[0];
@@ -296,17 +349,23 @@ void RPBoxCtrl::CalcPlayer() {
 }
 
 /**
- * @brief Strength of a hit, picks the rumble pattern
- * @details The names are guesses. CalcRumble only matches with an enum here.
+ * @brief Strength of a hit, see RPBoxArm::GetHitStrength
  */
+// MATCH: CalcRumble needs an enum here.
 enum EHitStrength {
-    EHitStrength_0,
-    EHitStrength_1,
-    EHitStrength_2,
-    EHitStrength_3,
-    EHitStrength_4,
+    EHitStrength_None,
+    EHitStrength_Light,
+    EHitStrength_Middle,
+    EHitStrength_Hard,
+    EHitStrength_Counter,
 };
 
+/**
+ * @brief Shakes the controller when a punch of the player touches something, or
+ * when a ball hits the player
+ * @details In a pattern each character is one frame, and '*' shakes. EGG skips
+ * the first one. A punch that hits the player does not shake the controller.
+ */
 void RPBoxCtrl::CalcRumble() {
     switch (GetMode()) {
     case EMode_Player: {
@@ -326,8 +385,10 @@ void RPBoxCtrl::CalcRumble() {
                     result == RPBoxPunch::EResult_8) {
                     pCtrl->startPatternRumble("******", 0);
                 } else if (result == RPBoxPunch::EResult_7) {
+                    // A mitt that was held out
                     pCtrl->startPatternRumble("******--**-**", 0);
                 } else {
+                    // One pattern for each EHitStrength
                     const char* patterns[] = {
                         "**",
                         "*****--***--**",
@@ -342,7 +403,7 @@ void RPBoxCtrl::CalcRumble() {
             }
         }
 
-        if (mpBoxer->IsAction(35)) {
+        if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_HitBall)) {
             pCtrl->startPatternRumble("*******", 0);
         }
         break;
@@ -356,7 +417,11 @@ void RPBoxCtrl::CalcRumble() {
     }
 }
 
+/**
+ * @brief Makes the input of this frame and gives it to the boxer
+ */
 void RPBoxCtrl::Calc() {
+    // The trainer needs input only for the mitts
     if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
         if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_Mitt) {
             mMode = EMode_Mitt;
@@ -365,6 +430,7 @@ void RPBoxCtrl::Calc() {
         }
     }
 
+    // Start from hands that do nothing
     for (int i = 0; i < HAND_MAX; i++) {
         mLastInputs[i] = mInputs[i];
         mInputs[i].tilt.x = 0.0f;
@@ -399,6 +465,9 @@ void RPBoxCtrl::Calc() {
     }
 }
 
+/**
+ * @brief Gets ready for a round and tells the CPU which character it plays
+ */
 void RPBoxCtrl::Restart() {
     int boxId = RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()
                     ->GetBoxId(mpBoxer->mpGlove->unk28);
@@ -408,6 +477,9 @@ void RPBoxCtrl::Restart() {
         mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
     } else {
+        // A player, who does not need it. In a new scene the CPU gets the 12
+        // too, until the first round starts: RPBoxGlove::Reset sets its index
+        // (unk28) after this
         mpCtrlCpu->mBoxId = 12;
         mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
@@ -418,6 +490,10 @@ void RPBoxCtrl::Restart() {
     mpCtrlCpu->Restart();
 }
 
+/**
+ * @brief Clears the input and picks what controls the boxer
+ * @details RPBoxBoxer::ResetLate calls it again once mIsPlayer is set.
+ */
 void RPBoxCtrl::Reset() {
     for (int i = 0; i < HAND_MAX; i++) {
         mpAccAnalyzers[i]->reset();

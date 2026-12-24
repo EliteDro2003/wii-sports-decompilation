@@ -139,8 +139,8 @@ void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
 }
 
 void RPGolBalloon::SetDrawOrder(int order) {
-    mpModel->SetPriorityOpa(RPGolDrawManager::UNK3_BALLOON + order);
-    mpModel->SetPriorityXlu(RPGolDrawManager::UNK4_PIN + order);
+    mpModel->SetPriorityOpa(RPGolDrawManager::OPA_BALLOON + order);
+    mpModel->SetPriorityXlu(RPGolDrawManager::XLU_PIN + order);
 }
 
 /**

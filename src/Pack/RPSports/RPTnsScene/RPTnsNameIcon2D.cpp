@@ -14,6 +14,9 @@
 
 #include <egg/core.h>
 
+//! Message group with the name of a player
+static const u32 MESSAGE_GROUP = 0x529E;
+
 /**
  * @brief Creates the layout and finds its animations and panes
  */
@@ -51,6 +54,9 @@ void RPTnsNameIcon2DItem::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Hides the icon at once and forgets the player
+ */
 void RPTnsNameIcon2DItem::OnReset() {
     mViewNo = 0;
     mpPlayer = NULL;
@@ -96,6 +102,8 @@ void RPTnsNameIcon2DItem::OnUpdate() {
         }
     }
 
+    // Position above the player. If WorldToScreen fails, it does not set the
+    // result. With the clamp, the icon stays visible even then
     nw4r::math::VEC3 pos = mpPlayer->mPos;
     pos.y += 6.5f;
 
@@ -106,7 +114,7 @@ void RPTnsNameIcon2DItem::OnUpdate() {
     screen.y += -35.0f;
 
     if (mpParent->IsClamp()) {
-        // Keep the icon inside the screen
+        // Keep the icon between the left and the right edge of the screen
         f32 limit = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE
                         ? 217.0f
                         : 195.0f;
@@ -137,6 +145,7 @@ void RPTnsNameIcon2DItem::OnUpdate() {
 
     mpPanes[EPane_Root]->SetTranslate(screen);
 
+    // Lights with the controller number. A CPU has none
     int channel = mpPlayer->mpData->GetChannel();
 
     if (channel < 0) {
@@ -170,8 +179,10 @@ void RPTnsNameIcon2DItem::OnUpdate() {
     }
 
     RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
-    mpTexts[0]->setMessage(pMessage, 0x529E, 0, 1, mpPlayer->mpData->mpName);
-    mpTexts[1]->setMessage(pMessage, 0x529E, 0, 1, mpPlayer->mpData->mpName);
+    mpTexts[0]->setMessage(pMessage, MESSAGE_GROUP, 0, 1,
+                           mpPlayer->mpData->mpName);
+    mpTexts[1]->setMessage(pMessage, MESSAGE_GROUP, 0, 1,
+                           mpPlayer->mpData->mpName);
 
     mpLayout->calc();
 }
@@ -187,7 +198,8 @@ void RPTnsNameIcon2DItem::OnDraw() {
     mpLayout->draw();
 
     if (mpPanes[EPane_Root]->IsVisible()) {
-GXColor color = {255, 255, 255, 0};
+        // The icon is not part of the layout, so give it the alpha of the pane
+        GXColor color = {255, 255, 255, 0};
         color.a = mpPanes[EPane_Name]->GetGlbAlpha();
 
         nw4r::lyt::Pane* pPane = mpPanes[EPane_Icon];
@@ -211,6 +223,9 @@ RPTnsNameIcon2D::RPTnsNameIcon2D() {
     mIsClamp = TRUE;
 }
 
+/**
+ * @brief Loads the resources of the four icons
+ */
 void RPTnsNameIcon2D::OnLoadResource() {
     int i = ITEM_MAX - 1;
     do {
@@ -218,6 +233,9 @@ void RPTnsNameIcon2D::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Hides the four icons at once
+ */
 void RPTnsNameIcon2D::OnReset() {
     mWaitTime = 0;
 
@@ -227,6 +245,9 @@ void RPTnsNameIcon2D::OnReset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Counts down the wait time and updates the four icons
+ */
 void RPTnsNameIcon2D::OnUpdate() {
     if (--mWaitTime < 0) {
         mWaitTime = 0;
@@ -240,6 +261,8 @@ void RPTnsNameIcon2D::OnUpdate() {
 
 /**
  * @brief Draws the icons from the farthest player to the nearest one
+ * @details The distance is always the one from the camera of view 0, also for
+ * the icons of view 1.
  */
 void RPTnsNameIcon2D::OnDraw() {
     struct Entry {
@@ -260,6 +283,7 @@ void RPTnsNameIcon2D::OnDraw() {
                                                  ->GetDrawManager()
                                                  ->GetCameraManager(0)
                                                  ->mpCurrent;
+            // The camera looks along the negative z axis
             nw4r::math::VEC3 diff = pCamera->mPos - pPlayer->mPos;
             entries[i].depth = pCamera->mDir.z.x * diff.x +
                                pCamera->mDir.z.y * diff.y +
@@ -267,6 +291,7 @@ void RPTnsNameIcon2D::OnDraw() {
         }
     } while (--i >= 0);
 
+    // Sort by distance, the farthest one last
     i = ITEM_MAX - 1;
     do {
         int j = i - 1;
@@ -285,6 +310,11 @@ void RPTnsNameIcon2D::OnDraw() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Shows the icon of every player, unless the wait time is running
+ * @details On a split screen, each icon is only in the view of the player's
+ * team.
+ */
 void RPTnsNameIcon2D::Show() {
     if (mWaitTime > 0) {
         return;
@@ -307,6 +337,9 @@ void RPTnsNameIcon2D::Show() {
     }
 }
 
+/**
+ * @brief Hides every icon and clears the wait time
+ */
 void RPTnsNameIcon2D::Hide() {
     mWaitTime = 0;
 

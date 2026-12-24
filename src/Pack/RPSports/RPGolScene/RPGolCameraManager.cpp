@@ -203,7 +203,7 @@ void RPGolCameraManager::Reset() {
     mpPursuit->Reset();
     mpDemo->Reset();
     RPGolDrawManager::GetInstance()->SetMapCamera(mpMap);
-    RPGolDrawManager::GetInstance()->SetBaseCamera(mpStatic);
+    RPGolDrawManager::GetInstance()->SetGaugeCamera(mpStatic);
     mpTilt->Reset();
     RPGolDrawManager::GetInstance()->SetSmallCamera(mpTilt);
 

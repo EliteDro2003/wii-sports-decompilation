@@ -12,7 +12,9 @@
 // are guesses.
 
 /**
- * @brief Camera icon shown over the Tennis match
+ * @brief Camera icon that shows that the camera can be moved
+ *
+ * @details RPTnsDemoCameraCtrl shows it in a match of four CPU characters.
  */
 class RPTnsLytCamera : public RPTnsLytBase {
 public:
@@ -24,13 +26,7 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Shows the icon from the next update
-     */
     void Show();
-    /**
-     * @brief Hides the icon from the next update
-     */
     void Hide();
 
 private:

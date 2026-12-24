@@ -185,7 +185,7 @@ void RPGolCameraPlace::Start() {
     mView.SetMtx(mtx);
 
     RPGolDrawManager::GetInstance()->ResetAlpha();
-    RPGolFieldManager::GetInstance()->fn_80292678(this);
+    RPGolFieldManager::GetInstance()->SelectTreeModels(this);
     RPGolFieldManager::GetInstance()->EnableShadow();
 }
 
