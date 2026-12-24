@@ -139,24 +139,16 @@ static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
     return pArg->playerNum;
 }
 
-// TODO: One saved-register swap is left. The original keeps pRows in r24
-// and the player * 4 temporary (and &mRows[player] in the last loop) in
-// r23; this code swaps them. Declaring pRows after opened moves pRows to r22
-// and swaps opened with the first loop counter instead.
-// On 2026-12-23: the original has, from the top, num r28, the walkers of order,
-// pRows[i] and showRecord in r27 to r25, pRows r24, player * 4 r23. An inline getter
-// that returns a named local (Row* pRows = mRows; return pRows;) for the second
-// pRows moves it to r27, above the three walkers (68 lines); one for the first
-// pRows does nothing. No gain either from such getters for &mRows[player],
-// mpIcons[player], the total, the player number or order[i], alone or together
-// (about 70 forms), or from a search (1,482 single changes, then memory ran short).
+// NOTE: The last three loops each bind their own `Row& row = mRows[i]`. The
+// compiler then keeps `mRows` as one common subexpression temporary, which
+// gets its register before the `player * 4` temporary. A shared `Row*` local
+// gets it after. The place of the binding sets the order of the loop
+// pointers: after `player` in the third loop, before it in the last one.
 /**
  * @brief Sorts the players by score and plays the animations
  */
 void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     u16 frame = lbl_804BF6E8 == 0 ? 8 : 0;
-    Row* pRows;
-    s32 num;
     bool opened = false;
 
     if (mState == EState_Closed && mIsOpen) {
@@ -200,7 +192,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
                 mpOutAnm[i]->play(frame);
             }
 
-            pRows = mRows;
+            Row* pRows = mRows;
             for (int i = 0; i < 4; i++) {
                 pRows[i].pEffect->fade();
             }
@@ -216,14 +208,14 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    num = GetPlayerNum(pArg);
-    pRows = mRows;
+    s32 num = GetPlayerNum(pArg);
 
     for (int i = 0; i < 4; i++) {
+        Row& row = mRows[i];
         if (i < num) {
-            pRows[i].pScorecard->SetVisible(true);
+            row.pScorecard->SetVisible(true);
         } else {
-            pRows[i].pScorecard->SetVisible(false);
+            row.pScorecard->SetVisible(false);
         }
     }
 
@@ -261,20 +253,21 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < num; i++) {
         int player = order[i];
         wchar_t buf[32];
+        Row& row = mRows[i];
 
         RPSysStringUtility::GetStringHalfSizeNumber(
             pArg->totals[player], buf, 32, lbl_804BF6E8 == 1);
-        pRows[i].pScore->setText(buf, 0);
-        pRows[i].pScoreSD->setText(buf, 0);
+        row.pScore->setText(buf, 0);
+        row.pScoreSD->setText(buf, 0);
 
         RPSysStringUtility::GetStringHalfSizeNumber(rank + 1, buf, 32, false);
-        pRows[i].pRankingText->setText(buf, 0);
-        pRows[i].pRankingTextSD->setText(buf, 0);
+        row.pRankingText->setText(buf, 0);
+        row.pRankingTextSD->setText(buf, 0);
 
         if (num != 1 && rank == 0) {
-            pRows[i].pRank->SetVisible(true);
+            row.pRank->SetVisible(true);
         } else {
-            pRows[i].pRank->SetVisible(false);
+            row.pRank->SetVisible(false);
         }
 
         if (i < num - 1 &&
@@ -296,9 +289,9 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             }
         }
 
-        pRows[i].pRecord->SetVisible(showRecord[i]);
-        pRows[i].pPlayerColor->applyPlayerColor(player, true);
-        pRows[i].pIcon = mpIcons[player];
+        row.pRecord->SetVisible(showRecord[i]);
+        row.pPlayerColor->applyPlayerColor(player, true);
+        row.pIcon = mpIcons[player];
     }
 
     int idx = num - 1;
@@ -312,14 +305,14 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int i = 0; i < num; i++) {
         if (showRecord[i]) {
+            Row& row = mRows[i];
             int player = order[i];
 
             if (opened) {
                 mRows[player].pEffect->forceKill();
                 mRows[player].pEffect->create();
 
-                nw4r::math::MTX34 mtx =
-                    pRows[i].pPlayerColor->GetGlobalMtx();
+                nw4r::math::MTX34 mtx = row.pPlayerColor->GetGlobalMtx();
                 nw4r::math::VEC3 effPos(mtx._03, mtx._13, mtx._23);
                 mRows[player].pEffect->setPos(effPos);
             }
