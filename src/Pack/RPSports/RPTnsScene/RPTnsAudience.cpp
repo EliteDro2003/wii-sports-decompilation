@@ -19,6 +19,20 @@
 
 #include <cmath>
 
+//! Radius of the sphere around a Mii for the visibility check
+static const f32 VIEW_RADIUS = 9.0f;
+
+//! Largest angles of a head (degrees)
+static const f32 HEAD_PITCH_MAX = 60.0f;
+static const f32 HEAD_YAW_MAX = 90.0f;
+//! Part of the way to the target angles that a head turns per frame
+static const f32 HEAD_RATE = 0.1f;
+
+//! Distance from the middle of the court to the Miis of each side
+static const f32 PLACE_X = 102.0f;
+//! Z position of the first Mii of each side
+static const f32 PLACE_START_Z = -160.0f;
+
 static inline f32 Clamp(f32 x, f32 min, f32 max) {
     if (x > max) {
         x = max;
@@ -42,6 +56,10 @@ static inline f32 AsinDeg(f32 x) {
 
 RPTnsAudienceItem::RPTnsAudienceItem() : mFlags(0), mpParent(NULL) {}
 
+/**
+ * @brief Creates the Mii, the next one from the database of the audience, and
+ * its models
+ */
 void RPTnsAudienceItem::CreateModel() {
     RPSysKokeshiLocation location;
     location.SetDataSource(RFLDataSource_Middle);
@@ -59,6 +77,9 @@ void RPTnsAudienceItem::CreateModel() {
     mpBodyModel = new RPUtlModel();
 }
 
+/**
+ * @brief Starts the wait animation at a random frame
+ */
 inline void RPTnsAudienceItem::StartWait() {
     RPGrpModelAnm* pAnm = mpBodyModel->GetModel()->GetModelAnm();
     int numFrame = pAnm->GetNumFrame(RPGrpModelAnm::Anm_Chr, EAnm_Wait);
@@ -66,6 +87,12 @@ inline void RPTnsAudienceItem::StartWait() {
     pAnm->Start(RPGrpModelAnm::Anm_Chr, EAnm_Wait, numFrame * rate);
 }
 
+/**
+ * @brief Changes to the jump animation
+ *
+ * @details The random start frame comes from the length of the wait animation,
+ * not from the length of the jump.
+ */
 inline void RPTnsAudienceItem::StartJump() {
     RPGrpModelAnm* pAnm = mpBodyModel->GetModel()->GetModelAnm();
     int numFrame = pAnm->GetNumFrame(RPGrpModelAnm::Anm_Chr, EAnm_Wait);
@@ -73,6 +100,9 @@ inline void RPTnsAudienceItem::StartJump() {
                      numFrame * RPUtlRand::RandF());
 }
 
+/**
+ * @brief Loads the Mii and its animations, and starts the wait animation
+ */
 void RPTnsAudienceItem::LoadResource() {
     mpKokeshi->LoadResource();
     mpHeadModel->mpModel = mpKokeshi->GetHeadModel();
@@ -101,15 +131,19 @@ void RPTnsAudienceItem::LoadResource() {
     pAnm->Start(RPGrpModelAnm::Anm_Chr, EAnm_Wait, numFrame * rate);
 }
 
+/**
+ * @brief Updates the visibility and the models
+ */
 void RPTnsAudienceItem::Calc() {
     nw4r::math::VEC3 pos = mpBodyModel->GetPos();
-    pos.y += 9.0f;
+    pos.y += VIEW_RADIUS;
 
     RPTnsDrawManager* pDrawMgr = RPTnsMain::GetInstance()->GetDrawManager();
     RPTnsCameraManager* pCamera1 = pDrawMgr->GetCameraManager(1);
     RPTnsCameraManager* pCamera0 = pDrawMgr->GetCameraManager(0);
 
-    if (pCamera0->IsVisible(&pos, 9.0f) | pCamera1->IsVisible(&pos, 9.0f)) {
+    if (pCamera0->IsVisible(&pos, VIEW_RADIUS) |
+        pCamera1->IsVisible(&pos, VIEW_RADIUS)) {
         mIsVisible = TRUE;
     } else {
         mIsVisible = FALSE;
@@ -121,7 +155,10 @@ void RPTnsAudienceItem::Calc() {
 }
 
 /**
- * @brief Places the head on the body and turns it to the ball or the target
+ * @brief Places the head on the body and turns it slowly to the ball or the
+ * target
+ *
+ * @details Without a ball the Mii looks at the player who serves.
  */
 void RPTnsAudienceItem::CalcHead() {
     EGG::Matrix34f mtx;
@@ -164,6 +201,7 @@ void RPTnsAudienceItem::CalcHead() {
         }
     }
 
+    // Axes that point to the target
     RPUtlDir look;
     look.z.x = target.x - pPos->x;
     look.z.y = target.y - pPos->y;
@@ -190,6 +228,8 @@ void RPTnsAudienceItem::CalcHead() {
         flat = RPUtlDirMath::VEC3_Z;
     }
 
+    // asin only knows the angles in front of the body. For a target behind it,
+    // the added angle puts the yaw at its limit
     f32 front = Dot(flat, dir.z);
     f32 yaw = AsinDeg(Clamp(Dot(flat, dir.x), -1.0f, 1.0f));
     if (front < 0.0f) {
@@ -200,12 +240,13 @@ void RPTnsAudienceItem::CalcHead() {
         }
     }
 
-    f32 pitch = Clamp(-AsinDeg(up), -60.0f, 60.0f);
-    yaw = Clamp(yaw, -90.0f, 90.0f);
+    f32 pitch = Clamp(-AsinDeg(up), -HEAD_PITCH_MAX, HEAD_PITCH_MAX);
+    yaw = Clamp(yaw, -HEAD_YAW_MAX, HEAD_YAW_MAX);
 
-    mPitch += 0.1f * (pitch - mPitch);
-    mYaw += 0.1f * (yaw - mYaw);
+    mPitch += HEAD_RATE * (pitch - mPitch);
+    mYaw += HEAD_RATE * (yaw - mYaw);
 
+    // Turn the head and go back to the axes of the joint
     RPUtlDir out;
     nw4r::math::MTX34 rot;
     nw4r::math::MTX34RotXYZDeg(&rot, mPitch, mYaw, 0.0f);
@@ -222,6 +263,9 @@ void RPTnsAudienceItem::CalcHead() {
     pDir->z.z = out.x.z;
 }
 
+/**
+ * @brief Goes back to the wait animation and looks straight ahead
+ */
 inline void RPTnsAudienceItem::Reset() {
     mPitch = 0.0f;
     mYaw = 0.0f;
@@ -240,6 +284,10 @@ inline void RPTnsAudienceItem::Entry() {
     }
 }
 
+/**
+ * @brief Constructor
+ * @details Creates the database and all the Miis of the audience.
+ */
 RPTnsAudience::RPTnsAudience() {
     RPSysMiddleDBGenInfo info;
     info.SetType(RFLMiddleDBType_HiddenNewer);
@@ -254,6 +302,9 @@ RPTnsAudience::RPTnsAudience() {
     }
 }
 
+/**
+ * @brief Loads all the Miis
+ */
 void RPTnsAudience::LoadResource() {
     int i = ITEM_MAX - 1;
     do {
@@ -262,7 +313,10 @@ void RPTnsAudience::LoadResource() {
 }
 
 /**
- * @brief Removes every Mii and picks new random places for them
+ * @brief Empties the audience and gives every Mii a new random place
+ *
+ * @details SetRatio takes the Miis out of the pool in a fixed order. The places
+ * are shuffled, so that a small audience stands at random places too.
  */
 void RPTnsAudience::OnReset() {
     int i;
@@ -283,6 +337,7 @@ void RPTnsAudience::OnReset() {
         *pIndex++ = i;
     } while (--i >= 0);
 
+    // Shuffle the numbers of the Miis
     i = ITEM_MAX - 1;
     do {
         RPUtlRand::NextLcg();
@@ -295,14 +350,15 @@ void RPTnsAudience::OnReset() {
         indices[i] = temp;
     } while (--i >= 1);
 
-    // The first half of the places is on the positive side of the court
-    f32 z = -160.0f;
+    // One half of the Miis is on the side with positive X. All of them face the
+    // court, and their places differ a little from a straight row
+    f32 z = PLACE_START_Z;
     f32 step = 320.0f / 23.0f;
     i = ITEM_MAX - 1;
     do {
         RPTnsAudienceItem* pItem = mpPool->Get(indices[i]);
 
-        pos.x = 102.0f;
+        pos.x = PLACE_X;
         pos.y = 0.0f;
         pos.z = z;
         pos.x += 2.0f * RPUtlRand::RandSignedF();
@@ -322,11 +378,12 @@ void RPTnsAudience::OnReset() {
         z += step;
     } while (--i >= ITEM_MAX / 2);
 
-    z = -160.0f;
+    // The other half is on the opposite side
+    z = PLACE_START_Z;
     do {
         RPTnsAudienceItem* pItem = mpPool->Get(indices[i]);
 
-        pos.x = -102.0f;
+        pos.x = -PLACE_X;
         pos.y = 0.0f;
         pos.z = z;
         pos.x += 2.0f * RPUtlRand::RandSignedF();
@@ -347,6 +404,11 @@ void RPTnsAudience::OnReset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Adds Miis to the audience
+ *
+ * @param ratio Size of the audience, from 0 (5 Miis) to 1 (all 48)
+ */
 void RPTnsAudience::SetRatio(f32 ratio) {
     ratio = Clamp(ratio, 0.0f, 1.0f);
 
@@ -356,6 +418,9 @@ void RPTnsAudience::SetRatio(f32 ratio) {
     }
 }
 
+/**
+ * @brief Updates the Miis in the audience
+ */
 void RPTnsAudience::Calc() {
     RPTnsAudienceItem* pItem;
 
@@ -365,6 +430,9 @@ void RPTnsAudience::Calc() {
     }
 }
 
+/**
+ * @brief Submits the models of the visible Miis for drawing
+ */
 void RPTnsAudience::CalcModel() {
     RPTnsAudienceItem* pItem;
 
@@ -374,6 +442,9 @@ void RPTnsAudience::CalcModel() {
     }
 }
 
+/**
+ * @brief Makes the audience jump and look at the target of Watch
+ */
 void RPTnsAudience::Cheer() {
     RPTnsAudienceItem* pItem;
 
@@ -388,6 +459,9 @@ void RPTnsAudience::Cheer() {
     }
 }
 
+/**
+ * @brief Makes the audience stand still and look at the ball
+ */
 void RPTnsAudience::Settle() {
     RPTnsAudienceItem* pItem;
 
@@ -402,6 +476,9 @@ void RPTnsAudience::Settle() {
     }
 }
 
+/**
+ * @brief Sets the position that the audience looks at while it cheers
+ */
 void RPTnsAudience::Watch(const nw4r::math::VEC3* pTarget) {
     RPTnsAudienceItem* pItem;
 
