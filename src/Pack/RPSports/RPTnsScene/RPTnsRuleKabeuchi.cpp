@@ -3,6 +3,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
@@ -10,16 +11,19 @@
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! Targets in the fitness test
+static const int TARGET_NUM = 10;
+//! Largest number of targets that the training counts
+static const int HIT_NUM_MAX = 999;
+//! Frames to show the text for a second bounce
+static const int MISS_TEXT_TIME = 160;
+//! SE_TR_KANSEI_KabeUchi_CourtOut of rp_Tns_sound.h
+static const unsigned int SE_BALL_LOST = 0x3F;
 
-/**
- * @brief Destructor
- */
+// MATCH: The functions are in reverse address order (-inline deferred).
+
 RPTnsRuleKabeuchi::~RPTnsRuleKabeuchi() {}
 
-/**
- * @brief Constructor
- */
 RPTnsRuleKabeuchi::RPTnsRuleKabeuchi() {}
 
 /**
@@ -27,7 +31,7 @@ RPTnsRuleKabeuchi::RPTnsRuleKabeuchi() {}
  */
 void RPTnsRuleKabeuchi::OnReset() {
     mHitNum = 0;
-    mRemainNum = 10;
+    mRemainNum = TARGET_NUM;
     mShotNum = 0;
     mMissNum = 0;
     mScore = 0.0f;
@@ -40,11 +44,15 @@ void RPTnsRuleKabeuchi::Calc() {}
  */
 void RPTnsRuleKabeuchi::OnStartPoint() {
     mState = EState_Ready;
+    // It is always the player's turn
     unk10 = 0;
 }
 
 /**
  * @brief Starts the point when the player serves
+ *
+ * @param pPlayer Player
+ * @param isAfter See NotifyShot. FALSE is only sent for a serve
  */
 void RPTnsRuleKabeuchi::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
     switch (isAfter) {
@@ -62,6 +70,9 @@ void RPTnsRuleKabeuchi::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
 
 /**
  * @brief Counts the targets and ends the point when the ball is lost
+ *
+ * @param pBall Ball
+ * @param event Event, see EEvent
  */
 void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     if (mState == EState_End) {
@@ -74,17 +85,20 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
 
     switch (event) {
     case EEvent_TwoBounce: {
+        // Lost. The text is only for a ball on the player's side of the wall
         if (mState == EState_Play) {
             NotifyBallEvent(pBall, EEvent_End);
 
             if (pBall->GetPos().z > 0.0f) {
-                ShowMiss(pBall, 2, 160);
+                ShowMiss(pBall, RPTnsMiss2D::EMessage_TwoBounce,
+                         MISS_TEXT_TIME);
             }
         }
         break;
     }
 
     case EEvent_In: {
+        // A bounce at the far end: the ball flew through a hole in the wall
         if (mState == EState_Play && pBall->GetPos().z < 0.0f) {
             NotifyBallEvent(pBall, EEvent_End);
         }
@@ -96,8 +110,10 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             break;
         }
 
+        // Put the next targets closer to the middle again, and let the wall
+        // move the player back
         mState = EState_End;
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3F);
+        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
         RPTnsMain::GetInstance()->GetObjManager()->mpTarget->ReduceRange();
         RPTnsMain::GetInstance()->GetObjManager()->mpWall->unk18 = 1;
         mShotNum++;
@@ -116,6 +132,8 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 break;
             }
 
+            // Each target gives up to 0.1. With one or two shots it gives all
+            // of it. With more shots it gets less, down to 81% from nine on
             mHitNum++;
             int num = mShotNum + 1;
             f32 score = 0.1f;
@@ -130,6 +148,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 }
             }
 
+            // A slow ball gives less
             f32 ratio = pBall->mSpeedRate / 0.5f;
             if (ratio > 1.0f) {
                 ratio = 1.0f;
@@ -139,6 +158,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             mShotNum = 0;
             mRemainNum--;
 
+            // The last target ends the test. Lost balls lower the whole score
             if (mRemainNum <= 0) {
                 f32 miss = (10 - mMissNum) / 10.0f;
                 if (miss < 0.0f) {
@@ -152,8 +172,8 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             }
         } else {
             mHitNum++;
-            if (mHitNum > 999) {
-                mHitNum = 999;
+            if (mHitNum > HIT_NUM_MAX) {
+                mHitNum = HIT_NUM_MAX;
             }
         }
 
