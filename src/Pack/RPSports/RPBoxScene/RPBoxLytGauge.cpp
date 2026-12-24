@@ -4,7 +4,7 @@
 
 // NOTE: The names of the static variables are guesses.
 
-extern "C" RPGrpScreen* fn_801CEFC4();
+extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen();
 
 //! Frame of the count animation for each digit
 static const u16 DIGIT_FRAMES[] = {0, 11, 21, 31, 41, 51, 61, 71, 81, 91};
@@ -129,7 +129,8 @@ void RPBoxLytGauge::Calc() {
 
 inline void RPBoxLytGauge::DrawIcon(RPSysKokeshiIcon* pIcon, int pane) {
     if (pIcon != NULL && mIsVisible) {
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mppPanes[pane], pIcon);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     mppPanes[pane], pIcon);
     }
 }
 

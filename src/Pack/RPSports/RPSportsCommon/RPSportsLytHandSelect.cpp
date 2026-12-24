@@ -24,7 +24,7 @@
 // definitions run from the highest address down.
 
 //! Gets the speaker flag of a controller
-extern "C" u32 fn_801D0120(s32 controller);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 controller);
 
 //! Pane, bounding pane and text box of each button
 static const char* sButtonNames[][3] = {
@@ -129,11 +129,11 @@ inline void RPSportsLytHandSelect::PlayPushSe(const char* pName) {
     if (mIsPad == true) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(pName, mFrameCursor.GetTargetScreenPos(), 0.5f,
-                                 fn_801D0120(mController));
+                                 RPSportsLytAButtonGetSpeakerFlag(mController));
     } else {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(pName, mNormalizedPos, 0.5f,
-                                 fn_801D0120(mController));
+                                 RPSportsLytAButtonGetSpeakerFlag(mController));
     }
 }
 
@@ -362,7 +362,8 @@ void RPSportsLytHandSelect::CalcSelect() {
             mFrameCursor.SetEnable(false);
             mCircleCursor.SetEnable(false);
             mSelectState = ESelect_Back;
-            mpMenuFrame->PushBack(fn_801D0120(mController));
+            mpMenuFrame->PushBack(
+                RPSportsLytAButtonGetSpeakerFlag(mController));
             return;
         }
 
@@ -433,7 +434,8 @@ void RPSportsLytHandSelect::CalcSelect() {
                         ->downTrigger(EGG::cCORE_BUTTON_A) &&
                     mpMenuFrame->IsBackWait()) {
                     mSelectState = ESelect_Back;
-                    mpMenuFrame->PushBack(fn_801D0120(mController));
+                    mpMenuFrame->PushBack(
+                        RPSportsLytAButtonGetSpeakerFlag(mController));
                 } else if (mBackCursorState == 2) {
                     mBackCursorState = 0;
                     RP_GET_CORE_CTRL(mController)
