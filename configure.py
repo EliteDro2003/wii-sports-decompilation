@@ -791,7 +791,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggDrawGX.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathBase.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathBloom.cpp"),
-            Object(NonMatching, "egg/gfxe/eggDrawPathDOF.cpp"),
+            Object(Matching, "egg/gfxe/eggDrawPathDOF.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathHDR.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathShadowVolume.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathXluSnap.cpp"),
