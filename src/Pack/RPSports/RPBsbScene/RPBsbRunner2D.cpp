@@ -41,17 +41,17 @@ RPBsbRunner2D::~RPBsbRunner2D() {}
 /**
  * @brief Has nothing to create
  */
-void RPBsbRunner2D::VF_0xC() {}
+void RPBsbRunner2D::OnConfigure() {}
 
 /**
  * @brief Has nothing to load
  */
-void RPBsbRunner2D::VF_0x10() {}
+void RPBsbRunner2D::OnLoadResource() {}
 
 /**
  * @brief Removes all runners
  */
-void RPBsbRunner2D::VF_0x14() {
+void RPBsbRunner2D::OnReset() {
     Marker* pMarkers = mpMarkers;
 
     for (int i = 0; i < cMarkerNum; i++) {
@@ -62,7 +62,7 @@ void RPBsbRunner2D::VF_0x14() {
 /**
  * @brief Moves the runners and updates the bases of the layout
  */
-BOOL RPBsbRunner2D::VF_0x18() {
+BOOL RPBsbRunner2D::OnCalculate() {
     Calc();
     return FALSE;
 }
@@ -70,7 +70,7 @@ BOOL RPBsbRunner2D::VF_0x18() {
 /**
  * @brief Takes the object out of the list
  */
-void RPBsbRunner2D::VF_0x24() {
+void RPBsbRunner2D::OnExit() {
     Remove();
 }
 

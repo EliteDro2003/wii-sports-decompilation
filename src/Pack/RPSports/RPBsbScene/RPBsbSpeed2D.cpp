@@ -14,11 +14,11 @@ RPBsbSpeed2D::RPBsbSpeed2D()
 
 RPBsbSpeed2D::~RPBsbSpeed2D() {}
 
-void RPBsbSpeed2D::VF_0xC() {}
+void RPBsbSpeed2D::OnConfigure() {}
 
-void RPBsbSpeed2D::VF_0x10() {}
+void RPBsbSpeed2D::OnLoadResource() {}
 
-void RPBsbSpeed2D::VF_0x14() {
+void RPBsbSpeed2D::OnReset() {
     mStep = 0;
     mTimer = 0;
     mAlpha = 0.0f;
@@ -59,7 +59,7 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
     Insert(0x4000, NULL);
 }
 
-BOOL RPBsbSpeed2D::VF_0x18() {
+BOOL RPBsbSpeed2D::OnCalculate() {
     static f32 ALPHA_STEP = 0.1f;
 
     switch (mStep) {
@@ -101,10 +101,10 @@ BOOL RPBsbSpeed2D::VF_0x18() {
     return FALSE;
 }
 
-BOOL RPBsbSpeed2D::VF_0x1C() {
+BOOL RPBsbSpeed2D::OnUserDraw() {
     return FALSE;
 }
 
-void RPBsbSpeed2D::VF_0x24() {
+void RPBsbSpeed2D::OnExit() {
     Remove();
 }

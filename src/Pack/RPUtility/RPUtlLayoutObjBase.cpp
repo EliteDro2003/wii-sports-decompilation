@@ -15,9 +15,9 @@ RPUtlLyt::RPUtlLyt()
 
 RPUtlLyt::~RPUtlLyt() {}
 
-void RPUtlLyt::VF_0xC() {}
+void RPUtlLyt::OnConfigure() {}
 
-void RPUtlLyt::VF_0x10() {}
+void RPUtlLyt::OnLoadResource() {}
 
 void RPUtlLyt::Load(const char* pArcName, const char* pLytName) {
     RPUtlResourceManager* pResMgr = RPUtlResourceManager::instance();
@@ -32,9 +32,9 @@ void RPUtlLyt::Load(const char* pArcName, const char* pLytName) {
     mpLayout = pLayout;
 }
 
-void RPUtlLyt::VF_0x14() {}
+void RPUtlLyt::OnReset() {}
 
-BOOL RPUtlLyt::VF_0x18() {
+BOOL RPUtlLyt::OnCalculate() {
     if (mpLayout != NULL) {
         mpLayout->calc();
     }
@@ -42,12 +42,12 @@ BOOL RPUtlLyt::VF_0x18() {
     return FALSE;
 }
 
-void RPUtlLyt::VF_0x24() {
+void RPUtlLyt::OnExit() {
     Remove();
 }
 
-BOOL RPUtlLyt::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPUtlLyt::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == 5 && mpLayout != NULL) {
         mpLayout->draw();
     }

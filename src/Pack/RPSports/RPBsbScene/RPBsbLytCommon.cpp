@@ -31,14 +31,14 @@ RPBsbLytCommon::~RPBsbLytCommon() {}
 /**
  * @brief Creates the tables of the animations and the panes
  */
-void RPBsbLytCommon::VF_0xC() {
+void RPBsbLytCommon::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
 /**
  * @brief Loads the layout and creates the two animations
  */
-void RPBsbLytCommon::VF_0x10() {
+void RPBsbLytCommon::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     CreateAnm(EAnm_Speed, ANM_SPEED, -1)->Bind("N_ballSpeed_00");
@@ -50,24 +50,24 @@ void RPBsbLytCommon::VF_0x10() {
 /**
  * @brief Hides the speed and the distance
  */
-void RPBsbLytCommon::VF_0x14() {
+void RPBsbLytCommon::OnReset() {
     GetAnm(EAnm_Speed)->mpAnmObj->reset();
     GetAnm(EAnm_Feet)->mpAnmObj->reset();
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbLytCommon::VF_0x18() {
-    return RPUtlLyt::VF_0x18();
+BOOL RPBsbLytCommon::OnCalculate() {
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Stops the updates and the drawing
  */
-void RPBsbLytCommon::VF_0x24() {
+void RPBsbLytCommon::OnExit() {
     Remove();
 }
 

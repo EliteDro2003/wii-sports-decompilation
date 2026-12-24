@@ -12,26 +12,55 @@ RPUtlObject::RPUtlObject()
 
 RPUtlObject::~RPUtlObject() {}
 
-void RPUtlObject::VF_0xC() {}
+/**
+ * @brief Does nothing by default, creates the parts of an object
+ */
+void RPUtlObject::OnConfigure() {}
 
-void RPUtlObject::VF_0x10() {}
+/**
+ * @brief Does nothing by default, loads models and layouts
+ */
+void RPUtlObject::OnLoadResource() {}
 
-void RPUtlObject::VF_0x14() {}
+/**
+ * @brief Does nothing by default, starts over
+ */
+void RPUtlObject::OnReset() {}
 
-BOOL RPUtlObject::VF_0x18() {
+/**
+ * @brief Does nothing by default, updates the object
+ */
+BOOL RPUtlObject::OnCalculate() {
     return FALSE;
 }
 
-BOOL RPUtlObject::VF_0x1C() {
+/**
+ * @brief Does nothing by default, draws the object in the current view
+ */
+BOOL RPUtlObject::OnUserDraw() {
     return FALSE;
 }
 
-BOOL RPUtlObject::VF_0x20() {
+/**
+ * @brief Does nothing by default, draws debug shapes
+ */
+BOOL RPUtlObject::OnDebugDraw() {
     return FALSE;
 }
 
-void RPUtlObject::VF_0x24() {}
+/**
+ * @brief Does nothing by default, ends the object
+ */
+void RPUtlObject::OnExit() {}
 
+/**
+ * @brief Adds this object to the list
+ *
+ * @param priority Higher values are updated and drawn first. With the same
+ * value, the object that came first does.
+ * @param pAfter Object to insert after, or NULL to sort by priority
+ * @return False if the object is already in the list, also during its removal
+ */
 bool RPUtlObject::Insert(s32 priority, RPUtlObject* pAfter) {
     if (mState == STATE_NONE) {
         mState = STATE_ACTIVE;
@@ -59,10 +88,18 @@ bool RPUtlObject::Insert(s32 priority, RPUtlObject* pAfter) {
     return false;
 }
 
+/**
+ * @brief Sets the debug name of the object, does nothing in the final game
+ */
 void RPUtlObject::SetName(const char* /* pName */) {
     // Stubbed for release
 }
 
+/**
+ * @brief Takes this object out of the list in the next update
+ *
+ * @return Whether the object was active
+ */
 bool RPUtlObject::Remove() {
     if (mState == STATE_ACTIVE) {
         mState = STATE_REMOVING;
@@ -72,10 +109,16 @@ bool RPUtlObject::Remove() {
     return false;
 }
 
+/**
+ * @brief Whether this object is in the list
+ */
 bool RPUtlObject::IsRegistered() const {
     return mState != STATE_NONE;
 }
 
+/**
+ * @brief Sets the scene and the root of the list
+ */
 void RPUtlObject::Init(void* pOwner, RPUtlObject* pRoot) {
     spRoot = pRoot;
     spOwner = pOwner;
@@ -85,6 +128,9 @@ void RPUtlObject::SetConfig(const RPUtlObjectConfig& rConfig) {
     sConfig = rConfig;
 }
 
+/**
+ * @brief Takes all objects out of the list at once
+ */
 void RPUtlObject::RemoveAll() {
     RPUtlObject* pIt = spRoot->mpNext;
 
@@ -95,6 +141,11 @@ void RPUtlObject::RemoveAll() {
     }
 }
 
+/**
+ * @brief Updates the active objects and drops those that are being removed
+ *
+ * @return Always true
+ */
 bool RPUtlObject::UpdateAll() {
     RPUtlObject* pIt = spRoot->mpNext;
 
@@ -105,7 +156,7 @@ bool RPUtlObject::UpdateAll() {
         case STATE_NONE:
             break;
         case STATE_ACTIVE:
-            pIt->VF_0x18();
+            pIt->OnCalculate();
             break;
         case STATE_REMOVING:
             pIt->Unlink();
@@ -118,34 +169,43 @@ bool RPUtlObject::UpdateAll() {
     return true;
 }
 
-void RPUtlObject::CalcAll() {
+/**
+ * @brief Draws the active objects in the current view
+ */
+void RPUtlObject::UserDrawAll() {
     RPUtlObject* pIt = spRoot->mpNext;
 
     while (pIt != NULL) {
         RPUtlObject* pNext = pIt->mpNext;
 
         if (pIt->mState == STATE_ACTIVE) {
-            pIt->VF_0x1C();
+            pIt->OnUserDraw();
         }
 
         pIt = pNext;
     }
 }
 
-void RPUtlObject::DrawAll() {
+/**
+ * @brief Runs the debug draw of the active objects
+ */
+void RPUtlObject::DebugDrawAll() {
     RPUtlObject* pIt = spRoot->mpNext;
 
     while (pIt != NULL) {
         RPUtlObject* pNext = pIt->mpNext;
 
         if (pIt->mState == STATE_ACTIVE) {
-            pIt->VF_0x20();
+            pIt->OnDebugDraw();
         }
 
         pIt = pNext;
     }
 }
 
+/**
+ * @brief Forgets the root object at the end of the scene
+ */
 void RPUtlObject::ClearRoot() {
     spRoot = NULL;
 }

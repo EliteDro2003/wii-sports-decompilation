@@ -113,21 +113,21 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
     pBall->mScale.z = 1.0f;
 
     mpLytCommon = new RPBsbLytCommon();
-    mpLytCommon->VF_0xC();
+    mpLytCommon->OnConfigure();
 
     mpFeet = new RPBsbFeet2D(GetMeterScale(), mpBall, homePos);
-    mpFeet->VF_0xC();
+    mpFeet->OnConfigure();
     mpFeet->mpLyt = mpLytCommon;
 
     mpSpeed = new RPBsbSpeed2D();
-    mpSpeed->VF_0xC();
+    mpSpeed->OnConfigure();
     mpSpeed->mpLyt = mpLytCommon;
 
     mpLytHomerun = new RPBsbLytHomerun();
-    mpLytHomerun->VF_0xC();
+    mpLytHomerun->OnConfigure();
 
     mpHomerun2D = new RPBsbHomerun2D();
-    mpHomerun2D->VF_0xC();
+    mpHomerun2D->OnConfigure();
     mpHomerun2D->mpLyt = mpLytHomerun;
 }
 
@@ -145,10 +145,10 @@ void RPBsbSequenceHomerun::LoadResource() {
 
     mpPitcher->Create();
 
-    mpHomerun2D->VF_0x10();
-    mpSpeed->VF_0x10();
-    mpLytCommon->VF_0x10();
-    mpLytHomerun->VF_0x10();
+    mpHomerun2D->OnLoadResource();
+    mpSpeed->OnLoadResource();
+    mpLytCommon->OnLoadResource();
+    mpLytHomerun->OnLoadResource();
 }
 
 /**
@@ -166,11 +166,11 @@ void RPBsbSequenceHomerun::Reset() {
 
     mpPitcher->Reset();
 
-    mpHomerun2D->VF_0x14();
-    mpSpeed->VF_0x14();
-    mpFeet->VF_0x14();
-    mpLytCommon->VF_0x14();
-    mpLytHomerun->VF_0x14();
+    mpHomerun2D->OnReset();
+    mpSpeed->OnReset();
+    mpFeet->OnReset();
+    mpLytCommon->OnReset();
+    mpLytHomerun->OnReset();
 }
 
 /**
@@ -204,11 +204,11 @@ void RPBsbSequenceHomerun::CalcView() {
 void RPBsbSequenceHomerun::Exit() {
     RPBsbSequenceBase::Exit();
 
-    mpHomerun2D->VF_0x24();
-    mpSpeed->VF_0x24();
-    mpFeet->VF_0x24();
-    mpLytCommon->VF_0x24();
-    mpLytHomerun->VF_0x24();
+    mpHomerun2D->OnExit();
+    mpSpeed->OnExit();
+    mpFeet->OnExit();
+    mpLytCommon->OnExit();
+    mpLytHomerun->OnExit();
 }
 
 /**
@@ -243,9 +243,9 @@ void RPBsbSequenceHomerun::EnterSetup() {}
 void RPBsbSequenceHomerun::CalcSetup() {
     StartPlay();
 
-    mpLytCommon->VF_0x14();
+    mpLytCommon->OnReset();
     mpLytCommon->Insert(0x3FFE, NULL);
-    mpLytHomerun->VF_0x14();
+    mpLytHomerun->OnReset();
     mpLytHomerun->Insert(0x3FFE, NULL);
 
     SetPitcherPos(mpPitcher);

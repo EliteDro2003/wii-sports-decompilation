@@ -8,72 +8,63 @@
 // NOTE: No official symbols exist for this file. Names are guesses.
 
 /**
- * @brief Settings shared by every RPUtlObject
+ * @brief Pointer of the main camera, stored as a number
  */
+// MATCH: A struct of its own, which RPUtlObjectConfig needs to copy right.
 struct RPUtlObjectConfigInner {
-    u32 value;
-};
-
-struct RPUtlObjectConfig {
-    RPUtlObjectConfig() {
-        unk14 = 0;
-        unk0.value = 0;
-        unk8 = 0;
-        unk10 = 0;
-        unk12 = 0;
-        unk4 = 0;
-        unkC = 0;
-        unk11 = 0;
-        unk13 = 0;
-    }
-
-    RPUtlObjectConfigInner unk0; // at 0x0
-    u32 unk4; // at 0x4
-    u32 unk8; // at 0x8
-    u32 unkC; // at 0xC
-    u8 unk10; // at 0x10
-    u8 unk11; // at 0x11
-    u8 unk12; // at 0x12
-    u8 unk13; // at 0x13
-    u8 unk14; // at 0x14
+    u32 value; // at 0x0
 };
 
 /**
- * @brief Object kept in a priority-sorted list under a root object
- * @details The Baseball scene uses it for its scene objects.
+ * @brief Cameras, screens and views that every RPUtlObject can look up
+ * @details The views are numbers of the renderer. The pointers are stored as
+ * numbers.
+ */
+struct RPUtlObjectConfig {
+    RPUtlObjectConfig() {
+        layoutView = 0;
+        mainCamera.value = 0;
+        mainScreen = 0;
+        mainView = 0;
+        mainLayoutView = 0;
+        subCamera = 0;
+        subScreen = 0;
+        subView = 0;
+        subLayoutView = 0;
+    }
+
+    RPUtlObjectConfigInner mainCamera; // at 0x0, RPGrpCamera
+    u32 subCamera;                     // at 0x4, RPGrpCamera
+    u32 mainScreen;                    // at 0x8, RPGrpScreen
+    u32 subScreen;                     // at 0xC, RPGrpScreen
+    u8 mainView;                       // at 0x10
+    u8 subView;                        // at 0x11
+    u8 mainLayoutView;                 // at 0x12, 2D view on the main view
+    u8 subLayoutView;                  // at 0x13, 2D view on the sub view
+    u8 layoutView;                     // at 0x14, 2D view on the whole screen
+};
+
+/**
+ * @brief Base of the objects and layouts of the Baseball scene
+ * @details The class keeps a list of the active objects below a root object,
+ * sorted by priority. In each frame RPBsbScene updates and draws all of them.
+ * The other virtual functions are called by the owner of the object.
+ *
+ * An object gets into the list with Insert. After Remove it stays in the list
+ * until the next update, but it is not updated or drawn any more.
  */
 class RPUtlObject {
 public:
     enum EState {
-        STATE_NONE,
-        STATE_ACTIVE,
-        STATE_REMOVING,
+        STATE_NONE,     //!< Not in the list
+        STATE_ACTIVE,   //!< In the list
+        STATE_REMOVING, //!< Leaves the list in the next update
     };
 
-    /**
-     * @brief Clears the root object
-     */
     static void ClearRoot();
-
-    /**
-     * @brief Calls VF_0x20 on every active object
-     */
-    static void DrawAll();
-
-    /**
-     * @brief Calls VF_0x1C on every active object
-     */
-    static void CalcAll();
-
-    /**
-     * @brief Calls VF_0x18 on every active object and unlinks the objects
-     * that are being removed
-     */
+    static void DebugDrawAll();
+    static void UserDrawAll();
     static bool UpdateAll();
-
-    /**
-     * @brief Unlinks every object
-     */
     static void RemoveAll();
 
     static void SetConfig(const RPUtlObjectConfig& rConfig);
@@ -89,40 +80,25 @@ public:
         return sConfig;
     }
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-    virtual BOOL VF_0x1C(); // at 0x1C
-    virtual BOOL VF_0x20(); // at 0x20
-    virtual void VF_0x24(); // at 0x24
+    // They have the names of the scene functions that call them (guesses).
+    // The return values are not used.
+    virtual void OnConfigure();    // at 0xC, creates parts
+    virtual void OnLoadResource(); // at 0x10
+    virtual void OnReset();        // at 0x14
+    virtual BOOL OnCalculate();    // at 0x18, updates the object
+    virtual BOOL OnUserDraw();     // at 0x1C, runs for each view
+    virtual BOOL OnDebugDraw();    // at 0x20
+    virtual void OnExit();         // at 0x24
 
-    /**
-     * @brief Adds this object to the list
-     *
-     * @param priority Sort priority (higher values come first)
-     * @param pAfter Object to insert after, or NULL to sort by priority
-     * @return Success
-     */
     bool Insert(s32 priority, RPUtlObject* pAfter);
-
-    /**
-     * @brief Sets the object's debug name (stubbed for release)
-     */
     void SetName(const char* pName);
-
-    /**
-     * @brief Marks this object for removal
-     * @return Whether the object was active
-     */
     bool Remove();
-
-    /**
-     * @brief Tests whether this object is in the list
-     */
     bool IsRegistered() const;
 
 private:
+    /**
+     * @brief Puts this object into the list, behind another one
+     */
     void InsertAfter(RPUtlObject* pPrev) {
         mpPrev = pPrev;
         mpNext = pPrev->mpNext;
@@ -134,6 +110,9 @@ private:
         pPrev->mpNext = this;
     }
 
+    /**
+     * @brief Takes this object out of the list
+     */
     void Unlink() {
         if (mpPrev != NULL) {
             mpPrev->mpNext = mpNext;
@@ -151,11 +130,11 @@ private:
 private:
     RPUtlObject* mpPrev; // at 0x4
     RPUtlObject* mpNext; // at 0x8
-    s32 mPriority;       // at 0xC
-    s32 mState;          // at 0x10
+    s32 mPriority;       // at 0xC, higher values come first
+    s32 mState;          // at 0x10, see EState
 
-    static RPUtlObject* spRoot;
-    static void* spOwner;
+    static RPUtlObject* spRoot; //!< Start of the list, not updated itself
+    static void* spOwner;       //!< The scene
     static RPUtlObjectConfig sConfig;
 };
 

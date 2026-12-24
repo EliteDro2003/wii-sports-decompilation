@@ -152,8 +152,8 @@ private:
             : mStep(cStep_None), mTimer(0.0f), mpCamera(NULL), mpSequence(NULL) {}
         virtual ~ChangeDemo(); // at 0x8
 
-        virtual void VF_0x14(); // at 0x14
-        virtual BOOL VF_0x18(); // at 0x18
+        virtual void OnReset();     // at 0x14
+        virtual BOOL OnCalculate(); // at 0x18
 
         /**
          * @param isNext Whether the next batter comes in

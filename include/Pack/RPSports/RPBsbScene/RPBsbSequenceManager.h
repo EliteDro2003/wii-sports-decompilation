@@ -29,13 +29,13 @@ public:
 
     virtual void CalcInit(); // at 0x14
 
-    virtual void VF_0xC() {} // at 0x40
-    virtual void VF_0x10();  // at 0x44
-    virtual void VF_0x14();  // at 0x48
-    virtual BOOL VF_0x18();  // at 0x4C
-    virtual BOOL VF_0x1C();  // at 0x50
-    virtual BOOL VF_0x20();  // at 0x54
-    virtual void VF_0x24();  // at 0x58
+    virtual void OnConfigure() {} // at 0x40
+    virtual void OnLoadResource(); // at 0x44
+    virtual void OnReset();        // at 0x48
+    virtual BOOL OnCalculate();    // at 0x4C
+    virtual BOOL OnUserDraw();     // at 0x50
+    virtual BOOL OnDebugDraw();    // at 0x54
+    virtual void OnExit();         // at 0x58
 
     virtual void EnterMain(); // at 0x5C
     virtual void CalcMain();  // at 0x60

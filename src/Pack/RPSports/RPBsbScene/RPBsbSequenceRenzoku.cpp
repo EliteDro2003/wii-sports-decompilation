@@ -123,13 +123,13 @@ void RPBsbSequenceRenzoku::Configure(RPBsbConfig* pConfig) {
     mpBall = mpBalls;
 
     mpBatting = new RPBsbBatting2D();
-    mpBatting->VF_0xC();
+    mpBatting->OnConfigure();
 }
 
 void RPBsbSequenceRenzoku::LoadResource() {
     RPBsbSequenceBase::LoadResource();
 
-    mpBatting->VF_0x10();
+    mpBatting->OnLoadResource();
 
     RPBsbBall* pBall = mpBalls;
     for (int i = 0; i < cBallObjNum; i++, pBall++) {
@@ -157,7 +157,7 @@ void RPBsbSequenceRenzoku::Reset() {
         RPSportsPlayerMgr::GetInstance()->GetChannel(player);
 
     mpPitcher->Reset();
-    mpBatting->VF_0x14();
+    mpBatting->OnReset();
 }
 
 BOOL RPBsbSequenceRenzoku::Update(f32 step) {
@@ -195,7 +195,7 @@ void RPBsbSequenceRenzoku::DrawShadow() {
 void RPBsbSequenceRenzoku::Exit() {
     RPBsbSequenceBase::Exit();
 
-    mpBatting->VF_0x24();
+    mpBatting->OnExit();
 }
 
 /**
@@ -410,7 +410,7 @@ void RPBsbSequenceRenzoku::CalcFinish() {
 void RPBsbSequenceRenzoku::Setup() {
     StartPlay();
 
-    mpBatting->VF_0x14();
+    mpBatting->OnReset();
     mpBatting->Insert(0x3FFE, NULL);
 
     SetPitcherPos(mpPitcher);

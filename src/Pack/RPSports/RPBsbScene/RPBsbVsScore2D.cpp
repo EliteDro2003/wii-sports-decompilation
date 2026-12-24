@@ -20,7 +20,7 @@ RPBsbVsScore2D::RPBsbVsScore2D(RPBsbScore* pScore)
 
 RPBsbVsScore2D::~RPBsbVsScore2D() {}
 
-void RPBsbVsScore2D::VF_0xC() {
+void RPBsbVsScore2D::OnConfigure() {
     for (int i = 0; i < cCountNum; i++) {
         mpCounts[i] = new Count();
         mpCounts[i]->mDelay = COUNT_DELAY;
@@ -28,9 +28,9 @@ void RPBsbVsScore2D::VF_0xC() {
     }
 }
 
-void RPBsbVsScore2D::VF_0x10() {}
+void RPBsbVsScore2D::OnLoadResource() {}
 
-void RPBsbVsScore2D::VF_0x14() {
+void RPBsbVsScore2D::OnReset() {
     mIsShown = FALSE;
     mScoreStep = 0;
     mScoreTeam = 0;
@@ -38,7 +38,7 @@ void RPBsbVsScore2D::VF_0x14() {
     unk24 = 0.0f;
 
     for (int i = 0; i < cCountNum; i++) {
-        mpCounts[i]->VF_0x14();
+        mpCounts[i]->OnReset();
         mpCounts[i]->Insert(0x4000, NULL);
     }
 }
@@ -64,7 +64,7 @@ void RPBsbVsScore2D::Hide() {
     }
 }
 
-BOOL RPBsbVsScore2D::VF_0x18() {
+BOOL RPBsbVsScore2D::OnCalculate() {
     switch (mScoreStep) {
     case 0: {
         break;
@@ -106,23 +106,23 @@ void RPBsbVsScore2D::UpdateInning() {
     mpLyt->SetInning(mpScore->mInning);
 }
 
-BOOL RPBsbVsScore2D::VF_0x1C() {
+BOOL RPBsbVsScore2D::OnUserDraw() {
     return FALSE;
 }
 
-void RPBsbVsScore2D::VF_0x24() {
+void RPBsbVsScore2D::OnExit() {
     Remove();
 }
 
 RPBsbVsScore2D::Count::~Count() {}
 
-void RPBsbVsScore2D::Count::VF_0x14() {
+void RPBsbVsScore2D::Count::OnReset() {
     mStep = 0;
     mNum = 0;
     mTimer = 0.0f;
 }
 
-BOOL RPBsbVsScore2D::Count::VF_0x18() {
+BOOL RPBsbVsScore2D::Count::OnCalculate() {
     switch (mStep) {
     case 0: {
         mTimer = 0.0f;

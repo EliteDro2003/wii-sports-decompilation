@@ -954,7 +954,7 @@ RPBsbJudgeSequence::Sound::~Sound() {}
  * @details The object removes itself when it has played the sound or when the
  * moment cannot come anymore.
  */
-BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
+BOOL RPBsbJudgeSequence::Sound::OnCalculate() {
     u32 flags = 0;
     if (mpSequence != NULL && mpSequence->GetJudge() != NULL) {
         flags = mpSequence->GetJudge()->mFlags;

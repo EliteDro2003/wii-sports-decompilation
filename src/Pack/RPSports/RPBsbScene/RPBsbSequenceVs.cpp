@@ -210,10 +210,10 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     }
 
     mpLytCommon = new RPBsbLytCommon();
-    mpLytCommon->VF_0xC();
+    mpLytCommon->OnConfigure();
 
     mpSpeed = new RPBsbSpeed2D();
-    mpSpeed->VF_0xC();
+    mpSpeed->OnConfigure();
     mpSpeed->mpLyt = mpLytCommon;
 
     mpLytVsGame = new RPBsbLytVsGame();
@@ -221,21 +221,21 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpLytVsGame->SetCpuIndex(1, mpBatters1->mCpuIndex);
     mpLytVsGame->SetIsCpu(0, mpBatters0->mIsCpu);
     mpLytVsGame->SetIsCpu(1, mpBatters1->mIsCpu);
-    mpLytVsGame->VF_0xC();
+    mpLytVsGame->OnConfigure();
 
     mpRunner2D = new RPBsbRunner2D();
-    mpRunner2D->VF_0xC();
+    mpRunner2D->OnConfigure();
     mpRunner2D->mpLyt = mpLytVsGame;
 
     mpScore2D = new RPBsbVsScore2D(mpJudge->mpScore);
-    mpScore2D->VF_0xC();
+    mpScore2D->OnConfigure();
     mpScore2D->SetLyt(mpLytVsGame);
 
     mpLytPlayerInfo = new RPBsbLytPlayerInfo();
-    mpLytPlayerInfo->VF_0xC();
+    mpLytPlayerInfo->OnConfigure();
 
     mpLytGameResult = new RPBsbLytGameResult();
-    mpLytGameResult->VF_0xC();
+    mpLytGameResult->OnConfigure();
 
     pField->SetBoardCpuIndex(0, mpBatters0->mCpuIndex);
     pField->SetBoardCpuIndex(1, mpBatters1->mCpuIndex);
@@ -289,9 +289,9 @@ void RPBsbSequenceVs::LoadResource() {
         mpPitchers[i]->Create();
     }
 
-    mpScore2D->VF_0x10();
-    mpRunner2D->VF_0x10();
-    mpSpeed->VF_0x10();
+    mpScore2D->OnLoadResource();
+    mpRunner2D->OnLoadResource();
+    mpSpeed->OnLoadResource();
 
     // The fielders wear the color of the first batter
     int colors[cTeamNum];
@@ -336,10 +336,10 @@ void RPBsbSequenceVs::LoadResource() {
     SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
                   mpPitchers[1]->mpKokeshi, clothColors[1]);
 
-    mpLytCommon->VF_0x10();
-    mpLytVsGame->VF_0x10();
-    mpLytPlayerInfo->VF_0x10();
-    mpLytGameResult->VF_0x10();
+    mpLytCommon->OnLoadResource();
+    mpLytVsGame->OnLoadResource();
+    mpLytPlayerInfo->OnLoadResource();
+    mpLytGameResult->OnLoadResource();
 
     if (IsNoCpu()) {
         mpConfig->mpField->SetBoardCapture();
@@ -368,14 +368,14 @@ void RPBsbSequenceVs::Reset() {
         mpPitchers[i]->Reset();
     }
 
-    mpScore2D->VF_0x14();
-    mpRunner2D->VF_0x14();
-    mpSpeed->VF_0x14();
-    mpLytGameResult->VF_0x14();
-    mpLytCommon->VF_0x14();
-    mpLytVsGame->VF_0x14();
-    mpLytPlayerInfo->VF_0x14();
-    mpChangeDemo->VF_0x14();
+    mpScore2D->OnReset();
+    mpRunner2D->OnReset();
+    mpSpeed->OnReset();
+    mpLytGameResult->OnReset();
+    mpLytCommon->OnReset();
+    mpLytVsGame->OnReset();
+    mpLytPlayerInfo->OnReset();
+    mpChangeDemo->OnReset();
 
     for (team = 0; team < cTeamNum; team++) {
         RPBsbFielder* pFielder = GetFielder(team, 0);
@@ -426,14 +426,14 @@ void RPBsbSequenceVs::CalcView() {
 void RPBsbSequenceVs::Exit() {
     RPBsbSequenceBase::Exit();
 
-    mpScore2D->VF_0x24();
-    mpRunner2D->VF_0x24();
-    mpSpeed->VF_0x24();
-    mpLytGameResult->VF_0x24();
-    mpLytCommon->VF_0x24();
-    mpLytVsGame->VF_0x24();
-    mpLytPlayerInfo->VF_0x24();
-    mpChangeDemo->VF_0x24();
+    mpScore2D->OnExit();
+    mpRunner2D->OnExit();
+    mpSpeed->OnExit();
+    mpLytGameResult->OnExit();
+    mpLytCommon->OnExit();
+    mpLytVsGame->OnExit();
+    mpLytPlayerInfo->OnExit();
+    mpChangeDemo->OnExit();
 }
 
 void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
@@ -653,15 +653,15 @@ void RPBsbSequenceVs::CalcInit() {
     StartPlay();
     mBatTeam = 0;
 
-    mpLytCommon->VF_0x14();
+    mpLytCommon->OnReset();
     mpLytCommon->Insert(0x3FFE, NULL);
     mpScore2D->Insert(0x4000, NULL);
     mpRunner2D->Insert(0x4000, NULL);
     mpLytVsGame->Insert(0x3FFE, NULL);
     mpChangeDemo->Insert(0x4000, NULL);
-    mpScore2D->VF_0x14();
-    mpRunner2D->VF_0x14();
-    mpLytVsGame->VF_0x14();
+    mpScore2D->OnReset();
+    mpRunner2D->OnReset();
+    mpLytVsGame->OnReset();
 
     RPBsbDrawManager::GetInstance()->SetScreenEnable(false, false);
     SetNextState(&mVsIntroState);
@@ -1426,12 +1426,12 @@ void RPBsbSequenceVs::DrawSubView() {}
 
 RPBsbSequenceVs::ChangeDemo::~ChangeDemo() {}
 
-void RPBsbSequenceVs::ChangeDemo::VF_0x14() {
+void RPBsbSequenceVs::ChangeDemo::OnReset() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
 
-BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
+BOOL RPBsbSequenceVs::ChangeDemo::OnCalculate() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCamera* pCamera = pSequence->mpCameras[0];
     RPSportsWipeText3D* pWipe =

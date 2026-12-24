@@ -69,7 +69,7 @@ void RPBsbSequenceManager::Setup(RPBsbConfig* pConfig) {
     mpSequence->SetOwner(GetOwner());
 }
 
-void RPBsbSequenceManager::VF_0x10() {
+void RPBsbSequenceManager::OnLoadResource() {
     mpField->LoadResource();
     mpSequence->LoadResource();
 
@@ -83,7 +83,7 @@ void RPBsbSequenceManager::VF_0x10() {
     nw4r::math::VEC3Normalize(&normal, &dir);
 }
 
-void RPBsbSequenceManager::VF_0x14() {
+void RPBsbSequenceManager::OnReset() {
     mpField->Reset();
     mpSequence->Reset();
     mpSun->Reset();
@@ -95,15 +95,15 @@ void RPBsbSequenceManager::VF_0x14() {
     Reset();
 }
 
-BOOL RPBsbSequenceManager::VF_0x18() {
+BOOL RPBsbSequenceManager::OnCalculate() {
     Calc();
     return FALSE;
 }
 
-BOOL RPBsbSequenceManager::VF_0x1C() {
+BOOL RPBsbSequenceManager::OnUserDraw() {
     u8 view = RPGrpRenderer::GetCurrentViewID();
 
-    if (view == GetConfig().unk10 || view == GetConfig().unk11) {
+    if (view == GetConfig().mainView || view == GetConfig().subView) {
         switch (RPGrpRenderer::sRenderPass) {
         case RPGrpRenderer::RENDERPASS_SYSDRAW: {
             mpSequence->SysDraw();
@@ -116,7 +116,7 @@ BOOL RPBsbSequenceManager::VF_0x1C() {
         }
 
         case RPGrpRenderer::RENDERPASS_DRAW: {
-            if (view == GetConfig().unk11) {
+            if (view == GetConfig().subView) {
                 mpField->Draw();
             }
             break;
@@ -143,11 +143,11 @@ BOOL RPBsbSequenceManager::VF_0x1C() {
     return FALSE;
 }
 
-BOOL RPBsbSequenceManager::VF_0x20() {
+BOOL RPBsbSequenceManager::OnDebugDraw() {
     u8 view = RPGrpRenderer::GetCurrentViewID();
 
-    if (view != GetConfig().unk12 &&
-        (view == GetConfig().unk10 || view == GetConfig().unk11) &&
+    if (view != GetConfig().mainLayoutView &&
+        (view == GetConfig().mainView || view == GetConfig().subView) &&
         RPGrpRenderer::sRenderPass == RPGrpRenderer::RENDERPASS_3DOPA) {
         mpSequence->DrawSubView();
     }
@@ -155,7 +155,7 @@ BOOL RPBsbSequenceManager::VF_0x20() {
     return FALSE;
 }
 
-void RPBsbSequenceManager::VF_0x24() {
+void RPBsbSequenceManager::OnExit() {
     mpSequence->Exit();
     Remove();
 }
