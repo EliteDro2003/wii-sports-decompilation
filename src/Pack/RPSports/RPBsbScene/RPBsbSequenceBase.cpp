@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceBase.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
@@ -11,7 +12,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbField.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbGameText2D.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbJudge.h>
-// Declared before the layouts, whose vtables come first
+// MATCH: Declared before the layouts, whose vtables come first
 #include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
 
 #include <Pack/RPSports/RPBsbScene/RPBsbLytGuide.h>
@@ -31,44 +32,54 @@
 
 #include <egg/math.h>
 
-// TODO: Not linked yet, for two reasons:
-// - CalcHitBall is a near match.
-// - The vtable of TRPSndActor2D<4,4> is empty in the original, because a unit
-//   earlier in the link (probably RPBsbBall) provides it. That unit has to be
-//   linked from source first.
+//! Views of RPBsbDrawManager
+enum { EView_Text = 4, EView_Layout2 = 5 };
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. Times are in frames if
+// nothing else is said.
 
+//! Until the umpire says "Play ball!"
 static f32 sIntroDelay = 40.0f;
+//! Until the start caption
 static f32 sReadyDelay = 80.0f;
+//! From the start caption to the first ball
 static f32 sReadyLength = 150.0f;
-static f32 sHomerun0TextY = 25.0f;
-static f32 sHomerun1TextY = 25.0f;
+static f32 sHomerunTextY = 25.0f;
+static f32 sBigHomerunTextY = 25.0f;
 
+//! Swing time at which the advice checks where the ball is
 static f32 sAdviceSwingTime = 8.0f;
+//! A hit after this swing time can be early
 static f32 sAdviceEarlyTime = 8.75f;
+//! A hit before this swing time can be late
 static f32 sAdviceLateTime = 7.4f;
 
+//! From one pitch to the next one in the guide
 static f32 sGuidePitchInterval = 200.0f;
 static f32 sGuideEndDelay = 40.0f;
 static int sGuidePageLength = 20; // In seconds
 static f32 sGuideBgmDelay = 80.0f;
+//! The music fades out this long before the end of the last page
 static f32 sGuideBgmEnd = 60.0f;
 static f32 sGuideBgmFade = 60.0f;
 
 static f32 sBallTimeMax = 100000.0f;
+// For a right-handed player. Both stand sideways to the way of the pitch.
 static f32 sPitcherAngle = NW4R_MATH_PI * 0.75f;
 static f32 sBatterAngle = -NW4R_MATH_PI * 0.25f;
 
+// Parts of a frame, so that a fast ball does not pass through anything
 static int sPitchBallStepNum = 20;
 static int sHitBallStepNum = 10;
+//! A ball below this height has fallen through the ground
 static f32 sGroundLimit = -10.0f;
 
 static f32 sPlayBallTextY = 0.0f;
 static f32 sGameSetTextY = 0.0f;
-static f32 sReadyTime = 0.0f;
+static f32 sScoreTextY = 0.0f;
 static f32 sResultTextY = 0.0f;
 
+//! A pitch that is closer to the home base than this shows its speed
 static RPUtlVec3 sSpeedPos(80.0f, 0.0f, 80.0f);
 
 RPBsbConfig::RPBsbConfig()
@@ -77,6 +88,9 @@ RPBsbConfig::RPBsbConfig()
     mpCameraData0 = NULL;
 }
 
+/**
+ * @brief Sets the CPU skill from the skill level of the first player
+ */
 void RPBsbConfig::InitSkill() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
     if (pStaticMem == NULL) {
@@ -84,8 +98,9 @@ void RPBsbConfig::InitSkill() {
     }
 
     switch (pStaticMem->mMode) {
-    case 2: {
-        RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(0);
+    case RPSportsBaseScene::EMode_Normal: {
+        RPSportsPlayer* pPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetPlayer(0);
         f32 random = 0.0f;
         f32 skill = pPlayer->GetSkillLevel(0);
 
@@ -106,6 +121,9 @@ void RPBsbConfig::InitSkill() {
     }
 }
 
+/**
+ * @brief Constructor. Connects the states with their functions.
+ */
 RPBsbSequenceBase::RPBsbSequenceBase()
     : mpAdvice(NULL),
       mFrameStep(1.0f),
@@ -148,6 +166,11 @@ RPBsbSequenceBase::RPBsbSequenceBase()
 
 RPBsbSequenceBase::~RPBsbSequenceBase() {}
 
+/**
+ * @brief Creates the cameras, the guides and the sound object
+ * @details The derived classes create the judge, the controllers, the players
+ * and the ball.
+ */
 void RPBsbSequenceBase::Configure(RPBsbConfig* pConfig) {
     mpGameText = RPBsbGameText2D::GetInstance();
     mpConfig = pConfig;
@@ -177,6 +200,9 @@ void RPBsbSequenceBase::Configure(RPBsbConfig* pConfig) {
     mpPitchGuide->VF_0xC();
 }
 
+/**
+ * @brief Loads the resources of the cameras and the guides
+ */
 void RPBsbSequenceBase::LoadResource() {
     mpCameras[0]->VF_0x10();
     mpCameras[1]->VF_0x10();
@@ -184,6 +210,9 @@ void RPBsbSequenceBase::LoadResource() {
     mpPitchGuide->VF_0x10();
 }
 
+/**
+ * @brief Resets the state machine and the objects of the base class
+ */
 void RPBsbSequenceBase::Reset() {
     RPUtlBaseSequence::Reset();
 
@@ -208,6 +237,9 @@ BOOL RPBsbSequenceBase::Update(f32) {
 
 void RPBsbSequenceBase::CalcView() {}
 
+/**
+ * @brief Cleans up the cameras and the guides
+ */
 void RPBsbSequenceBase::Exit() {
     mpCameras[0]->VF_0x24();
     mpCameras[1]->VF_0x24();
@@ -215,14 +247,21 @@ void RPBsbSequenceBase::Exit() {
     mpPitchGuide->VF_0x24();
 }
 
-f32 RPBsbSequenceBase::GetReadyTime() {
-    return sReadyTime;
+/**
+ * @brief Gets the height of the score that a match shows after a run
+ */
+f32 RPBsbSequenceBase::GetScoreTextY() {
+    return sScoreTextY;
 }
 
+/**
+ * @brief Points the camera at the batter, except in the fitness test
+ */
 void RPBsbSequenceBase::EnterIntro() {
-    if (RPSportsStaticMem::instance()->mMode != 1) {
+    if (RPSportsStaticMem::instance()->mMode !=
+        RPSportsBaseScene::EMode_Physical) {
         mpCameras[0]->mpAvatar = mpBatter;
-        mpCameras[0]->SetMode(13);
+        mpCameras[0]->SetMode(RPBsbCamera::EMode_BatterIntro);
     }
 
     mStep = 0;
@@ -251,9 +290,15 @@ static inline bool IsIntroClosed() {
     return false;
 }
 
+/**
+ * @brief Introduces the player of a training
+ * @details The fitness test only has the voice and goes on to the start
+ * caption.
+ */
 void RPBsbSequenceBase::CalcIntro() {
     int mode = RPSportsStaticMem::instance()->mMode;
-    RPSportsWipeText3D* pWipe = RPSportsBaseScene::GetInstance()->GetWipeText3D();
+    RPSportsWipeText3D* pWipe =
+        RPSportsBaseScene::GetInstance()->GetWipeText3D();
     f32 step = mFrameStep;
 
     CalcBatter(step);
@@ -264,9 +309,9 @@ void RPBsbSequenceBase::CalcIntro() {
     switch (mStep) {
     case 0: {
         if (mTimer > sIntroDelay) {
-            mpSound->Start(78);
+            mpSound->Start(VOICE_TR_PlayBall);
 
-            if (mode == 1) {
+            if (mode == RPSportsBaseScene::EMode_Physical) {
                 SetNextState(&mReadyState);
             } else {
                 OpenIntro();
@@ -278,14 +323,14 @@ void RPBsbSequenceBase::CalcIntro() {
 
     case 1: {
         if (IsIntroClosed()) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(EView_Layout2, 1, GetWhite());
             mStep++;
         }
         break;
     }
 
     case 2: {
-        mpCameras[0]->SetMode(3);
+        mpCameras[0]->SetMode(RPBsbCamera::EMode_Pitch);
         mpBatter->mIsLooking = false;
 
         if (IsNeedGuide()) {
@@ -298,10 +343,14 @@ void RPBsbSequenceBase::CalcIntro() {
     }
 }
 
+/**
+ * @brief Opens the guide for the hand of the batter
+ * @details The page about pitching is only for a match of two players.
+ */
 void RPBsbSequenceBase::EnterGuide() {
     mTimer = 0.0f;
     mStep = 0;
-    mpCameras[0]->SetMode(3);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_Pitch);
     mpCtrls[1]->mpBall = mpBall;
 
     if (mpConfig->mGameType == RPBsbConfig::EGameType_Vs && IsNoCpu()) {
@@ -321,6 +370,10 @@ void RPBsbSequenceBase::EnterGuide() {
     }
 }
 
+/**
+ * @brief Runs the guide, during which the players can try to pitch and to swing
+ * @details Only a second player can pitch. The CPU does not pitch in the guide.
+ */
 void RPBsbSequenceBase::CalcGuide() {
     RPBsbCtrl* pCtrl = mpCtrls[1];
     RPBsbBall* pBall = mpBall;
@@ -333,12 +386,14 @@ void RPBsbSequenceBase::CalcGuide() {
     RPBsbSequenceBase::CalcPlay(mFrameStep);
 
     switch (mStep) {
+    // Get ready for a pitch
     case 0: {
         pCtrl->StartGuidePitch();
         mStep++;
         break;
     }
 
+    // Wait for the pitch
     case 1: {
         if (pCtrl->mIsPitchStarted) {
             ResetBallTime(pBall);
@@ -356,6 +411,7 @@ void RPBsbSequenceBase::CalcGuide() {
         break;
     }
 
+    // The ball is on its way, then the next pitch follows
     case 2: {
         if (mpGuide->IsEnd()) {
             mStep++;
@@ -375,6 +431,7 @@ void RPBsbSequenceBase::CalcGuide() {
         break;
     }
 
+    // Short delay after the guide
     case 3: {
         if (mTimer > sGuideEndDelay) {
             SetNextState(&mReadyState);
@@ -382,6 +439,7 @@ void RPBsbSequenceBase::CalcGuide() {
         break;
     }
 
+    // Wait for the fade-out after a skip
     case 4: {
         if (mpGuide->IsEnd()) {
             mStep = 3;
@@ -403,6 +461,9 @@ void RPBsbSequenceBase::EnterReady() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Shows the start caption of a training, then starts the game
+ */
 void RPBsbSequenceBase::CalcReady() {
     f32 step = mFrameStep;
     RPBsbSequenceBase::CalcPlay(step);
@@ -414,17 +475,20 @@ void RPBsbSequenceBase::CalcReady() {
         if (mTimer > sReadyDelay) {
             switch (mpConfig->mGameType) {
             case RPBsbConfig::EGameType_Homerun: {
-                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(68);
+                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(
+                    BGM_Training_Homerun);
                 break;
             }
 
             case RPBsbConfig::EGameType_Renzoku: {
-                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(69);
+                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(
+                    BGM_Training_Renzoku);
                 break;
             }
 
             case RPBsbConfig::EGameType_Uchiwake: {
-                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(70);
+                RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(
+                    BGM_Training_Uchiwake);
                 break;
             }
             }
@@ -456,10 +520,20 @@ void RPBsbSequenceBase::EnterEnd() {}
 
 void RPBsbSequenceBase::CalcEnd() {}
 
+/**
+ * @brief Tests whether two players play against each other
+ * @details Only useful in a match. A training has no CPU team either.
+ */
 bool RPBsbSequenceBase::IsNoCpu() {
     return mpConfig->mCpuTeam == 0;
 }
 
+/**
+ * @brief Tests whether the players are new and need the guides
+ * @details In a match no player may have a skill level above 0. In a training
+ * no player may have a best score in any of the three games, and only the first
+ * player sees the guide. The fitness test has no guide.
+ */
 bool RPBsbSequenceBase::IsNeedGuide() {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
@@ -478,7 +552,8 @@ bool RPBsbSequenceBase::IsNeedGuide() {
                 return true;
             }
         }
-    } else if (pStaticMem->mMode != 1 && player == 0) {
+    } else if (pStaticMem->mMode != RPSportsBaseScene::EMode_Physical &&
+               player == 0) {
         int total = 0;
 
         for (int i = 0; i < playerNum; i++) {
@@ -497,8 +572,15 @@ bool RPBsbSequenceBase::IsNeedGuide() {
     return false;
 }
 
+/**
+ * @brief Tests whether the players are weak and need the swing advice
+ * @details In a match no player may have a skill level above 300. In the home
+ * run training the best score of the player may not be above 5 home runs. The
+ * other trainings have no advice.
+ */
 bool RPBsbSequenceBase::IsNeedAdvice() {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
+    // The results are not used
     pPlayerMgr->GetCurrentPlayer();
     pPlayerMgr->GetPlayerNum();
 
@@ -524,16 +606,19 @@ bool RPBsbSequenceBase::IsNeedAdvice() {
     return false;
 }
 
+/**
+ * @brief Creates the pitcher of a training, a random CPU player
+ */
 void RPBsbSequenceBase::CreatePitcher() {
     RPSportsCpuData* pCpuData = RPSportsBaseScene::GetInstance()->GetCpuData();
     int id = RPUtlMath::RandI(pCpuData->GetNum());
-    pCpuData->FindBsb(id);
+    pCpuData->FindBsb(id); // The result is not used
 
     mpPitcher = new RPBsbPitcher();
     mpPitcher->mCpuID = id;
     mpPitcher->mIsCpu = TRUE;
     mpPitcher->SetTeam(1, -1);
-    mpPitcher->mPosition = 1;
+    mpPitcher->mPosition = 1; // RPBsbFielder::EPosition_Pitcher
     mpPitcher->InitCpuHand();
     mpPitcher->LoadResource();
     mpPitcher->SetCtrl(mpCtrls[1]);
@@ -541,10 +626,13 @@ void RPBsbSequenceBase::CreatePitcher() {
     mpCtrls[0]->mpRival = mpPitcher;
 }
 
+/**
+ * @brief Prepares the cameras, the judge, the crowd and the advice for a game
+ */
 void RPBsbSequenceBase::StartPlay() {
     mpCameras[0]->Insert(0x4000, NULL);
     mpCameras[0]->mpAvatar = mpBatter;
-    mpCameras[0]->SetMode(3);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_Pitch);
     mpCameras[1]->Insert(0x4000, NULL);
 
     mpJudge->Init();
@@ -557,6 +645,11 @@ void RPBsbSequenceBase::StartPlay() {
     mpAdvice->mpField = pField;
 }
 
+/**
+ * @brief Resets all batters of a training and selects the one who plays
+ *
+ * @param no Number of the player
+ */
 void RPBsbSequenceBase::SetBatter(int no) {
     for (int i = 0; i < cBatterNum; i++) {
         mpBatters[i].Reset();
@@ -566,6 +659,14 @@ void RPBsbSequenceBase::SetBatter(int no) {
     mpBatter->mpPitcher = mpPitcher;
 }
 
+/**
+ * @brief Shows the speed of a pitch once the ball has passed GetSpeedPos
+ * @details Does nothing while the display is still open.
+ *
+ * @param pSpeed Display, or NULL
+ * @param pBall Ball
+ * @param type RPBsbPitchParam::EType
+ */
 void RPBsbSequenceBase::ShowSpeed(RPBsbSpeed2D* pSpeed, RPBsbBall* pBall,
                                   int type) {
     if (pSpeed != NULL && !pSpeed->IsRegistered()) {
@@ -579,6 +680,12 @@ void RPBsbSequenceBase::ShowSpeed(RPBsbSpeed2D* pSpeed, RPBsbBall* pBall,
     }
 }
 
+/**
+ * @brief Shows the distance once the ball has flown for half a second
+ *
+ * @param pFeet Display, or NULL
+ * @param pBall Ball, its time starts at the hit
+ */
 void RPBsbSequenceBase::ShowFeet(RPBsbFeet2D* pFeet, RPBsbBall* pBall) {
     if (pFeet != NULL && !pFeet->IsRegistered()) {
         if (pBall->mpPhysics->mTime > 30.0f) {
@@ -593,7 +700,10 @@ RPUtlVec3 RPBsbSequenceBase::GetSpeedPos() {
     return pos;
 }
 
-f32 RPBsbSequenceBase::GetFeetScale() {
+/**
+ * @brief Gets the length of one unit of the field in meters
+ */
+f32 RPBsbSequenceBase::GetMeterScale() {
     return 0.125f;
 }
 
@@ -602,6 +712,9 @@ void RPBsbSequenceBase::ResetBallTime(RPBsbBall* pBall) {
     pBall->mpPhysics->mTime = 0.0f;
 }
 
+/**
+ * @brief Counts the time of the ball, which nothing else reads
+ */
 void RPBsbSequenceBase::CalcTime(f32 step) {
     f32 max = sBallTimeMax;
     f32 old = mBallTime;
@@ -613,7 +726,11 @@ void RPBsbSequenceBase::CalcTime(f32 step) {
     }
 }
 
+/**
+ * @brief Puts the pitcher at his place, turned for the hand that he uses
+ */
 void RPBsbSequenceBase::SetPitcherPos(RPBsbAvatar* pPitcher) {
+    // RPBsbFielder::EPosition_Pitcher
     RPUtlVec3 pos = mpConfig->mpField->GetFielderPos(1);
 
     EGG::Matrix34f mtx;
@@ -631,6 +748,9 @@ void RPBsbSequenceBase::SetPitcherPos(RPBsbAvatar* pPitcher) {
     pPitcher->SetMtx(mtx);
 }
 
+/**
+ * @brief Puts a batter in the batter's box for the hand that he uses
+ */
 void RPBsbSequenceBase::SetBatterPos(RPBsbAvatar* pBatter) {
     RPBsbField* pField = mpConfig->mpField;
 
@@ -664,6 +784,9 @@ void RPBsbSequenceBase::CalcCtrls(f32 step) {
     }
 }
 
+/**
+ * @brief Moves the ball, the batter and the pitcher, then judges the play
+ */
 void RPBsbSequenceBase::CalcPlay(f32 step) {
     CalcBall(mpBall, step);
     mpPitcher->Move(step);
@@ -672,11 +795,19 @@ void RPBsbSequenceBase::CalcPlay(f32 step) {
     mpJudge->Update();
 }
 
+/**
+ * @brief Moves the batter without a ball to hit
+ */
 void RPBsbSequenceBase::CalcBatter(f32 step) {
     mpBatter->mpBall = NULL;
     mpBatter->CalcSwing(false, step, 0.0f);
 }
 
+/**
+ * @brief Moves a pitched ball together with the batter
+ * @details Both move in small steps, so that the bat can meet the ball. When
+ * the bat hits the ball, the rest of the frame is dropped.
+ */
 void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
     RPBsbBallPhysics* pPhysics;
     RPBsbBatter* pBatter = mpBatter;
@@ -711,6 +842,9 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
     }
 }
 
+/**
+ * @brief Moves a batted ball in small steps and tests it against the stadium
+ */
 void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
     RPBsbBallPhysics* pPhysics = pBall->GetPhysics();
     RPBsbField* pField = mpConfig->mpField;
@@ -733,11 +867,15 @@ void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
         time += subStep;
     }
 
+    // Each step clears this flag, so a touch in any step has to set it again
     if (isHit) {
         pPhysics->mIsTouching = true;
     }
 }
 
+/**
+ * @brief Moves the ball and the batter, before or after the hit
+ */
 void RPBsbSequenceBase::CalcBall(RPBsbBall* pBall, f32 step) {
     if (!pBall->mpPhysics->mIsFlying) {
         CalcPitchBall(pBall, step);
@@ -747,6 +885,9 @@ void RPBsbSequenceBase::CalcBall(RPBsbBall* pBall, f32 step) {
     }
 }
 
+/**
+ * @brief Tells the judge which objects are in play
+ */
 void RPBsbSequenceBase::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->pPitcher = mpPitcher;
     pInput->pBatter = mpBatter;
@@ -754,6 +895,13 @@ void RPBsbSequenceBase::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->catcher = -1;
 }
 
+/**
+ * @brief Tests whether a ball is in foul territory
+ *
+ * @param pBall Ball
+ * @param landing Whether to test like for a ball on the ground. A ball that has
+ * already bounced is tested like this in any case.
+ */
 BOOL RPBsbSequenceBase::IsFoul(RPBsbBall* pBall, BOOL landing) {
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
@@ -774,39 +922,54 @@ void RPBsbSequenceBase::StartSound(u32 id) {
     mpSound->Start(id);
 }
 
-void RPBsbSequenceBase::StartOutSound(int num) {
+/**
+ * @brief Plays the voice for a hit
+ *
+ * @param num Number of bases, from 1 to 3
+ */
+void RPBsbSequenceBase::StartHitSound(int num) {
     switch (num) {
     case 1: {
-        mpSound->Start(85);
+        mpSound->Start(VOICE_TR_Hit);
         break;
     }
 
     case 2: {
-        mpSound->Start(91);
+        mpSound->Start(VOICE_TR_TwoBaseHit);
         break;
     }
 
     case 3: {
-        mpSound->Start(92);
+        mpSound->Start(VOICE_TR_ThreeBaseHit);
         break;
     }
     }
 }
 
-void RPBsbSequenceBase::StartHomerunSound(BOOL normal) {
-    if (!normal) {
-        mpSound->Start(84);
-        RPSndAudioMgr::GetInstance()->startFanfare(74);
+/**
+ * @brief Plays the voice and the fanfare for a home run
+ *
+ * @param isBig Whether the ball hit the wall behind the seats
+ */
+void RPBsbSequenceBase::StartHomerunSound(BOOL isBig) {
+    if (!isBig) {
+        mpSound->Start(VOICE_TR_HomeRun);
+        RPSndAudioMgr::GetInstance()->startFanfare(FANFARE_HomeRun);
     } else {
-        mpSound->Start(95);
-        RPSndAudioMgr::GetInstance()->startFanfare(75);
+        mpSound->Start(VOICE_TR_OutOfThePark);
+        RPSndAudioMgr::GetInstance()->startFanfare(FANFARE_OutOfTheParkHomer);
     }
 }
 
+/**
+ * @brief Starts the music of the result
+ *
+ * @param type 0 = match, 1 = training, which plays nothing here
+ */
 void RPBsbSequenceBase::StartStream(int type) {
     switch (type) {
     case 0: {
-        RPSndAudioMgr::GetInstance()->playStreamOnce(66);
+        RPSndAudioMgr::GetInstance()->playStreamOnce(BGM_GameResultDisp);
         break;
     }
 
@@ -820,6 +983,11 @@ void RPBsbSequenceBase::StartFanfare(u32 id) {
     RPSndAudioMgr::GetInstance()->startFanfare(id);
 }
 
+/**
+ * @brief Stops the music
+ *
+ * @param frames Length of the fade-out
+ */
 void RPBsbSequenceBase::StopStream(int frames) {
     RPSndAudioMgr::GetInstance()->stopStream(frames);
 }
@@ -828,46 +996,68 @@ void RPBsbSequenceBase::StartSystemSe(u32 id) {
     RPSndAudioMgr::GetInstance()->playSystemSe(id);
 }
 
+/**
+ * @brief Tests whether a ball is far below the ground, where it should not be
+ */
 bool RPBsbSequenceBase::IsBelowGround(const nw4r::math::VEC3& rPos) {
     return rPos.y < sGroundLimit;
 }
 
-void RPBsbSequenceBase::StartTextHomerun0() {
+/**
+ * @brief Shows the 3D text for a home run in a match
+ */
+void RPBsbSequenceBase::StartTextHomerun() {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
     if (pWipe != NULL) {
-        pWipe->StartText(4, RPSportsText3D::EType_HomeRun0, false, 0.0f,
-                         sHomerun0TextY);
+        pWipe->StartText(EView_Text, RPSportsText3D::EType_HomeRun0, false,
+                         0.0f, sHomerunTextY);
     }
 }
 
-void RPBsbSequenceBase::StartTextHomerun1() {
+/**
+ * @brief Shows the 3D text for a big home run in a match
+ */
+void RPBsbSequenceBase::StartTextBigHomerun() {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
     if (pWipe != NULL) {
-        pWipe->StartText(4, RPSportsText3D::EType_HomeRun1, false, 0.0f,
-                         sHomerun1TextY);
+        pWipe->StartText(EView_Text, RPSportsText3D::EType_HomeRun1, false,
+                         0.0f, sBigHomerunTextY);
     }
 }
 
+/**
+ * @brief Shows the 3D text "Play ball!"
+ */
 void RPBsbSequenceBase::StartTextPlayBall() {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
     if (pWipe != NULL) {
-        pWipe->StartText(4, RPSportsText3D::EType_PlayBall, false, 0.0f,
-                         sPlayBallTextY);
+        pWipe->StartText(EView_Text, RPSportsText3D::EType_PlayBall, false,
+                         0.0f, sPlayBallTextY);
     }
 }
 
+/**
+ * @brief Shows the 3D text for the end of a match
+ */
 void RPBsbSequenceBase::StartTextGameSet() {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
     if (pWipe != NULL) {
-        pWipe->StartText(4, RPSportsText3D::EType_GameSet, false, 0.0f,
-                         sGameSetTextY);
+        pWipe->StartText(EView_Text, RPSportsText3D::EType_GameSet, false,
+                         0.0f, sGameSetTextY);
     }
 }
 
+/**
+ * @brief Shows the win, lose or tie text
+ *
+ * @param view View of the player
+ * @param result 1 = win, 0 = tie, -1 = lose
+ * @param sound Whether to play the fanfare for the result
+ */
 void RPBsbSequenceBase::StartTextResult(int view, int result, bool sound) {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
@@ -916,16 +1106,23 @@ void RPBsbSequenceBase::DrawSubView() {}
 
 RPBsbSequenceBase::SwingAdvice::~SwingAdvice() {}
 
+/**
+ * @brief Stops the advice
+ */
 void RPBsbSequenceBase::SwingAdvice::VF_0x14() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Watches the swing and shows the advice
+ */
 BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     u32 flags = mpJudge->mFlags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
-    BOOL isSlow = mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter;
+    BOOL isSplitter = mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter;
+    // Frames since the start of the swing
     f32 timing = mpBatter->mSwingTime;
 
     switch (mStep) {
@@ -935,10 +1132,11 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     }
 
     case cStep_Pitch: {
-        if (isSlow) {
+        if (isSplitter) {
             break;
         }
 
+        // Is the ball still in front of the batter when the bat comes around?
         if (mpBatter->mIsSwing) {
             if (timing >= sAdviceSwingTime) {
                 static RPUtlVec3 sBasePos(4.5f, 0.0f, 4.5f);
@@ -953,8 +1151,9 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
                 mStep = cStep_Late;
             }
         } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
+            // Never true, see above
             if (mpBatter->mIsSwing) {
-                mTextId = 5;
+                mTextId = RPBsbGameText2D::EText_LateMiss;
                 mTimer = 0.0f;
                 mStep = cStep_Text;
             } else {
@@ -964,17 +1163,18 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
         break;
     }
 
+    // A hit that flies backwards gets its text after a delay, a miss at once
     case cStep_Early: {
         if (pPhysics->mIsFlying) {
-            if (timing > sAdviceEarlyTime && !IsInField()) {
-                mTextId = 4;
+            if (timing > sAdviceEarlyTime && !IsHitForward()) {
+                mTextId = RPBsbGameText2D::EText_EarlyFoul;
                 mTimer = 20.0f;
                 mStep = cStep_Text;
             } else {
                 mStep = cStep_Wait;
             }
         } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
-            mTextId = 3;
+            mTextId = RPBsbGameText2D::EText_EarlyMiss;
             mTimer = 0.0f;
             mStep = cStep_Text;
         }
@@ -983,15 +1183,15 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
 
     case cStep_Late: {
         if (pPhysics->mIsFlying) {
-            if (timing < sAdviceLateTime && !IsInField()) {
-                mTextId = 6;
+            if (timing < sAdviceLateTime && !IsHitForward()) {
+                mTextId = RPBsbGameText2D::EText_LateFoul;
                 mTimer = 20.0f;
                 mStep = cStep_Text;
             } else {
                 mStep = cStep_Wait;
             }
         } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
-            mTextId = 5;
+            mTextId = RPBsbGameText2D::EText_LateMiss;
             mTimer = 0.0f;
             mStep = cStep_Text;
         }
@@ -1022,6 +1222,13 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Watches the next pitch
+ *
+ * @param pBatter Batter
+ * @param pBall Ball
+ * @param pCtrl Controller of the pitcher
+ */
 void RPBsbSequenceBase::SwingAdvice::Start(RPBsbBatter* pBatter,
                                            RPBsbBall* pBall,
                                            RPBsbCtrl* pCtrl) {
@@ -1036,10 +1243,16 @@ void RPBsbSequenceBase::SwingAdvice::Stop() {
     mStep = cStep_None;
 }
 
-BOOL RPBsbSequenceBase::SwingAdvice::IsInField() const {
+/**
+ * @brief Tests whether the ball flies away from the home base to the front
+ */
+BOOL RPBsbSequenceBase::SwingAdvice::IsHitForward() const {
     return mpField->IsInAngle(mpBall, 180.0f);
 }
 
+/**
+ * @brief Constructor. Creates the layout.
+ */
 RPBsbSequenceBase::Guide2D::Guide2D()
     : mpLyt(NULL),
       mStep(cStep_Start),
@@ -1053,19 +1266,31 @@ RPBsbSequenceBase::Guide2D::Guide2D()
 
 RPBsbSequenceBase::Guide2D::~Guide2D() {}
 
+/**
+ * @brief Creates the parts of the layout
+ */
 void RPBsbSequenceBase::Guide2D::VF_0xC() {
     mpLyt->Create();
 }
 
+/**
+ * @brief Loads the layout
+ */
 void RPBsbSequenceBase::Guide2D::VF_0x10() {
     mpLyt->LoadResource();
 }
 
+/**
+ * @brief Resets the layout and the step
+ */
 void RPBsbSequenceBase::Guide2D::VF_0x14() {
     mpLyt->Reset();
     mStep = cStep_Start;
 }
 
+/**
+ * @brief Goes through the pages and starts and stops the music
+ */
 BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
     mpLyt->Calc();
     mTimer += 1.0f;
@@ -1132,6 +1357,7 @@ BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
     }
     }
 
+    // mTimer runs on through both pages
     if (mIsBgm && mTimer > mLength - sGuideBgmEnd) {
         StopBgm();
     }
@@ -1139,19 +1365,32 @@ BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Draws the pages over everything else
+ */
 BOOL RPBsbSequenceBase::Guide2D::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5 && mpLyt != NULL) {
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
+        mpLyt != NULL) {
         mpLyt->Draw();
     }
 
     return FALSE;
 }
 
+/**
+ * @brief Cleans up the layout
+ */
 void RPBsbSequenceBase::Guide2D::VF_0x24() {
     mpLyt->Exit();
 }
 
+/**
+ * @brief Shows one or two pages
+ *
+ * @param page First page (RPBsbLytGuide::EPage)
+ * @param nextPage Second page, or -1
+ */
 void RPBsbSequenceBase::Guide2D::Start(int page, int nextPage) {
     Insert(0x4000, NULL);
 
@@ -1173,6 +1412,9 @@ void RPBsbSequenceBase::Guide2D::StopBgm() {
     mIsBgm = false;
 }
 
+/**
+ * @brief Fades out the current page and leaves out the next one
+ */
 void RPBsbSequenceBase::Guide2D::Skip() {
     if (mStep != cStep_End) {
         mStep = cStep_Skip;
@@ -1184,6 +1426,9 @@ void RPBsbSequenceBase::Guide2D::Skip() {
     }
 }
 
+/**
+ * @brief Opens a page for sGuidePageLength
+ */
 void RPBsbSequenceBase::Guide2D::StartPage(int page) {
     int frames = sGuidePageLength * 60;
     mCurrentPage = page;
@@ -1219,19 +1464,31 @@ RPBsbSequenceBase::PitchGuide2D::PitchGuide2D()
 
 RPBsbSequenceBase::PitchGuide2D::~PitchGuide2D() {}
 
+/**
+ * @brief Creates the parts of the layout
+ */
 void RPBsbSequenceBase::PitchGuide2D::VF_0xC() {
     mpLyt->Create();
 }
 
+/**
+ * @brief Loads the layout
+ */
 void RPBsbSequenceBase::PitchGuide2D::VF_0x10() {
     mpLyt->LoadResource();
 }
 
+/**
+ * @brief Resets the layout and the step
+ */
 void RPBsbSequenceBase::PitchGuide2D::VF_0x14() {
     mpLyt->Reset();
     mStep = cStep_None;
 }
 
+/**
+ * @brief Opens and closes the picture
+ */
 BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
     mpLyt->Calc();
 
@@ -1241,7 +1498,7 @@ BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
     }
 
     case cStep_StartIn: {
-        mpLyt->Start(0, -1);
+        mpLyt->Start(0, -1); // Until End
         mStep = cStep_Shown;
         break;
     }
@@ -1268,15 +1525,22 @@ BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Draws the picture over everything else
+ */
 BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5 && mpLyt != NULL) {
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
+        mpLyt != NULL) {
         mpLyt->Draw();
     }
 
     return FALSE;
 }
 
+/**
+ * @brief Cleans up the layout
+ */
 void RPBsbSequenceBase::PitchGuide2D::VF_0x24() {
     mpLyt->Exit();
 }
