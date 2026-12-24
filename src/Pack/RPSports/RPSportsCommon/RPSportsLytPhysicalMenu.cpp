@@ -124,7 +124,7 @@ void RPSportsLytPhysicalMenu::LoadResource(EGG::Archive* pCommon,
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
 
     mpFrontInAnm = mpFrontLayout->createAnmObj(NULL, mpAccessor,
-                                                 "spFTest_01_in_01.brlan");
+                                               "spFTest_01_in_01.brlan");
     mpFrontInAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpFrontLayout->bindAnmObjToPane(mpFrontInAnm, "N_scene_00", true);
 
