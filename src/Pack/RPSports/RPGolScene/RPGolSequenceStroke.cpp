@@ -149,7 +149,7 @@ void RPGolSequenceStroke::HoleStart::Calc() {
         int par = RPGolConfig::GetCurrentPar();
         pArg->mHoleNo = RPGolConfig::GetHoleNo();
         pArg->mPar = par;
-        pArg->mMode = RPGolLayoutArg::EMode_HoleInfo;
+        pArg->mMode = RPGolLayoutArg::EMode_Stroke;
 
         int speed;
         int dir;
@@ -279,7 +279,7 @@ void RPGolSequenceStroke::Shot::Calc() {
 
         RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
         pLayout->Show(RPGolLayoutManager::ELayout_ShotInfo, true);
-        pLayout->GetArg()->mIsHideMap = false;
+        pLayout->GetArg()->mIsHideInfo = false;
 
         RPGolFieldManager::GetInstance()->SetWindVisible(true);
         RPGolFieldManager::GetInstance()->SetMapVisible(true);
@@ -446,7 +446,7 @@ void RPGolSequenceStroke::ShotResult::Calc() {
     if (Step() && NextStep()) {
         RPGolBall* pBall = GetBall();
         RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-        pArg->SetShotDistance(GetPinDist(pBall));
+        pArg->SetPinDistance(GetPinDist(pBall));
         pArg->mIsFeet = pBall->IsOnGreen();
         pArg->mIsOutOfRange = false;
         pArg->mIsTryAgain = false;

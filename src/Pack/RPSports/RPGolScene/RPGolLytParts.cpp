@@ -679,13 +679,13 @@ void RPGolLytLiePinTA::Calc(const RPSportsLayoutArg* pBaseArg) {
     // and meters in the others. The training games use it for every distance.
     u32 group;
     bool isFeet = pArg->mIsFeet;
-    if (pArg->GetMode() == RPGolLayoutArg::EMode_Hole ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Green ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Target) {
+    if (pArg->GetMode() == RPGolLayoutArg::EMode_Target ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Nearpin ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Onepat) {
         pArg->mIsFeet = true;
     }
 
-    f32 distance = pArg->GetShotDistance();
+    f32 distance = pArg->GetPinDistance();
 
     wchar_t text[64];
     RPSysStringUtility::GetStringHalfSizeNumber(

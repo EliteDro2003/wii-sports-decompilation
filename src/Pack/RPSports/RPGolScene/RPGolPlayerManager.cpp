@@ -334,15 +334,15 @@ BOOL RPGolPlayerManager::IsGaugeHidden() {
 void RPGolPlayerManager::UpdateLayout() {
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
 
-    pArg->mIsHideMap = mpCurrentPlayer->IsUnk74();
+    pArg->mIsHideInfo = mpCurrentPlayer->IsUnk74();
     pArg->mIsFeet = mpCurrentPlayer->IsOnGreen();
-    pArg->SetShotDistance(mpCurrentPlayer->GetPinDistanceXZ());
+    pArg->SetPinDistance(mpCurrentPlayer->GetPinDistanceXZ());
     pArg->mWindSpeed = RPGolFieldManager::GetInstance()->GetWindSpeed();
     pArg->mClub = RPGolClubManager::GetInstance()->GetClubType();
     pArg->mIsMapVisible = !RPGolFieldManager::GetInstance()->IsMapHidden();
 
     if (RPGolConfig::IsHideInfo()) {
-        pArg->mIsHideMap = true;
+        pArg->mIsHideInfo = true;
     }
 }
 

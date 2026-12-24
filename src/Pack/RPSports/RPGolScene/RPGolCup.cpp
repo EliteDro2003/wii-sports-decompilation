@@ -61,7 +61,7 @@ void RPGolCup::UpdateGround() {
 
     pKCol->StartColumn(xz, RPGolGlobal::KCOL_DISTANCE);
     while (pKCol->NextColumn()) {
-        pKCol->fn_802A4194();
+        pKCol->CalcCorners();
 
         if (pKCol->GetAttribute() == RPGolKColManager::EAttribute_Green &&
             pKCol->IsInside(CUP_RADIUS + RPGolBall::GetRadius())) {
