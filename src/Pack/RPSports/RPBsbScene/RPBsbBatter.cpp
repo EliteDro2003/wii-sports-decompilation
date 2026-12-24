@@ -193,7 +193,8 @@ static f32 sPivotMoveMax = 2.0f;
 static f32 sBatMoveMax = 1.0f;
 //! Lowest Y of the direction of the bat for a low ball
 static f32 sBatAxisLimitY = -0.435f;
-//! Tilt of the swing for each unit that the ball falls per frame (radians)
+//! Tilt of the swing (radians) for the change of the ball's height per frame,
+//! which is negative when the ball falls
 static f32 sDropScale = -0.5f;
 //! Usual tilt of the swing (radians)
 static f32 sBatAngle = 0.1f;
@@ -205,7 +206,7 @@ static f32 sReturnBlend = 10.0f;
 
 //! Frames of the blend into the watch animation
 static f32 sWatchBlend = 15.0f;
-//! Frames of the return animation in which the bat begins to follow the remote
+//! Frames of the return animation in which the bat gets free, see CalcReturn
 static f32 sReturnStart = 40.0f;
 static f32 sReturnLength = 20.0f;
 //! X and Z of sPivotRight, which sPivotLeft swaps
@@ -656,7 +657,7 @@ void RPBsbBatter::CalcFace() {
 }
 
 /**
- * @brief Tests whether the remote is held level, with the buttons up
+ * @brief Tests whether the remote is held level, with its button side up
  * @details When the batter lets a pitch pass in this pose, RPBsbJudge counts a
  * strike.
  */
@@ -846,7 +847,7 @@ inline void RPBsbBatter::SetBatPos(const RPUtlVec3& rPos, f32 t) {
 }
 
 /**
- * @brief Takes the wait pose and forgets the last swing
+ * @brief Takes the wait pose and clears the target of the last swing
  */
 void RPBsbBatter::EnterWait() {
     mpModelAnm->mRate = 1.0f;
@@ -882,7 +883,8 @@ void RPBsbBatter::EnterWait() {
 /**
  * @brief Moves the bat with the remote and starts a swing or a bunt
  * @details 10 frames after the pitch, a copy of the ball shows where the ball
- * will meet the bat. A swing before that moves the bat as the animation does.
+ * will meet the bat. A swing before that uses the place of the last pitch if
+ * the batter let it pass. Otherwise the bat moves as the animation does.
  */
 void RPBsbBatter::CalcWait() {
     static f32 sPredictDelay = 10.0f;
@@ -1246,8 +1248,8 @@ void RPBsbBatter::EnterReturn() {
 
 /**
  * @brief Goes back to the wait pose
- * @details Near the end of the animation the bat begins to follow the remote
- * again.
+ * @details At first the bat can only tilt a little with the remote. From
+ * sReturnStart on, the limits open and the bat moves to its wait position.
  */
 void RPBsbBatter::CalcReturn() {
     static f32 sLimitY = -0.6f;
@@ -1258,7 +1260,7 @@ void RPBsbBatter::CalcReturn() {
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
 
-    // How much the bat follows the remote
+    // From 0 to 1: how far the limits are open
     f32 t = 0.0f;
     f32 frame = mpModelAnm->mFrame;
     if (frame >= sReturnStart) {
@@ -1375,8 +1377,7 @@ void RPBsbBatter::CalcStandby() {
 }
 
 /**
- * @brief Tests whether the remote points a little below level, with the buttons
- * up
+ * @brief Tests whether the remote points below level, with its button side up
  */
 inline bool RPBsbBatter::IsBuntStart() {
     static f32 sMaxX = 0.5f;
@@ -1392,7 +1393,7 @@ inline bool RPBsbBatter::IsBuntStart() {
 }
 
 /**
- * @brief Tests whether the remote points up, or its buttons are down
+ * @brief Tests whether the remote points up, or its button side is down
  */
 inline bool RPBsbBatter::IsBuntEnd() {
     static f32 sMinY = -0.75f;

@@ -11,7 +11,7 @@
 // guesses.
 
 /**
- * @brief Shows the counters of the swing control training
+ * @brief Shows the counters of the batting practice (training)
  * @details RPBsbSequenceRenzoku owns it. The layout has three numbers: the
  * balls that are left, the hits, and the hits in a row. NumAnm and ComboAnm are
  * helpers that are in the list of objects only while they work.

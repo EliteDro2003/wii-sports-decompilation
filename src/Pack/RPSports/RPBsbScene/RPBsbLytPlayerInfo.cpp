@@ -151,8 +151,8 @@ void RPBsbLytPlayerInfo::Show(RPBsbBatter* pBatter, f32 time) {
 void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 
-    RPSysStringUtility::GetStringHalfSizeNumber(pBatter->mBattingNo, sTextBuffer,
-                                                ARRAY_SIZE(sTextBuffer));
+    RPSysStringUtility::GetStringHalfSizeNumber(
+        pBatter->mBattingNo, sTextBuffer, ARRAY_SIZE(sTextBuffer));
     static_cast<RPSysLytTextBox*>(GetPane(EPane_BattingNo0))
         ->setText(sTextBuffer);
     static_cast<RPSysLytTextBox*>(GetPane(EPane_BattingNo1))

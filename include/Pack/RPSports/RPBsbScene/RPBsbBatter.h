@@ -78,7 +78,7 @@ RPUtlVec3 RPBsbLerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t);
  * - Wait: the bat follows the tilt of the remote. A fast motion starts a swing.
  * - Swing: the first frames, in which the bat gets into line with the hand.
  * - Follow: the rest of the swing.
- * - Watch: looks after the ball. Only when mIsWatchEnabled is set.
+ * - Watch: stands still after a hit. Only when mIsWatchEnabled is set.
  * - Return: goes back to the pose of Wait.
  * - Bunt and BuntEnd: nothing sets mIsBuntEnabled, so the game never uses them.
  * - Standby: stands without a bat, for the line-up before a game.
@@ -345,7 +345,8 @@ public:
     RPBsbPitcher* mpPitcher;  // at 0x2B4, of the other team, may be NULL
 
     //! Way down as the remote feels it, (0, -1, 0) = the remote points up.
-    //! It tilts the bat in the Wait state. mBatDir follows mTargetDir.
+    //! It tilts the bat in the Wait, Return and bunt states. mBatDir follows
+    //! mTargetDir.
     RPUtlVec3 mBatDir;     // at 0x2B8
     RPUtlVec3 mTargetDir;  // at 0x2C4
     RPUtlVec3 mChestDir;   // at 0x2D0, follows mTargetDir, leans the chest
