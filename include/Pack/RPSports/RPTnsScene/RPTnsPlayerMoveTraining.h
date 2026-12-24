@@ -11,12 +11,20 @@
 // guesses.
 
 /**
- * @brief Movement of the player in the trainings on a court
+ * @brief Movement of the player in the training games with a trainer: Returning
+ * Balls (Renzoku) and Timing Your Swing (Neraiuchi)
+ *
+ * @details RPTnsPlayerManager has one for each player, but only player 0 uses
+ * it. In Returning Balls the player changes between the baseline and the net
+ * (see RPTnsRuleRenzoku).
  */
 class RPTnsPlayerMoveTraining : public RPTnsPlayerMoveWalkBase {
 public:
     enum { cStateNum = 4 };
 
+    /**
+     * @brief Index of sPlaces
+     */
     enum EPlace {
         EPlace_Renzoku,
         EPlace_Neraiuchi,
@@ -29,7 +37,7 @@ public:
      */
     struct Place {
         nw4r::math::VEC3 start; // at 0x0
-        nw4r::math::VEC3 front; // at 0xC, second player, near the net
+        nw4r::math::VEC3 front; // at 0xC, for a player at the net
     };
 
 public:
@@ -39,20 +47,11 @@ public:
     virtual void OnReset();                     // at 0xC
     virtual void OnStartPoint();                // at 0x1C
     virtual void OnEnemyShot(RPTnsBall* pBall); // at 0x20
-    /**
-     * @brief Saves the state of this object
-     */
-    virtual void SaveState(); // at 0x2C
-    /**
-     * @brief Loads the state of this object
-     */
-    virtual void LoadState(); // at 0x30
-    virtual void VF_0x48(); // at 0x48
-    virtual void VF_0x4C(); // at 0x4C
+    virtual void SaveState();                   // at 0x2C
+    virtual void LoadState();                   // at 0x30
+    virtual void CalcWalkSpeed();               // at 0x48
+    virtual void StartReturn();                 // at 0x4C
 
-    /**
-     * @brief Walks back to the waiting position
-     */
     void Return();
 
 public:
@@ -63,7 +62,8 @@ public:
     static const Place* spPlace;
 
 private:
-    u8* mpState; // at 0x358, room for cStateNum copies of this object
+    // Room for cStateNum copies of this object, but only the first one is used
+    u8* mpState; // at 0x358
 };
 
 //! @}

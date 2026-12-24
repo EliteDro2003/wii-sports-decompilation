@@ -13,93 +13,89 @@
 
 /**
  * @brief Base class for the movements that walk to the ball
+ *
+ * @details RPTnsPlayerManager owns the movements of every player.
+ *
+ * The predicted path of a ball gives a list of targets: places next to the ball
+ * where the player can hit it. SelectTarget picks one of them. In each ball
+ * step, mWalkPos walks to the target and mPos follows mWalkPos smoothly. A
+ * swing stops the walk, and can make the player jump or step to the ball.
+ *
+ * RPTnsSwing also runs these ball steps to find out whether a swing will hit
+ * the ball. It saves the state before and loads it again after.
  */
 class RPTnsPlayerMoveWalkBase : public RPTnsPlayerMoveBase {
 public:
-    enum { cTargetNum = 32 };
+    enum {
+        cTargetNum = 32,
+        //! Target::side of a place that has nothing to do with a ball
+        cNoSide = 3,
+    };
 
     /**
-     * @brief Point of the ball's path that the player can walk to
+     * @brief What touches a surface, for Collide
+     */
+    enum EPart {
+        EPart_WalkPos, //!< Around mWalkPos
+        EPart_Body,    //!< Around mPos, or higher up in the body
+    };
+
+    /**
+     * @brief Place that the player can walk to
      */
     struct Target {
-        nw4r::math::VEC3 pos; // at 0x0
-        f32 time;             // at 0xC
-        int side;             // at 0x10, RPTnsPlayer::ESide or 3
+        nw4r::math::VEC3 pos; // at 0x0, the height is the one of the ball
+        // Ball steps from the calculation of the path until the ball is here.
+        // It is compared with RPTnsBall::mStep, which counts from the hit
+        f32 time; // at 0xC
+        int side; // at 0x10, RPTnsPlayer::ESide or cNoSide
     };
 
 public:
     RPTnsPlayerMoveWalkBase();
     virtual ~RPTnsPlayerMoveWalkBase() {} // at 0x8
 
-    virtual void OnReset();                               // at 0xC
-    virtual void PreCalc();                               // at 0x10
-    virtual void SubCalc();                               // at 0x14
-    virtual void Calc();                                  // at 0x18
-    virtual void OnStartPoint();                          // at 0x1C
-    virtual void VF_0x24(int arg0);                       // at 0x24
-    virtual void OnTeamShot(RPTnsBall* pBall);            // at 0x28
-    virtual void OnSwing();                               // at 0x34
-    virtual void OnEnemyBallPath(RPTnsBall* pBall);       // at 0x38
-    virtual int VF_0x40() {
+    virtual void OnReset();                         // at 0xC
+    virtual void PreCalc();                         // at 0x10
+    virtual void SubCalc();                         // at 0x14
+    virtual void Calc();                            // at 0x18
+    virtual void OnStartPoint();                    // at 0x1C
+    virtual void Step(int isReal);                  // at 0x24
+    virtual void OnTeamShot(RPTnsBall* pBall);      // at 0x28
+    virtual void OnSwing();                         // at 0x34
+    virtual void OnEnemyBallPath(RPTnsBall* pBall); // at 0x38
+    /**
+     * @brief Gets the side of the body that the ball comes to
+     *
+     * @return RPTnsPlayer::ESide or cNoSide
+     */
+    virtual int GetSide() {
         return mpTarget->side;
     } // at 0x40
-    virtual void VF_0x44(int arg0);                       // at 0x44
-    virtual void VF_0x48() {}                             // at 0x48
-    virtual void VF_0x4C() {}                             // at 0x4C
+    virtual void SetMode(int mode); // at 0x44
     /**
-     * @brief Tests whether the player can reach a point
+     * @brief Updates mWalkSpeed, at the start of each ball step
      */
-    virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);   // at 0x50
+    virtual void CalcWalkSpeed() {} // at 0x48
+    /**
+     * @brief Starts the walk back to the waiting position
+     */
+    virtual void StartReturn() {}                          // at 0x4C
+    virtual BOOL IsLeftSide(const nw4r::math::VEC3* pPos); // at 0x50
 
-    /**
-     * @brief Reacts to a surface that a part of the player touches
-     *
-     * @param pNormal Normal of the surface
-     * @param part Part of the player
-     * @param depth How deep the player is in the surface
-     * @param friction Friction of the surface
-     * @param bounce Part of the speed that is kept
-     */
     void Collide(const nw4r::math::VEC3* pNormal, int part, f32 depth,
                  f32 friction, f32 bounce);
-
-    /**
-     * @brief Walks to a point between the position and the target
-     *
-     * @param pOffset Offset to add to the position (optional)
-     * @param rate Rate between the position (0) and the target (1)
-     */
     void SetTargetRate(const nw4r::math::VEC3* pOffset, f32 rate);
 
 protected:
-    /**
-     * @brief Fills the targets from the path of a ball
-     */
     void UpdateTargets(RPTnsBall* pBall);
     inline void FillTargets(RPTnsBall* pBall);
 
-    /**
-     * @brief Picks the first target that the player can reach in time
-     */
     void SelectTarget();
-    /**
-     * @brief Starts the step or the jump of a swing
-     */
     void StartSwing();
-    /**
-     * @brief Updates the direction of the player
-     */
     void CalcDir();
-    /**
-     * @brief Slows a CPU down as it walks
-     */
     void CalcTired();
-    /**
-     * @brief Collides the player with the court
-     *
-     * @param arg0 Passed to RPTnsObjManager::CollidePlayer
-     */
-    void CalcCollision(int arg0);
+    void CalcCollision(int isReal);
 
     /**
      * @brief Sets every target to one point (does not change mpTarget)
@@ -114,18 +110,21 @@ protected:
     }
 
 protected:
-    nw4r::math::VEC3 mWalkPos;       // at 0x4C, mPos follows it
-    Target mTargets[cTargetNum];     // at 0x58, last on the path first
-    Target* mpTarget;                // at 0x2D8
-    nw4r::math::VEC3 mStepVelocity;  // at 0x2DC, from the step of a swing
-    f32 mWalkSpeed;                  // at 0x2E8
-    nw4r::math::VEC3 mLean;          // at 0x2EC, added to the up axis
-    int mSwingTime;                  // at 0x2F8, steps until the player walks
-    int mLeanTime;                   // at 0x2FC, mSwingTime to stand up at
-    BOOL mIsReturn;                  // at 0x300, walks back after a shot
-    BOOL mIsStep;                    // at 0x304, until the feet touch the ground
-    f32 mSlideSpeed;                 // at 0x308
-    int mSwingWait;                  // at 0x30C, frames until the next swing
+    nw4r::math::VEC3 mWalkPos;   // at 0x4C, mPos follows it
+    Target mTargets[cTargetNum]; // at 0x58, last on the path first
+    Target* mpTarget;            // at 0x2D8, current one of mTargets
+    // Per ball step, from the step or the jump of a swing, and the gravity
+    nw4r::math::VEC3 mStepVelocity; // at 0x2DC
+    f32 mWalkSpeed;         // at 0x2E8, limit, per ball step
+    nw4r::math::VEC3 mLean; // at 0x2EC, added to the up axis in a swing
+    int mSwingTime;         // at 0x2F8, ball steps until the player walks
+    int mLeanTime;          // at 0x2FC, mSwingTime to stand up at
+    BOOL mIsReturn;         // at 0x300, walks to the waiting position
+    BOOL mIsStep;           // at 0x304, swung, and did not touch the ground yet
+    f32 mSlideSpeed;        // at 0x308, largest in a frame, never read
+    int mSwingWait;         // at 0x30C, frames until the next step or jump
+
+    // Changes from the collisions of a ball step
     RPTnsBall::Range mWalkPosRange;  // at 0x310
     RPTnsBall::Range mVelocityRange; // at 0x328
     RPTnsBall::Range mPosRange;      // at 0x340

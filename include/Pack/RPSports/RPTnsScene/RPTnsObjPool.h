@@ -14,10 +14,9 @@
  * @details The list has a built-in iterator, which stays valid when an element
  * is removed.
  *
- * NOTE: The node accessors are guesses, but they explain the inlining. MWCC only
- * expands the calls inside the constructor of RPTnsObjPool when the result stays
- * within inline_max_size (512 by default). With the accessors, RPTnsBallManager
- * needs 510 and the next smallest pool 513, as in the original.
+ * MATCH: The node accessors decide what MWCC inlines in the constructor of
+ * RPTnsObjPool: RPTnsBallManager stays below the limit of inline_max_size, and
+ * the other pools do not.
  *
  * @tparam T Element type
  */
@@ -46,9 +45,9 @@ private:
 
 public:
     /**
-     * @brief Constructor
+     * @brief Creates an empty list
      *
-     * @param capacity Number of nodes to allocate
+     * @param capacity Largest number of elements
      */
     RPTnsList(int capacity) {
         mpNodes = new Node[capacity];
@@ -101,8 +100,8 @@ public:
      * @return The element, or NULL if the list is empty
      */
     T PopFront() {
-        // NOTE: Reading the member directly fixes the registers when the result is
-        // unused (RPTnsAudience::SetRatio)
+        // MATCH: GetNext changes the registers when the result is not used
+        // (RPTnsAudience::SetRatio)
         T data;
         Node* pNode = mUsed.pNext;
         if (pNode == NULL) {
@@ -217,26 +216,26 @@ private:
 private:
     Node* mpNodes;    // at 0x0
     Node* mpLastNode; // at 0x4
-    Node mUsed;       // at 0x8
-    Node mUnused;     // at 0x14
-    Node* mpIter;     // at 0x20
-    Node* mpIterNext; // at 0x24
+    Node mUsed;       // at 0x8, head of the elements, not an element itself
+    Node mUnused;     // at 0x14, head of the free nodes
+    Node* mpIter;     // at 0x20, node that Next returned last
+    Node* mpIterNext; // at 0x24, node that Next returns next
 };
 
 /**
  * @brief Fixed set of objects, each of which is either active or free
  *
- * NOTE: The destructor must stay implicit. An explicit one changes the order of
- * the weak destructors.
+ * MATCH: The destructor must stay implicit. An explicit one changes the order
+ * of the weak destructors.
  *
  * @tparam T Object type
  */
 template <typename T> class RPTnsObjPool : public RP_DEBUG_STUB_2 {
 public:
     /**
-     * @brief Constructor
+     * @brief Creates the objects, which are all free
      *
-     * @param num Number of objects to create
+     * @param num Number of objects
      */
     RPTnsObjPool(int num) : mNum(num) {
         mppObjs = new T*[num];

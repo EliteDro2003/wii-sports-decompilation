@@ -26,19 +26,24 @@ template <typename T> class RPTnsList;
 
 /**
  * @brief Owner of the objects of the tennis court
+ *
+ * @details RPTnsMain has one. The constructor creates the objects of the game
+ * mode, and the pointers to the others stay NULL. Only the enabled objects are
+ * updated, drawn and tested for collisions, the last enabled one first.
  */
 class RPTnsObjManager : public RP_DEBUG_STUB_2 {
 public:
     enum EObj {
-        EObj_Pole,
-        EObj_Audience,
-        EObj_Wall,
-        EObj_Field,
-        EObj_Net0,
+        EObj_Pole,     //!< "Timing Your Swing"
+        EObj_Audience, //!< Match
+        EObj_Wall,     //!< "Target Practice"
+        EObj_Field,    //!< Every game mode
+        EObj_Net0,     //!< Every game mode but "Target Practice"
+        // Nets of the courts on both sides, on the training court
         EObj_Net1,
         EObj_Net2,
-        EObj_Target,
-        EObj_DemoCameraCtrl,
+        EObj_Target,         //!< "Target Practice"
+        EObj_DemoCameraCtrl, //!< Match
 
         EObj_Max,
         EObj_NetNum = 3
@@ -56,7 +61,8 @@ public:
     void Disable(int obj);
     BOOL IsEnable(int obj) const;
 
-    // These call the function of the same name on every enabled object
+    // These call the function of RPTnsObjBase with the same name on every
+    // enabled object
     void PreCalc();
     void SubCalc();
     void Calc();
@@ -65,7 +71,7 @@ public:
     void Draw();
     void DrawAfterBall();
     void DrawLayout();
-    void CollideBall(RPTnsBall* pBall, int arg1);
+    void CollideBall(RPTnsBall* pBall, int isReal);
     void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
                        const nw4r::math::VEC3* pPos, int part, void* pArg,
                        f32 radius);
