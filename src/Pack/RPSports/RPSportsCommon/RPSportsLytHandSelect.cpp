@@ -316,7 +316,8 @@ void RPSportsLytHandSelect::CalcState() {
 /**
  * @brief Waits for the animation of a pushed button, or handles the input
  * @details After a hand was pushed with the +Control Pad, the selection moves
- * on to the next row. With the pointer it stays where the pointer is.
+ * on to the next row. After a push with the pointer, it goes to the button that
+ * is under the pointer then. If there is none, the +Control Pad selects again.
  */
 void RPSportsLytHandSelect::CalcSelect() {
     if (mSelectState == ESelect_PushOk) {
@@ -487,7 +488,8 @@ void RPSportsLytHandSelect::CalcSelect() {
 
 /**
  * @brief Moves the highlight and the cursors to a button
- * @details The caller stores the button in mCurrentButton afterwards.
+ * @details This does not change mCurrentButton. Most callers store the button
+ * there afterwards.
  *
  * @param button Button, or EButton_None
  */

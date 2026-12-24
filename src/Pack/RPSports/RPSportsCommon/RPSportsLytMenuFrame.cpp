@@ -212,7 +212,7 @@ void RPSportsLytMenuFrame::Load(EGG::Archive* pArchive) {
 }
 
 /**
- * @brief Hides everything and clears the texts
+ * @brief Hides everything, clears the texts and labels the back button "Back"
  */
 void RPSportsLytMenuFrame::Reset() {
     mpFrameState->Init(EFrameState_Hidden);
@@ -651,7 +651,8 @@ bool RPSportsLytMenuFrame::IsBackNotPushed() const {
 /**
  * @brief Slides the back button in
  *
- * @return False while the button still slides out. Then call it again
+ * @return False while the button still slides out. Then call it again. A second
+ * call before the next Calc returns false too
  */
 bool RPSportsLytMenuFrame::OpenBack() {
     if (!mpBackState->IsInOrEntering(EBackState_Out) &&

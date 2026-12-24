@@ -148,8 +148,8 @@ void RPSportsLytPhysicalExplain::SetEventNo(int idx) {
 /**
  * @brief Shows the explanation of an event and starts to wait for the A button
  *
- * @param event Event: 3 times the sport, plus the level (0 to 2). The sports
- * are in the order of the tables above
+ * @param event Event: 3 times the sport, plus the number of its training game
+ * (0 to 2). The sports are in the order of the tables above
  */
 void RPSportsLytPhysicalExplain::SetEvent(int event) {
     // "(A): Start"
