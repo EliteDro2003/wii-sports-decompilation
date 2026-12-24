@@ -850,7 +850,7 @@ void RPTnsPlayerMoveWalkBase::CalcTired() {
 /**
  * @brief Reacts to the end of a point or a game in a match
  *
- * @param mode EMode_*: 0 after a game, to restore mStamina. 1 after a point, to
+ * @param mode EMode: 0 after a game, to restore mStamina. 1 after a point, to
  * stop 30% of the way to the target
  */
 void RPTnsPlayerMoveWalkBase::SetMode(int mode) {
