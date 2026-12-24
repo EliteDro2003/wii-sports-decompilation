@@ -58,8 +58,8 @@ void RPGrpModelAnmG3D::Configure() {
     unk8C = NULL;
 
     mpChrBlendInfo = NULL;
-    // @bug mpShpBlendInfo is missing. It does no harm, because the constructor
-    // has already cleared it.
+    // mpShpBlendInfo is missing here, but the constructor has already cleared
+    // it.
 #if defined(BUG_FIX)
     mpShpBlendInfo = NULL;
 #endif
@@ -308,9 +308,11 @@ bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
             // Attach all playing animations again, in the order of their index
             //
             // @bug The slots all go to the entry of idx, and not to the entry
-            // of i. The entry ends up with the slot of the last animation, and
-            // the other entries can be out of date. Cancel then detaches the
-            // wrong animation, for example when 1 was started before 0.
+            // of i. The entry ends up with the slot of the last playing
+            // animation, and the other entries can be out of date. Cancel then
+            // detaches the wrong animation, for example when 1 was started
+            // before 0. The game does not run into this: it only cancels an
+            // animation that plays alone or has the highest index.
             switch (anm) {
             case Anm_Clr: {
                 u8 g3dIdx = 0;
@@ -450,8 +452,8 @@ bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
             mpToIndexG3D[anm][idx] = -1;
 
         } else {
-            // @bug The result of RemoveAnmObj is not used. The comparison
-            // tests the old value of success, which is true here.
+            // The result of RemoveAnmObj is not used. success stays true,
+            // because the animation was playing.
 #if defined(BUG_FIX)
             success = mpScnMdlSimple->RemoveAnmObj(TO_G3D_TYPE[anm]) != NULL;
 #else
@@ -512,7 +514,7 @@ s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 slot, AnmIdx idx) {
 
 /**
  * @brief Sets how much the animation in a slot counts. The blender divides by
- * the sum of all weights.
+ * the sum of the weights of the slots in use.
  *
  * @param anm Animation type (Anm_Chr or Anm_Shp)
  * @param slot Slot of the blender
@@ -640,14 +642,14 @@ void RPGrpModelAnmG3D::ReBindChrAnmNode(u16 idx, u16 nodeIdx,
                                         BindType type) {
     mppAnmObjChrRes[idx]->Release();
     mppAnmObjChrRes[idx]->Bind(mpScnMdlSimple->GetResMdl(), nodeIdx,
-                                TO_BIND_OPTION[type]);
+                               TO_BIND_OPTION[type]);
 }
 
 template <>
 void RPGrpModelAnmG3D::ReleaseChrAnmNode(u16 idx, u16 nodeIdx,
                                          BindType type) {
     mppAnmObjChrRes[idx]->Release(mpScnMdlSimple->GetResMdl(), nodeIdx,
-                                   TO_BIND_OPTION[type]);
+                                  TO_BIND_OPTION[type]);
 }
 
 /**
@@ -657,7 +659,8 @@ void RPGrpModelAnmG3D::ReleaseChrAnmNode(u16 idx, u16 nodeIdx,
  * 1. The blend runs at the speed of the new animation.
  *
  * @bug When the new animation is cancelled during the blend, slot 0 is empty.
- * The index -1 then reads far outside the animation list.
+ * The index -1 then reads far outside the animation list. The game does not run
+ * into this: it never cancels an animation of a model that uses StartBlend.
  */
 template <>
 void RPGrpModelAnmG3D::UpdateFrame() {
@@ -841,7 +844,8 @@ RPGrpModelAnmG3D::GetAnmPlayPolicy(Anm anm, AnmIdx idx) const {
     }
 
     default: {
-        // @bug Policy variable is possibly uninitialized
+        // Not reached, because all types are handled above. The policy would
+        // have no value here.
 #if defined(BUG_FIX)
         policy = nw4r::g3d::ANM_POLICY_ONETIME;
 #endif
