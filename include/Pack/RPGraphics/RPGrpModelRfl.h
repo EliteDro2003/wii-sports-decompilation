@@ -191,7 +191,6 @@ private:
     static const int FOG_IDX = 0;
 
     static RFLDrawCoreSetting sDrawCoreSetting;
-    static RPGrpModel* spDrawModel;
     static f32 sBaseScale;
     static nw4r::math::MTX34 lbl_804A4608;
 

@@ -12,7 +12,6 @@
 
 const u8 RPGrpModelRfl::DEFAULT_OUTPUT_ALPHA = 128;
 
-RPGrpModel* RPGrpModelRfl::spDrawModel;
 f32 RPGrpModelRfl::sBaseScale = 1.0f;
 
 // clang-format off
@@ -197,20 +196,16 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
     p->mpCharModel = pModel;
 }
 
-// NOTE: Only the store to spDrawModel is out of place: it comes two
-// instructions late. Tried: both statement orders, a local for the index, the
-// table entry or the setting, a table that is not const, inline setters, and
-// RPGrpModelRfl* as the type of spDrawModel. Also a file static with several
-// types, volatile, and pointers or references to the table entry, the table and
-// the setting. Also the table at file scope or in an inline getter, a setter
-// that takes the setting, and the store before or after the culling flag. Also
-// repeated or overwritten stores, the flags or the type read early or through
-// spDrawModel, and two match.py permute searches (about 9000 forms). Also the
-// store between the read of the type and the read of the table, alone and with
-// lines that do nothing around it. Local names are guesses.
+// NOTE: The model that is being drawn is a static of this function, not of the
+// class. MWCC knows that a function-local static cannot be the same memory as a
+// member of the object, so the read of mMaterialType may pass its store. With a
+// class static the store came two instructions late. The idea is from the note
+// on this function in Nikman800/wiiplay (the original has no memory dependency
+// between the load and the store). Local names are guesses.
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
                            bool arg5) {
+    static RPGrpModel* spDrawModel = NULL;
 
     bool isLoad = !(mFlagsRfl & EFlag_8) || (arg5 && spDrawModel == NULL);
     bool visible =
@@ -236,8 +231,8 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
     if (visible & (opa || drawXlu)) {
         if (isLoad) {
             static const u8 TEV_STAGE_NUM[MaterialType_Max] = {4, 4, 3};
-            sDrawCoreSetting.tevStageNum = TEV_STAGE_NUM[mMaterialType];
             spDrawModel = this;
+            sDrawCoreSetting.tevStageNum = TEV_STAGE_NUM[mMaterialType];
             sDrawCoreSetting.reverseCulling =
                 (mFlagsRfl & EFlag_ReverseCulling) ? true : false;
 
