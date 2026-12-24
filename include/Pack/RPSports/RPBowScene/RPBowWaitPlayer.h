@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
 //! @addtogroup rp_bow
@@ -18,7 +18,7 @@
  *
  * RPBowIdleAnm lets them turn around and jump while they wait.
  */
-class RPBowWaitPlayer : public RPBowDebugObject, public IRPSysHostIOSocket {
+class RPBowWaitPlayer : public RPBowSceneObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x78
     virtual ~RPBowWaitPlayer();  // offset 0x0, size 0x4

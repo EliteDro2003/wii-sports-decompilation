@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -16,7 +16,7 @@
  * the start of the line, and its model shows whether the D-pad moves or turns
  * the player.
  */
-class RPBowThrowLine : public RPBowDebugObject {
+class RPBowThrowLine : public RPBowSceneObject {
 public:
     // total size: 0x6C
     virtual ~RPBowThrowLine();  // offset 0x0, size 0x4
