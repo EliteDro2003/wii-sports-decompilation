@@ -662,7 +662,6 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     bool isRandom0;
     AnimCurveRandom* pRangeTbl;
     int keySize;
-    u8* pKey0;
     f32 time;
     AnimCurveHeader* pHeader;
     AnimCurveKey* pKeyTbl;
@@ -670,7 +669,6 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     u8* pValue0;
     u32 t;
     int num;
-    u8* pKey1;
     u8* pValue1;
     u16 frame;
     u32 loop;
@@ -678,7 +676,6 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     u16 nextFrame;
     u8 mask;
     u8* pInterp;
-    u8 random0;
     u16 prevFrame;
     pHeader = reinterpret_cast<AnimCurveHeader*>(pCmdList);
     enable = pHeader->kindEnable;
@@ -714,9 +711,8 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                                  prevFrame, nextFrame);
 
     if (exact) {
-        u8* pKey = pKeys + idx * keySize;
-        u8 random = pKey[2];
-        u8* pValue = pKey + 12;
+        u8* pValue = pKeys + idx * keySize + 12;
+        u8 random = (pKeys + idx * keySize)[2];
 
         if (random == 0) {
             for (; mask != 0; mask >>= 1) {
@@ -757,15 +753,11 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     t = static_cast<u32>(65536.0f * (time - prevFrame)) /
             (nextFrame - prevFrame);
 
-    pKey0 = pKeys + idx * keySize;
-    pKey1 = pKeys + (idx + 1) * keySize;
-
-    pValue0 = pKey0 + 12;
-    pInterp = pKey0 + 4;
-    pValue1 = pKey1 + 12;
-    random0 = pKey0[2];
-    isRandom0 = random0 != 0;
-    isRandom1 = pKey1[2] != 0;
+    pValue0 = pKeys + idx * keySize + 12;
+    pInterp = pKeys + idx * keySize + 4;
+    pValue1 = pKeys + (idx + 1) * keySize + 12;
+    isRandom0 = (pKeys + idx * keySize)[2] != 0;
+    isRandom1 = (pKeys + (idx + 1) * keySize)[2] != 0;
 
     if (!isRandom0 && !isRandom1) {
         for (; mask != 0; mask >>= 1) {
@@ -789,7 +781,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         u16 rangeIdx = *reinterpret_cast<u16*>(pValue0);
         u32 rnd;
         u8* pRange = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                      rangeSize, random0,
+                                      rangeSize, (pKeys + idx * keySize)[2],
                                       rangeIdx, loop,
                                       seed, rnd);
 
@@ -813,7 +805,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     } else if (!isRandom0 && isRandom1) {
         u32 rnd;
         u8* pRange = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                      rangeSize, pKey1[2],
+                                      rangeSize, (pKeys + (idx + 1) * keySize)[2],
                                       *reinterpret_cast<u16*>(pValue1), loop1,
                                       seed, rnd);
 
@@ -838,13 +830,13 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         u32 rnd0;
         rangeIdx0 = *reinterpret_cast<u16*>(pValue0);
         u8* pRange0 = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                       rangeSize, random0,
+                                       rangeSize, (pKeys + idx * keySize)[2],
                                        rangeIdx0, loop,
                                        seed, rnd0);
         u32 rnd1;
         rangeIdx1 = *reinterpret_cast<u16*>(pValue1);
         u8* pRange1 = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                       rangeSize, pKey1[2],
+                                       rangeSize, (pKeys + (idx + 1) * keySize)[2],
                                        rangeIdx1, loop1,
                                        seed, rnd1);
 
