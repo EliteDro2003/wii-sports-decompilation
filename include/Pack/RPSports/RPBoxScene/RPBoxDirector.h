@@ -17,10 +17,11 @@
  * - It asks both boxers what they do and keeps the answers (mActions).
  * - It runs one event at a time (EEvent). An event slows the game down, for
  *   example after a dodge or a hard hit.
- * - It updates the status bits (mStatus), for example whether a round runs.
- *   RPBoxMain sets some of them.
+ * - It updates the status bits (mStatus), for example whether the boxers
+ *   fight. RPBoxMain sets some of them.
  *
- * The boxers, the CPU, the camera, the audience and the sound read the results.
+ * RPBoxMain, the boxers, the CPU, the camera, the audience and the sound read
+ * the results.
  *
  * mFlags turns on some rules. The constructor sets only EFlag_Dodge and nothing
  * changes it later, in any mode. So these rules never run:
@@ -46,7 +47,7 @@ public:
         EEvent_DodgeCounter, //!< A counter after a dodge landed
         EEvent_Exhausted,    //!< A boxer has no stamina left, never starts
         EEvent_8,            //!< Same as EEvent_Exhausted, never starts
-        EEvent_StrongHit,    //!< Slow until a boxer is down, never starts
+        EEvent_StrongHit,    //!< Waits for a fall after it, never starts
 
         EEvent_Max
     };
@@ -69,7 +70,7 @@ public:
      * frame. The others stay until the next Calc.
      */
     enum {
-        EStatus_Fight = 1 << 0,        //!< A round runs
+        EStatus_Fight = 1 << 0,        //!< A round runs, no knockdown count
         EStatus_LastFight = 1 << 1,    //!< EStatus_Fight of the last frame
         EStatus_FightStart = 1 << 2,   //!< First frame of EStatus_Fight
         EStatus_Idle = 1 << 3,         //!< No event for 30 frames
@@ -153,7 +154,7 @@ public:
     }
 
     /**
-     * @brief Tells the director that a round runs in this frame
+     * @brief Tells the director that the boxers fight in this frame
      */
     void SetFight() {
         if (!(mStatus & EStatus_LastFight)) {

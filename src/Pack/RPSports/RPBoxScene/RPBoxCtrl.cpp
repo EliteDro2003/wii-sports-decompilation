@@ -181,8 +181,9 @@ void RPBoxCtrl::CalcLean() {
  * @details Index 0 is the Nunchuk and 1 the Wii Remote until the end, where a
  * left-handed boxer swaps them.
  *
- * @bug mLastInputs is already swapped. When the acceleration of one controller
- * is unusable, a left-handed player gets the old tilt of the other controller.
+ * @bug mLastInputs is already swapped. When the acceleration of a controller is
+ * unusable, that hand of a left-handed player gets the old tilt of the other
+ * hand.
  */
 void RPBoxCtrl::CalcPlayer() {
     int channel = GetChannel();
@@ -476,8 +477,9 @@ void RPBoxCtrl::Restart() {
         mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
     } else {
-        // Not a CPU character. RPBoxCtrlCpu::Calc does not run for it, so the
-        // 12 has no effect
+        // A player, who does not need it. In a new scene the CPU gets the 12
+        // too, until the first round starts: RPBoxGlove::Reset sets its index
+        // (unk28) after this
         mpCtrlCpu->mBoxId = 12;
         mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;

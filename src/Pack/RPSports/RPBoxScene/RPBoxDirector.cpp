@@ -58,8 +58,9 @@ inline bool IsStatus(const u32& rStatus, u32 bits) {
 }
 
 /**
- * @brief Slows a strong hit down until a boxer lies on the floor
- * @details Never starts, because EFlag_StrongHit is never set.
+ * @brief Slows a strong hit down and waits until a boxer lies on the floor
+ * @details The slow motion itself ends after about 30 frames. Never starts,
+ * because EFlag_StrongHit is never set.
  *
  * @param frame Frames since the event began, also for the other events
  */

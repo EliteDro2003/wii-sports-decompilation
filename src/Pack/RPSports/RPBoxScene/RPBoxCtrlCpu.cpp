@@ -300,8 +300,8 @@ static inline f32 GetRandomBoth(f32 from, f32 to) {
 
 /**
  * @brief Tests whether the boxers fight right now
- * @details RPBoxMain sets EStatus_Fight while a round runs, and EStatus_Explain
- * while it explains the controls.
+ * @details RPBoxMain sets EStatus_Fight while a round runs, but not during a
+ * knockdown count. It sets EStatus_Explain while it explains the controls.
  */
 static inline bool IsFight(const RPBoxDirector* pDirector) {
     return (pDirector->mStatus & RPBoxDirector::EStatus_Fight) &&
