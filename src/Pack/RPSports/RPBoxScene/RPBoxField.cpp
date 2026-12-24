@@ -34,17 +34,30 @@
 
 // NOTE: The names of the tables, helpers and local classes are guesses.
 
-//! Stiffness of the ropes
+//! Force of the ropes per distance between two neighbor nodes
 static const nw4r::math::_VEC3 ROPE_SPRING = {1.0f, 1.0f, 1.0f};
-//! Part of the speed that the ropes keep
+//! Part of the speed that the ropes keep in each step
 static const nw4r::math::_VEC3 ROPE_DAMP = {0.98f, 0.98f, 0.98f};
+
+//! Height of the floor of the ring
+static const f32 RING_HEIGHT = 8.5f;
+//! Distance of the corners from the center along the X and Z axes
+static const f32 CORNER_DISTANCE = 35.0f;
+
+//! Frames that the big screen shows the live picture
+static const f32 CAPTURE_LENGTH = 1200.0f;
+//! Frames of one movie of the big screen
+static const f32 MOVIE_LENGTH = 800.0f;
+
+//! Hit flag of a leg that touches the floor, the same as in RPBoxLeg.cpp
+static const u32 HIT_FLOOR = 1 << 12;
 
 //! Side of each corner along the X and Z axes
 static const f32 CORNER_SIGNS[RPBoxField::CORNER_MAX][2] = {
     {-1.0f, 1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, -1.0f}};
 
 /**
- * @brief Gets the place of a wall of the gym
+ * @brief Gets a point on a wall of the gym, the last one is the ceiling
  */
 static inline nw4r::math::VEC3 GetWallPos(int i) {
     const nw4r::math::_VEC3 pos[RPBoxField::WALL_MAX] = {{-132.0f, 0.0f, 0.0f},
@@ -55,7 +68,7 @@ static inline nw4r::math::VEC3 GetWallPos(int i) {
     return pos[i];
 }
 
-//! Direction of each rope
+//! Direction of each rope around the Y axis (in degrees)
 static const f32 ROPE_ANGLES[RPBoxField::ROPE_MAX] = {0.0f, 90.0f, 180.0f,
                                                       270.0f};
 //! Place of each rope
@@ -69,9 +82,9 @@ static const char* sModelNames[RPBoxField::EModel_Gym] = {
     "box_ring",     "box_hall",      "box_light",    "box_corner_B",
     "box_corner_R", "box_corner_W1", "box_corner_W2"};
 static const char* sGymModelNames[1] = {"box_gym"};
-//! Names of the light and fog resources
+//! Names of the light and fog resources, by EType
 static const char* sSceneNames[2] = {"box_ring", "box_gym"};
-//! Light files. In the gym, they follow the mode of the main class
+//! Light files: the ring, then the modes from RPBoxMain::EMode_Mitt on
 static const char* sLightFiles[4] = {
     "EnvMain/scene_Light_MainGame.plight",
     "EnvMiniGame/scene_Light_MiniGame03.plight",
@@ -123,6 +136,13 @@ static inline BOOL IsTraining(RPBoxMain::EMode mode) {
     return ret;
 }
 
+/**
+ * @brief Puts the joints of a model at the nodes of the rope
+ * @details The shadow has the same joints, turned flat and at the height of the
+ * floor. Its two end joints keep their rotation.
+ *
+ * @param pModel One of the two models of the rope
+ */
 void RPBoxField::Rope::EditWorldMtx(RPGrpModel* pModel) {
     if (pModel == mpModels[0]) {
         nw4r::math::VEC3 normal(-1.0f * mNormal.x, -1.0f * mNormal.y,
@@ -161,18 +181,25 @@ void RPBoxField::Rope::EditWorldMtx(RPGrpModel* pModel) {
                 pMtx->_23 = pRopeMtx->_23;
             }
 
-            pMtx->_13 = 8.5f;
+            pMtx->_13 = RING_HEIGHT;
         }
     }
 }
 
-// NOTE: The original has no such function, but the constants of ApplyCollision
-// come before the ones of Collide, so something that the linker removed must
-// have used it here. The name is a guess.
+// MATCH: Not in the game, only the order of the constants shows that something
+// used ApplyCollision here. The name is a guess.
 void RPBoxField::Rope::Update() {
     ApplyCollision();
 }
 
+/**
+ * @brief Keeps a sphere inside of the rope
+ * @details Only the direction along the rope and the one away from the ring
+ * count, not the height. Behind the rope, one half of the depth pushes the
+ * sphere back, the other half pushes the two nodes beside it outwards.
+ *
+ * @param pCollider Sphere
+ */
 void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
     nw4r::math::VEC2 pos(nw4r::math::VEC3Dot(&mAxis, &pCollider->mPos),
                          nw4r::math::VEC3Dot(&mNormal, &pCollider->mPos));
@@ -203,14 +230,17 @@ void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
     }
 }
 
+/**
+ * @brief Moves the nodes by the springs between them
+ * @details The springs do not act along the rope. Also clears the pushes, except
+ * the one of the last node, which is not used.
+ */
 void RPBoxField::Rope::Calc() {
     nw4r::math::VEC3 forces[NODE_MAX];
     for (int i = 0; i < NODE_MAX; i++) {
         forces[i] = RPUtlDohMath::VEC3_ZERO;
     }
-    // This does nothing, since the loop has cleared the last force already, but the
-    // original's instruction order needs it. A guess: no form without a repeated
-    // clear matches (about 60 tried).
+    // MATCH: The loop has already cleared this one
     forces[NODE_MAX - 1] = RPUtlDohMath::VEC3_ZERO;
 
     for (int i = 0; i < NODE_MAX - 1; i++) {
@@ -248,6 +278,11 @@ void RPBoxField::Rope::Calc() {
     }
 }
 
+/**
+ * @brief Places the models and puts the nodes at rest
+ * @details The models are calculated once without the callback, which gives the
+ * rest positions of the nodes.
+ */
 void RPBoxField::Rope::Reset() {
     nw4r::math::MTX34 mtx;
     PSMTXRotRad(mtx, 'y', NW4R_MATH_DEG_TO_RAD(ROPE_ANGLES[mNo]));
@@ -285,6 +320,11 @@ void RPBoxField::Rope::Reset() {
     }
 }
 
+/**
+ * @brief Constructor
+ *
+ * @param no Side of the ring: 0 is -Z, 1 is -X, 2 is +Z, 3 is +X
+ */
 RPBoxField::Rope::Rope(u8 no) : mNo(no) {
     RPGrpModelResManager* pManager = RPGrpModelResManager::GetCurrent();
     void* pFile = RPBoxScene::GetStageFile2("G3D/box_ring.brres");
@@ -308,9 +348,13 @@ void RPBoxField::Collider::ClearHit() {
         0.0f;
 }
 
+/**
+ * @brief Creates the description of the collider that others read
+ * @details Its side is 0 for the floor and 1 for a wall.
+ */
 void RPBoxField::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 1;
+    pInfo->kind = RPBoxColliderInfo::EKind_Body;
     pInfo->no = 0;
     pInfo->side = mKind;
     pInfo->part = 0;
@@ -330,6 +374,9 @@ inline void RPBoxField::SetCornerVisible(bool visible) {
     }
 }
 
+/**
+ * @brief Keeps a sphere inside of the ropes, does nothing in the gym
+ */
 inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
     switch (mType) {
     case EType_Ring: {
@@ -345,11 +392,17 @@ inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
     }
 }
 
+/**
+ * @brief Updates the big screen of the hall
+ * @details After a reset it starts with a movie. Then the live picture and the
+ * next movie take turns. With the split screen, the next movie follows directly.
+ */
 void RPBoxField::CalcScreen() {
     mScreenMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
     switch (mScreenMgr.GetState()) {
     case EScreen_Capture: {
+        // Scene 1 of the camera films the ring
         if (mScreenMgr.GetFrame() == 0.0f) {
             mFlags |= EFlag_Capture;
             RPBoxScene::GetInstance()
@@ -358,6 +411,7 @@ void RPBoxField::CalcScreen() {
                 ->unk18->StartScene(1);
         }
 
+        // Swap the movie for the live picture, after the first frames
         if (mScreenMgr.GetPrevState() == EScreen_Movie &&
             mScreenMgr.GetFrame() > 1.0f && mScreenMgr.GetStep() == 0) {
             mpModels[EModel_Hall]->GetModelAnm()->Cancel(
@@ -371,7 +425,7 @@ void RPBoxField::CalcScreen() {
             mpModels[EModel_Hall]->GetModelAnm()->SetUpdateRate(
                 RPGrpModelAnm::Anm_TexSrt, 1, 0.0f);
             mScreenMgr.SetStep(1);
-        } else if (mScreenMgr.GetFrame() >= 1200.0f) {
+        } else if (mScreenMgr.GetFrame() >= CAPTURE_LENGTH) {
             mScreenMgr.ChangeState(EScreen_Movie);
         }
         break;
@@ -380,6 +434,7 @@ void RPBoxField::CalcScreen() {
     case EScreen_Movie: {
         f32 wait = 15.0f;
 
+        // Scene 2 stops the camera. Start the next movie
         if (mScreenMgr.GetFrame() == 0.0f) {
             RPBoxScene::GetInstance()
                 ->GetObjManager()
@@ -402,16 +457,19 @@ void RPBoxField::CalcScreen() {
             mFlags &= ~EFlag_Capture;
         }
 
-        if (IsBetween(mScreenMgr.GetFrame(), wait, 800.0f + wait)) {
+        // The movies follow each other in one animation. The picture stands
+        // still before and after a movie
+        if (IsBetween(mScreenMgr.GetFrame(), wait, MOVIE_LENGTH + wait)) {
             mMovieFrame += RPBoxScene::GetInstance()->GetFrameStep();
         }
 
         mpModels[EModel_Hall]->GetModelAnm()->SetFrame(
-            RPGrpModelAnm::Anm_TexSrt, 0, 800.0f * mMovie + mMovieFrame);
+            RPGrpModelAnm::Anm_TexSrt, 0,
+            MOVIE_LENGTH * mMovie + mMovieFrame);
         mpModels[EModel_Hall]->GetModelAnm()->SetUpdateRate(
             RPGrpModelAnm::Anm_TexSrt, 0, 0.0f);
 
-        if (mScreenMgr.GetFrame() >= 1.0f + (2.0f * wait + 800.0f)) {
+        if (mScreenMgr.GetFrame() >= 1.0f + (2.0f * wait + MOVIE_LENGTH)) {
             if (RPBoxScene::GetInstance()->GetCameraChanger()->GetSplit() ==
                 RPBoxCameraChanger::ESplit_Half) {
                 mScreenMgr.Reset(EScreen_Movie);
@@ -424,12 +482,18 @@ void RPBoxField::CalcScreen() {
     }
 }
 
+/**
+ * @brief Shows the hall, and hides what is between the camera and the ring
+ * @details The ropes and corners on the side of the camera are hidden in the
+ * view of a boxer while RPBoxScene::mIsXluSnap is set, and in a replay.
+ */
 void RPBoxField::HideNear() {
     RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
     RPGrpCamera* pCamera = RPGrpRenderer::GetCurrentCamera();
 
     mpModels[EModel_Hall]->SetVisible(true);
 
+    // Clip tells whether the light is out of the view
     nw4r::math::MTX34 mtx;
     PSMTXTrans(mtx, 0.0f, 55.0f, 0.0f);
     BOOL isClip = RPGrpRenderer::GetCurrentView()->Clip(
@@ -447,6 +511,7 @@ void RPBoxField::HideNear() {
              RPBoxScene::GetInstance()->mIsXluSnap == TRUE) ||
             (i == 0 && RPBoxScene::GetInstance()->GetReplay()->IsPlay())) {
 
+            // GetForward points from the target back to the camera
             if (mType == EType_Ring) {
                 for (int j = 0; j < ROPE_MAX; j++) {
                     if (nw4r::math::VEC3Dot(&mpRopes[j]->mNormal,
@@ -470,6 +535,11 @@ void RPBoxField::HideNear() {
     }
 }
 
+/**
+ * @brief Shows or hides the models for the view that is drawn now
+ * @details EView_1 is the picture of the big screen, without the hall. The field
+ * captures it for the texture of the screen.
+ */
 void RPBoxField::UserDraw() {
     if (!IsActive()) {
         return;
@@ -504,12 +574,21 @@ void RPBoxField::UserDraw() {
     }
 }
 
+/**
+ * @brief Tests whether the live picture of the big screen is needed
+ */
 BOOL RPBoxField::IsDrawCapture() const {
     return mFlags & EFlag_Capture ? TRUE : FALSE;
 }
 
+/**
+ * @brief Called when the scene ends, does nothing
+ */
 void RPBoxField::VF_0x24() {}
 
+/**
+ * @brief Takes the ropes from the replay buffers
+ */
 void RPBoxField::ApplyReplay(f32 index) {
     if (mType != EType_Ring) {
         return;
@@ -519,6 +598,9 @@ void RPBoxField::ApplyReplay(f32 index) {
     }
 }
 
+/**
+ * @brief Stores the ropes in the replay buffers
+ */
 void RPBoxField::StoreReplay(u16 index) {
     if (mType != EType_Ring) {
         return;
@@ -528,6 +610,10 @@ void RPBoxField::StoreReplay(u16 index) {
     }
 }
 
+/**
+ * @brief Updates the models of the place and adds them for drawing
+ * @details In the gym it also holds the noise of the gym.
+ */
 void RPBoxField::VF_0x20() {
     switch (mType) {
     case EType_Ring: {
@@ -555,6 +641,9 @@ void RPBoxField::VF_0x20() {
     }
 }
 
+/**
+ * @brief Moves the ropes by the pushes of this step
+ */
 void RPBoxField::ApplyCollision() {
     switch (mType) {
     case EType_Ring: {
@@ -570,6 +659,9 @@ void RPBoxField::ApplyCollision() {
     }
 }
 
+/**
+ * @brief Keeps a rigid body above the floor and inside of the walls of the gym
+ */
 void RPBoxField::CollideRigid(RPUtlRigidCollider* pRigid) {
     pRigid->Collide(mpFloor, 1.0f);
 
@@ -586,6 +678,9 @@ void RPBoxField::CollideRigid(RPUtlRigidCollider* pRigid) {
     }
 }
 
+/**
+ * @brief Keeps a sphere above the floor and inside of the walls of the gym
+ */
 void RPBoxField::CollideSphere(RPUtlCollider* pCollider) {
     RPUtlCollider::Collide(pCollider, mpFloor, 1.0f);
 
@@ -602,6 +697,9 @@ void RPBoxField::CollideSphere(RPUtlCollider* pCollider) {
     }
 }
 
+/**
+ * @brief Keeps a boxer above the floor and inside of the ropes
+ */
 void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
     RPUtlCollider::Collide(pBoxer->mpHead->mpCollider, mpFloor, 1.0f);
     pBoxer->mpBody->mpRigid->Collide(mpFloor, 1.0f);
@@ -611,10 +709,12 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
     }
     for (int i = 0; i < 2; i++) {
         if (pBoxer->mpLegs[i]->mpRigid->Collide(mpFloor, 1.0f)) {
-            pBoxer->mpLegs[i]->SetHitFlag(0x1000);
+            pBoxer->mpLegs[i]->SetHitFlag(HIT_FLOOR);
         }
     }
 
+    // One sphere at the body and one at the head for the ropes. The boxer gets
+    // the push of both
     if (mType == EType_Ring) {
         RPUtlCollider collider;
         collider.ResetHit();
@@ -638,6 +738,10 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
     }
 }
 
+/**
+ * @brief Moves the ropes and clears the hit of the floor
+ * @details Called at the start of each step, before the collisions are tested.
+ */
 void RPBoxField::CalcCollision() {
     switch (mType) {
     case EType_Ring: {
@@ -656,6 +760,9 @@ end:
     mpFloor->ClearHit();
 }
 
+/**
+ * @brief Moves the floor to the height of the first boxer
+ */
 void RPBoxField::VF_0x1C() {
     nw4r::math::VEC3 pos(
         0.0f, RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0)->mMtx._13,
@@ -663,6 +770,9 @@ void RPBoxField::VF_0x1C() {
     mpFloor->SetPos(pos);
 }
 
+/**
+ * @brief Updates the big screen, does nothing in the gym
+ */
 void RPBoxField::VF_0x18() {
     switch (mType) {
     case EType_Ring: {
@@ -676,6 +786,9 @@ void RPBoxField::VF_0x18() {
     CalcScreen();
 }
 
+/**
+ * @brief Sets the place for the mode, with its light, fog and colliders
+ */
 void RPBoxField::VF_0x14() {
     RPBoxMain::EMode mode = RPBoxScene::GetInstance()->GetMain()->GetMode();
     mType = IsTraining(mode) ? EType_Gym : EType_Ring;
@@ -728,6 +841,9 @@ void RPBoxField::VF_0x14() {
     }
 }
 
+/**
+ * @brief Loads the models and animations of both places
+ */
 void RPBoxField::VF_0x10() {
     RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
 
@@ -741,9 +857,9 @@ void RPBoxField::VF_0x10() {
 
         if (i != 0 && i >= EModel_CornerB) {
             int corner = i - EModel_CornerB;
-            mCornerPos[corner].x = 35.0f * CORNER_SIGNS[corner][0];
-            mCornerPos[corner].z = 35.0f * CORNER_SIGNS[corner][1];
-            mCornerPos[corner].y = 8.5f;
+            mCornerPos[corner].x = CORNER_DISTANCE * CORNER_SIGNS[corner][0];
+            mCornerPos[corner].z = CORNER_DISTANCE * CORNER_SIGNS[corner][1];
+            mCornerPos[corner].y = RING_HEIGHT;
         }
 
         mpModels[i]->SetDrawGroup(0);
@@ -751,6 +867,7 @@ void RPBoxField::VF_0x10() {
 
     mpModels[EModel_Hall]->SetPriorityOpa(14);
     mpModels[EModel_Hall]->SetPriorityXlu(14);
+    // Big screen: animation 0 is for the movies, 1 for the live picture
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_TexSrt, 2);
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
@@ -786,6 +903,9 @@ void RPBoxField::VF_0x10() {
     }
 }
 
+/**
+ * @brief Creates the colliders and the texture of the big screen
+ */
 void RPBoxField::VF_0xC() {
     mpFloor = new Collider(this, 0);
     mpFloor->VF_0xC();
@@ -803,6 +923,7 @@ void RPBoxField::VF_0xC() {
         GX_TF_RGB565);
     mpCapture->GetCapTexture()->setWrapS(GX_REPEAT);
     mpCapture->GetCapTexture()->setWrapT(GX_REPEAT);
+    // The capture also clears the alpha and the Z buffer
     mpCapture->SetEfbFlags(6);
 
     GXColor color = {0, 0, 0, 0};

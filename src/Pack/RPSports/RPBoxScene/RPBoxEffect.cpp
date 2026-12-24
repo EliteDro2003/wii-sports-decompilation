@@ -826,7 +826,7 @@ void RPBoxEffect::Calc() {
 }
 
 /**
- * @brief Resets the life rings, ends the sweat loop and clears the replay buffer
+ * @brief Resets the life rings, the sweat loop and the replay buffer
  */
 void RPBoxEffect::Reset() {
     mSeTimer = 0;
