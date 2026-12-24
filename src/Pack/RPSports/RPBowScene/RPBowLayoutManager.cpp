@@ -43,7 +43,7 @@ void RPBowLayoutManager::DestroyInstance() {
 RPBowLayoutManager::~RPBowLayoutManager() {}
 
 // Whether the scorecard shows Golf (1) or Bowling (0)
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 extern "C" {
 
@@ -52,7 +52,7 @@ extern "C" {
  */
 void fn_8034FBE8(RPBowLayoutManager* pSet, u8 scene0, u8 scene1, RPGrpScreen* pScreen,
                  u8 scene2, u8 scene3, u8 scene4) {
-    lbl_804BF6E8 = 0;
+    gLayoutSport = 0;
 
     pSet->_04[0] = scene0;
     pSet->_04[1] = scene1;

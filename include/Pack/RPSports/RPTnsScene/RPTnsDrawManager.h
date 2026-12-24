@@ -16,14 +16,36 @@ class RPTnsCameraManager;
 // guesses.
 
 /**
- * @brief Owner of the screens and the cameras
+ * @brief Owner of the screens, the views, the cameras and the light
+ *
+ * @details RPTnsMain has one. The court has two views: view 0 fills the screen,
+ * or its left half when the screen is split, and view 1 is the right half.
+ *
+ * The constructor creates these views of RPGrpRenderer. They are drawn in the
+ * order of their numbers:
+ * - 0, 1: the court, one for each camera manager
+ * - 2, 3: draw scenes 1 and 2 with the same cameras, for effects that only one
+ *   view shows (RPTnsPlayer::mpEffects)
+ * - 4, 5: 2D, one for each half. UserDraw has nothing for them
+ * - 6: 2D, the line between the halves
+ * - 7: 2D, the layouts and their effects
+ * - 8: 2D. UserDraw has nothing for it
  */
 class RPTnsDrawManager : public RP_DEBUG_STUB_2 {
 public:
     enum { cViewNum = 2, cLightNum = 3 };
 
     /**
-     * @brief Light files of a court
+     * @brief Light settings, for SetLight
+     */
+    enum ELight {
+        ELight_Court,    //!< Court of the game. SetLight checks its type
+        ELight_Select,   //!< Position select
+        ELight_Training, //!< Training court
+    };
+
+    /**
+     * @brief Files of one light setting
      */
     struct Light {
         void* pLight;    // at 0x0, .blight
@@ -38,51 +60,20 @@ public:
     void LoadBloom();
     void Reset();
     void Calc();
-    /**
-     * @brief Updates the cameras after the objects
-     */
     void CalcView();
     void UserDraw();
 
-    /**
-     * @brief Sets the light of the court
-     *
-     * @param light Light, where 0 also picks the light of the training court
-     */
     void SetLight(int light);
-    /**
-     * @brief Splits the screen for two views
-     */
     void SetSplit(BOOL split);
 
-    /**
-     * @brief Turns the depth of field off
-     */
     void DisableDof();
-    /**
-     * @brief Turns the depth of field on
-     */
     void EnableDof();
 
-    /**
-     * @brief Converts a position in the world to the layout screen
-     *
-     * @return Whether the position is in the view
-     */
     BOOL WorldToScreen(int view, const nw4r::math::VEC3* pPos,
                        nw4r::math::VEC3* pOut) const;
-    /**
-     * @brief Converts a position in the world to screen ratios
-     */
     void WorldToRatio(int view, const nw4r::math::VEC3* pPos,
                       nw4r::math::VEC3* pOut) const;
 
-    /**
-     * @brief Scales the X of a layout position to the TV mode
-     *
-     * @param pPos Position for a widescreen layout
-     * @param pOut Output position, which may be the same as pPos
-     */
     void AdjustAspect(const nw4r::math::VEC3* pPos,
                       nw4r::math::VEC3* pOut) const;
 
@@ -91,13 +82,13 @@ public:
     }
 
 public:
-    RPGrpScreen* mpRootScreen;                      // at 0x4
-    RPGrpScreen* mpViewScreens[cViewNum];           // at 0x8
-    RPGrpScreen* mpWholeScreen;                     // at 0x10
-    RPGrpScreen* mpLayoutScreen;                    // at 0x14
+    RPGrpScreen* mpRootScreen;                      // at 0x4, parent of all
+    RPGrpScreen* mpViewScreens[cViewNum];           // at 0x8, views 0 to 5
+    RPGrpScreen* mpWholeScreen;                     // at 0x10, views 6 and 8
+    RPGrpScreen* mpLayoutScreen;                    // at 0x14, view 7
     RPTnsCameraManager* mpCameraManagers[cViewNum]; // at 0x18
-    BOOL mIsSplit;                                  // at 0x20
-    Light mLights[cLightNum];                       // at 0x24
+    BOOL mIsSplit;                                  // at 0x20, see SetSplit
+    Light mLights[cLightNum];                       // at 0x24, see ELight
 };
 
 //! @}

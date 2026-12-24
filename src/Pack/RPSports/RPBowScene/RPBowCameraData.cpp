@@ -7,29 +7,44 @@
 #include <cstdio>
 #include <cstring>
 
+// Draws a line of debug text
 extern "C" void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color,
                             BOOL shadow, f32 scale);
 
 /**
- * @brief Blends the position and angles of two nodes into a third
+ * @brief Blends the positions and angles of two nodes into a third
+ *
+ * @param t 0 for the first node, 1 for the last
  */
 static inline void interpolateNode(CameraAnimNode* pNode,
                                    const CameraAnimNode* pFirst,
                                    const CameraAnimNode* pLast, f32 t) {
-    pNode->startPosX = pFirst->startPosX + t * (pLast->startPosX - pFirst->startPosX);
-    pNode->startPosY = pFirst->startPosY + t * (pLast->startPosY - pFirst->startPosY);
-    pNode->startPosZ = pFirst->startPosZ + t * (pLast->startPosZ - pFirst->startPosZ);
-    pNode->endPosX = pFirst->endPosX + t * (pLast->endPosX - pFirst->endPosX);
-    pNode->endPosY = pFirst->endPosY + t * (pLast->endPosY - pFirst->endPosY);
-    pNode->endPosZ = pFirst->endPosZ + t * (pLast->endPosZ - pFirst->endPosZ);
-    pNode->startPitch = pFirst->startPitch + t * (pLast->startPitch - pFirst->startPitch);
-    pNode->startYaw = pFirst->startYaw + t * (pLast->startYaw - pFirst->startYaw);
-    pNode->endPitch = pFirst->endPitch + t * (pLast->endPitch - pFirst->endPitch);
-    pNode->endYaw = pFirst->endYaw + t * (pLast->endYaw - pFirst->endYaw);
+    pNode->startPosX =
+        pFirst->startPosX + t * (pLast->startPosX - pFirst->startPosX);
+    pNode->startPosY =
+        pFirst->startPosY + t * (pLast->startPosY - pFirst->startPosY);
+    pNode->startPosZ =
+        pFirst->startPosZ + t * (pLast->startPosZ - pFirst->startPosZ);
+    pNode->endPosX =
+        pFirst->endPosX + t * (pLast->endPosX - pFirst->endPosX);
+    pNode->endPosY =
+        pFirst->endPosY + t * (pLast->endPosY - pFirst->endPosY);
+    pNode->endPosZ =
+        pFirst->endPosZ + t * (pLast->endPosZ - pFirst->endPosZ);
+    pNode->startPitch =
+        pFirst->startPitch + t * (pLast->startPitch - pFirst->startPitch);
+    pNode->startYaw =
+        pFirst->startYaw + t * (pLast->startYaw - pFirst->startYaw);
+    pNode->endPitch =
+        pFirst->endPitch + t * (pLast->endPitch - pFirst->endPitch);
+    pNode->endYaw =
+        pFirst->endYaw + t * (pLast->endYaw - pFirst->endYaw);
 }
 
 /**
  * @brief Prints the current animation's name and progress to the screen
+ *
+ * The lines are the camera name, the rate, the final rate and the rate scale.
  */
 void RPBowCameraData::debugPrintCameraInfo() {
     char buffer[256];
@@ -51,7 +66,9 @@ void RPBowCameraData::debugPrintCameraInfo() {
 }
 
 /**
- * @brief Interpolates a node's position and angles into a camera pose
+ * @brief Gets the camera pose at a point of an animation
+ *
+ * @param progress 0 for the start of the move, 1 for its end
  */
 void RPBowCameraData::calculateCameraPose(CameraState* pState,
                                           const CameraAnimNode* pNode,
@@ -69,6 +86,7 @@ void RPBowCameraData::calculateCameraPose(CameraState* pState,
     f32 pitch = progress * (endPitch - startPitch) + startPitch;
     f32 yaw = progress * (endYaw - startYaw) + startYaw;
 
+    // The quarter turn makes a pitch of 0 look straight ahead
     nw4r::math::VEC3 dir(std::sinf(pitch - 1.570795f) * std::sinf(yaw),
                          std::cosf(pitch - 1.570795f),
                          std::sinf(pitch - 1.570795f) * std::cosf(yaw));
@@ -76,13 +94,16 @@ void RPBowCameraData::calculateCameraPose(CameraState* pState,
     pState->target = pState->pos + dir;
     pState->up = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
     pState->fov = pNode->fov;
-    pState->projType = 2;
+    pState->projType = RPGrpCamera::ECameraType_LookAt;
     pState->pos += pNode->posOffset;
     pState->target += pNode->posOffset;
 }
 
 /**
  * @brief Advances the current camera animation by one frame
+ *
+ * Starts the next animation when this one ends and has a next one. The end
+ * demo also fades at each change of view.
  */
 void RPBowCameraData::updateCameraAnimation() {
     CameraAnimNode* pNode = &nodes[currentNodeIdx];
@@ -90,7 +111,7 @@ void RPBowCameraData::updateCameraAnimation() {
     f32 prevTime = timeState.linearTime;
     f32 step = 1.0f / pNode->durationFrames;
 
-    if (!pNode->flags && !timeState.isPaused) {
+    if (!pNode->isStill && !timeState.isPaused) {
         timeState.linearTime = prevTime + step;
     }
 
@@ -98,6 +119,7 @@ void RPBowCameraData::updateCameraAnimation() {
         timeState.linearTime = 1.0f;
     }
 
+    // Add this frame's part of the speed curve
     f32 ease = pNode->easeStart +
                timeState.linearTime * (pNode->easeEnd - pNode->easeStart);
     f32 delta = timeState.linearTime - prevTime;
@@ -118,7 +140,7 @@ void RPBowCameraData::updateCameraAnimation() {
     }
 
     if (pNode->nextNodeIdx != 0 && timeState.linearTime + step >= 1.0f) {
-        if (pNode->nextNodeIdx - 9 <= 2) {
+        if (pNode->nextNodeIdx - ENode_Result <= ENode_Result2 - ENode_Result) {
             GXColor color = {255, 255, 255, 255};
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartFade(
                 1, 0, color);
@@ -128,25 +150,26 @@ void RPBowCameraData::updateCameraAnimation() {
     }
 }
 
-/**
- * @brief Tells whether the current animation has finished
- */
 bool RPBowCameraData::isCameraAnimFinished() {
     return timeState.linearTime >= 0.999f;
 }
 
 /**
- * @brief Computes each animation's easing normalization factor
+ * @brief Computes the normalization factor of every animation
+ *
+ * Sums the speed curve in steps of 0.01. The frames of an animation use other
+ * steps, so its last pose is close to the end pose, but not exactly there.
  */
 void RPBowCameraData::initCameraAnimations() {
     CameraAnimNode* pNode = nodes;
 
-    for (int i = 0; i < 52; i++, pNode++) {
+    for (int i = 0; i < ENode_Max; i++, pNode++) {
         f32 step = 0.01f;
         f32 sum = 0.0f;
 
         for (f32 t = 0.0f; t <= 1.0f; t += step) {
-            f32 ease = pNode->easeStart + t * (pNode->easeEnd - pNode->easeStart);
+            f32 ease =
+                pNode->easeStart + t * (pNode->easeEnd - pNode->easeStart);
             f32 rate = step * (std::sinf(3.14159f * ease) *
                                std::sinf(3.14159f * ease));
             sum += rate;
@@ -156,36 +179,37 @@ void RPBowCameraData::initCameraAnimations() {
     }
 }
 
-/**
- * @brief Starts a camera animation
- */
 void RPBowCameraData::setCameraAnimationNode(s32 nodeIndex) {
     startNode(nodeIndex);
 }
 
 /**
- * @brief Resets the controller to the first animation
+ * @brief Starts the first animation and computes the normalization factors
  */
 void RPBowCameraData::resetCameraController() {
-    startNode(0);
+    startNode(ENode_Idle);
     initCameraAnimations();
 }
 
 /**
  * @brief Fills the table of camera animations
+ *
+ * The other animations start as a copy, most of them of IDLE. The 100PIN
+ * animations are set for the first and the last stage of Power Throws. The
+ * stages between them are a blend.
  */
 void RPBowCameraData::setupCameraNodes() {
     std::memset(nodes, 0, sizeof(nodes));
 
-    CameraAnimNode* pNode = &nodes[0];
+    CameraAnimNode* pNode = &nodes[ENode_Idle];
     std::strcpy(pNode->name, "IDLE");
     pNode->fov = 45.0f;
     pNode->easeStart = 0.0f;
     pNode->easeEnd = 1.0f;
     pNode->durationFrames = 60.0f;
 
-    pNode = &nodes[1];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Opening1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "OPENING_1");
     pNode->fov = 40.0f;
     pNode->easeStart = 0.5f;
@@ -202,8 +226,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -7.0f;
     pNode->endYaw = -0.0f;
 
-    pNode = &nodes[2];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Opening2];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "OPENING_2");
     pNode->fov = 45.0f;
     pNode->easeStart = 0.5f;
@@ -220,8 +244,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -5.0f;
     pNode->endYaw = -27.0f;
 
-    pNode = &nodes[3];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Opening3];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "OPENING_3");
     pNode->fov = 40.0f;
     pNode->easeStart = 0.5f;
@@ -238,11 +262,11 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -30.0f;
     pNode->endYaw = -0.0f;
 
-    pNode = &nodes[4];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_ThrowStart];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "THROWSTART");
     pNode->fov = 39.0f;
-    pNode->flags = 1;
+    pNode->isStill = true;
     pNode->startPosX = 5.5f;
     pNode->startPosY = 4.2f;
     pNode->startPosZ = 1.0f;
@@ -254,8 +278,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = 0.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[5];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_TrialStageInfo];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "TRIAL_STAGEINFO");
     pNode->fov = 40.0f;
     pNode->easeStart = 0.5f;
@@ -272,10 +296,10 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = 0.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[6];
-    *pNode = nodes[5];
+    pNode = &nodes[ENode_TrialNextStageInfo];
+    *pNode = nodes[ENode_TrialStageInfo];
     std::strcpy(pNode->name, "TRIAL_NEXTSTAGEINFO");
-    pNode->nextNodeIdx = 5;
+    pNode->nextNodeIdx = ENode_TrialStageInfo;
     pNode->easeStart = 0.5f;
     pNode->easeEnd = 0.9f;
     pNode->durationFrames = 90.0f;
@@ -290,8 +314,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = 3.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[7];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_GateStageInfo];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "GATE_STATEINFO");
     pNode->fov = 35.0f;
     pNode->easeStart = 0.5f;
@@ -308,10 +332,10 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -20.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[8];
-    *pNode = nodes[7];
+    pNode = &nodes[ENode_GateNextStageInfo];
+    *pNode = nodes[ENode_GateStageInfo];
     std::strcpy(pNode->name, "GATE_NEXTSTATEINFO");
-    pNode->nextNodeIdx = 7;
+    pNode->nextNodeIdx = ENode_GateStageInfo;
     pNode->easeStart = 0.5f;
     pNode->easeEnd = 0.8f;
     pNode->durationFrames = 80.0f;
@@ -326,10 +350,10 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -20.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[9];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Result];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "RESULT");
-    pNode->nextNodeIdx = 10;
+    pNode->nextNodeIdx = ENode_Result1;
     pNode->fov = 45.0f;
     pNode->easeStart = 0.5f;
     pNode->easeEnd = 0.5f;
@@ -345,10 +369,10 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -10.0f;
     pNode->endYaw = 28.0f;
 
-    pNode = &nodes[10];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Result1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "RESULT_1");
-    pNode->nextNodeIdx = 11;
+    pNode->nextNodeIdx = ENode_Result2;
     pNode->fov = 35.0f;
     pNode->easeStart = 0.4f;
     pNode->easeEnd = 0.6f;
@@ -364,10 +388,10 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -30.0f;
     pNode->endYaw = 213.0f;
 
-    pNode = &nodes[11];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_Result2];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "RESULT_2");
-    pNode->nextNodeIdx = 9;
+    pNode->nextNodeIdx = ENode_Result;
     pNode->fov = 47.0f;
     pNode->easeStart = 0.5f;
     pNode->easeEnd = 0.7f;
@@ -383,8 +407,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -9.0f;
     pNode->endYaw = -0.0f;
 
-    pNode = &nodes[12];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinStageInfo];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_STAGEINFO[0]");
     pNode->fov = 35.0f;
     pNode->easeStart = 0.0f;
@@ -401,8 +425,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -50.0f;
     pNode->endYaw = 0.0f;
 
-    pNode = &nodes[21];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinStageInfo + STAGE_NUM - 1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_STAGEINFO[9]");
     pNode->fov = 35.0f;
     pNode->easeStart = 0.0f;
@@ -419,17 +443,17 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -49.0f;
     pNode->endYaw = 0.0f;
 
-    for (int i = 1; i < 9; i++) {
-        pNode = &nodes[i + 12];
+    for (int i = 1; i < STAGE_NUM - 1; i++) {
+        pNode = &nodes[ENode_100PinStageInfo + i];
         f32 t = i / 9.0f;
-        *pNode = nodes[12];
+        *pNode = nodes[ENode_100PinStageInfo];
         std::sprintf(pNode->name, "100PIN_STAGEINFO[%d]", i);
-        interpolateNode(pNode, &nodes[12], &nodes[21], t);
+        interpolateNode(pNode, &nodes[ENode_100PinStageInfo],
+                        &nodes[ENode_100PinStageInfo + STAGE_NUM - 1], t);
     }
 
-
-    pNode = &nodes[22];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinReplay1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_REPLAY1[0]");
     pNode->fov = 40.0f;
     pNode->easeStart = 0.5f;
@@ -446,8 +470,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -38.0f;
     pNode->endYaw = 20.0f;
 
-    pNode = &nodes[31];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinReplay1 + STAGE_NUM - 1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_REPLAY1[9]");
     pNode->fov = 45.0f;
     pNode->easeStart = 0.5f;
@@ -464,17 +488,17 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -40.0f;
     pNode->endYaw = 14.0f;
 
-    for (int i = 1; i < 9; i++) {
-        pNode = &nodes[i + 22];
+    for (int i = 1; i < STAGE_NUM - 1; i++) {
+        pNode = &nodes[ENode_100PinReplay1 + i];
         f32 t = i / 9.0f;
-        *pNode = nodes[22];
+        *pNode = nodes[ENode_100PinReplay1];
         std::sprintf(pNode->name, "100PIN_REPLAY1[%d]", i);
-        interpolateNode(pNode, &nodes[22], &nodes[31], t);
+        interpolateNode(pNode, &nodes[ENode_100PinReplay1],
+                        &nodes[ENode_100PinReplay1 + STAGE_NUM - 1], t);
     }
 
-
-    pNode = &nodes[32];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinReplay2];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_REPLAY2[0]");
     pNode->fov = 45.0f;
     pNode->easeStart = 0.5f;
@@ -491,8 +515,8 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -33.0f;
     pNode->endYaw = 160.0f;
 
-    pNode = &nodes[41];
-    *pNode = nodes[0];
+    pNode = &nodes[ENode_100PinReplay2 + STAGE_NUM - 1];
+    *pNode = nodes[ENode_Idle];
     std::strcpy(pNode->name, "100PIN_REPLAY2[9]");
     pNode->fov = 45.0f;
     pNode->easeStart = 0.5f;
@@ -509,41 +533,47 @@ void RPBowCameraData::setupCameraNodes() {
     pNode->endPitch = -28.0f;
     pNode->endYaw = 161.33f;
 
-    for (int i = 1; i < 9; i++) {
-        pNode = &nodes[i + 32];
+    for (int i = 1; i < STAGE_NUM - 1; i++) {
+        pNode = &nodes[ENode_100PinReplay2 + i];
         f32 t = i / 9.0f;
-        *pNode = nodes[32];
+        *pNode = nodes[ENode_100PinReplay2];
         std::sprintf(pNode->name, "100PIN_REPLAY2[%d]", i);
-        interpolateNode(pNode, &nodes[32], &nodes[41], t);
+        interpolateNode(pNode, &nodes[ENode_100PinReplay2],
+                        &nodes[ENode_100PinReplay2 + STAGE_NUM - 1], t);
     }
 
-    // Move the views closer for each later stage
-    for (int i = 10; i < 22; i++) {
+    // Move the stage views away from the player, further for each later stage.
+    // The loop starts two nodes early, so RESULT_1 and RESULT_2 also move, by
+    // 2.88 and -0.12. That looks like a mistake.
+    for (int i = ENode_Result1; i < ENode_100PinReplay1; i++) {
         pNode = &nodes[i];
-        int n = (i - 12) % 10;
+        int n = (i - ENode_100PinStageInfo) % STAGE_NUM;
         pNode->startPosZ += 3.0f * -n - 3.12f;
         pNode->endPosZ += 3.0f * -n - 3.12f;
     }
 
-    for (int i = 0; i < 10; i++) {
-        nodes[i + 42] = nodes[i + 12];
-        std::sprintf(nodes[i + 42].name, "100PIN_REPLAY3[%d]", i);
+    // The last replay stands still. It has the length and the field of view of
+    // the stage view.
+    for (int i = 0; i < STAGE_NUM; i++) {
+        nodes[ENode_100PinReplay3 + i] = nodes[ENode_100PinStageInfo + i];
+        std::sprintf(nodes[ENode_100PinReplay3 + i].name, "100PIN_REPLAY3[%d]",
+                     i);
     }
 
-    nodes[42].startPosX = 0.0f;
-    nodes[42].startPosY = 10.0f;
-    nodes[42].startPosZ = -173.0f;
-    nodes[42].startPitch = -32.0f;
-    nodes[42].startYaw = 0.0f;
+    nodes[ENode_100PinReplay3].startPosX = 0.0f;
+    nodes[ENode_100PinReplay3].startPosY = 10.0f;
+    nodes[ENode_100PinReplay3].startPosZ = -173.0f;
+    nodes[ENode_100PinReplay3].startPitch = -32.0f;
+    nodes[ENode_100PinReplay3].startYaw = 0.0f;
 
-    nodes[51].startPosX = 0.0f;
-    nodes[51].startPosY = 32.0f;
-    nodes[51].startPosZ = -160.0f;
-    nodes[51].startPitch = -40.0f;
-    nodes[51].startYaw = 0.0f;
+    nodes[ENode_100PinReplay3 + STAGE_NUM - 1].startPosX = 0.0f;
+    nodes[ENode_100PinReplay3 + STAGE_NUM - 1].startPosY = 32.0f;
+    nodes[ENode_100PinReplay3 + STAGE_NUM - 1].startPosZ = -160.0f;
+    nodes[ENode_100PinReplay3 + STAGE_NUM - 1].startPitch = -40.0f;
+    nodes[ENode_100PinReplay3 + STAGE_NUM - 1].startYaw = 0.0f;
 
-    for (int i = 0; i < 10; i++) {
-        pNode = &nodes[i + 42];
+    for (int i = 0; i < STAGE_NUM; i++) {
+        pNode = &nodes[ENode_100PinReplay3 + i];
         pNode->endPosX = pNode->startPosX;
         pNode->endPosY = pNode->startPosY;
         pNode->endPosZ = pNode->startPosZ;
@@ -551,10 +581,11 @@ void RPBowCameraData::setupCameraNodes() {
         pNode->endYaw = pNode->startYaw;
     }
 
-    for (int i = 1; i < 9; i++) {
-        pNode = &nodes[i + 42];
+    for (int i = 1; i < STAGE_NUM - 1; i++) {
+        pNode = &nodes[ENode_100PinReplay3 + i];
         f32 t = i / 9.0f;
-        *pNode = nodes[42];
-        interpolateNode(pNode, &nodes[42], &nodes[51], t);
+        *pNode = nodes[ENode_100PinReplay3];
+        interpolateNode(pNode, &nodes[ENode_100PinReplay3],
+                        &nodes[ENode_100PinReplay3 + STAGE_NUM - 1], t);
     }
 }

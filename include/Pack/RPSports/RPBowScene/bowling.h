@@ -2262,7 +2262,7 @@ public:
 };
 
 // The scene's sound state (scene offset 0xA0, 0x538 bytes; set up by
-// fn_80323228). The name is a guess.
+// RPBowCtrlInit). The name is a guess.
 class RPBowSoundManager : public IRPSysHostIOSocket {
 public:
     virtual ~RPBowSoundManager();

@@ -187,12 +187,12 @@ void RPBoxCameraNormal::CalcEvent() {
     mEventTo.up = static_cast<const RPGrpCamera*>(this)->GetUp();
 
     switch (RPBoxScene::GetInstance()->GetDirector()->GetEvent()) {
-    case RPBoxDirector::EEvent_1: {
+    case RPBoxDirector::EEvent_DodgeCamera: {
         if (frame == 0.0f) {
             int other = (RPBoxScene::GetInstance()
                              ->GetDirector()
                              ->GetActions()
-                             .action2 &
+                             .dodge &
                          1) ^
                         1;
             u8 no = other == 0;
@@ -258,9 +258,11 @@ void RPBoxCameraNormal::CalcEvent() {
         } else {
             // An eighth of a turn around the target
             f32 turn =
-                sCurveTurn.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+                sCurveTurn.Get(
+                    RPBoxScene::GetInstance()->GetDirector()->mEventRatio);
             f32 back =
-                sCurveBack.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+                sCurveBack.Get(
+                    RPBoxScene::GetInstance()->GetDirector()->mEventRatio);
 
             nw4r::math::VEC3 diff =
                 mEventFrom.pos -
@@ -279,23 +281,23 @@ void RPBoxCameraNormal::CalcEvent() {
 
         nw4r::math::VEC3 target;
         RPBoxVec3Lerp(&target,
-                      RPBoxScene::GetInstance()->GetDirector()->unk24,
+                      RPBoxScene::GetInstance()->GetDirector()->mEventRatio,
                       mEventFrom.target, mEventTo.target);
         SetPosition(mView.pos);
         SetTarget(target);
         break;
     }
 
-    case RPBoxDirector::EEvent_2: {
+    case RPBoxDirector::EEvent_DodgeWait: {
         SaveView();
-        if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
+        if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
                 mpBoxer->mSlot)) {
             mCloseGoal = 1.0f;
         }
         break;
     }
 
-    case RPBoxDirector::EEvent_7: {
+    case RPBoxDirector::EEvent_Exhausted: {
         SaveView();
         break;
     }
@@ -405,11 +407,11 @@ void RPBoxCameraNormal::CalcFollow() {
 
     // IsAction30 is never true in this game
     bool isOther =
-        !RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+        !RPBoxScene::GetInstance()->GetDirector()->IsTired(
             mpBoxer->mSlot) &&
-        RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+        RPBoxScene::GetInstance()->GetDirector()->IsTired(
             1 - mpBoxer->mSlot);
-    bool isSelf = RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+    bool isSelf = RPBoxScene::GetInstance()->GetDirector()->IsTired(
         mpBoxer->mSlot);
     if (isOther) {
         mCloseGoal = 1.0f;
@@ -421,7 +423,7 @@ void RPBoxCameraNormal::CalcFollow() {
     // Further back when a boxer is down, and after a round
     f32 back = 0.0f;
     f32 tilt = 0.0f;
-    if (RPBoxScene::GetInstance()->GetDirector()->GetActions().action8 != 0) {
+    if (RPBoxScene::GetInstance()->GetDirector()->GetActions().down != 0) {
         back = 0.6f;
         tilt = 0.15f;
     } else if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_RoundEnd) {

@@ -133,7 +133,7 @@ void RPBoxEffect::CalcRing() {
 
     BOOL isDamage = mpBoxer->IsAction(13) &&
                     (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                     RPBoxDirector::EStatus_0);
+                     RPBoxDirector::EStatus_Fight);
     BOOL isAction7 = mpBoxer->IsAction(7);
 
     BOOL isShow = FALSE;

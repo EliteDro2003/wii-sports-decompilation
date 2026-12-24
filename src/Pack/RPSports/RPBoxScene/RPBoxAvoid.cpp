@@ -35,7 +35,7 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
                       const nw4r::math::MTX34* pMtx,
                       const nw4r::math::MTX34* pInvMtx, BOOL avoid) {
     if (!mEnable || !RPBoxScene::GetInstance()->GetDirector()->IsFlag(
-                        RPBoxDirector::EFlag_3)) {
+                        RPBoxDirector::EFlag_Dodge)) {
         mStateMgr.Reset(EState_Follow);
         return;
     }

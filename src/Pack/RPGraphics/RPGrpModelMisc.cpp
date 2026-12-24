@@ -2,6 +2,9 @@
 
 #include <egg/core.h>
 
+// This file is not linked. The original has these definitions at the end of
+// RPGrpModelManager.cpp, which has a copy of them.
+
 /**
  * @brief File extension for RPGrpModelMisc binaries
  */

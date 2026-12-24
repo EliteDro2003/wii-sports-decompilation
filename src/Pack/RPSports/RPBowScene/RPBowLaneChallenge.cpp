@@ -32,8 +32,10 @@ extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             void* p254, f32 param294, void* p25C);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
-extern "C" void fn_80340C48(RPBowChallengeDataManager* pMgr);
-extern "C" void fn_80340FEC(RPBowChallengeDataManager* pMgr);
+extern "C" void
+RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
+extern "C" void
+RPBowChallengeDataManagerSaveObstacles(RPBowChallengeDataManager* pMgr);
 
 static inline void ConstructPin(PinPhysicsBody* pPin,
                                 BowlingPhysicsData* pData) {
@@ -74,14 +76,14 @@ extern "C" void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane,
  * @brief Saves the obstacles with a replay frame
  */
 void RPBowLaneChallenge::SaveReplayExtra() {
-    fn_80340FEC(mpObstacleMgr);
+    RPBowChallengeDataManagerSaveObstacles(mpObstacleMgr);
 }
 
 /**
  * @brief Restores the obstacles of a replay frame
  */
 void RPBowLaneChallenge::RestoreReplayExtra() {
-    fn_80340C48(mpObstacleMgr);
+    RPBowChallengeDataManagerRestoreObstacles(mpObstacleMgr);
 }
 
 /**
@@ -384,7 +386,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
         }
 
         // Solve the contacts, and add the result to the ball
-        ballHistory->addThrowPosStateA(contacts, num);
+        ballHistory->addContacts(contacts, num);
 
         EGG::Vector3f response[3];
         pBall->Collide(

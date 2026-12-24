@@ -330,7 +330,7 @@ void RPBoxSound::Calc() {
     }
 
     if (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-        RPBoxDirector::EStatus_8) {
+        RPBoxDirector::EStatus_SlowSound) {
         RPBoxSound3DActor::SetSlowOn();
         mpActor->SetSlowOn();
         for (int i = 0; i < BOXER_MAX; i++) {

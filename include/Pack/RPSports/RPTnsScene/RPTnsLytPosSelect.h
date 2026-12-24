@@ -16,8 +16,19 @@
 
 /**
  * @brief Position select screen, shown before a Tennis match
- * @details The players point at the characters on the court to choose who
- * controls them, and then press one of the buttons.
+ *
+ * @details RPTnsLayoutManager has one in a match. RPTnsSequenceSelect shows it,
+ * waits for GetEndButton and hides it.
+ *
+ * Each player has a cursor. The A Button on one of the four characters takes or
+ * releases it, and a character without a player becomes a CPU. One player can
+ * take several characters. A game button then starts the match, and the back
+ * button leaves Tennis.
+ *
+ * A cursor follows the pointer, or it goes from button to button with the keys.
+ * The characters are buttons too, but they are not panes of the layout: their
+ * places come from the 3D view. Each one has its own small layout for the name
+ * (Name) or a question mark (Question).
  */
 class RPTnsLytPosSelect : public RPTnsLytBase {
 public:
@@ -28,13 +39,13 @@ public:
      * @brief Things that a cursor can select
      */
     enum EButton {
-        EButton_Player0,
-        EButton_Player1,
-        EButton_Player2,
-        EButton_Player3,
-        EButton_Game0,
-        EButton_Game1,
-        EButton_Game2,
+        EButton_Player0, //!< Left team, lower
+        EButton_Player1, //!< Right team, upper
+        EButton_Player2, //!< Left team, upper
+        EButton_Player3, //!< Right team, lower
+        EButton_Game0,   //!< Match until one game is won
+        EButton_Game1,   //!< Match until two games are won
+        EButton_Game2,   //!< Match until three games are won
         EButton_Back,
 
         EButton_Max
@@ -44,36 +55,17 @@ public:
     RPTnsLytPosSelect();
     virtual ~RPTnsLytPosSelect(); // at 0x8
 
-    virtual void OnLoadResource() override;      // at 0xC
-    virtual void OnReset() override;             // at 0x10
-    virtual void OnCalculate() override;         // at 0x14
-    virtual void OnUpdate() override;            // at 0x18
-    virtual void OnDraw() override;              // at 0x1C
-    virtual void OnDebugDraw(u32 arg) override;  // at 0x20
+    virtual void OnLoadResource() override;   // at 0xC
+    virtual void OnReset() override;          // at 0x10
+    virtual void OnCalculate() override;      // at 0x14
+    virtual void OnUpdate() override;         // at 0x18
+    virtual void OnDraw() override;           // at 0x1C
+    virtual void OnPause(u32 enter) override; // at 0x20
 
-    /**
-     * @brief Starts showing the layout
-     */
     void Show();
-    /**
-     * @brief Starts hiding the layout
-     */
     void Hide();
-    /**
-     * @brief Starts the out animation of the character names
-     */
     void StartNameOut();
-    /**
-     * @brief Presses a button without a cursor
-     */
     void ForcePush(int button);
-    /**
-     * @brief Starts the effect of choosing a character
-     *
-     * @param player Character index
-     * @param chan Controller channel, or a negative value for the CPU
-     * @param isCancel Whether the character was released
-     */
     void StartEffect(int player, int chan, BOOL isCancel);
 
     /**
@@ -105,6 +97,7 @@ private:
 
     enum EText {
         EText_Exp,
+        // Three for each game button
         EText_Button0,
         EText_Button1,
         EText_Button2,
@@ -121,9 +114,9 @@ private:
 
     enum {
         EFlag_Show = 1 << 0,     //!< The layout should be visible
-        EFlag_Open = 1 << 1,     //!< The in animation has started
+        EFlag_Open = 1 << 1,     //!< The layout is open, or it opens
         EFlag_Finished = 1 << 2, //!< The in/out animation has finished
-        EFlag_Decided = 1 << 3,  //!< A button was pressed
+        EFlag_Decided = 1 << 3,  //!< A button was pressed, nothing else can be
         EFlag_NameWait = 1 << 4, //!< The character names stay on screen
         EFlag_NameShow = 1 << 5, //!< The character names are on screen
     };
@@ -157,6 +150,10 @@ private:
 
         int Update(BOOL isHover, BOOL isPush);
 
+        /**
+         * @brief Starts the animation of the new state
+         * @details EState_Off plays the animation of EState_Focus backwards.
+         */
         void StartAnm() {
             if (mState == EState_Off) {
                 mpAnms[mState]->playFromEnd();
@@ -169,14 +166,15 @@ private:
             }
         }
 
+        // Next button for each key
         Button* mpRight;                    // at 0x0
         Button* mpLeft;                     // at 0x4
         Button* mpUp;                       // at 0x8
         Button* mpDown;                     // at 0xC
-        nw4r::math::VEC2 mPos;              // at 0x10
-        s32 mState;                         // at 0x18
-        RPSysLytAnmObj* mpAnms[EState_Max]; // at 0x1C
-        BOOL mIsForce;                      // at 0x28
+        nw4r::math::VEC2 mPos;              // at 0x10, on the screen
+        s32 mState;                         // at 0x18, see EState
+        RPSysLytAnmObj* mpAnms[EState_Max]; // at 0x1C, unset for a character
+        BOOL mIsForce;                      // at 0x28, see ForcePush
     };
 
     /**
@@ -199,20 +197,22 @@ private:
               mTimer(0),
               mpHover(NULL) {}
 
-        s32 mMode;                  // at 0x0
-        Button* mpButton;           // at 0x4
-        s32 mChan;                  // at 0x8
-        nw4r::math::VEC2 mPos;      // at 0xC
-        nw4r::math::VEC2 mStartPos; // at 0x14
-        nw4r::math::VEC2 mDrawPos;  // at 0x1C
-        f32 mRatio;                 // at 0x24
-        s32 mTimer;                 // at 0x28
-        Button* mpHover;            // at 0x2C
-        BOOL mIsValid;              // at 0x30
+        s32 mMode;                  // at 0x0, see EMode
+        Button* mpButton;           // at 0x4, last one that the keys selected
+        s32 mChan;                  // at 0x8, controller
+        nw4r::math::VEC2 mPos;      // at 0xC, the point that selects something
+        nw4r::math::VEC2 mStartPos; // at 0x14, start of a move with the keys
+        nw4r::math::VEC2 mDrawPos;  // at 0x1C, picture in EMode_Key
+        f32 mRatio;                 // at 0x24, progress of the move, 0 to 1
+        s32 mTimer;                 // at 0x28, frames left of EMode_Key
+        Button* mpHover;            // at 0x2C, what it points at, or NULL
+        BOOL mIsValid;              // at 0x30, whether mPos can be used
     };
 
     /**
-     * @brief Name and skill level above one character
+     * @brief Name, skill level and controller number of one character
+     * @details It is visible while a player has the character, or after a CPU
+     * got it.
      */
     class Name : public RPTnsLytBase {
     public:
@@ -289,8 +289,8 @@ private:
         RPSysLytAnmObj* mpAnms[EAnm_Max];    // at 0x10
         nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x24
         RPSysLytTextBox* mpTexts[EText_Max]; // at 0x48
-        nw4r::math::VEC2 mPos;               // at 0x50
-        RPSysLytWindow* mpWindow;            // at 0x58
+        nw4r::math::VEC2 mPos;               // at 0x50, on the screen
+        RPSysLytWindow* mpWindow;            // at 0x58, has the player's color
         u32 mFlags;                          // at 0x5C
         wchar_t mSkillStr[128];              // at 0x60
     };
@@ -337,12 +337,12 @@ private:
         RPSysLayout* mpLayout;               // at 0xC
         RPSysLytAnmObj* mpAnms[EAnm_Max];    // at 0x10
         nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x18
-        nw4r::math::VEC2 mPos;               // at 0x20
+        nw4r::math::VEC2 mPos;               // at 0x20, on the screen
         BOOL mIsShow;                        // at 0x28
     };
 
 private:
-    // Not const: MWCC would then load the flags again in OnUpdate
+    // MATCH: These are not const. With const, OnUpdate loads the flags again.
     bool IsLayoutClosed() {
         return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
     }
@@ -350,32 +350,23 @@ private:
         return IsLayoutClosed() && !(mFlags & EFlag_NameShow);
     }
 
-    /**
-     * @brief Selects the characters that the cursors point at
-     */
     void UpdatePlayers();
-    /**
-     * @brief Selects the buttons that the cursors point at
-     */
     void UpdateButtons();
-    /**
-     * @brief Moves the cursors
-     */
     void UpdateCursors();
 
 private:
-    RPSysLayout* mpLayout;                  // at 0x8
-    nw4r::lyt::Pane* mpPanes[EPane_Max];    // at 0xC
-    RPSysLytTextBox* mpTexts[EText_Max];    // at 0x2C
-    u32 mFlags;                             // at 0x58
-    Name* mpNames[PLAYER_MAX];              // at 0x5C
-    Question* mpQuestions[PLAYER_MAX];      // at 0x6C
-    Cursor mCursors[PLAYER_MAX];            // at 0x7C
-    s32 mCursorNum;                         // at 0x14C
-    Button mButtons[EButton_Max];           // at 0x150
-    nw4r::math::VEC2 mPlayerPos[PLAYER_MAX]; // at 0x2B0
-    s32 mPushButton;                        // at 0x2D0
-    s32 mEndButton;                         // at 0x2D4
+    RPSysLayout* mpLayout;                   // at 0x8
+    nw4r::lyt::Pane* mpPanes[EPane_Max];     // at 0xC
+    RPSysLytTextBox* mpTexts[EText_Max];     // at 0x2C
+    u32 mFlags;                              // at 0x58
+    Name* mpNames[PLAYER_MAX];               // at 0x5C, by character
+    Question* mpQuestions[PLAYER_MAX];       // at 0x6C, by character
+    Cursor mCursors[PLAYER_MAX];             // at 0x7C, by player
+    s32 mCursorNum;                          // at 0x14C, number of players
+    Button mButtons[EButton_Max];            // at 0x150
+    nw4r::math::VEC2 mPlayerPos[PLAYER_MAX]; // at 0x2B0, on the screen
+    s32 mPushButton;                         // at 0x2D0, see GetPushButton
+    s32 mEndButton;                          // at 0x2D4, see GetEndButton
 };
 
 //! @}

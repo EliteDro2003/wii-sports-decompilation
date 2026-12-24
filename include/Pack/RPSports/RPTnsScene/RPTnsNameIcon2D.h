@@ -17,6 +17,9 @@ class RPTnsPlayer;
 
 /**
  * @brief Mii icon, name and controller number above one player
+ *
+ * @details RPTnsNameIcon2D owns one per player. Show and Hide start an
+ * animation. The icon follows the player until the end of the out animation.
  */
 class RPTnsNameIcon2DItem : public RPTnsLytBase {
 public:
@@ -83,7 +86,7 @@ private:
     };
 
 private:
-    // Not const: MWCC would then load the flags again in OnUpdate
+    // MATCH: Not const. Otherwise OnUpdate loads the flags again.
     bool IsClosed() {
         return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
     }
@@ -96,7 +99,7 @@ private:
     RPSysLayout* mpLayout;               // at 0x8
     RPSysLytAnmObj* mpAnms[EAnm_Max];    // at 0xC
     nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x1C
-    RPSysLytTextBox* mpTexts[2];         // at 0x48
+    RPSysLytTextBox* mpTexts[2];         // at 0x48, shadow and text
     int mViewNo;                         // at 0x50
     RPTnsPlayer* mpPlayer;               // at 0x54
     u32 mFlags;                          // at 0x58
@@ -105,6 +108,9 @@ private:
 
 /**
  * @brief Mii icons and names above the players
+ *
+ * @details RPTnsLayoutManager owns it, only in a match. RPTnsSequenceVs shows
+ * it before a serve, and hides it when the server tosses the ball.
  */
 class RPTnsNameIcon2D : public RPTnsLytBase {
 public:
@@ -115,18 +121,9 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Shows the icon of every player, unless the wait time is running
-     */
     void Show();
-    /**
-     * @brief Hides every icon and clears the wait time
-     */
     void Hide();
 
-    /**
-     * @brief Lets Show work again at once
-     */
     void ClearWaitTime() {
         mWaitTime = 0;
     }
@@ -142,7 +139,9 @@ private:
     static const int ITEM_MAX = 4;
 
     RPTnsNameIcon2DItem* mpItems[ITEM_MAX]; // at 0x8
-    int mWaitTime;                          // at 0x18, blocks Show
+    //! Frames in which Show does nothing. It is never set above 0, so it never
+    //! blocks Show
+    int mWaitTime; // at 0x18
     BOOL mIsClamp; // at 0x1C, whether to keep the icons on the screen
 };
 
