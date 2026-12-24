@@ -25,119 +25,42 @@ class RPSysLayout;
 
 /**
  * @brief Graphs of the fitness test
- * @details Draws the triangle of the three statistics and the graph of the
- * fitness ages of the past months. RPSportsLytPhysicalMenu and
- * RPSportsLytPhysicalResult own it. Size 0x19F8.
+ * @details Draws two graphs over the panes of spFTest_00.brlyt: the triangle of
+ * the three statistics, and the fitness ages of the current month and up to two
+ * months before. RPSportsLytPhysicalMenu and RPSportsLytPhysicalResult each own
+ * one.
+ *
+ * In the menu it shows the last finished test. In the results it shows the new
+ * test over the last one: StartAnm lets the new triangle and the new point move
+ * during the measurement, and SetFinished shows them in their final place.
  */
 class RPSportsPhysicalGraph {
 public:
     //! Number of months in the graph
     static const int MONTH_MAX = 3;
-    //! Number of points in one month
+    //! Number of days that a month has room for
     static const int DAY_MAX = 40;
     //! Number of statistics
     static const int STAT_MAX = 3;
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param isResult Whether the graph shows the result of a new test
-     */
     explicit RPSportsPhysicalGraph(BOOL isResult);
 
-    /**
-     * @brief Resets the graph and creates the animations
-     */
     void Reset();
-
-    /**
-     * @brief Sets the layout that holds the corners of the graphs
-     *
-     * @param pLayout Layout
-     */
     void SetLayout(RPSysLayout* pLayout);
-
-    /**
-     * @brief Sets the panes of the month scales
-     *
-     * @param pPane1 Pane of the one-month scale
-     * @param pPane2 Pane of the two-month scale
-     * @param pPane3 Pane of the three-month scale
-     */
     void SetMonthPanes(nw4r::lyt::Pane* pPane1, nw4r::lyt::Pane* pPane2,
                        nw4r::lyt::Pane* pPane3);
-
-    /**
-     * @brief Changes the number of months that the graph shows
-     */
     void ChangeMonthNum();
-
-    /**
-     * @brief Updates the corners of the graphs
-     *
-     * @param pLayout Layout
-     */
     void UpdateCorners(RPSysLayout* pLayout);
-
-    /**
-     * @brief Reads the statistics and the ages
-     *
-     * @param pAvatar Argument for the end of the test
-     */
     void Load(const RPSysAvatar* pAvatar);
-
-    /**
-     * @brief Reads the ages after the save has finished
-     *
-     * @return Whether the graph is ready
-     */
     BOOL LoadGraph();
-
-    /**
-     * @brief Tests whether there are no tests in the last three months
-     */
     BOOL IsEmpty();
-
-    /**
-     * @brief Updates the fitness age and its text
-     */
     void UpdateSpAge();
-
-    /**
-     * @brief Updates the positions and the animations
-     */
     void Calc();
-
-    /**
-     * @brief Draws the triangle and the lines of the graph
-     *
-     * @param alpha Alpha
-     */
     void Draw3D(u8 alpha);
-
-    /**
-     * @brief Draws the points of the graph
-     *
-     * @param alpha Alpha
-     */
     void DrawPoints(u8 alpha);
-
-    /**
-     * @brief Starts the result animations
-     */
     void StartAnm();
-
-    /**
-     * @brief Draws the animated point of the new result
-     *
-     * @param alpha Alpha
-     */
     void DrawPointAnm(u8 alpha);
-
-    /**
-     * @brief Tests whether the shown date had no earlier test
-     */
     bool IsNewDate();
 
     /**
@@ -155,14 +78,15 @@ public:
     }
 
     /**
-     * @brief Hides the new point's animation once the result is finished
+     * @brief Ends the animations and shows the new result in its final place
      */
     void SetFinished() {
         mIsFinished = TRUE;
     }
 
     /**
-     * @brief Tests whether the shown age falls over
+     * @brief Tests whether a wrong age is shown first, which the real age then
+     * knocks away
      */
     bool IsCrash() const {
         return mIsCrash;
@@ -170,12 +94,43 @@ public:
 
 private:
     /**
-     * @brief Triangle of the three statistics
+     * @brief Statistics of a test, in the order of Triangle
+     * @details The order is not the one of RPSportsPhysicalMgr.
+     */
+    enum EStat {
+        EStat_Balance, //!< Top corner
+        EStat_Speed,   //!< Left corner
+        EStat_Stamina, //!< Right corner
+    };
+
+    /**
+     * @brief Number of months that the age graph shows
+     */
+    enum EMonthScale {
+        EMonthScale_1, //!< Current month
+        EMonthScale_2, //!< Current month and the one before
+        EMonthScale_3, //!< Current month and the two before
+    };
+
+    /**
+     * @brief Part of the width of the age graph that one month fills
+     */
+    enum ERange {
+        ERange_LeftThird,
+        ERange_MiddleThird,
+        ERange_RightThird,
+        ERange_LeftHalf,
+        ERange_RightHalf,
+        ERange_All,
+    };
+
+    /**
+     * @brief Triangle of the three statistics (see EStat)
      */
     struct Triangle {
-        bool isValid;                       // at 0x0
-        s32 stats[STAT_MAX];                // at 0x4
-        nw4r::math::VEC3 points[STAT_MAX];  // at 0x10
+        bool isValid;                      // at 0x0
+        s32 stats[STAT_MAX];               // at 0x4, from 0 to 1000
+        nw4r::math::VEC3 points[STAT_MAX]; // at 0x10
 
         void Reset() {
             isValid = false;
@@ -191,21 +146,21 @@ private:
     };
 
     /**
-     * @brief Point of the graph
+     * @brief One day of the age graph
      */
     struct Point {
         s32 age;              // at 0x0
-        bool isValid;         // at 0x4
+        bool isValid;         // at 0x4, whether the day has a point
         nw4r::math::VEC2 pos; // at 0x8
     };
 
     /**
-     * @brief One month of the graph
+     * @brief One month of the age graph
      */
     struct Month {
         bool isValid;          // at 0x0
-        s32 num;               // at 0x4
-        Point points[DAY_MAX]; // at 0x8
+        s32 num;               // at 0x4, days in the month (0 without a test)
+        Point points[DAY_MAX]; // at 0x8, by the day of the month, from 0
 
         void Reset() {
             isValid = false;
@@ -220,19 +175,19 @@ private:
     };
 
     /**
-     * @brief Points to draw
+     * @brief Days of the shown months, from the oldest to the newest
      */
     struct PointList {
-        s32 num;                            // at 0x0
+        s32 num;                             // at 0x0
         Point* pPoints[MONTH_MAX * DAY_MAX]; // at 0x4
     };
 
     /**
-     * @brief Corners of the triangle graph
+     * @brief Points of the triangle's background, for statistics of 1000
      */
     enum ECorner {
         ECorner_Top,
-        ECorner_Center,
+        ECorner_Center, //!< Not a corner: the middle of the triangle
         ECorner_Left,
         ECorner_Right,
 
@@ -240,7 +195,7 @@ private:
     };
 
     /**
-     * @brief Corners of the age graph
+     * @brief Corners of the age graph (left / right, bottom / top)
      */
     enum EBound { EBound_LB, EBound_RB, EBound_LT, EBound_RT, EBound_Max };
 
@@ -255,7 +210,7 @@ private:
     void CalcTriangle(Triangle* pTriangle);
 
     void DrawLines(u8 alpha);
-    void SetupPoints(int monthNum) DECOMP_DONT_INLINE;
+    void SetupPoints(int scale) DECOMP_DONT_INLINE;
     void DrawTriangle(Triangle& rTriangle, GXColor color, u8 alpha);
     void FillTriangle(u8 alpha);
     void DrawLine(const nw4r::math::VEC2& rStart, const nw4r::math::VEC2& rEnd,
@@ -275,46 +230,74 @@ private:
     }
 
 private:
-    Triangle mTriangle;                            // at 0x0
-    Triangle mLastTriangle;                        // at 0x34
-    Month mDayMonths[MONTH_MAX];                   // at 0x68
-    Month mMergedMonths[MONTH_MAX];                // at 0x800
-    Month mUnkMonths[MONTH_MAX];                   // at 0xF98 (only reset)
-    PointList mPointList;                          // at 0x1730
-    s32 mMonthNum;                                 // at 0x1914
-    u8 _1918[0x191C - 0x1918];                     // at 0x1918
-    s32 mMonth;                                    // at 0x191C
-    nw4r::math::VEC3 mCorners[ECorner_Max];        // at 0x1920
-    nw4r::math::VEC2 mBounds[EBound_Max];          // at 0x1950
-    void* mpPointTexture;                          // at 0x1970
-    RPGrpScreen* mpScreen;                         // at 0x1974
-    RPSportsPhysicalText* mpText;                  // at 0x1978
-    nw4r::lyt::Pane* mpMonthPanes[MONTH_MAX];      // at 0x197C
-    RPTime16 mDate;                                // at 0x1988
-    BOOL mIsResult;                                // at 0x198C
-    s32 mSpAge;                                    // at 0x1990
+    //! Shown test: the last finished one (menu) or the new one (results)
+    Triangle mTriangle; // at 0x0
+    //! Results: the last test before the new one
+    Triangle mLastTriangle; // at 0x34
+    //! Tests of the current month and the two before, with one point per test
+    Month mDayMonths[MONTH_MAX]; // at 0x68
+    //! The same months with fewer points (see MergeMonths)
+    Month mMergedMonths[MONTH_MAX]; // at 0x800
+    //! Only cleared. The use is unknown
+    Month mUnkMonths[MONTH_MAX]; // at 0xF98
+    //! Points of the shown months
+    PointList mPointList; // at 0x1730
+    //! Number of shown months (see EMonthScale)
+    s32 mMonthScale; // at 0x1914
+    u8 _1918[0x191C - 0x1918];
+    //! Month of mDate, 0 to 11
+    s32 mMonth; // at 0x191C
+    //! Points of the triangle's background
+    nw4r::math::VEC3 mCorners[ECorner_Max]; // at 0x1920
+    //! Corners of the age graph
+    nw4r::math::VEC2 mBounds[EBound_Max]; // at 0x1950
+    //! Texture of the points
+    void* mpPointTexture; // at 0x1970
+    //! Screen that the points are drawn to
+    RPGrpScreen* mpScreen; // at 0x1974
+    //! Texts around the graphs
+    RPSportsPhysicalText* mpText; // at 0x1978
+    //! Backgrounds of the age graph for one, two and three months
+    nw4r::lyt::Pane* mpMonthPanes[MONTH_MAX]; // at 0x197C
+    //! Newest day of the graph: today in the menu, the day of the new test in
+    //! the results
+    RPTime16 mDate; // at 0x1988
+    //! Whether the graph shows the results of a new test
+    BOOL mIsResult; // at 0x198C
+    //! Fitness age of mTriangle, or 80 without a test
+    s32 mSpAge; // at 0x1990
 
 public:
-    //! Whether the final graph is shown
+    //! Whether the new result is in its final place. Always true in the menu
     s32 mIsFinished; // at 0x1994
 
 private:
-    s32 mNewPoint;                                 // at 0x1998
-    s32 mLastPoint;                                // at 0x199C
-    s32 mLastMonth;                                // at 0x19A0
+    //! Results: day of the new test in mDayMonths, from 0
+    s32 mNewPoint; // at 0x1998
+    //! Results: day of the last test before it, or -1 when the graph has none
+    s32 mLastPoint; // at 0x199C
+    //! Month of mLastPoint in mDayMonths, or -1
+    s32 mLastMonth; // at 0x19A0
+    //! Animation of each corner of the new triangle
     RPSportsLinerAnimVEC2* mpCornerAnms[STAT_MAX]; // at 0x19A4
-    RPSportsLinerAnimVEC2* mpPointAnm;             // at 0x19B0
-    RPSportsLinerAnimS32* mpAlphaAnm;              // at 0x19B4
-    OSCalendarTime mTime;                          // at 0x19B8
+    //! Animation of the new point
+    RPSportsLinerAnimVEC2* mpPointAnm; // at 0x19B0
+    //! Alpha animation of the new triangle
+    RPSportsLinerAnimS32* mpAlphaAnm; // at 0x19B4
+    //! mDate as calendar time
+    OSCalendarTime mTime; // at 0x19B8
 
 public:
-    //! Whether the shown age falls over
+    //! Whether a wrong age is shown first (see IsCrash)
     bool mIsCrash; // at 0x19E0
 
 private:
-    s32 mResultAge;               // at 0x19E4
-    bool mIsNewDate;              // at 0x19E8
-    s32 mMonthCounts[MONTH_MAX];  // at 0x19EC
+    //! Wrong age for the crash
+    s32 mResultAge; // at 0x19E4
+    //! Whether no test was started or finished on mDate
+    bool mIsNewDate; // at 0x19E8
+    //! Number of tests in each month
+    s32 mMonthCounts[MONTH_MAX]; // at 0x19EC
 };
 
 //! @}
