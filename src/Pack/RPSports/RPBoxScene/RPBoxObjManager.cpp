@@ -29,7 +29,7 @@
 // read it.
 f32 gRPBoxScale = 1.0f;
 
-void RPBoxObjManager::VF_0x2C() {
+void RPBoxObjManager::CreateObjects() {
     mpPosition = new RPBoxPosition();
     mpMiiManager = new RPBoxMiiManager();
     mpField = new RPBoxField();
@@ -46,7 +46,7 @@ void RPBoxObjManager::VF_0x2C() {
     gRPBoxScale = 1.0f;
 }
 
-void RPBoxObjManager::VF_0x30() {
+void RPBoxObjManager::ActivateObjects() {
     mpBoxers[0] = mpAllBoxers[0];
     mpBoxers[1] = mpAllBoxers[1];
 
@@ -238,8 +238,8 @@ void RPBoxObjManager::Calc() {
     RP_DEBUG_STUB_7::Calc();
 }
 
-void RPBoxObjManager::VF_0x20() {
-    RP_DEBUG_STUB_7::VF_0x20();
+void RPBoxObjManager::CalcPhysics() {
+    RP_DEBUG_STUB_7::CalcPhysics();
 
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -484,7 +484,7 @@ void RPBoxObjManager::CalcTraining() {
     }
 }
 
-void RPBoxObjManager::VF_0x34() {
+void RPBoxObjManager::Draw() {
     mpAudience->UserDraw();
 
     switch (RPBoxScene::GetInstance()->GetMain()->GetMode()) {

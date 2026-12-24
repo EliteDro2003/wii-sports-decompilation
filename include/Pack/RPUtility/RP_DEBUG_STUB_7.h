@@ -8,65 +8,68 @@
 // Forward declarations
 class RPGrpModel;
 
-// NOTE: No official symbols exist for this class. Names are placeholders.
+// NOTE: No official symbols exist for this class. The class name is a
+// placeholder, the other names are guesses.
 
 /**
- * @brief Release-stubbed manager that drives every RP_DEBUG_STUB_6 object
- * @details The Boxing scene creates it. Most hooks forward to the objects in
- * the all-objects list or the active list. It also keeps a frame counter and
- * a list of models to enter each frame.
+ * @brief Base of the object manager of Boxing (RPBoxObjManager)
+ * @details It forwards the calls of the scene to all RP_DEBUG_STUB_6 objects:
+ * Create, LoadResource and Exit go to every object, the others only to the
+ * active ones. It also holds the time step of the game (for the slow motion)
+ * and the list of models to draw in this frame. Only one exists.
  */
 class RP_DEBUG_STUB_7 {
 private:
     static const int MODEL_MAX = 256;
 
-    u32 unk0;                           // at 0x0
-    u16 mModelNum;                      // at 0x4
-    RPGrpModel* mpModels[MODEL_MAX];    // at 0x8
+    u32 unk0;                        // at 0x0, set to 0 and never used
+    u16 mModelNum;                   // at 0x4
+    RPGrpModel* mpModels[MODEL_MAX]; // at 0x8
 
 public:
     RP_DEBUG_STUB_7();
     virtual ~RP_DEBUG_STUB_7() {} // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void Reset();   // at 0x14
-    virtual void ClearModels(); // at 0x18
-    virtual void Calc();    // at 0x1C
-    virtual void VF_0x20(); // at 0x20
-    virtual void Entry();   // at 0x24
-    virtual void Exit();    // at 0x28
-    virtual void VF_0x2C(); // at 0x2C
-    virtual void VF_0x30(); // at 0x30
-    virtual void VF_0x34(); // at 0x34
+    virtual void Create();          // at 0xC
+    virtual void LoadResource();    // at 0x10
+    virtual void Reset();           // at 0x14
+    virtual void ClearModels();     // at 0x18
+    virtual void Calc();            // at 0x1C
+    virtual void CalcPhysics();     // at 0x20
+    virtual void Entry();           // at 0x24
+    virtual void Exit();            // at 0x28
+    virtual void CreateObjects();   // at 0x2C
+    virtual void ActivateObjects(); // at 0x30
+    virtual void Draw();            // at 0x34
 
     /**
-     * @brief Number of steps the owner splits each frame into (guess)
+     * @brief Gets the number of physics steps per frame
      */
     static s32 GetStepNum() {
-        return sUnk0;
+        return sStepNum;
     }
     static void SetStepNum(s32 num) {
-        sUnk0 = num;
-        sUnk1 = 1.0f / num;
+        sStepNum = num;
+        sStepNumInv = 1.0f / num;
     }
 
     /**
-     * @brief Game frames that pass per real frame; below one in slow motion
+     * @brief Gets the game frames that pass per real frame. It is below 1 in
+     * slow motion.
      */
     static f32 GetFrameStep() {
         return sFrameStep;
     }
     static void SetFrameStep(f32 step) {
         sFrameStep = step;
-        sUnk2 = step > 1e-22f ? 1.0f / sFrameStep : 1e22f;
+        sFrameStepInv = step > 1e-22f ? 1.0f / sFrameStep : 1e22f;
     }
 
     /**
-     * @brief Gets the length of one simulation step, in frames
+     * @brief Gets the length of one physics step, in game frames
      */
     static f32 GetStep() {
-        return sUnk1 * sFrameStep;
+        return sStepNumInv * sFrameStep;
     }
 
     static RP_DEBUG_STUB_7* GetInstance() {
@@ -82,7 +85,8 @@ public:
     }
 
     /**
-     * @brief Tests whether a whole frame passed in this update (guess)
+     * @brief Tests whether a new whole game frame started in this update. In
+     * slow motion this is not true for every update.
      */
     static bool IsFrameTick() {
         return sFrameTick;
@@ -96,11 +100,12 @@ public:
     }
 
 private:
-    static s32 sUnk0;
-    static f32 sUnk1;
+    static s32 sStepNum;
+    static f32 sStepNumInv;
     static f32 sFrameStep;
-    static f32 sUnk2;
+    static f32 sFrameStepInv; // never read
 
+    //! Game frames since the last Reset
     static f32 sFrame;
     static bool sFrameTick;
     static RP_DEBUG_STUB_7* spInstance;

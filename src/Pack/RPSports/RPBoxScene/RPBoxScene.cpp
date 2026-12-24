@@ -116,7 +116,7 @@ void RPBoxScene::OnUserDraw() {
         }
     }
 
-    mpObjManager->VF_0x34();
+    mpObjManager->Draw();
     mpMain->UserDraw();
     mpCameraChanger->UserDraw();
 }
@@ -146,7 +146,7 @@ void RPBoxScene::OnCalculate() {
 
     mpObjManager->Calc();
     mpMain->VF_0x1C();
-    mpObjManager->VF_0x20();
+    mpObjManager->CalcPhysics();
     mpReplay->Apply();
     mpObjManager->Entry();
     mpDirector->Calc();
@@ -246,7 +246,7 @@ void RPBoxScene::OnLoadResource() {
 
     mpSound->LoadResource();
     mpMain->LoadResource();
-    mpObjManager->VF_0x10();
+    mpObjManager->LoadResource();
 }
 
 void RPBoxScene::CreateView() {
@@ -329,7 +329,7 @@ void RPBoxScene::OnConfigure() {
     mpMain->Configure();
 
     mpObjManager = new RPBoxObjManager();
-    mpObjManager->VF_0xC();
+    mpObjManager->Create();
 
     mpCameraChanger = new RPBoxCameraChanger();
     mpSlowManager = new RPBoxSlowManager();
