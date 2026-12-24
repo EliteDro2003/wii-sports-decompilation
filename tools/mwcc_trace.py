@@ -97,6 +97,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from ctypes import wintypes
 from typing import Dict, List, Optional
@@ -176,6 +177,7 @@ OPCODEINFO = 0x6B52EC      # {char *name; ...; u8 class at +9; ...}
 OPCODEINFO_SIZE = 0x16
 OPCODEINFO_CLASS = 0x09
 PC_FLAGS = 0x0C            # u32: 0x20002 load, 0x40004 store
+PC_FLAGS2 = 0x10           # u32: 0x100000 the record form (addi.)
 PC_ALIAS = 0x1C            # Alias *: what a load or store touches
 ALIAS_OBJ = 0x10           # Alias: Object *
 ALIAS_OFFSET = 0x14        # s32
@@ -342,6 +344,8 @@ def _kernel32():
     k.WaitForSingleObject.argtypes = [H, D]
     k.DebugActiveProcessStop.argtypes = [D]
     k.CloseHandle.argtypes = [H]
+    k.VirtualAllocEx.argtypes = [H, P, ctypes.c_size_t, D, D]
+    k.VirtualAllocEx.restype = P
     for f in (k.CreateProcessW, k.WaitForDebugEvent, k.ContinueDebugEvent, k.ReadProcessMemory,
               k.WriteProcessMemory, k.FlushInstructionCache, k.Wow64GetThreadContext,
               k.Wow64SetThreadContext, k.TerminateProcess, k.CloseHandle):
@@ -359,6 +363,8 @@ class Debugger:
     run() calls on_break(address) each time the program reaches a breakpoint.
     The handler may read registers and memory, and may call stop() to end the
     run early. The child never outlives run(): it is killed on every way out."""
+
+    starting = threading.Lock()
 
     def __init__(self, args: List[str], cwd: str, log_path: str, timeout: float = TIMEOUT):
         self.k = _kernel32()
@@ -440,6 +446,14 @@ class Debugger:
         if old and self.process:
             self.write(addr + self.delta, old)
 
+    def allocate(self, size: int) -> int:
+        """New zeroed memory in the child; it goes away with the child."""
+        # MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE
+        addr = self.k.VirtualAllocEx(self.process, None, size, 0x3000, 0x04)
+        if not addr or addr >= 1 << 32:
+            raise TraceError("cannot allocate memory in the compiler")
+        return addr
+
     def stop(self) -> None:
         self.stopped = True
 
@@ -461,16 +475,22 @@ class Debugger:
         si.dwFlags = STARTF_USESTDHANDLES
         self._log = open(self.log_path, "wb")
         self._nul = open(os.devnull, "rb")
-        for f in (self._log, self._nul):
-            os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), True)
         si.hStdInput = msvcrt.get_osfhandle(self._nul.fileno())
         si.hStdOutput = si.hStdError = msvcrt.get_osfhandle(self._log.fileno())
         pi = PROCESS_INFORMATION()
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(self.args))
         flags = DEBUG_ONLY_THIS_PROCESS | BELOW_NORMAL_PRIORITY_CLASS
-        if not self.k.CreateProcessW(None, line, None, None, True, flags, None, self.cwd,
-                                     ctypes.byref(si), ctypes.byref(pi)):
-            raise TraceError(f"cannot start the compiler (error {ctypes.get_last_error()})")
+        # One start at a time: a compiler started by another thread would inherit these too.
+        with Debugger.starting:
+            for f in (self._log, self._nul):
+                os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), True)
+            started = self.k.CreateProcessW(None, line, None, None, True, flags, None, self.cwd,
+                                            ctypes.byref(si), ctypes.byref(pi))
+            error = ctypes.get_last_error()
+            for f in (self._log, self._nul):
+                os.set_handle_inheritable(msvcrt.get_osfhandle(f.fileno()), False)
+        if not started:
+            raise TraceError(f"cannot start the compiler (error {error})")
         self.process, self.pid = pi.hProcess, pi.dwProcessId
         self.threads[pi.dwThreadId] = pi.hThread
 
@@ -904,7 +924,7 @@ class SchedTracer(Tracer):
         self.index = {addr: i for i, (addr, _) in enumerate(nodes)}
         for addr, d in nodes:
             line, raw = self.read_instruction(d["instr"], self.blocks)
-            flags, = struct.unpack_from("<I", raw, PC_FLAGS)
+            flags, flags2 = struct.unpack_from("<II", raw, PC_FLAGS)
             op, = struct.unpack_from("<H", raw, PC_OP)
             alias = None
             if flags & 0x60006:
@@ -915,6 +935,7 @@ class SchedTracer(Tracer):
                 "instr": line, "alias": alias, "lat": d["lat"], "height": d["height"],
                 "latest": d["latest"], "npred": d["npred"], "succ": succ,
                 "load": bool(flags & 0x20002), "store": bool(flags & 0x40004),
+                "op": op, "flags": flags, "flags2": flags2,
                 "opclass": dbg.u8(OPCODEINFO + OPCODEINFO_SIZE * op + OPCODEINFO_CLASS)})
         self.block["maxheight"] = dbg.u16(SCHED_MAXHEIGHT)
 
