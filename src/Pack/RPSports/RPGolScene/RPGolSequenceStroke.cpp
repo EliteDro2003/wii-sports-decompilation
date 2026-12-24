@@ -37,11 +37,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// Sounds of the audience (RPGolPlayer::StartSe, RequestSe and RequestLowSe):
-// 0 applause, 1 admiration, 2 cheer, 3 big cheer, 4 pity, 5 disappointment,
-// 6 expectation, 7 cheer for a hole in one.
-// StartSe plays at once. RequestSe waits for the end of the shot, and
-// RequestLowSe for its result.
+// Sounds of the audience (RPGolPlayer::ESe): StartSe plays at once. RequestSe
+// waits for the end of the shot, and RequestLowSe for its result.
 
 //! Distances that decide the reaction of the audience (RequestEndSe)
 static const f32 sNearDist = RPGolUtlUnit::FromYard(60.0f);
@@ -389,7 +386,7 @@ void RPGolSequenceStroke::Shot::Calc() {
 
         switch (GetPlayer()->mResult) {
         case RPGolPlayer::EResult_OB:
-            GetPlayer()->RequestLowSe(4); // Pity
+            GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Pity);
             break;
         }
     }
@@ -904,10 +901,10 @@ void RPGolSequenceStroke::RequestEndSe() {
         // Pity if the ball is far from the pin, or has hardly rolled. The
         // second case leaves out the first two strokes of a par 5.
         if (IsFarXZ(rPos, rPin, sNearDist)) {
-            GetPlayer()->RequestSe(4);
+            GetPlayer()->RequestSe(RPGolPlayer::ESe_Pity);
         } else if ((par != 5 || score > 2) &&
                    IsNearXZ(pBall->mLandPos, rPos, 30.0f)) {
-            GetPlayer()->RequestSe(4);
+            GetPlayer()->RequestSe(RPGolPlayer::ESe_Pity);
         }
         break;
 
@@ -920,7 +917,7 @@ void RPGolSequenceStroke::RequestEndSe() {
                 RPGolClubManager::EClub_WD) {
             f32 power = pPlayer->GetShotPower();
             if (RPGolSwing::UNK_0_9 < power && power < 1.0f) {
-                GetPlayer()->RequestLowSe(2);
+                GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Cheer);
             }
         }
 
@@ -928,7 +925,7 @@ void RPGolSequenceStroke::RequestEndSe() {
         bool isNear = IsNearXZ(pPlayer->mBallPos, rPin, sNearDist);
         bool isShort = IsNearXZ(pPlayer->mBallPos, rPos, sFarDist);
         if (!isNear && !isShort) {
-            GetPlayer()->RequestLowSe(0);
+            GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Applause);
         }
         break;
     }
@@ -937,12 +934,12 @@ void RPGolSequenceStroke::RequestEndSe() {
         // Applause for a shot onto the green, a cheer if it leaves a putt for
         // par or better, and admiration within 3 meters of the pin
         if (!pPlayer->IsOnGreen()) {
-            GetPlayer()->RequestSe(0);
+            GetPlayer()->RequestSe(RPGolPlayer::ESe_Applause);
             if (score - par <= -1) {
-                GetPlayer()->RequestLowSe(2);
+                GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Cheer);
             }
             if (IsNearXZ(rPos, rPin, 30.0f)) {
-                GetPlayer()->RequestSe(1);
+                GetPlayer()->RequestSe(RPGolPlayer::ESe_Admire);
             }
         }
         break;
@@ -950,29 +947,29 @@ void RPGolSequenceStroke::RequestEndSe() {
 
     // Pity for a putt that leaves the green
     if (pPlayer->IsOnGreen() && !pBall->IsOnGreen()) {
-        GetPlayer()->RequestLowSe(4);
+        GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Pity);
     }
 
     // In the cup: applause, admiration from more than 10 meters, a cheer under
     // par, and the cheer for a hole in one for par or better from off the green
     if (pBall->IsInCup()) {
-        GetPlayer()->RequestSe(0);
+        GetPlayer()->RequestSe(RPGolPlayer::ESe_Applause);
         if (pPlayer->GetPinDistanceXZ() > 100.0f) {
-            GetPlayer()->StartSe(1);
+            GetPlayer()->StartSe(RPGolPlayer::ESe_Admire);
         }
 
         int result = score - par;
         if (result <= -1) {
-            GetPlayer()->RequestLowSe(2);
+            GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Cheer);
         }
         if (result <= 0 && !pPlayer->IsOnGreen()) {
-            GetPlayer()->StartSe(7);
+            GetPlayer()->StartSe(RPGolPlayer::ESe_HoleInOne);
         }
     }
 
     // Pity for a ball in the water
     if (pBall->mState == RPGolBall::EState_Water) {
-        GetPlayer()->StartSe(4);
+        GetPlayer()->StartSe(RPGolPlayer::ESe_Pity);
     }
 
     RPGolSequenceManager::ResetFrame();
@@ -1005,7 +1002,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
             f32 distSq = DistSqXZ(pBall->mEndPos, rPin);
             // The ball will stop within 0.6 meters in less than a second
             if (!mIsNearEnd && distSq < 36.0f && endFrame - frame < 60) {
-                GetPlayer()->StartSe(6);
+                GetPlayer()->StartSe(RPGolPlayer::ESe_Expect);
                 mIsNearEnd = true;
             }
 
@@ -1020,7 +1017,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
                 RPGolMath::SubXZ(&toPin, rPin, rPos);
                 f32 angle = ToDeg(Abs(RPGolMath::GetAngle(toNearest, toPin)));
                 if (angle < 15.0f) {
-                    GetPlayer()->StartSe(6);
+                    GetPlayer()->StartSe(RPGolPlayer::ESe_Expect);
                     mIsNearPass = true;
                 }
             }
@@ -1031,13 +1028,13 @@ void RPGolSequenceStroke::CalcMoveSe() {
 
     // Disappointment if the ball stops close to the cup, or passes it
     if (mIsNearEnd && !pBall->IsMoving() && !pBall->IsInCup()) {
-        GetPlayer()->StartSe(5);
+        GetPlayer()->StartSe(RPGolPlayer::ESe_Disappoint);
     }
 
     if (!mIsNearEnd && mIsNearPass && !pBall->IsEndInCup()) {
         if ((frame >= nearestFrame && IsFarXZ(rPos, rPin, radius)) ||
             !pBall->IsMoving()) {
-            GetPlayer()->StartSe(5);
+            GetPlayer()->StartSe(RPGolPlayer::ESe_Disappoint);
         }
     }
 
@@ -1045,13 +1042,13 @@ void RPGolSequenceStroke::CalcMoveSe() {
     if ((mIsNearEnd || mIsNearPass) && pBall->IsPredicted() &&
         pBall->IsEndInCup() && rPos.y < rPin.y &&
         IsNearXZ(rPos, rPin, RPGolCup::GetRadius())) {
-        GetPlayer()->StartSe(3);
+        GetPlayer()->StartSe(RPGolPlayer::ESe_BigCheer);
     }
 
     // Pity for a miss from less than 2 meters
     if (!pBall->IsMoving() && !pBall->IsInCup() &&
         pPlayer->GetPinDistanceXZ() < 20.0f) {
-        GetPlayer()->StartSe(4);
+        GetPlayer()->StartSe(RPGolPlayer::ESe_Pity);
     }
 
     // Pity for a ball that touches the rim and rolls on
@@ -1060,7 +1057,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
     }
     if (mHasTouchedRim && IsFarXZ(rPos, rPin, radius)) {
         if (++mPassTimer > 20) {
-            GetPlayer()->StartSe(4);
+            GetPlayer()->StartSe(RPGolPlayer::ESe_Pity);
         }
     }
 }
