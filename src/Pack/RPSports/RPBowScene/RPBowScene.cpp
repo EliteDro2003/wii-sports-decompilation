@@ -274,8 +274,8 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowStageScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
 void fn_8033AC68(RPBowLaneNagitaoshi* pLane, RPBowPinsetter* pPinSetter);
-int fn_80340C34(RPBowObstacleMgr* pMgr);
-void fn_80341390(RPBowObstacleMgr* pMgr, void* pFile);
+int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
+void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
 void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
@@ -511,20 +511,22 @@ void RPBowScene::OnLoadResource() {
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
-    fn_80341390(mpObstacleMgrs[0],
-                fn_80320D9C(RPBowResourceManager::sInstance, "GateChallengeData.bin"));
-    fn_80341390(mpObstacleMgrs[1],
-                fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
+                                       "GateChallengeData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[1],
+        fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
                        RPBowResourceManager::sInstance->pGlobalFile, 0x2BE4);
-    void* pGate = mpObstacleMgrs[0]->unkPointers[1];
+    void* pGate = mpObstacleMgrs[0]->pFile;
     mpHostIO->Register(1, "GateChallengeData.bin", pGate,
-                       fn_80340C34(mpObstacleMgrs[0]));
-    void* pTrial = mpObstacleMgrs[1]->unkPointers[1];
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[0]));
+    void* pTrial = mpObstacleMgrs[1]->pFile;
     mpHostIO->Register(2, "TrialData.bin", pTrial,
-                       fn_80340C34(mpObstacleMgrs[1]));
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[1]));
     void* pEffect =
         fn_80320D9C(RPBowResourceManager::sInstance,
                     "effect/sports_bowling.breff");

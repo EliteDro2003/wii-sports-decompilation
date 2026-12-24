@@ -169,7 +169,7 @@ extern "C" void fn_80344400(RPBowSequenceChallenge* pScene);
 extern "C" void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl,
                                      s32 playerNo);
 extern "C" void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos);
-PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
+PinStatus GetStagePins(RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
 extern "C" void RPBowRemoteSelectBalls(RPBowSequenceControllers* pCtrl);
 extern "C" void RPBowDirectorReset(void* pGameMode);
 extern "C" void RPBowDirectorSetChallengeScore(void* pGameMode, void* pModeVal,
@@ -340,7 +340,7 @@ void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos) {
         pScene->pObstacleMgr->resetLaneObstacles(lane, pos, 0.0f);
         pScene->pObstacleMgr->updateObstacleCollisionBounds();
 
-        PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, lane, pos);
+        PinStatus pins = GetStagePins(pScene->pObstacleMgr, lane, pos);
         pScene->pLane->SetPins(&pins);
 
         pScene->snapshots[lane].pinCount = 0;
@@ -822,14 +822,14 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
     pScene->pObstacleMgr->updateObstacleCollisionBounds();
     pScene->pLane->mStage = status;
 
-    PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, status, pos);
+    PinStatus pins = GetStagePins(pScene->pObstacleMgr, status, pos);
     pScene->pLane->SetPins(&pins);
     pScene->pLane->resetPinSetterState(0);
     RPBowLane* pLane = pScene->pLane;
     pLane->replayCount = 0;
     pLane->replaySlot = 0;
 
-    pScene->pStatus->SetPins(UpdatePinHitState(pScene->pObstacleMgr, status, pos));
+    pScene->pStatus->SetPins(GetStagePins(pScene->pObstacleMgr, status, pos));
 
     if (arg) {
         pScene->pHolder->reset(0, 1);
@@ -1194,13 +1194,13 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
         }
 
         nw4r::math::VEC3 ballPos = GetBallPos(pScene->pLane);
-        int blocked = pScene->pObstacleMgr->checkObstacleCollision(
+        int blocked = pScene->pObstacleMgr->isBallNearObstacle(
             pScene->pStatus->current, &ballPos);
         pScene->pLane->throwContext.isSlowMotion = blocked;
 
         if (pScene->wasBlocked && !blocked && pScene->pStatus->flagAF) {
             nw4r::math::VEC3 passPos = GetBallPos(pScene->pLane);
-            if (pScene->pObstacleMgr->checkObstaclePassed(
+            if (pScene->pObstacleMgr->hasBallPassedObstacles(
                     pScene->pStatus->current, &passPos)) {
                 pScene->pUi->SetClearHint(true);
             }
