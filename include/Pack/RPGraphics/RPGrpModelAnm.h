@@ -90,7 +90,8 @@ protected:
     //! because there is only one blender.
     u8* mpBlendIndices; // at 0x58
     u32 unk5C;          // set to 0, not read
-    //! Frames left of the blend from the previous joint animation
+    //! Frames left of the blend from the previous joint animation. Each update
+    //! takes off the update rate of the new animation.
     f32 mBlendFrameRemain; // at 0x60
     //! Length of that blend (in frames)
     f32 mBlendFrameMax; // at 0x64

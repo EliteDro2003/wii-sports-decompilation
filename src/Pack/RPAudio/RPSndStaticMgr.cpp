@@ -97,10 +97,10 @@ void RPSndStaticMgr::startSe(u32 id, s32 player) {
 /**
  * @brief Applies the output volumes from the archive to the current sound
  *
- * The user parameter of the sound holds three volumes from 0 to 127: remote
- * speaker (bits 24 to 31), main output (bits 16 to 22) and main output when the
- * remote speakers are muted (bits 8 to 14). A sound without the first two keeps
- * its defaults.
+ * The user parameter of the sound holds three volumes (127 is full volume):
+ * remote speaker (bits 24 to 31), main output (bits 16 to 22) and main output
+ * when the remote speakers are muted (bits 8 to 14). A sound without the first
+ * two keeps its defaults.
  *
  * @param playerFlag Players that hear the sound on their remote (one bit each)
  */

@@ -55,10 +55,10 @@ void RPGrpModelAnm::Calc() {
  * @brief Makes an animation the current one of its type
  *
  * A joint or shape animation goes into slot 0 of the blender with full weight.
- * The other slots stay as they are.
+ * Another slot that held this animation is emptied, the rest stay as they are.
  *
- * This also ends the blend of the joint animations, whatever the type is. Their
- * weights then keep the last value.
+ * This also ends the blend of the joint animations, whatever the type is. An
+ * animation of another type leaves their weights at the last value.
  *
  * @param anm Animation type
  * @param idx Animation index
@@ -117,7 +117,8 @@ bool RPGrpModelAnm::StartNoBlend(Anm anm, u16 idx, f32 frame) {
  *
  * @param anm Animation type
  * @param idx Animation index
- * @param blendFrames Length of the blend (in frames), or 0 for no blend
+ * @param blendFrames Length of the blend (in frames of the new animation, so
+ * its update rate counts), or 0 for no blend
  * @param frame First frame
  * @return Whether the previous animation was a different one
  */

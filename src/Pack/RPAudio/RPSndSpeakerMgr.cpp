@@ -114,7 +114,7 @@ bool RPSndSpeakerMgr::setEnableSw(s32 chan, bool enable) {
  * @brief Sends a sound to the main output and to the remote speakers of the
  * given players
  *
- * All volumes go from 0 to 1.
+ * A volume of 1 is full volume.
  *
  * @param pHandle Sound handle
  * @param playerFlag Players that hear the sound on their remote (one bit each)

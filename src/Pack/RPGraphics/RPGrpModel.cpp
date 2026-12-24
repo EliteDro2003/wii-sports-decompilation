@@ -213,7 +213,7 @@ void RPGrpModel::CreateBoundingInfo(u32 flags) {
 }
 
 /**
- * @brief Creates the recorder that plays back the movement of this model
+ * @brief Creates the recorder for the movement of this model
  *
  * @param frames Number of frames to record
  */
@@ -338,8 +338,8 @@ u16 RPGrpModel::ReplaceTexture(const char* pName, const RPGrpTexture& rTexture,
 #endif
 
 /**
- * @brief Takes this model out of the list of active models. Needed before its
- * memory is freed.
+ * @brief Takes this model out of the list of active models. Needed when its
+ * memory is freed while the list stays in use.
  */
 void RPGrpModel::RemoveGenList() {
     RPGrpModel* pIt = spGenList;
