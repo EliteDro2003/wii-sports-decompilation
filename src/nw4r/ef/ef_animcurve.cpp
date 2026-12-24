@@ -441,8 +441,8 @@ static inline u32 CalcSeed(u16 seed, u16 curveSeed, u32 loop, u16 idx) {
         u8 bytes[4];
     } mix;
 
-    mix.value = loop * 0x7B929 + idx * 0x371097E7 +
-                (seed * 0x3F81F635 + curveSeed * 0x30A74193) + 0x4BF53;
+    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 +
+                (loop * 0x7B929 + idx * 0x371097E7) + 0x4BF53;
 
     mix.bytes[2] ^= mix.bytes[3];
     mix.bytes[1] ^= mix.bytes[2];
