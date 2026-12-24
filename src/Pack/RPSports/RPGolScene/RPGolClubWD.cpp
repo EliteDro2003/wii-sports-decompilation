@@ -46,7 +46,7 @@ void RPGolClubWD::Shoot(f32 power, const RPGolVec2& rDir, u16 /* attr */,
     CalcShot(rate, 0.02f, 3.32f, 11.0f, 0.7f, rDir, pVel, pSpin);
 }
 
-void RPGolClubWD::VF_0x10(f32 power, f32* pOut) {
+void RPGolClubWD::CalcSideSpin(f32 power, f32* pOut) {
     *pOut = 0.5f * power;
 }
 
@@ -58,15 +58,15 @@ int RPGolClubWD::GetDistance() const {
     return 240;
 }
 
-f32 RPGolClubWD::VF_0x30() const {
+f32 RPGolClubWD::GetStanceDistance() const {
     return 9.1f;
 }
 
-f32 RPGolClubWD::VF_0x34() const {
+f32 RPGolClubWD::GetPostureAngle() const {
     return 2.0f;
 }
 
-f32 RPGolClubWD::VF_0x14(f32 start, f32 time, u16 /* attr */) {
+f32 RPGolClubWD::CalcOverPower(f32 start, f32 time, u16 /* attr */) {
     f32 t = nw4r::ut::Min(time, RPGolGlobal::MAX_POWER) - start;
     if (t <= 0.0f) {
         return 0.0f;
@@ -95,7 +95,7 @@ f32 RPGolClubWD::ToShotPower(f32 power, u16 attr) {
         shot = RPGolUtlInline::MapBias(0.6f, RPGolSwing::MIN_POWER, 1.0f,
                                        RPGolSwing::MIN_POWER, 1.0f, power);
     } else {
-        shot = RPGolUtlInline::MapBias(UNK_0_2, RPGolSwing::MIN_POWER, mid,
+        shot = RPGolUtlInline::MapBias(LOW_BIAS, RPGolSwing::MIN_POWER, mid,
                                        RPGolSwing::MIN_POWER, 0.2f, power);
     }
 
@@ -119,22 +119,23 @@ f32 RPGolClubWD::ToSwingPower(f32 power, u16 attr) {
         swing = RPGolUtlInline::MapBiasInv(0.6f, RPGolSwing::MIN_POWER, 1.0f,
                                            RPGolSwing::MIN_POWER, 1.0f, power);
     } else {
-        swing = RPGolUtlInline::MapBiasInv(UNK_0_2, RPGolSwing::MIN_POWER, 0.2f,
-                                           RPGolSwing::MIN_POWER, mid, power);
+        swing = RPGolUtlInline::MapBiasInv(LOW_BIAS, RPGolSwing::MIN_POWER,
+                                           0.2f, RPGolSwing::MIN_POWER, mid,
+                                           power);
     }
 
     return swing / sPowerRates[attr];
 }
 
-f32 RPGolClubWD::VF_0x38() const {
+f32 RPGolClubWD::GetSpeedScale() const {
     return 0.037f;
 }
 
-f32 RPGolClubWD::VF_0x20(f32 power, u16 attr) {
+f32 RPGolClubWD::GetSwingVolume(f32 power, u16 attr) {
     return 1.6f * ToShotPower(power, attr);
 }
 
-f32 RPGolClubWD::VF_0x24(f32 power, u16 attr) {
+f32 RPGolClubWD::GetImpactPower(f32 power, u16 attr) {
     return 1.3f * ToShotPower(power, attr);
 }
 

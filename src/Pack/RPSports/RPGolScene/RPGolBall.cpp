@@ -608,7 +608,8 @@ void RPGolBall::CalcSwing() {
         if (mpSwing->unk1BC != 1) {
             over *= -1.0f;
         }
-        RPGolClubManager::GetInstance()->GetClub()->VF_0x10(over, &mSideSpin);
+        RPGolClubManager::GetInstance()->GetClub()->CalcSideSpin(over,
+                                                                 &mSideSpin);
         spSimBall->CopyPrediction(this, NULL);
         mpSwing = NULL;
     }
