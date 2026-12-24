@@ -143,6 +143,13 @@ static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
 // and the player * 4 temporary (and &mRows[player] in the last loop) in
 // r23; this code swaps them. Declaring pRows after opened moves pRows to r22
 // and swaps opened with the first loop counter instead.
+// On 2026-12-23: the original has, from the top, num r28, the walkers of order,
+// pRows[i] and showRecord in r27 to r25, pRows r24, player * 4 r23. An inline getter
+// that returns a named local (Row* pRows = mRows; return pRows;) for the second
+// pRows moves it to r27, above the three walkers (68 lines); one for the first
+// pRows does nothing. No gain either from such getters for &mRows[player],
+// mpIcons[player], the total, the player number or order[i], alone or together
+// (about 70 forms), or from a search (1,482 single changes, then memory ran short).
 /**
  * @brief Sorts the players by score and plays the animations
  */
