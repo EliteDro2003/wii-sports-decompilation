@@ -895,7 +895,7 @@ class Search:
             else:
                 jobs.update(dict.fromkeys(h.job for h in hits[:show]))
         orig = match.disasm(f"build/{match.VERSION}/obj/{trace['unit']}.o")
-        with ThreadPoolExecutor(4) as pool:
+        with ThreadPoolExecutor(2) as pool:
             counts = pool.map(lambda j: object_lines(trace, run, block, j, symbol, orig), jobs)
             self.lines = dict(zip(jobs, counts))
 

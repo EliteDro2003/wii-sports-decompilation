@@ -234,6 +234,7 @@ SCHED_EDGE_KINDS = {0x599B80: "after", 0x599BE1: "serial", 0x599C20: "serial",
 # Win32
 DEBUG_ONLY_THIS_PROCESS = 0x2
 BELOW_NORMAL_PRIORITY_CLASS = 0x4000
+IDLE_PRIORITY_CLASS = 0x40
 STARTF_USESTDHANDLES = 0x100
 WAIT_SLICE_MS = 200
 DBG_CONTINUE = 0x00010002
@@ -347,6 +348,9 @@ def _kernel32():
     k.WaitForSingleObject.argtypes = [H, D]
     k.DebugActiveProcessStop.argtypes = [D]
     k.CloseHandle.argtypes = [H]
+    k.GetCurrentProcess.restype = H
+    k.GetPriorityClass.argtypes = [H]
+    k.GetPriorityClass.restype = D
     k.VirtualAllocEx.argtypes = [H, P, ctypes.c_size_t, D, D]
     k.VirtualAllocEx.restype = P
     for f in (k.CreateProcessW, k.WaitForDebugEvent, k.ContinueDebugEvent, k.ReadProcessMemory,
@@ -482,7 +486,10 @@ class Debugger:
         si.hStdOutput = si.hStdError = msvcrt.get_osfhandle(self._log.fileno())
         pi = PROCESS_INFORMATION()
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(self.args))
-        flags = DEBUG_ONLY_THIS_PROCESS | BELOW_NORMAL_PRIORITY_CLASS
+        # Started with `nice -n 19`, this script is idle, and the compiler is too.
+        idle = self.k.GetPriorityClass(self.k.GetCurrentProcess()) == IDLE_PRIORITY_CLASS
+        flags = DEBUG_ONLY_THIS_PROCESS | (IDLE_PRIORITY_CLASS if idle
+                                           else BELOW_NORMAL_PRIORITY_CLASS)
         # One start at a time: a compiler started by another thread would inherit these too.
         with Debugger.starting:
             for f in (self._log, self._nul):
