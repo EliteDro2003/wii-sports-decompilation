@@ -6,8 +6,6 @@ This repository is the matching decompilation only. A native port of Wii Sports,
 
 Run Wii Sports (US) natively on Meta Quest 3, as a source port built from this decompilation, on [Aurora](https://github.com/encounter/aurora) plus OpenXR. Static recompilation and emulation (DolphinXR) were considered and set aside as the main route.
 
-Background research: "Decompiling Wii Sports to run outside the Wii" (private notes).
-
 Within each sport, decompiling camera and input code first helps the port, because the VR layer hooks them. `Equivalent` objects in `configure.py` (built with `--non-matching`) let code that is correct but not matching yet feed the port early.
 
 ## References

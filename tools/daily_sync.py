@@ -19,6 +19,7 @@ Worktrees are kept between runs so builds stay incremental. Each one gets the
 disc through a junction (sys) and a hard link (ISO), like setup_worktree.ps1.
 """
 
+import glob
 import argparse
 import csv
 import datetime
@@ -36,8 +37,8 @@ PROGRESS = os.path.join(ROOT, "progress")
 
 NINJA_CANDIDATES = [
     r"C:\Tools\ninja.exe",
-    r"C:\Users\<user>\AppData\Local\Microsoft\WinGet\Packages"
-    r"\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe\ninja.exe",
+    *glob.glob(r"C:\Users\*\AppData\Local\Microsoft\WinGet\Packages"
+               r"\Ninja-build.Ninja_*\ninja.exe"),
 ]
 
 
