@@ -12,7 +12,10 @@
 
 // NOTE: Name is a guess.
 /**
- * @brief Runs the render passes inside a 3D scene
+ * @brief Runs the render passes inside a model scene, and draws the effects
+ *
+ * RPGrpDrawPathManager calls it at its timings, while the scene draws its
+ * models.
  */
 class DrawPathCallback : public RPGrpDrawPathManager::ICallback {
 public:
@@ -27,7 +30,7 @@ public:
     }
 
 private:
-    //! Whether to draw effects after the scene
+    //! Whether to draw the effects of the current view in its 3D scene
     bool mIsDrawEffect; // at 0x4
 };
 
@@ -46,7 +49,7 @@ RPGrpRenderer::RenderPassState RPGrpRenderer::sRenderPass = RENDERPASS_END;
 nw4r::math::MTX34 RPGrpRenderer::sViewMtx;
 
 /**
- * @brief Initializes the graphics system
+ * @brief Initializes EGG, NW4R and the graphics classes. Runs once at startup.
  *
  * @param width Framebuffer width
  * @param height Framebuffer height
@@ -67,6 +70,7 @@ void RPGrpRenderer::Initialize(u16 width, u16 height) {
 
     RPGrpCamera::Initialize();
 
+    // Screen size for the TV modes 4:3 and 16:9
     u16 maxX[EGG::Screen::TV_MODE_MAX] = {608, 832};
     u16 maxY[EGG::Screen::TV_MODE_MAX] = {height, height};
     RPGrpScreen::Initialize(maxX, maxY);
@@ -75,11 +79,7 @@ void RPGrpRenderer::Initialize(u16 width, u16 height) {
 }
 
 /**
- * @brief Sets the color used to clear the display
- *
- * @param r Red channel
- * @param g Green channel
- * @param b Blue channel
+ * @brief Sets the color that the framebuffer is cleared to
  */
 void RPGrpRenderer::SetClearColor(u8 r, u8 g, u8 b) {
     sClearColor.r = r;
@@ -90,6 +90,9 @@ void RPGrpRenderer::SetClearColor(u8 r, u8 g, u8 b) {
     RP_GET_INSTANCE(RPSysSystem)->setDisplayClearColor(sClearColor);
 }
 
+/**
+ * @brief Resets the GX state at the start of the drawing of a frame
+ */
 void RPGrpRenderer::Begin() {
     f32 modify;
 
@@ -101,6 +104,10 @@ void RPGrpRenderer::Begin() {
     EGG::StateGX::setModifyRatio(modify);
 }
 
+/**
+ * @brief Sets up 2D coordinates of the whole screen for the debug drawing,
+ * which comes after all views
+ */
 void RPGrpRenderer::StartDebugDraw() {
     EGG::Matrix34f mtx;
 
@@ -122,11 +129,15 @@ void RPGrpRenderer::End() {
 /**
  * @brief Constructor
  *
- * @param pAllocator Allocator for the model manager
- * @param id Renderer ID
+ * @param pAllocator Allocator for the models and the model scenes
+ * @param id ID of the scene that owns the renderer
  */
 inline RPGrpRenderer::RPGrpRenderer(EGG::Allocator* pAllocator, u16 id)
-    : mID(id), mStateFlags(0), mFlags(EFlag_Calc), mColor((GXColor){0, 0, 0, 128}), mpViewHead(NULL) {
+    : mID(id),
+      mStateFlags(0),
+      mFlags(EFlag_Calc),
+      mColor((GXColor){0, 0, 0, 128}),
+      mpViewHead(NULL) {
     mpModelManager = new RPGrpModelManager(pAllocator, pAllocator);
 
     for (int i = 0; i < MAX_VIEW; i++) {
@@ -140,8 +151,8 @@ inline RPGrpRenderer::RPGrpRenderer(EGG::Allocator* pAllocator, u16 id)
 /**
  * @brief Creates a renderer and makes it the active instance
  *
- * @param pAllocator Allocator for the model manager
- * @param id Renderer ID
+ * @param pAllocator Allocator for the models and the model scenes
+ * @param id ID of the scene that owns the renderer
  */
 RPGrpRenderer* RPGrpRenderer::Construct(EGG::Allocator* pAllocator, u16 id) {
     RPGrpRenderer* pRenderer = new RPGrpRenderer(pAllocator, id);
@@ -153,7 +164,7 @@ RPGrpRenderer* RPGrpRenderer::Construct(EGG::Allocator* pAllocator, u16 id) {
 }
 
 /**
- * @brief Destroys this renderer's resources
+ * @brief Releases the model resources when the scene ends
  */
 void RPGrpRenderer::Destruct() {
     mpModelManager->Destruct();
@@ -169,7 +180,7 @@ void RPGrpRenderer::BecomeCurrent() {
 }
 
 /**
- * @brief Draws all objects
+ * @brief Runs a render pass: calls UserDraw of every draw object
  *
  * @param pass Render pass
  */
@@ -184,7 +195,7 @@ inline void RPGrpRenderer::DrawObjects(RenderPassState pass) const {
 }
 
 /**
- * @brief Sets up the current view and draws all objects
+ * @brief Runs a render pass with the projection of the current view
  *
  * @param pass Render pass
  */
@@ -200,7 +211,8 @@ inline void RPGrpRenderer::DrawObjectsGX(RenderPassState pass) const {
 }
 
 /**
- * @brief Calculates vertices and materials in the background
+ * @brief Calculates the vertices and the materials of the models at the start
+ * of a frame, before they are drawn
  */
 void RPGrpRenderer::CalculateBackground() {
     mpModelManager->CalculateBackground();
@@ -212,7 +224,7 @@ void RPGrpRenderer::CalculateBackground() {
  *
  * @param pScreen Current screen
  * @param scene Effect draw scene ID
- * @param group Effect draw group
+ * @param group Effect draw group (RPSysEffectMgr::EDrawGroup)
  */
 static inline void DrawEffectCapture(const RPGrpScreen* pScreen, u8 scene,
                                      u32 group) {
@@ -227,8 +239,10 @@ static inline void DrawEffectCapture(const RPGrpScreen* pScreen, u8 scene,
     EGG::TextureBuffer* pBuffer =
         EGG::TextureBuffer::alloc(data.width, data.height, GX_TF_RGB565);
 
+    // Copy the screen at half the size
     pBuffer->capture(rEfb.vp.x, rEfb.vp.y, true);
     RP_GET_INSTANCE(RPSysEffectMgr)->setCaptureEfb(pBuffer->getBuffer(), data);
+    // Its pixels stay in memory, as long as nobody else allocates a buffer
     pBuffer->free();
 
     RP_GET_INSTANCE(RPSysEffectMgr)
@@ -236,7 +250,7 @@ static inline void DrawEffectCapture(const RPGrpScreen* pScreen, u8 scene,
 }
 
 /**
- * @brief Renders all views
+ * @brief Draws all views in the order of their IDs
  */
 void RPGrpRenderer::Rendering() {
     sRendering++;
@@ -250,10 +264,12 @@ void RPGrpRenderer::Rendering() {
     for (RPGrpView* pView = mpViewHead; pView != NULL;
          pView = pView->GetNext()) {
 
+        // The view is switched off
         if (!pView->IsSysCalc()) {
             continue;
         }
 
+        // Make it the current view
         spCurrentView = pView;
         sCurrentViewID = pView->GetViewNo();
         spCurrentCamera = pView->GetEnableCamera();
@@ -268,6 +284,9 @@ void RPGrpRenderer::Rendering() {
         EGG::StateGX::GXSetColorUpdate_(true);
         EGG::StateGX::GXSetAlphaUpdate_(false);
 
+        // A 3D view clears its framebuffer area in PrepareDraw and draws its
+        // model scene in Draw, with the passes of DrawPathCallback. A 2D view
+        // clears its framebuffer area in Draw, and draws nothing there.
         DrawObjects(RENDERPASS_SYSDRAW);
         pView->PrepareDraw();
 
@@ -277,6 +296,7 @@ void RPGrpRenderer::Rendering() {
         if (pView->GetType() == RPGrpView::EType_Render2D &&
             pView->IsSysDraw()) {
 
+            // Layouts first, then the 2D effects over them
             BeginDraw2D();
 
             DrawObjectsGX(RENDERPASS_DRAW2D);
@@ -317,14 +337,16 @@ void RPGrpRenderer::Rendering() {
 }
 
 /**
- * @brief Prepares for calculation
+ * @brief Empties the draw lists of the model scenes, before the scene
+ * calculates its objects
  */
 void RPGrpRenderer::PreCalculate() {
     mpModelManager->PreCalculate();
 }
 
 /**
- * @brief Calculates the model scenes and views
+ * @brief Puts the entered models into the model scenes and calculates the
+ * views, after the scene has calculated its objects
  */
 void RPGrpRenderer::PostCalculate() {
     mpModelManager->SetPause(!(mFlags & EFlag_Calc));
@@ -342,7 +364,10 @@ void RPGrpRenderer::PostCalculate() {
 }
 
 /**
- * @brief Calculates the model scenes and views during a pause
+ * @brief Updates the model scenes and views in a frame without PreCalculate
+ * and PostCalculate, such as during a pause or in the HOME Menu
+ *
+ * The models of the last frame stay in the draw lists.
  */
 void RPGrpRenderer::CalculateInPause() {
     mpModelManager->CalculateInPause();
@@ -355,14 +380,14 @@ void RPGrpRenderer::CalculateInPause() {
 }
 
 /**
- * @brief Runs the last render pass, after the frame has been drawn
+ * @brief Runs RENDERPASS_DRAWDONE, near the end of the frame
  */
 void RPGrpRenderer::DrawDone() {
     DrawObjects(RENDERPASS_DRAWDONE);
 }
 
 /**
- * @brief Creates a view of a 3D scene
+ * @brief Creates a view that draws a model scene. By default it is scene 0.
  *
  * @param viewNo View ID
  * @param pCamera View camera (or NULL to use the default camera)
@@ -381,7 +406,7 @@ void RPGrpRenderer::CreateView3D(u8 viewNo, RPGrpCamera* pCamera,
 }
 
 /**
- * @brief Creates a view for 2D layouts
+ * @brief Creates a view for 2D layouts. By default it has no effects.
  *
  * @param viewNo View ID
  * @param pScreen View screen (or NULL to use the root screen)
@@ -397,7 +422,8 @@ void RPGrpRenderer::CreateView2D(u8 viewNo, RPGrpScreen* pScreen) {
 }
 
 /**
- * @brief Links all views once they have been created
+ * @brief Links the views to a list, and connects the model scenes with the
+ * render passes. All views and model scenes have to exist already.
  */
 void RPGrpRenderer::Configure() {
     for (int i = 0; i < RPGrpModelManager::MAX_SCENE; i++) {
@@ -454,16 +480,19 @@ void RPGrpRenderer::BeginDraw2D() {
 }
 
 /**
- * @brief Prepares this view for a new render pass
+ * @brief Sets the projection and the camera matrix for a render pass
  */
 void RPGrpView::PrepareDrawGX() {
     SetProjectionGX();
 }
 
+//! Timing of RPGrpDrawPathManager after the translucent models, for the effects
+static const u16 TIMING_EFFECT = 5;
+
 /**
- * @brief Draws a timing of a 3D scene
+ * @brief Runs the render pass of a timing. The effects come at the last timing.
  *
- * @param idx Timing index
+ * @param idx Timing index (see RPGrpDrawPathManager)
  */
 void DrawPathCallback::DrawProc(u16 idx) {
     static const RPGrpRenderer::RenderPassState PASS_TABLE[] = {
@@ -478,7 +507,7 @@ void DrawPathCallback::DrawProc(u16 idx) {
         RPGrpRenderer::GetCurrent()->DrawObjectsGX(pass);
     }
 
-    if (idx == 5 && mIsDrawEffect) {
+    if (idx == TIMING_EFFECT && mIsDrawEffect) {
         RPGrpView* pView = RPGrpRenderer::GetCurrentView();
 
         EGG::StateGX::AutoColorUpdate colorUpdate(true);
@@ -499,4 +528,7 @@ void DrawPathCallback::DrawProc(u16 idx) {
     }
 }
 
+/**
+ * @brief Does nothing. Nothing calls it, and its purpose is unknown.
+ */
 void DrawPathCallback::VF_0x10() {}

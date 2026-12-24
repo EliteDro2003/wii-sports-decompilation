@@ -22,24 +22,58 @@ class RPGrpScreen;
 class RPGrpView;
 
 /**
- * @brief Rendering engine
+ * @brief Draws a scene: its views, model scenes and draw objects
+ *
+ * Each RPSysScene owns one. The scene creates the views (CreateView3D and
+ * CreateView2D), then calls Configure, and adds its draw objects with
+ * AppendDrawObject.
+ *
+ * Rendering draws the views in the order of their IDs. For each view it goes
+ * through several render passes, and calls UserDraw of every draw object in
+ * each of them. A draw object asks GetCurrentViewID and GetDrawPass whether it
+ * has something to draw. Models are not draw objects: RPGrpModel::Entry adds
+ * them to a model scene, which a 3D view draws between RENDERPASS_DRAWBEFORE
+ * and RENDERPASS_DRAW.
  */
 class RPGrpRenderer {
 public:
+    /**
+     * @brief Render passes
+     *
+     * The order in a 3D view is SYSDRAW, DRAWBEFORE, EFFECT_2, SVBEFORE, SV,
+     * 3DOPA, 3DXLU, DRAW. The five in the middle run inside the model scene.
+     * The order in a 2D view is SYSDRAW, DRAWBEFORE, DRAW2D, DRAW.
+     *
+     * SYSCALC, SYSDRAW and DRAWDONE do not set up the projection of a view.
+     */
     enum RenderPassState {
+        //! Once at the start of a frame, after the materials are calculated
         RENDERPASS_SYSCALC,
+        //! First pass of a view, before it may clear its framebuffer area
         RENDERPASS_SYSDRAW,
+        //! Before the contents of a view are drawn
         RENDERPASS_DRAWBEFORE,
+        //! Last pass of a view
         RENDERPASS_DRAW,
+        //! Once near the end of a frame, after all views
         RENDERPASS_DRAWDONE,
+        //! Layouts of a 2D view
         RENDERPASS_DRAW2D,
+        //! After the opaque models
         RENDERPASS_3DOPA,
+        //! After the translucent models
         RENDERPASS_3DXLU,
+        //! After the opaque models of draw group 2, before the shadow volumes
         RENDERPASS_SVBEFORE,
+        //! Shadow volumes. Skipped when the scene has none or they are off.
         RENDERPASS_SV,
+        //! After the opaque models of draw group 1, which come first
         RENDERPASS_EFFECT_2,
+        //! No pass runs: between Begin and End, outside of the views
         RENDERPASS_BEGIN,
+        //! No pass runs: after End, until the next pass
         RENDERPASS_END,
+        //! A step of the model scene without a pass. Never the current pass.
         RENDERPASS_NULL,
     };
 
@@ -48,8 +82,9 @@ public:
     //! Model scene ID for views which don't draw one
     static const u8 DRAW_SCENE_NONE = 255;
 
-    //! Number of times rendering has started this frame
+    //! Number of calls of Rendering since Begin. Not read.
     static u8 sRendering;
+    //! Current render pass
     static RenderPassState sRenderPass;
 
 private:
@@ -58,25 +93,25 @@ private:
      * @brief Renderer flags
      */
     enum EFlag {
-        EFlag_Calc = 1 << 0, //!< Calculate models
+        EFlag_Calc = 1 << 0, //!< Calculate the models. Always set.
     };
 
     /**
-     * @brief Renderer state flags
+     * @brief Renderer state flags. They are not read.
      */
     enum EStateFlag {
-        EStateFlag_Configured = 1 << 0, //!< The view list has been created
-        EStateFlag_DoneDraw = 1 << 1,   //!< Rendering has finished
+        EStateFlag_Configured = 1 << 0, //!< Configure has linked the views
+        EStateFlag_DoneDraw = 1 << 1,   //!< Rendering has finished once
     };
 
 private:
-    //! Renderer ID
+    //! ID of the scene that owns the renderer. Not read.
     u16 mID; // at 0x0
     //! Renderer state flags
     u16 mStateFlags; // at 0x2
     //! Renderer flags
     u16 mFlags; // at 0x4
-    //! Default color
+    //! Not read, its purpose is unknown
     GXColor mColor; // at 0x6
 
     //! First object in the draw list
@@ -84,9 +119,9 @@ private:
     //! Last object in the draw list
     IRPGrpDrawObject* mpDrawObjTail; // at 0x10
 
-    //! Renderer views
+    //! Views, by view ID (NULL for an ID that is not used)
     RPGrpView* mpDrawViews[MAX_VIEW]; // at 0x14
-    //! First view in the view list
+    //! First view in the list of the views, which goes by view ID
     RPGrpView* mpViewHead; // at 0x94
 
     //! Model manager
@@ -94,7 +129,7 @@ private:
 
 public:
     /**
-     * @brief Gets the currently active manager instance
+     * @brief Gets the currently active instance
      */
     static RPGrpRenderer* GetCurrent() {
         return spCurrent;
@@ -107,8 +142,11 @@ public:
         return spCurrentView;
     }
 
-    RPGrpView* GetView(int idx) const {
-        return mpDrawViews[idx];
+    /**
+     * @brief Gets a view by its ID (or NULL if it does not exist)
+     */
+    RPGrpView* GetView(int viewNo) const {
+        return mpDrawViews[viewNo];
     }
 
     /**
@@ -128,38 +166,19 @@ public:
     static u8 GetCurrentViewID() {
         return sCurrentViewID;
     }
+    /**
+     * @brief Gets the current render pass (RenderPassState)
+     */
     static s32 GetDrawPass() {
         return sRenderPass;
     }
 
-    /**
-     * @brief Initializes the graphics system
-     *
-     * @param width Framebuffer width
-     * @param height Framebuffer height
-     */
     static void Initialize(u16 width, u16 height);
-
-    /**
-     * @brief Sets the color used to clear the display
-     *
-     * @param r Red channel
-     * @param g Green channel
-     * @param b Blue channel
-     */
     static void SetClearColor(u8 r, u8 g, u8 b);
 
-    /**
-     * @brief Sets up a GX context for rendering
-     */
     static void Begin();
     static void End();
-
     static void StartDebugDraw();
-
-    /**
-     * @brief Resets the GX state before drawing 2D layouts
-     */
     static void BeginDraw2D();
 
     static RPGrpRenderer* Construct(EGG::Allocator* pAllocator, u16 id);
@@ -178,25 +197,9 @@ public:
         AppendDrawObject(&rObject);
     }
 
-    /**
-     * @brief Creates a view of a 3D scene
-     *
-     * @param viewNo View ID
-     * @param pCamera View camera (or NULL to use the default camera)
-     * @param pScreen View screen (or NULL to use the root screen)
-     */
     void CreateView3D(u8 viewNo, RPGrpCamera* pCamera, RPGrpScreen* pScreen);
-    /**
-     * @brief Creates a view for 2D layouts
-     *
-     * @param viewNo View ID
-     * @param pScreen View screen (or NULL to use the root screen)
-     */
     void CreateView2D(u8 viewNo, RPGrpScreen* pScreen);
 
-    /**
-     * @brief Links all views once they have been created
-     */
     void Configure();
 
     void PreCalculate();
@@ -204,46 +207,27 @@ public:
     void CalculateInPause();
     void CalculateBackground();
 
-    /**
-     * @brief Runs the last render pass, after the frame has been drawn
-     */
     void DrawDone();
 
-    // NOTE: Name is a guess.
+    // NOTE: Name is a guess. Nothing calls it.
     void SetColor(const GXColor& rColor) {
         mColor = rColor;
     }
 
-    /**
-     * @brief Draws all objects
-     *
-     * @param pass Render pass
-     */
     void DrawObjects(RenderPassState pass) const;
-    /**
-     * @brief Sets up the current view and draws all objects
-     *
-     * @param pass Render pass
-     */
     void DrawObjectsGX(RenderPassState pass) const;
 
 private:
-    /**
-     * @brief Constructor
-     *
-     * @param pAllocator Allocator for the model manager
-     * @param id Renderer ID
-     */
     RPGrpRenderer(EGG::Allocator* pAllocator, u16 id);
 
 private:
-    //! Color used to clear the display
+    //! Color that the framebuffer is cleared to
     static GXColor sClearColor;
 
-    //! Allocator used for model-related allocations
+    //! Currently active instance
     static RPGrpRenderer* spCurrent;
 
-    //! View currently being rendered to
+    //! View currently being drawn
     static RPGrpView* spCurrentView;
     //! Screen currently being rendered to
     static RPGrpScreen* spCurrentScreen;
@@ -251,7 +235,8 @@ private:
     static RPGrpCamera* spCurrentCamera;
 
     // NOTE: Name is a guess.
-    //! ID of the view currently being drawn
+    //! ID of the view currently being drawn. After Rendering it is the last one
+    //! that was drawn.
     static u8 sCurrentViewID;
 
 public:
