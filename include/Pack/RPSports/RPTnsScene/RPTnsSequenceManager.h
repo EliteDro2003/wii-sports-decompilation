@@ -25,6 +25,17 @@ class RPTnsSequenceVs;
 
 /**
  * @brief Runs the phases and the rule of a game
+ *
+ * @details RPTnsMain has one. A phase is one step of a game, for example the
+ * position select or a rally. Only one is active, and it picks the next one
+ * with SetNextPhase. The sequence classes (RPTnsSequenceSelect and so on) own
+ * the phases, and mpPhases lists them by the EPhase of these classes.
+ *
+ * The rule of the game mode counts the points. The phases read it.
+ *
+ * The counters belong to the active phase and remember what it already did. A
+ * counter is created by the first call with its key. A phase change deletes all
+ * of them. See RPTnsSequenceCommon.h for the helpers that use them.
  */
 class RPTnsSequenceManager : public RP_DEBUG_STUB_2 {
 public:
@@ -41,49 +52,17 @@ public:
 
     void Reset();
     void Calc();
-    /**
-     * @brief Updates the rule
-     */
     void CalcRule();
 
-    /**
-     * @brief Sets the phase for the next frame
-     */
     void SetNextPhase(int phase);
 
-    // The counters are created by the first call with their key
-
-    /**
-     * @brief Counts down once per call from a value
-     *
-     * @return Whether the counter still runs
-     */
     BOOL Wait(int key, int value);
-    /**
-     * @brief Tests whether this is the first call with a key
-     */
     BOOL IsFirst(int key);
-    /**
-     * @brief Tests whether a counter is above zero (it starts at one)
-     */
     BOOL IsCounterOn(int key);
     void SetCounter(int key, int value);
 
-    /**
-     * @brief Tests whether a player pressed one of the buttons
-     *
-     * @param buttons Button mask
-     * @param[out] pPlayer Player that pressed it (may be NULL)
-     */
     BOOL IsTrigger(u32 buttons, int* pPlayer);
-    /**
-     * @brief Tests whether a player pressed a button to skip a demo, and plays
-     * the sound
-     */
     BOOL IsSkip();
-    /**
-     * @brief Tests whether both teams have a player that isn't a CPU
-     */
     BOOL IsVersus();
 
     RPTnsRuleMatch* GetRuleMatch() const {
@@ -109,17 +88,19 @@ public:
 public:
     RPTnsPhaseBase* mpPhases[cPhaseNum]; // at 0x4
     RPTnsPhaseBase* mpPhase;             // at 0x78
-    int mPhase;                          // at 0x7C
-    int mNextPhase;                      // at 0x80
+    int mPhase;                          // at 0x7C, index in mpPhases
+    int mNextPhase;                      // at 0x80, -1 for no change
     Counter mCounters[cCounterNum];      // at 0x84
-    Counter* mpCounterEnd;               // at 0x174
+    Counter* mpCounterEnd;               // at 0x174, first unused counter
     RPTnsRuleMatch* mpRuleMatch;         // at 0x178
-    void* unk17C;                        // at 0x17C, never set
+    // Never set. By its place, maybe a rule for the unused index 1 of ERule
+    void* unk17C;                        // at 0x17C
     RPTnsRuleRenzoku* mpRuleRenzoku;     // at 0x180
     RPTnsRuleNeraiuchi* mpRuleNeraiuchi; // at 0x184
     RPTnsRuleKabeuchi* mpRuleKabeuchi;   // at 0x188
+    // Indexed by RPTnsConfig::ERule. Index 1 is never set
     RPTnsRuleBase* mpRules[cRuleNum];    // at 0x18C
-    RPTnsRuleBase* mpRule;               // at 0x1A0
+    RPTnsRuleBase* mpRule;               // at 0x1A0, rule of the game mode
     RPTnsSequenceSelect* mpSequenceSelect;         // at 0x1A4
     RPTnsSequenceVs* mpSequenceVs;                 // at 0x1A8
     RPTnsSequenceRenzoku* mpSequenceRenzoku;       // at 0x1AC

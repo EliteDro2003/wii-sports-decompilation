@@ -12,9 +12,14 @@
 // name). The rest are guesses.
 
 /**
- * @brief Phases of the training with 50 serves in a row
+ * @brief Phases of the return training ("Returning Balls")
+ *
  * @details RPTnsSequenceManager creates the sequence and puts its phases, in
  * order, in its own list.
+ *
+ * Start leads to a phase of RPTnsSequenceSelect, and that one to GameStart.
+ * After Play, a training game goes on with Result, the fitness test with
+ * PhysicalResult.
  */
 class RPTnsSequenceRenzoku : public RP_DEBUG_STUB_2 {
 public:
@@ -46,7 +51,7 @@ public:
     };
 
     /**
-     * @brief Waits for the end of the training
+     * @brief Shows the score until the rule ends the game
      */
     class Play : public RPTnsPhaseBase {
     public:

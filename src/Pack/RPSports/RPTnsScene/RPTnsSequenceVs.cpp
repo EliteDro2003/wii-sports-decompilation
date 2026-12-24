@@ -215,7 +215,7 @@ void RPTnsSequenceVs::Replay::Calc() {
                                  ->IsSceneCovered());
     } else {
         if (IsFirst(354)) {
-            StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
+            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
                            0);
         }
 
@@ -311,7 +311,7 @@ void RPTnsSequenceVs::Next::Calc() {
 
     if (pRule->mResult != RPTnsRuleMatch::EResult_Match) {
         if (IsFirst(498)) {
-            StartWhiteFade(pWipe, 7, 1);
+            StartCrossFade(pWipe, 7, 1);
         }
 
         if (Wait(499, 1)) {
@@ -378,7 +378,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(601)) {
-        StartWhiteFade(pWipe, 7, 1);
+        StartCrossFade(pWipe, 7, 1);
     }
 
     if (Wait(602, 1)) {
@@ -535,7 +535,7 @@ void RPTnsSequenceVs::Result::Calc() {
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
     if (IsFirst(809)) {
-        StartWhiteFade(pWipe, 7, 1);
+        StartCrossFade(pWipe, 7, 1);
     }
 
     if (Wait(811, 1)) {

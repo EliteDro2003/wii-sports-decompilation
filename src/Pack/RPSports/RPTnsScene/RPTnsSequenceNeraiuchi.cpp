@@ -22,10 +22,14 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceCommon.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceSelect.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! Music of the game, BGM_Training_Nerauchii of rp_Tns_sound.h
+static const u32 BGM_TRAINING = 0x45;
+
+// MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
- * @brief Sets up the players
+ * @brief Sets up the player and the trainer, then goes on with the introduction
+ * or, in the fitness test, without one
  */
 void RPTnsSequenceNeraiuchi::Start::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -39,26 +43,29 @@ void RPTnsSequenceNeraiuchi::Start::Calc() {
             &RPTnsPlayerMoveTraining::sPlaces
                 [RPTnsPlayerMoveTraining::EPlace_Neraiuchi];
         RPTnsCtrlCpuTrainer::spParam =
-            &RPTnsCtrlCpuTrainer::sParams[RPTnsCtrlCpuTrainer::EParam_Neraiuchi];
+            &RPTnsCtrlCpuTrainer::sParams
+                [RPTnsCtrlCpuTrainer::EParam_Neraiuchi];
 
-        pPlayerMgr->Setup(0, player + 1, RPTnsPlayerManager::ECtrl_Player,
+        pPlayerMgr->Setup(0, RPTnsPlayerManager::EData_Player + player,
+                          RPTnsPlayerManager::ECtrl_Player,
                           RPTnsPlayerManager::EMove_Training);
-        pPlayerMgr->Setup(1, 17, RPTnsPlayerManager::ECtrl_CpuTrainer,
+        pPlayerMgr->Setup(1, RPTnsPlayerManager::EData_Trainer,
+                          RPTnsPlayerManager::ECtrl_CpuTrainer,
                           RPTnsPlayerManager::EMove_Fixed);
         pPlayerMgr->SetActive(2, FALSE);
         pPlayerMgr->SetActive(3, FALSE);
-        pPlayerMgr->SetFlag(4);
+        pPlayerMgr->SetFlag(RPTnsPlayer::EFlag_FixHead);
     }
 
     if (pConfig->mIsPhysical) {
-        SetNextPhase(RPTnsSequenceSelect::EPhase_Retry);
+        SetNextPhase(RPTnsSequenceSelect::EPhase_PhysicalStart);
     } else {
         SetNextPhase(RPTnsSequenceSelect::EPhase_Intro);
     }
 }
 
 /**
- * @brief Shows the "Start" caption and starts the training
+ * @brief Shows the "Start" caption with the music, then starts the game
  */
 void RPTnsSequenceNeraiuchi::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -68,8 +75,9 @@ void RPTnsSequenceNeraiuchi::GameStart::Calc() {
 
     if (IsFirst(142)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
-            ~1;
-        RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(0x45);
+            ~RPTnsCameraNormal::EFlag_FollowBall;
+        RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(
+            BGM_TRAINING);
         pMain->GetObjManager()->mpPole->Start();
     }
 
@@ -89,13 +97,16 @@ void RPTnsSequenceNeraiuchi::GameStart::Calc() {
 
     if (IsFirst(178)) {
         pRule->StartPoint();
-        pPlayerMgr->ClearFlag(4);
+        pPlayerMgr->ClearFlag(RPTnsPlayer::EFlag_FixHead);
         SetNextPhase(EPhase_Play);
     }
 }
 
 /**
- * @brief Updates the score layouts until the training ends
+ * @brief Updates the score layouts until the game ends
+ *
+ * @details A training shows the number of hits, the fitness test the number of
+ * balls left. Only one of the two layouts exists.
  */
 void RPTnsSequenceNeraiuchi::Play::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -131,7 +142,8 @@ void RPTnsSequenceNeraiuchi::Result::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(243)) {
-        pPlayerMgr->GetPlayer(1)->mFlags &= ~1;
+        // The trainer stops to serve
+        pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
         RPSndAudioMgr::GetInstance()->stopStream(5);
     }
 
@@ -163,7 +175,8 @@ void RPTnsSequenceNeraiuchi::PhysicalResult::Calc() {
     RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
 
     if (IsFirst(292)) {
-        pPlayerMgr->GetPlayer(1)->mFlags &= ~1;
+        // The trainer stops to serve
+        pPlayerMgr->GetPlayer(1)->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
     }
 
     if (Wait(295, 60)) {

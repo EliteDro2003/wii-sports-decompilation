@@ -18,16 +18,30 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveSelect.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceCommon.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSequenceKabeuchi.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSequenceNeraiuchi.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSequenceRenzoku.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceVs.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 
+#include <egg/core/eggController.h>
 #include <egg/gfxe/eggScreen.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! Number of CPUs in EData_Cpu0 and in EData_NextCpu0
+static const int CPU_NUM = 4;
+
+//! Sounds, see rp_Tns_sound.h
+static const unsigned int BGM_SELECT = 0x40; //!< BGM_SelectPosition
+static const unsigned int SE_READY = 0x47;   //!< Fanfare_Set
+static const unsigned int SE_FLY_IN = 0x30;  //!< SE_TR_StartFlyIn
+static const unsigned int SE_INTRO = 0x33;   //!< SE_LV_TrainingStartENV
+
+// MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
- * @brief Shows the position select and waits for a button
+ * @brief Shows the position select until the players start the match or go back
+ * to the main menu
  */
 void RPTnsSequenceSelect::PosSelect::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -37,10 +51,14 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
 
     if (IsFirst(123)) {
         pMain->GetDrawManager()->SetSplit(FALSE);
-        pMain->GetDrawManager()->SetLight(1);
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(1, TRUE);
-        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(1, TRUE);
+        pMain->GetDrawManager()->SetLight(RPTnsDrawManager::ELight_Select);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Select, TRUE);
+        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Select, TRUE);
 
+        // The places of the last match, or the defaults of RPTnsConfig. A place
+        // without a human is a shade (EData_None) with ECtrl_Cpu
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
             int data = RPTnsConfig::sPlayerSelect[i];
@@ -48,8 +66,8 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
                               RPTnsPlayerManager::EMove_Select);
         } while (--i >= 0);
 
-        pPlayerMgr->SetFlag(4);
-        RPSndAudioMgr::GetInstance()->startStreamOnce(0x40);
+        pPlayerMgr->SetFlag(RPTnsPlayer::EFlag_FixHead);
+        RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_SELECT);
     }
 
     if (Wait(125, 1)) {
@@ -60,9 +78,10 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
         pLytPosSelect->Show();
     }
 
-    // B or 1 goes back
+    // Minus or B goes back, when no button of the screen was pushed yet
     if (pLytPosSelect->GetPushButton() < 0 &&
-        pMain->GetSequenceManager()->IsTrigger(0x1400, NULL) &&
+        pMain->GetSequenceManager()->IsTrigger(
+            EGG::cCORE_BUTTON_MINUS | EGG::cCORE_BUTTON_B, NULL) &&
         RPSportsBaseScene::GetInstance()->isSceneDisplay()) {
         pLytPosSelect->ForcePush(RPTnsLytPosSelect::EButton_Back);
     }
@@ -70,7 +89,8 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
     TNS_WAIT_WHILE(143, pLytPosSelect->GetEndButton() < 0);
 
     if (pLytPosSelect->GetEndButton() == RPTnsLytPosSelect::EButton_Back) {
-        RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(9);
+        RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(
+            RPSysSceneCreator::ESceneID_RPSportsMainScene);
     } else {
         pPlayerMgr->SaveSelect();
         SetNextPhase(EPhase_Vs);
@@ -78,13 +98,18 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
 }
 
 /**
- * @brief Fills the free places with CPU players and closes the layout
+ * @brief Fills the free places with CPUs, closes the layout and waits two
+ * seconds
+ *
+ * @details The CPUs depend on the human that they play with or against. Without
+ * a human the match is a demo, in which the players move the camera.
  */
 void RPTnsSequenceSelect::Vs::Calc() {
-    // CPU that was already picked for a player
+    // CPU that was already picked for a place
     struct Used {
+        // 0-3 for EData_Cpu0 and on, 4-7 for EData_NextCpu0 and on
         int idx;      // at 0x0
-        int cpuIndex; // at 0x4
+        int cpuIndex; // at 0x4, RPTnsPlayerData::mCpuIndex
     };
 
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -94,6 +119,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
     RPTnsAudience* pAudience = pMain->GetObjManager()->GetAudience();
 
     if (IsFirst(363)) {
+        // Games to win, from the button that started the match
         int gameNum;
         switch (pLytPosSelect->GetEndButton()) {
         case RPTnsLytPosSelect::EButton_Game0:
@@ -110,6 +136,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
         pMain->GetSequenceManager()->mpRuleMatch->mGameNum = gameNum;
         pMain->GetLayoutManager()->mpBallScore->SetBallNum(gameNum);
 
+        // Pick a CPU for each place without a human
         Used used[RPTnsPlayerManager::cPlayerNum];
         int usedNum = 0;
         int cpuNum = 0;
@@ -123,56 +150,76 @@ void RPTnsSequenceSelect::Vs::Calc() {
 
                 if (pPlayerMgr->GetPlayer(opponent)->mCtrlKind ==
                     RPTnsPlayerManager::ECtrl_Player) {
+                    // Against a human: the CPU for this human. If it already
+                    // plays, take the other one of the pair (CPU and next CPU)
                     int idx = pPlayerMgr->GetPlayer(opponent)->mpData->mChannel;
 
-                    // A player that controls two characters gets the other
-                    // CPU of its pair for the second one
-                    int cpuIndex = pPlayerMgr->mpDatas[idx + 5]->mCpuIndex;
+                    int cpuIndex =
+                        pPlayerMgr->mpDatas[RPTnsPlayerManager::EData_Cpu0 +
+                                            idx]
+                            ->mCpuIndex;
                     int j = usedNum;
                     while (--j >= 0) {
                         if (cpuIndex == used[j].cpuIndex) {
-                            if (used[j].idx >= 4) {
-                                idx = used[j].idx - 4;
+                            if (used[j].idx >= CPU_NUM) {
+                                idx = used[j].idx - CPU_NUM;
                             } else {
-                                idx = used[j].idx + 4;
+                                idx = used[j].idx + CPU_NUM;
                             }
                             break;
                         }
                     }
 
-                    pPlayerMgr->SetPlayerData(i, idx + 5);
+                    pPlayerMgr->SetPlayerData(
+                        i, RPTnsPlayerManager::EData_Cpu0 + idx);
                     used[usedNum].cpuIndex =
-                        pPlayerMgr->mpDatas[idx + 5]->mCpuIndex;
+                        pPlayerMgr->mpDatas[RPTnsPlayerManager::EData_Cpu0 +
+                                            idx]
+                            ->mCpuIndex;
                     used[usedNum].idx = idx;
                     usedNum++;
                 } else if (pPlayerMgr->GetPlayer(opponent ^ 2)->mCtrlKind ==
                            RPTnsPlayerManager::ECtrl_Player) {
-                    int idx =
-                        pPlayerMgr->GetPlayer(opponent ^ 2)->mpData->mChannel + 4;
+                    // Only the other opponent is a human: the next CPU for
+                    // this human. If it already plays, take the other one of
+                    // the pair
+                    int idx = pPlayerMgr->GetPlayer(opponent ^ 2)
+                                  ->mpData->mChannel +
+                              CPU_NUM;
 
-                    int cpuIndex = pPlayerMgr->mpDatas[idx + 5]->mCpuIndex;
+                    int cpuIndex =
+                        pPlayerMgr->mpDatas[RPTnsPlayerManager::EData_Cpu0 +
+                                            idx]
+                            ->mCpuIndex;
                     int j = usedNum;
                     while (--j >= 0) {
                         if (cpuIndex == used[j].cpuIndex) {
-                            if (used[j].idx >= 4) {
-                                idx = used[j].idx - 4;
+                            if (used[j].idx >= CPU_NUM) {
+                                idx = used[j].idx - CPU_NUM;
                             } else {
-                                idx = used[j].idx + 4;
+                                idx = used[j].idx + CPU_NUM;
                             }
                             break;
                         }
                     }
 
-                    pPlayerMgr->SetPlayerData(i, idx + 5);
+                    pPlayerMgr->SetPlayerData(
+                        i, RPTnsPlayerManager::EData_Cpu0 + idx);
                     used[usedNum].cpuIndex =
-                        pPlayerMgr->mpDatas[idx + 5]->mCpuIndex;
+                        pPlayerMgr->mpDatas[RPTnsPlayerManager::EData_Cpu0 +
+                                            idx]
+                            ->mCpuIndex;
                     used[usedNum].idx = idx;
                     usedNum++;
                 } else if (pPlayerMgr->GetPlayer(i ^ 2)->mCtrlKind ==
                            RPTnsPlayerManager::ECtrl_Player) {
-                    pPlayerMgr->SetPlayerData(i, 17);
+                    // Partner of the only human
+                    pPlayerMgr->SetPlayerData(
+                        i, RPTnsPlayerManager::EData_Trainer);
                 } else {
-                    pPlayerMgr->SetPlayerData(i, i + 13);
+                    // No human in the match
+                    pPlayerMgr->SetPlayerData(
+                        i, RPTnsPlayerManager::EData_Cpu4 + i);
                 }
 
                 pLytPosSelect->StartEffect(i, -1, FALSE);
@@ -187,6 +234,8 @@ void RPTnsSequenceSelect::Vs::Calc() {
 
         pLytPosSelect->Hide();
 
+        // The audience is full in a demo and when humans play against each
+        // other. Against CPUs it grows with the skill of the best human
         if (cpuNum == RPTnsPlayerManager::cPlayerNum) {
             // Demo with four CPUs
             pMain->GetObjManager()->mpDemoCameraCtrl->SetDemo(TRUE);
@@ -214,7 +263,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->finishDpdCheck();
 
         RPSndAudioMgr::GetInstance()->stopStream(5);
-        RPSndAudioMgr::GetInstance()->startWaveSound(0x47);
+        RPSndAudioMgr::GetInstance()->startWaveSound(SE_READY);
 
         i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
@@ -233,7 +282,8 @@ void RPTnsSequenceSelect::Vs::Calc() {
 }
 
 /**
- * @brief Moves from the position select to the court
+ * @brief Fades from the position select to the court, splits the screen when
+ * humans play against each other, and starts the match
  */
 void RPTnsSequenceSelect::VsStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -243,7 +293,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(391)) {
-        StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
     }
 
     if (Wait(392, 1)) {
@@ -251,7 +301,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     }
 
     if (IsFirst(405)) {
-        pMain->GetDrawManager()->SetLight(0);
+        pMain->GetDrawManager()->SetLight(RPTnsDrawManager::ELight_Court);
 
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
@@ -274,6 +324,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
         pMain->GetDrawManager()->SetSplit(isSplit);
     }
 
+    // This never waits, because the length is 0
     if (pMain->GetDrawManager()->mIsSplit) {
         if (Wait(427, 0)) {
             return;
@@ -281,33 +332,37 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     }
 
     if (IsFirst(448)) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x30);
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_FLY_IN);
 
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, TRUE);
-        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(0, TRUE);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, TRUE);
+        pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, TRUE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
             RPTnsCameraNormal::EFlag_ServeView;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
             RPTnsCameraNormal::EFlag_ServeView;
 
-        pPlayerMgr->ClearFlag(4);
+        pPlayerMgr->ClearFlag(RPTnsPlayer::EFlag_FixHead);
         SetNextPhase(RPTnsSequenceVs::EPhase_Start);
     }
 }
 
 /**
- * @brief Shows the player before a training game
+ * @brief Shows the player and the introduction layout before a training game,
+ * until that layout closes
  */
 void RPTnsSequenceSelect::Intro::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
-    pMain->GetSystemSound()->Play(0x33);
+    pMain->GetSystemSound()->Play(SE_INTRO);
 
     if (IsFirst(479)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraIntro->mpPlayer =
             pPlayerMgr->GetPlayer(0);
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(4, FALSE);
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Intro, FALSE);
         RPSportsBaseScene::GetInstance()->GetLytPlayerIntro()->Open();
         pMain->GetDrawManager()->EnableDof();
     }
@@ -326,7 +381,7 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
 
     if (IsFirst(504)) {
-        StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
     }
 
     if (Wait(505, 1)) {
@@ -334,10 +389,14 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
     }
 
     if (IsFirst(534)) {
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
-            RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, FALSE);
+        pMain->GetDrawManager()
+            ->GetCameraManager(0)
+            ->mpCameraNormal->mBlendType = RPTnsCameraNormal::EBlend_None;
 
+        // A left-handed player gets a moved picture in "Timing Your Swing" on
+        // a 4:3 screen. The reason is unknown
         f32 offset = 0.0f;
         if (pMain->GetPlayerManager()->GetPlayer(0)->mpData->mHand != 0 &&
             EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_STD &&
@@ -358,27 +417,30 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
 
     switch (RPTnsConfig::GetInstance()->GetGameMode()) {
     case RPTnsConfig::EGameMode_Renzoku:
-        SetNextPhase(15);
+        SetNextPhase(RPTnsSequenceRenzoku::EPhase_GameStart);
         break;
     case RPTnsConfig::EGameMode_Neraiuchi:
-        SetNextPhase(20);
+        SetNextPhase(RPTnsSequenceNeraiuchi::EPhase_GameStart);
         break;
     case RPTnsConfig::EGameMode_Kabeuchi:
-        SetNextPhase(25);
+        SetNextPhase(RPTnsSequenceKabeuchi::EPhase_GameStart);
         break;
     }
 }
 
 /**
- * @brief Starts a training game again, without the introduction
+ * @brief Changes to the camera of the game and waits half a second, then starts
+ * the event of the fitness test
  */
-void RPTnsSequenceSelect::Retry::Calc() {
+void RPTnsSequenceSelect::PhysicalStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
 
     if (IsFirst(578)) {
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
-            RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, FALSE);
+        pMain->GetDrawManager()
+            ->GetCameraManager(0)
+            ->mpCameraNormal->mBlendType = RPTnsCameraNormal::EBlend_None;
     }
 
     if (Wait(581, 30)) {
@@ -387,13 +449,13 @@ void RPTnsSequenceSelect::Retry::Calc() {
 
     switch (RPTnsConfig::GetInstance()->GetGameMode()) {
     case RPTnsConfig::EGameMode_Renzoku:
-        SetNextPhase(15);
+        SetNextPhase(RPTnsSequenceRenzoku::EPhase_GameStart);
         break;
     case RPTnsConfig::EGameMode_Neraiuchi:
-        SetNextPhase(20);
+        SetNextPhase(RPTnsSequenceNeraiuchi::EPhase_GameStart);
         break;
     case RPTnsConfig::EGameMode_Kabeuchi:
-        SetNextPhase(25);
+        SetNextPhase(RPTnsSequenceKabeuchi::EPhase_GameStart);
         break;
     }
 }
