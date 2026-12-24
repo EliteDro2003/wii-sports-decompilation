@@ -914,15 +914,15 @@ void RPGolSwing::LoadResource() {
         sBarModels[i].Construct(handle, pName, 1, 2, 1, 0, 0, 1);
         sBarModels[i].RegistAnim(handle, RPGrpModelAnm::Anm_TexPat, pName,
                                  true);
-        sBarModels[i].GetModel()->SetUnk4(3);
+        sBarModels[i].GetModel()->SetPriorityXlu(3);
     }
 
     handle = RPGolResourceManager::createModel(
         "G3D/glf_bar_tex_bg.brres", RPGolResourceManager::EArchive_GameCommon);
     sFillModel.Construct(handle, "golf_powerbar_tex01bg", 1, 2, 1, 0x108, 0, 1);
     sOverModel.Construct(handle, "golf_powerbar_tex01bg", 1, 2, 1, 0x108, 0, 1);
-    sFillModel.GetModel()->SetUnk4(0);
-    sOverModel.GetModel()->SetUnk4(1);
+    sFillModel.GetModel()->SetPriorityXlu(0);
+    sOverModel.GetModel()->SetPriorityXlu(1);
     GXColorS10 color = {160, 160, 160, 60};
     sFillModel.SetTevColor(0, color);
 
@@ -931,7 +931,7 @@ void RPGolSwing::LoadResource() {
     sFrameModel.Construct(handle, "golf_powerbar_tex01frame", 1, 2, 1, 0, 0, 1);
     sFrameModel.RegistAnim(handle, RPGrpModelAnm::Anm_TexPat,
                            "golf_powerbar_tex01frame", true);
-    sFrameModel.GetModel()->SetUnk4(2);
+    sFrameModel.GetModel()->SetPriorityXlu(2);
 }
 
 void RPGolSwing::StartEffect() {

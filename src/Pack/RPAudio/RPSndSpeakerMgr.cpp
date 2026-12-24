@@ -8,14 +8,15 @@
 RP_SINGLETON_IMPL_EX(RPSndSpeakerMgr);
 
 /**
- * @brief Resets the state of each remote speaker
+ * @brief Turns on the speakers of all connected remotes
  */
 void RPSndSpeakerMgr::reset() {
     connectAll();
 }
 
 /**
- * @brief Updates the state of each remote speaker
+ * @brief Checks which speakers have stopped, and works through the queue of
+ * connection tasks
  */
 void RPSndSpeakerMgr::calc() {
     s32 chan;
@@ -57,25 +58,26 @@ void RPSndSpeakerMgr::calc() {
 }
 
 /**
- * @brief Finalizes the state of each remote speaker
+ * @brief Turns off all remote speakers
  */
 void RPSndSpeakerMgr::exit() {
     disconnectAll();
 }
 
 /**
- * @brief Fetches the latest WPAD master volume
+ * @brief Fetches the speaker volume of the console settings
  */
 void RPSndSpeakerMgr::updateMasterVolume() {
     mMasterVolume = WPADGetSpeakerVolume();
 }
 
 /**
- * @brief Toggles enabling output of the specified remote speaker
+ * @brief Enables or disables the output of the specified remote speaker
  *
  * @param chan Remote speaker channel
  * @param enable Whether to enable the speaker output
- * @return Previous enable status
+ * @return Whether the output is enabled now (also false when enabling it is
+ * refused)
  */
 bool RPSndSpeakerMgr::setEnableSw(s32 chan, bool enable) {
     if (!mIsSpeakerSetUp[chan]) {
@@ -109,14 +111,16 @@ bool RPSndSpeakerMgr::setEnableSw(s32 chan, bool enable) {
 }
 
 /**
- * @brief Configures the main and remote output volumes of the specified
- * sound handle
+ * @brief Sends a sound to the main output and to the remote speakers of the
+ * given players
+ *
+ * A volume of 1 is full volume.
  *
  * @param pHandle Sound handle
- * @param playerFlag Player output line flags
+ * @param playerFlag Players that hear the sound on their remote (one bit each)
  * @param mainOut Main output volume
  * @param remoteOut Remote output volume
- * @param muteOut Main output volume when the remote speaker is muted
+ * @param muteOut Main output volume when the remote speakers are muted
  */
 void RPSndSpeakerMgr::setRemoteSend(nw4r::snd::SoundHandle* pHandle,
                                     u32 playerFlag, f32 mainOut, f32 remoteOut,
@@ -125,7 +129,7 @@ void RPSndSpeakerMgr::setRemoteSend(nw4r::snd::SoundHandle* pHandle,
         return;
     }
 
-    if (unk14 == 1 || mMasterVolume == 0) {
+    if (mMuteRemote == 1 || mMasterVolume == 0) {
         remoteOut = 0.0f;
         mainOut = muteOut;
     }
@@ -153,6 +157,7 @@ void RPSndSpeakerMgr::setRemoteSend(nw4r::snd::SoundHandle* pHandle,
         mainOutFlag = nw4r::snd::OUTPUT_LINE_MAIN;
     }
 
+    // The lines of the remotes follow the main line (bit 0)
     pHandle->SetOutputLine(mainOutFlag | (outputFlag << 1));
 }
 
@@ -178,7 +183,7 @@ RPSndSpeakerMgr::RPSndSpeakerMgr(EGG::Heap* pHeap) : mpParentHeap(pHeap) {
     mIsBusy = false;
     unk114 = 0;
     mMasterVolume = WPAD_MAX_SPEAKER_VOLUME;
-    unk14 = 0;
+    mMuteRemote = 0;
     mIsDisconnected = false;
 }
 
@@ -188,7 +193,9 @@ RPSndSpeakerMgr::RPSndSpeakerMgr(EGG::Heap* pHeap) : mpParentHeap(pHeap) {
 RPSndSpeakerMgr::~RPSndSpeakerMgr() {}
 
 /**
- * @brief Callback for new remote connections
+ * @brief Requests the speaker of a remote that has just connected
+ *
+ * While the speakers are disconnected on purpose it only notes the connection.
  *
  * @param chan Remote channel
  * @param result WPAD library result
@@ -202,7 +209,9 @@ void RPSndSpeakerMgr::setSpeakerOnCallback(s32 chan, s32 result) {
 }
 
 /**
- * @brief Callback for remote disconnections
+ * @brief Requests to shut down the speaker of a remote that has disconnected
+ *
+ * While the speakers are disconnected on purpose it only notes the change.
  *
  * @param chan Remote channel
  * @param result WPAD library result
@@ -216,7 +225,7 @@ void RPSndSpeakerMgr::setSpeakerOffCallback(s32 chan, s32 result) {
 }
 
 /**
- * @brief Callback for initializing remote speaker connections
+ * @brief Notes that a speaker has answered the request to turn on
  *
  * @param chan Remote channel
  * @param result WPAD library result
@@ -230,7 +239,7 @@ void RPSndSpeakerMgr::setSpeakerSetupCallback(s32 chan, s32 result) {
 }
 
 /**
- * @brief Callback for finalizing remote speaker connections
+ * @brief Notes that a speaker has answered the request to turn off
  *
  * @param chan Remote channel
  * @param result WPAD library result
@@ -244,7 +253,9 @@ void RPSndSpeakerMgr::setSpeakerShutdownCallback(s32 chan, s32 result) {
 }
 
 /**
- * @brief Attempts to connect to all remote speakers
+ * @brief Turns on the speakers of all connected remotes at once
+ *
+ * A speaker that refuses goes into the task queue.
  */
 void RPSndSpeakerMgr::connectAll() {
     for (int i = 0; i < RP_MAX_CONTROLLERS; i++) {
@@ -263,8 +274,11 @@ void RPSndSpeakerMgr::connectAll() {
 
     mIsDisconnected = false;
 }
+
 /**
- * @brief Attempts to disconnect from all remote speakers
+ * @brief Turns off all remote speakers at once
+ *
+ * New connections are ignored from here on, until connectAll.
  */
 void RPSndSpeakerMgr::disconnectAll() {
     for (int i = 0; i < RP_MAX_CONTROLLERS; i++) {
@@ -278,8 +292,8 @@ void RPSndSpeakerMgr::disconnectAll() {
 }
 
 /**
- * @brief Tests whether the manager has no connections and is in an idle
- * state
+ * @brief Tests whether the speakers are disconnected on purpose and no task is
+ * left. It does not wait for the answers of the speakers.
  */
 bool RPSndSpeakerMgr::isDisconnectAllFinished() {
     if (mIsDisconnected == false) {
@@ -290,10 +304,10 @@ bool RPSndSpeakerMgr::isDisconnectAllFinished() {
 }
 
 /**
- * @brief Converts player-indexed bitflags to remote channel output flags
+ * @brief Converts player bits to the bits of the remote channels they use
  *
- * @param playerFlag Player flags
- * @return Remote channel output line flags
+ * @param playerFlag Players (one bit each)
+ * @return Remote channels (one bit each)
  */
 u32 RPSndSpeakerMgr::changeBitPlayerToChannel(u32 playerFlag) {
     u32 channelFlag = 0;
@@ -318,7 +332,7 @@ u32 RPSndSpeakerMgr::changeBitPlayerToChannel(u32 playerFlag) {
 }
 
 /**
- * @brief Requests a change in the specified remote speaker's state
+ * @brief Queues a task to turn a remote speaker on or off
  *
  * @param chan Remote speaker channel
  * @param on Whether to turn the speaker on
@@ -326,19 +340,21 @@ u32 RPSndSpeakerMgr::changeBitPlayerToChannel(u32 playerFlag) {
 void RPSndSpeakerMgr::setSpeakerSw(s32 chan, bool on) {
     BOOL enabled = OSDisableInterrupts();
 
-    // clang-format off
     RP_GET_INSTANCE(RPSndSpeakerMgr)
-        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount].chan = chan;
+        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount]
+        .chan = chan;
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)
-        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount].on = on;
+        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount]
+        .on = on;
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)
-        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount].finish = false;
+        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount]
+        .finish = false;
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)
-        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount].timeOut = TIMEOUT;
-    // clang-format on
+        ->mTaskQueue[RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount]
+        .timeOut = TIMEOUT;
 
     if (++RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount >= QUEUE_SIZE) {
         RP_GET_INSTANCE(RPSndSpeakerMgr)->mTaskRequestCount = 0;
@@ -348,7 +364,7 @@ void RPSndSpeakerMgr::setSpeakerSw(s32 chan, bool on) {
 }
 
 /**
- * @brief Processes the specified remote speaker connection
+ * @brief Starts a task: turns a remote speaker on or off
  *
  * @param chan Remote speaker channel
  * @param on Whether to turn the speaker on
@@ -370,7 +386,11 @@ void RPSndSpeakerMgr::taskSpeakerSw(s32 chan, bool on) {
 }
 
 /**
- * @brief Tests whether the specified connection task has completed
+ * @brief Tests whether the specified speaker has answered
+ *
+ * @bug The finish flag is read by channel, but setSpeakerSw clears the one of
+ * the task's own queue entry. When the two differ, an old flag of the channel
+ * can end the task before the speaker answers.
  *
  * @param chan Remote speaker channel
  */
