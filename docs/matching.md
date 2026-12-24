@@ -616,6 +616,7 @@ First check `const`: see [const and references](#const-and-references).
 
 ### Register moves (`mr`, `fmr`, `frsp`)
 
+- A byte that is read through a base address keeps that address numbered below the byte's temporaries. Reading it back through a later pointer (`reinterpret_cast<Head*>(pValue) - 1`) frees the address and changes the order of the whole block. This solved the three curves in `ef_animcurve` after thousands of other forms.
 - `mr r0, r3` before each `clrlwi`: hold each getter result in a `u8`/`u16` local before passing it on.
 - Copying a float parameter to a local can fix `mr` scheduling. A local for `frame - (int)frame` before the call fixed argument scheduling.
 - **Assign a min/max result before the inner test.** `depth = dy; n.x = 0; if (depth <= dz) ...` put the `fmr` before the branch (`fn_801CBE74`).
