@@ -117,7 +117,7 @@ ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08"), COLORGRAPH_RET: b"\
                0x599740: bytes.fromhex("5356575583ec0c"), 0x599E90: bytes.fromhex("5356558b6c2410"),
                0x599817: bytes.fromhex("8b35d8706e00"), 0x59985E: bytes.fromhex("e8bd00000089c6"),
                0x59994C: bytes.fromhex("ff561485c0"), 0x5999BE: bytes.fromhex("ff551485c0"),
-               0x599A5D: bytes.fromhex("833d9403710000"),
+               0x599A5D: bytes.fromhex("833d9403710000"), 0x59978B: bytes.fromhex("ff570c5966894316"),
                0x577683: bytes.fromhex("a16003710083783800"), 0x5776E0: bytes.fromhex("e81b5e0700eb"),
                0x5ED52B: bytes.fromhex("68d4516b00"), 0x5776F0: bytes.fromhex("53565755803df1386e00")}
 
@@ -157,7 +157,9 @@ HASHNAME_TEXT = 0x0A          # HashNameNode: char text[]
 PCBASICBLOCKS = 0x7108C8   # PCodeBlock *: the first block of the function
 BLOCK_NEXT = 0x00
 BLOCK_FIRST = 0x14         # PCode *: the first instruction
+BLOCK_LAST = 0x18          # PCode *: the last instruction
 PC_NEXT = 0x00
+PC_PREV = 0x04
 PC_OP = 0x28               # u16: index into the opcode table
 PC_ARGC = 0x2A             # s16
 PC_ARGS = 0x2C             # PCodeArg[argc]
@@ -189,6 +191,7 @@ SCHEDULEBLOCK = 0x599740         # (PCodeBlock *block): at [esp+4]
 ADDSUCCESSOR = 0x599E90          # (DGNode *earlier, DGNode *later, ...): [esp] is the caller
 SCHED_GRAPH_DONE = 0x599817      # in scheduleblock: the graph is built, ebp is the first node
 SCHED_PICKED = 0x599863          # after selectinstruction: eax is the node, u16 [esp+8] the cycle
+SCHED_LATENCY_SET = 0x59978E     # in scheduleblock: eax is the latency of the PCode in esi
 # In selectinstruction, after the two calls of the machine's "can this start now" test:
 SCHED_ISSUE_FIRST = 0x59994F     # eax is the answer for the node in edi
 SCHED_ISSUE_REST = 0x5999C1      # eax is the answer for the node in esi
@@ -431,6 +434,12 @@ class Debugger:
             self.breaks[addr] = self.read(addr + self.delta, 1)
             self.write(addr + self.delta, b"\xCC")
 
+    def remove_break(self, addr: int) -> None:
+        """May be called from the handler, also for the breakpoint it handles."""
+        old = self.breaks.pop(addr, b"")
+        if old and self.process:
+            self.write(addr + self.delta, old)
+
     def stop(self) -> None:
         self.stopped = True
 
@@ -554,16 +563,19 @@ class Debugger:
                 ctx.Eip, self.jump_to = self.jump_to + self.delta, None
                 self.set_context(ctx)
                 return DBG_CONTINUE
-            # Run the real instruction alone, then put the breakpoint back.
-            self.write(addr + self.delta, self.breaks[addr])
             ctx = self.context()
             ctx.Eip = addr + self.delta
-            ctx.EFlags |= TRAP_FLAG
+            if addr in self.breaks:
+                # Run the real instruction alone, then put the breakpoint back.
+                self.write(addr + self.delta, self.breaks[addr])
+                ctx.EFlags |= TRAP_FLAG
+                self.stepping[ev.dwThreadId] = addr
             self.set_context(ctx)
-            self.stepping[ev.dwThreadId] = addr
             return DBG_CONTINUE
         if code in (STATUS_WX86_SINGLE_STEP, STATUS_SINGLE_STEP) and ev.dwThreadId in self.stepping:
-            self.write(self.stepping.pop(ev.dwThreadId) + self.delta, b"\xCC")
+            addr = self.stepping.pop(ev.dwThreadId)
+            if addr in self.breaks:
+                self.write(addr + self.delta, b"\xCC")
             return DBG_CONTINUE
         return DBG_EXCEPTION_NOT_HANDLED  # the compiler's own exception handling
 
@@ -1309,6 +1321,8 @@ def main():
         return
     print(f"{trace['function']} (function {trace['number']} of the unit in compile order)")
     if args.json:
+        # mwcc_sched_sim.py compiles the unit again from these.
+        trace.update(unit=unit, nth=args.nth, src=os.path.abspath(args.src) if args.src else None)
         with open(args.json, "w", encoding="utf-8", newline="\n") as f:
             json.dump(trace, f, indent=1)
     if args.sched:
