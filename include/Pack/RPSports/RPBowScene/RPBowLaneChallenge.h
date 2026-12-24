@@ -14,13 +14,13 @@
  */
 class RPBowLaneChallenge : public RPBowLane {
 public:
-    virtual void VF_0x1C(); // at 0x1C
-    virtual void VF_0x30(PinPhysicsBody* pPin,
+    virtual void SetupPinRack(); // at 0x1C
+    virtual void CollidePinWithSweeper(PinPhysicsBody* pPin,
                          nw4r::math::MTX34* pMtx); // at 0x30
-    virtual void VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
+    virtual void CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                          bool active); // at 0x3C
-    virtual void VF_0x44();            // at 0x44
-    virtual void VF_0x48();            // at 0x48
+    virtual void SaveReplayExtra();            // at 0x44
+    virtual void RestoreReplayExtra();            // at 0x48
 
     f32 field_0x2080; // at 0x2080
     f32 field_0x2084; // at 0x2084

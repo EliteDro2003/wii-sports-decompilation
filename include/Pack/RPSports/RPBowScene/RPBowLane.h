@@ -13,329 +13,387 @@ struct PinManager;
 struct PinPhysicsBody;
 class RPBowDebugRecord;
 class RPBowPinsetter;
+class RPSportsUtlModelRigid;
 
 //! @addtogroup rp_bow
 //! @{
 
+/**
+ * @brief The collision mesh of a lane: a KCL file, and a copy of its header
+ *
+ * RPBowKCol.cpp fills this struct in. It uses its own types for the same bytes.
+ */
 struct BvhEntryHeader {
     // total size: 0x40
-    u32 pEntry;    // offset 0x0, size 0x4
-    u32 child[4];  // offset 0x4, size 0x10
-    f32 field_14;  // offset 0x14, size 0x4
-    u32 field_18;  // offset 0x18, size 0x4
-    u32 field_1C;  // offset 0x1C, size 0x4
-    u32 field_20;  // offset 0x20, size 0x4
-    u32 field_24;  // offset 0x24, size 0x4
-    u32 field_28;  // offset 0x28, size 0x4
-    u32 field_2C;  // offset 0x2C, size 0x4
-    u32 field_30;  // offset 0x30, size 0x4
-    u32 field_34;  // offset 0x34, size 0x4
-    u32 field_38;  // offset 0x38, size 0x4
-    f32 field_3C;  // offset 0x3C, size 0x4
+    u32 pEntry;           // offset 0x0, size 0x4 (address of the file's header)
+    u32 child[4];         // offset 0x4, size 0x10 (positions, normals, prisms,
+                          // blocks)
+    f32 prismThickness;   // offset 0x14, size 0x4
+    u32 areaMin[3];       // offset 0x18, size 0xC (three floats)
+    u32 areaMask[3];      // offset 0x24, size 0xC
+    u32 blockShift;       // offset 0x30, size 0x4
+    u32 areaYShift;       // offset 0x34, size 0x4
+    u32 areaZShift;       // offset 0x38, size 0x4
+    f32 word3C;           // offset 0x3C, size 0x4 (use unknown)
 
     BvhEntryHeader() {
         pEntry = 0;
     }
 };
 
+/**
+ * @brief The collision meshes of a lane, with some values from the tuning
+ *
+ * RPBowKColManager.cpp loads the meshes and tests spheres against them. The
+ * members tuningNN hold BowlingPhysicsData::field_NN. No code that reads them
+ * is known.
+ */
 struct LaneBvhData {
-    // total size: 0x18
-    float field_0x0;        // offset 0x0, size 0x4
-    float field_0x4;        // offset 0x4, size 0x4
-    float field_0x8;        // offset 0x8, size 0x4
-    float field_0xC;        // offset 0xC, size 0x4
-    float field_0x10;       // offset 0x10, size 0x4
-    float field_0x14;       // offset 0x14, size 0x4
-    BvhEntryHeader* pObj1;  // offset 0x18, size 0x4
-    BvhEntryHeader* pObj2;  // offset 0x1C, size 0x4
+    // total size: 0x20
+    float tuning10;           // offset 0x0, size 0x4
+    float tuning20;           // offset 0x4, size 0x4
+    float tuning24;           // offset 0x8, size 0x4
+    float tuning28;           // offset 0xC, size 0x4
+    float tuning2C;           // offset 0x10, size 0x4
+    float backWallMinHeight;  // offset 0x14, size 0x4 (the back wall is ignored
+                              // for anything lower)
+    BvhEntryHeader* pLaneMesh;         // offset 0x18, size 0x4
+    BvhEntryHeader* pPowerThrowsMesh;  // offset 0x1C, size 0x4
 };
 
+/**
+ * @brief The state of one throw: the ball's motion, and what has happened to it
+ *
+ * Every lane has one. RPBowLane::SetPins clears it. The sequences and the
+ * automatic players write the ball's pose here while it is held, and read here
+ * how the throw goes.
+ */
 struct ThrowContext {
     // total size: 0x108
+
+    enum EState {
+        EState_Idle,    //!< The ball is not thrown yet
+        EState_Rolling, //!< The ball rolls toward the pins
+        EState_Impact,  //!< The ball hit a pin or passed the end of the pins
+    };
 
     /**
      * @brief Sets the two epsilon limits and clears the two values after them
      */
     ThrowContext() {
-        field_0x90 = 1.1920929e-07f;
-        field_0x94 = 1.1920929e-07f;
-        field_0x98 = 0.0f;
-        field_0x9C = 0.0f;
+        ballParamUnk10 = 1.1920929e-07f;
+        ballRestSpeed = 1.1920929e-07f;
+        ballDrag = 0.0f;
+        ballParamUnk1C = 0.0f;
     }
 
-    int throwState;             // offset 0x0, size 0x4
-    nw4r::math::MTX34 ballMtx;  // offset 0x4, size 0x30
-    union {
-        u8 pad_0x34[0x24];      // offset 0x34, size 0x24
-        nw4r::math::_VEC3 vecs_0x34[3]; // linear velocity, spin, and the
-                                // velocity after the first pin
-    };
-    u8 field_0x58;              // offset 0x58, size 0x1
-    u8 pad_0x59[0x3];           // offset 0x59, size 0x3
-    u8 pad_0x5C[0x4];           // offset 0x5C, size 0x4
-    ThrowPosState_A contact;    // offset 0x60, size 0x20
-    u32 field_0x80;             // offset 0x80, size 0x4
-    float field_0x84;           // offset 0x84, size 0x4
-    float field_0x88;           // offset 0x88, size 0x4
-    float field_0x8C;           // offset 0x8C, size 0x4
-    float field_0x90;           // offset 0x90, size 0x4
-    float field_0x94;           // offset 0x94, size 0x4
-    float field_0x98;           // offset 0x98, size 0x4
-    float field_0x9C;           // offset 0x9C, size 0x4
-    u8 flag_0xA0;               // offset 0xA0, size 0x1
-    u8 pad_0xA1[0x3];           // offset 0xA1, size 0x3
-    float field_0xA4;           // offset 0xA4, size 0x4
-    u8 flag_0xA8;               // offset 0xA8, size 0x1
-    u8 flag_0xA9;               // offset 0xA9, size 0x1
-    u8 isGutterBall;            // offset 0xAA, size 0x1
-    u8 flag_0xAB;               // offset 0xAB, size 0x1
-    u8 pad_0xAC[0x8];           // offset 0xAC, size 0x8
-    u8 flag_0xB4;               // offset 0xB4, size 0x1
-    u8 pad_0xB5[0x3];           // offset 0xB5, size 0x3
-    u8 pad_0xB8[0x8];           // offset 0xB8, size 0x8
-    int animationMode;          // offset 0xC0, size 0x4
-    u8 pad_0xC4[0x8];           // offset 0xC4, size 0x8
-    int field_0xCC;             // offset 0xCC, size 0x4
-    u8 pad_0xD0[0x4];           // offset 0xD0, size 0x4
-    nw4r::math::VEC3 vec_0xD4;  // offset 0xD4, size 0xC
-    union {
-        u8 pad_0xE0[0x1B];          // offset 0xE0, size 0x1B
-        struct {
-            float field_0xE0;       // offset 0xE0, size 0x4
-            int field_0xE4;         // offset 0xE4, size 0x4
-            float field_0xE8;       // offset 0xE8, size 0x4
-            float field_0xEC;       // offset 0xEC, size 0x4
-            float field_0xF0;       // offset 0xF0, size 0x4
-            float field_0xF4;       // offset 0xF4, size 0x4
-            u8 flag_0xF8;           // offset 0xF8, size 0x1
-            u8 flag_0xF9;           // offset 0xF9, size 0x1
-            u8 flag_0xFA;           // offset 0xFA, size 0x1
-            u8 flag_0xFB;           // offset 0xFB, size 0x1
-        };
-    };
-    u8 pad_0xFC[0x8];           // offset 0xFC, size 0x8
-    int field_0x104;            // offset 0x104, size 0x4
+    int throwState;                     // offset 0x0, size 0x4 (EState)
+    nw4r::math::MTX34 ballMtx;          // offset 0x4, size 0x30
+    nw4r::math::_VEC3 velocity;         // offset 0x34, size 0xC (per step)
+    nw4r::math::_VEC3 spin;             // offset 0x40, size 0xC (around the
+                                        // ball's own axes)
+    nw4r::math::_VEC3 impactVelocity;   // offset 0x4C, size 0xC (when the
+                                        // impact started. Power Throws
+                                        // updates it in every step)
+    u8 isOver;                          // offset 0x58, size 0x1
+    u8 pad_0x59[0x3];                   // offset 0x59, size 0x3
+    int impactFrames;                   // offset 0x5C, size 0x4 (since the
+                                        // impact started)
+    ThrowPosState_A contact;            // offset 0x60, size 0x20 (copied into
+                                        // every contact of the ball)
+
+    // The ball's RPSportsUtlModelRigidParam
+    u32 ballParamUnk0;                  // offset 0x80, size 0x4
+    float ballMass;                     // offset 0x84, size 0x4
+    float ballGravity;                  // offset 0x88, size 0x4
+    float ballRadius;                   // offset 0x8C, size 0x4
+    float ballParamUnk10;               // offset 0x90, size 0x4
+    float ballRestSpeed;                // offset 0x94, size 0x4
+    float ballDrag;                     // offset 0x98, size 0x4
+    float ballParamUnk1C;               // offset 0x9C, size 0x4
+
+    u8 isReplaySaveOff;                 // offset 0xA0, size 0x1
+    u8 pad_0xA1[0x3];                   // offset 0xA1, size 0x3
+    float speedKmh;                     // offset 0xA4, size 0x4 (ball speed
+                                        // near the pins)
+    u8 isSpeedMeasured;                 // offset 0xA8, size 0x1
+    u8 isBackWallSoundPlayed;           // offset 0xA9, size 0x1
+    u8 isGutterBall;                    // offset 0xAA, size 0x1
+    u8 isGapSoundPlayed;                // offset 0xAB, size 0x1
+    u8 isReplayRequested;               // offset 0xAC, size 0x1
+    u8 pad_0xAD[0x3];                   // offset 0xAD, size 0x3
+    int slowImpactFrames;               // offset 0xB0, size 0x4 (slow motion
+                                        // for this many impact frames)
+    u8 isDropped;                       // offset 0xB4, size 0x1 (dropped,
+                                        // thrown backward or rolled back:
+                                        // the ball slows down quickly)
+    u8 pad_0xB5[0x3];                   // offset 0xB5, size 0x3
+    int stoppedFrames;                  // offset 0xB8, size 0x4
+    int stopTimer;                      // offset 0xBC, size 0x4 (0 until the
+                                        // ball stops on the lane)
+    int animationMode;                  // offset 0xC0, size 0x4 (see
+                                        // RPBowLane::updatePinSetter)
+    int frameCount;                     // offset 0xC4, size 0x4
+    u8 isReplaySaved;                   // offset 0xC8, size 0x1
+    u8 pad_0xC9[0x3];                   // offset 0xC9, size 0x3
+    int stepCount;                      // offset 0xCC, size 0x4 (physics steps
+                                        // while rolling)
+    u8 isSlowMotion;                    // offset 0xD0, size 0x1
+    u8 isBesideLane;                    // offset 0xD1, size 0x1
+    u8 pad_0xD2[0x2];                   // offset 0xD2, size 0x2
+    nw4r::math::VEC3 throwVelocity;     // offset 0xD4, size 0xC (the argument
+                                        // of ThrowBall)
+
+    // How far the ball has curved at the impact, from 0 to 1 (see
+    // RPBowLaneStartImpact)
+    float pinRadiusRate;                // offset 0xE0, size 0x4
+    int impactSteps;                    // offset 0xE4, size 0x4
+    float slopeRate;                    // offset 0xE8, size 0x4
+    float ballHitRate;                  // offset 0xEC, size 0x4
+
+    float ballHitResponse;              // offset 0xF0, size 0x4 (how much the
+                                        // ball's hit turns a pin)
+    float slopeBounce;                  // offset 0xF4, size 0x4 (bounce of the
+                                        // pins on the slope behind them)
+    u8 isBallReturned;                  // offset 0xF8, size 0x1 (rolled back to
+                                        // the player)
+    u8 isPinHit;                        // offset 0xF9, size 0x1
+    u8 isGutterSoundPlayed;             // offset 0xFA, size 0x1
+    u8 isEnding;                        // offset 0xFB, size 0x1 (Power Throws:
+                                        // the replay is about to end)
+    int nextEffect;                     // offset 0xFC, size 0x4 (index in
+                                        // RPBowLane::effects)
+    u8 isBackWallHit;                   // offset 0x100, size 0x1
+    u8 pad_0x101[0x3];                  // offset 0x101, size 0x3
+    int switchFrames;                   // offset 0x104, size 0x4 (Power Throws:
+                                        // since the hidden switch was hit, 0 if
+                                        // it was not)
 };
 
+/**
+ * @brief The pin setter's sequence on a lane
+ *
+ * The functions are in RPBowPinsetterLane.cpp.
+ */
 struct PinSetterAnimation {
     // total size: 0x10
     int sequenceFrameCount;  // offset 0x0, size 0x4
-    float animOffsetZ;       // offset 0x4, size 0x4
-    float animRotationY;     // offset 0x8, size 0x4
+    float sweeperDistance;   // offset 0x4, size 0x4 (moved toward negative Z)
+    float sweeperStartZ;     // offset 0x8, size 0x4
     u8 isNewRack;            // offset 0xC, size 0x1
     u8 pad_2025;             // offset 0xD, size 0x1
     u8 pad_2026;             // offset 0xE, size 0x1
     u8 pad_2027;             // offset 0xF, size 0x1
 };
 
-// TODO: this is some kind of class defined in RPUtility, RPKernel or RPSportsCommon, not in Bowling.
-struct UnknownField18 {
-    // first 0x8 bytes of vtable taken by rtti or something like that.
-    virtual void pad_0x8();
-    virtual void pad_0xC();
-    virtual void pad_0x10();
-    virtual void pad_0x14();
-    virtual void pad_0x18();
-    virtual void pad_0x1C();
-    virtual void pad_0x20();
-    virtual void pad_0x24();
-    virtual void pad_0x28();
-    virtual void pad_0x2C();
-    virtual void pad_0x30();
-    virtual float* vfunc_0x34();
-    virtual void vfunc_0x38(EGG::Vector3f*);
-    virtual void pad_0x3C();
-    virtual void vfunc_0x40(EGG::Vector3f*);
-    virtual void pad_0x44();
-    virtual void pad_0x48();
-    virtual void pad_0x4C();
-    virtual void vfunc_0x50(EGG::Vector3f*);
-    virtual void pad_0x54();
-    virtual void vfunc_0x58(EGG::Vector3f*);
-    virtual void pad_0x5C();
-    virtual void vfunc_0x60(EGG::Vector3f*);
-};
-
-struct UnknownLaneContextStruct5 {
-    // total size: 0x114
-    u8 pad_0x00[0x14];  // offset 0x0, size 0x14
-    float field_0x14;   // offset 0x14, size 0x4
-    u8 pad_0x18[0x74];  // offset 0x18, size 0x74
-    float field_0x8C;   // offset 0x8C, size 0x4
-    float field_0x90;   // offset 0x90, size 0x4
-    u8 pad_0x94[0x7C];  // offset 0x94, size 0x7C
-    float field_0x110;  // offset 0x110, size 0x4
-};
-
-struct LaneContextSubClassA {
+/**
+ * @brief The ball in a replay frame. RPBowLane.cpp has the layout
+ *
+ * The constructor and the destructor are in RPBowScene.cpp.
+ */
+struct RPBowBallSnapshot {
     // total size: 0xE8
-    f32 unkFloats[58];  // offset 0x0, size 0xE8
+    f32 values[58];  // offset 0x0, size 0xE8
 
-    LaneContextSubClassA();   // fn_80315560
-    ~LaneContextSubClassA();  // fn_80315520
+    RPBowBallSnapshot();
+    ~RPBowBallSnapshot();
 };
 
-struct LaneContextSubClassB {
+/**
+ * @brief The throw in a replay frame
+ *
+ * The constructor and the destructor are in RPBowScene.cpp.
+ */
+struct RPBowThrowSnapshot {
     // total size: 0x108
     ThrowContext ThrowContext;  // offset 0x0, size 0x108
 
-    LaneContextSubClassB();     // fn_80315504
-    ~LaneContextSubClassB();    // fn_803154C4
+    RPBowThrowSnapshot();
+    ~RPBowThrowSnapshot();
 };
 
+/**
+ * @brief One bowling lane: its pins, its ball and the physics between them
+ *
+ * RPBowLaneManager owns the lanes of the normal game. The training modes use
+ * RPBowLaneNagitaoshi (Power Throws) and RPBowLaneChallenge (Spin Control),
+ * which replace some of the virtual functions.
+ *
+ * One unit of length is 10 cm. The ball rolls toward negative Z. Each frame
+ * runs a few physics steps (RPBowLaneCalcFrame). A step moves the ball and the
+ * pins and resolves their collisions. Velocities are per step.
+ *
+ * The lane saves the last frames of the rolling ball, so that a replay can
+ * start shortly before the impact.
+ *
+ * RPBowCollisionLane.cpp has the collision functions, and
+ * RPBowPinsetterLane.cpp the ones of the pin setter.
+ */
 class RPBowLane : public IRPSysHostIOSocket {
 public:
-    // total size: 0x2080. confirmed by RPBowLaneManager::InitializeLaneContexts.
-    // first virtual functions are taken up by rtti and IRPSysHostIOSocket's virtual functions.
+    // total size: 0x2080
+
+    enum EType {
+        EType_Standard,    //!< Normal game, or picking up spares
+        EType_PowerThrows, //!< RPBowLaneNagitaoshi
+        EType_SpinControl, //!< RPBowLaneChallenge
+    };
+
+    static const int REPLAY_FRAME_NUM = 15;
+    static const int EFFECT_NUM = 16;
+
     virtual ~RPBowLane() {}
 
-    /**
-     * @brief Gets the height of a pin's center above the lane
-     */
-    virtual float VF_0x14(); // at 0x14
+    virtual float GetPinCenterHeight(); // at 0x14
+    virtual void ApplyTuning();         // at 0x18
+    virtual void SetupPinRack();        // at 0x1C
 
-    /**
-     * @brief Copies the physics tuning into the throw state and every pin
-     */
-    virtual void VF_0x18(); // at 0x18
+    // The collision tests of one pin get its pose (pMtx), its pose of the step
+    // before (pRestMtx) and the inverse of the pose (pInvMtx).
 
-    /**
-     * @brief Resets the pins and the ball
-     */
-    virtual void VF_0x1C(); // at 0x1C
+    virtual void CollidePinWithFloor(
+        PinPhysicsBody* pPin, BowlingPhysicsData* pData, ThrowContext* pThrow,
+        nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
+        nw4r::math::MTX34* pInvMtx); // at 0x20
 
-    /**
-     * @brief Collides a pin with the other pins
-     */
-    virtual void VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                         nw4r::math::MTX34* pRestMtx,
-                         nw4r::math::MTX34* pInvMtx); // at 0x20
+    //! @param active Whether the back wall counts
+    virtual void CollidePinWithLane(
+        PinPhysicsBody* pPin, BowlingPhysicsData* pData, ThrowContext* pThrow,
+        nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
+        nw4r::math::MTX34* pInvMtx, bool active); // at 0x24
 
-    /**
-     * @brief Collides a pin with the pin setter
-     */
-    virtual void VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                         nw4r::math::MTX34* pRestMtx,
-                         nw4r::math::MTX34* pInvMtx, bool active); // at 0x24
+    virtual void CollidePinWithBall(
+        PinPhysicsBody* pPin, BowlingPhysicsData* pData, ThrowContext* pThrow,
+        nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
+        nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
 
-    /**
-     * @brief Collides a pin with the ball
-     */
-    virtual void VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                         nw4r::math::MTX34* pRestMtx,
-                         nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
+    //! For the pins that slide behind the lane or hit the slope there
+    virtual void CollideSlidingPinWithBall(
+        PinPhysicsBody* pPin, BowlingPhysicsData* pData, ThrowContext* pThrow,
+        nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
+        nw4r::math::MTX34* pInvMtx); // at 0x2C
 
-    virtual void VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
-                         nw4r::math::MTX34* pRestMtx,
-                         nw4r::math::MTX34* pInvMtx); // at 0x2C
-
-    virtual void VF_0x30(PinPhysicsBody* pPin,
-                         nw4r::math::MTX34* pMtx); // at 0x30
-
-    /**
-     * @brief Collides a pin with the lane
-     */
-    virtual void VF_0x34(PinPhysicsBody* pPin,
+    virtual void CollidePinWithSweeper(PinPhysicsBody* pPin,
+                                       nw4r::math::MTX34* pMtx); // at 0x30
+    virtual void MovePin(PinPhysicsBody* pPin,
                          BowlingPhysicsData* pData); // at 0x34
+    virtual void CollidePins(BowlingPhysicsData* pData,
+                             ThrowContext* pThrow); // at 0x38
 
-    virtual void VF_0x38(BowlingPhysicsData* pData,
-                         ThrowContext* pThrow); // at 0x38
-
-    /**
-     * @brief Collides the ball with the lane
-     */
-    virtual void VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
-                         bool active); // at 0x3C
-
-    /**
-     * @brief Tells whether a pin has fallen
-     */
-    virtual bool VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         const nw4r::math::MTX34& rMtx); // at 0x40
+    //! @param active Whether the back wall counts
+    virtual void CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
+                             bool active); // at 0x3C
+    virtual bool IsPinFallen(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                             const nw4r::math::MTX34& rMtx); // at 0x40
 
     /**
-     * @brief Saves extra state with a replay frame
+     * @brief Saves what else the lane needs in a replay frame
      */
-    virtual void VF_0x44() {} // at 0x44
+    virtual void SaveReplayExtra() {} // at 0x44
 
     /**
-     * @brief Restores the extra state of a replay frame
+     * @brief Restores what SaveReplayExtra saved
      */
-    virtual void VF_0x48() {} // at 0x48
+    virtual void RestoreReplayExtra() {} // at 0x48
 
-    virtual int VF_0x4C() {
+    /**
+     * @brief Gets how long the throw goes on after the hidden switch was hit
+     *
+     * @return Number of frames
+     */
+    virtual int GetSwitchWaitFrames() {
         return 0;
     } // at 0x4C
 
-    PinManager* pPinManager;               // offset 0x4, size 0x4
-    LaneBvhData* pLaneBvhData;             // offset 0x8, size 0x4
-    RPBowPinsetter* pPinSetter;                 // offset 0xC, size 0x4
-    RPBowDebugRecord* ballHistory;  // offset 0x10, size 0x4
-    int pinCount;                          // offset 0x14, size 0x4
-    UnknownField18* unkPtr_0x18;           // offset 0x18, size 0x4
-    void* unkPtr_0x1C;                     // offset 0x1C, size 0x4
-    LaneContextSubClassA arrayA[15];       // offset 0x20, size 0xD98
-    LaneContextSubClassB arrayB[15];       // offset 0xDB8, size 0xF78
-    PinPhysicsBody* array_0x1D30[100];     // offset 0x1D30, size 0x190
-    int field_1EC0;                        // offset 0x1EC0, size 0x4
-    int field_1EC4;                        // offset 0x1EC4, size 0x4
-    nw4r::math::VEC3 vec_0x1EC8;           // offset 0x1EC8, size 0xC
-    nw4r::math::VEC3 vec_0x1ED4;           // offset 0x1ED4, size 0xC
-    int field_1EE0;                        // offset 0x1EE0, size 0x4
-    int field_1EE4;                        // offset 0x1EE4, size 0x4
-    nw4r::math::VEC3 vec_0x1EE8;           // offset 0x1EE8, size 0xC
-    int field_1EF4;                        // offset 0x1EF4, size 0x4
-    ThrowContext throwContext;             // offset 0x1EF8, size 0x108
-    PinStatus pinStatus;                   // offset 0x2000, size 0x14
-    float laneXOffset;                     // offset 0x2014, size 0x4
-    PinSetterAnimation setterAnimation;    // offset 0x2018, size 0x10
-    int field_0x2028;                      // offset 0x2028, size 0x4
-    void* unkPtr_0x202C;                   // offset 0x202C, size 0x4
-    RPSysEffect* effects[16];              // offset 0x2030, size 0x40
-    bool flag_0x2070;                      // offset 0x2070, size 0x1
-    bool flag_0x2071;                      // offset 0x2071, size 0x1
-    u8 pad_0x2071[0x2];                    // offset 0x2072, size 0x2
-    float field_0x2074;                    // offset 0x2074, size 0x4
-    bool flag_0x2078;                      // offset 0x2078, size 0x1
-    u8 pad_0x2079[0x3];                    // offset 0x2079, size 0x3
-    int laneStateTarget;                   // offset 0x207C, size 0x4
+    PinManager* pPinManager;                // offset 0x4, size 0x4
+    LaneBvhData* pLaneBvhData;              // offset 0x8, size 0x4
+    RPBowPinsetter* pPinSetter;             // offset 0xC, size 0x4
+    RPBowDebugRecord* ballHistory;          // offset 0x10, size 0x4
+    int pinCount;                           // offset 0x14, size 0x4
+    RPSportsUtlModelRigid* pBall;           // offset 0x18, size 0x4
+    void* pSoundObject;                     // offset 0x1C, size 0x4 (an
+                                            // RPBowSoundObject)
 
-    void fn_80327858(int a, int b, float f_val, RPBowPinsetter* pinSetter);
-    void fn_80323F30();
-    void fn_8032781C();
-    void fn_803277B4();
-    void fn_80327330(PinStatus* status);
-    void fn_80327218();
-    void fn_80325154();
-    nw4r::math::VEC3 fn_80325144() {
-        return nw4r::math::VEC3(throwContext.ballMtx._03, throwContext.ballMtx._13,
+    // The saved replay frames, used as a ring. Side lanes have no pins here.
+    RPBowBallSnapshot ballSnapshots[REPLAY_FRAME_NUM];   // offset 0x20, size
+                                                         // 0xD98
+    RPBowThrowSnapshot throwSnapshots[REPLAY_FRAME_NUM]; // offset 0xDB8, size
+                                                         // 0xF78
+    PinPhysicsBody* pinSnapshots[100];      // offset 0x1D30, size 0x190 (one
+                                            // array of frames per pin)
+    int replaySlot;                         // offset 0x1EC0, size 0x4 (next to
+                                            // write)
+    int replayCount;                        // offset 0x1EC4, size 0x4 (frames
+                                            // saved in this throw)
+
+    // What the player does to the rolling ball. Each input happens in the step
+    // whose number is saved with it. The number is -1 if there is none.
+    nw4r::math::VEC3 pushOffset;            // offset 0x1EC8, size 0xC (from the
+                                            // center, in ball radii)
+    nw4r::math::VEC3 pushForce;             // offset 0x1ED4, size 0xC
+    int pushStep;                           // offset 0x1EE0, size 0x4
+    int spinFlipStep;                       // offset 0x1EE4, size 0x4 (only
+                                            // ever set to -1)
+    nw4r::math::VEC3 newSpin;               // offset 0x1EE8, size 0xC
+    int newSpinStep;                        // offset 0x1EF4, size 0x4
+
+    ThrowContext throwContext;              // offset 0x1EF8, size 0x108
+    PinStatus pinStatus;                    // offset 0x2000, size 0x14 (the
+                                            // pins before the throw)
+    float laneXOffset;                      // offset 0x2014, size 0x4
+    PinSetterAnimation setterAnimation;     // offset 0x2018, size 0x10
+    int laneType;                           // offset 0x2028, size 0x4 (EType)
+    void* pUnused;                          // offset 0x202C, size 0x4
+    RPSysEffect* effects[EFFECT_NUM];       // offset 0x2030, size 0x40 (pin
+                                            // hits, used as a ring)
+    bool hasPinEffects;                     // offset 0x2070, size 0x1
+    bool showEffects;                       // offset 0x2071, size 0x1
+    u8 pad_0x2071[0x2];                     // offset 0x2072, size 0x2
+
+    // Above -100, only the first frame past Z 0 is saved for the replay. The
+    // name is a guess: nothing uses the value for anything else.
+    float replaySaveZ;                      // offset 0x2074, size 0x4
+    bool isSideLane;                        // offset 0x2078, size 0x1 (an
+                                            // automatic player's lane)
+    u8 pad_0x2079[0x3];                     // offset 0x2079, size 0x3
+    int remoteFlag;                         // offset 0x207C, size 0x4 (the Wii
+                                            // Remotes that play the sounds)
+
+    void Init(int type, int num, float xOffset, RPBowPinsetter* pSetter);
+    void SetDefaultTuning();
+    void Reset();
+    void SetPins(PinStatus* pStatus);
+    void Update();
+    void DebugDraw();
+    nw4r::math::VEC3 GetBallPos() {
+        return nw4r::math::VEC3(throwContext.ballMtx._03,
+                                throwContext.ballMtx._13,
                                 throwContext.ballMtx._23);
     }
-    nw4r::math::VEC3 fn_803250F8() {
-        return nw4r::math::VEC3(throwContext.ballMtx._00, throwContext.ballMtx._10,
+    nw4r::math::VEC3 GetBallAxisX() {
+        return nw4r::math::VEC3(throwContext.ballMtx._00,
+                                throwContext.ballMtx._10,
                                 throwContext.ballMtx._20);
     }
-    nw4r::math::VEC3 fn_803250E8() {
-        return nw4r::math::VEC3(throwContext.ballMtx._01, throwContext.ballMtx._11,
+    nw4r::math::VEC3 GetBallAxisY() {
+        return nw4r::math::VEC3(throwContext.ballMtx._01,
+                                throwContext.ballMtx._11,
                                 throwContext.ballMtx._21);
     }
-    nw4r::math::VEC3 fn_803250D8() {
-        return nw4r::math::VEC3(throwContext.ballMtx._02, throwContext.ballMtx._12,
+    nw4r::math::VEC3 GetBallAxisZ() {
+        return nw4r::math::VEC3(throwContext.ballMtx._02,
+                                throwContext.ballMtx._12,
                                 throwContext.ballMtx._22);
     }
-    void fn_80324B50(const nw4r::math::VEC3* v1, const nw4r::math::VEC3* v2);
-    void fn_80324B18(const nw4r::math::VEC3* v);
-    int fn_80324B10();
-    int fn_803248F8();
-    void fn_803252FC();
-    void fn_80324DD0(nw4r::math::VEC3* vec, u8 flag);
-    void fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData, float* out1, float* out2, float val);
-    void fn_80323A60(BowlingPhysicsData* bowlingPhysicsData);
-    void fn_803256C4(BowlingPhysicsData* bowlingPhysicsData);
+    void QueueBallPush(const nw4r::math::VEC3* pOffset,
+                       const nw4r::math::VEC3* pForce);
+    void QueueBallSpin(const nw4r::math::VEC3* pSpin);
+    int IsThrowOver();
+    void UpdateBallState();
+    void ThrowBall(nw4r::math::VEC3* pVel, u8 isDropped);
+    void GetFriction(BowlingPhysicsData* pData, float* pStatic, float* pKinetic,
+                     float z);
+    void DebugDrawFriction(BowlingPhysicsData* pData);
 
     void resetPinSetterState(bool isNewRack);
     void triggerPinSetter(int spawnNewRack);

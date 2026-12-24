@@ -126,15 +126,15 @@ struct RPBowSoundView : public RPBowSoundBase {
     virtual void StartSound(u32 id, int arg); // at 0x60
 };
 
-extern "C" int fn_803248F8(RPBowLane* pLane);
+extern "C" int RPBowLaneCountFallenPins(RPBowLane* pLane);
 // RPBowLane::resetPinSetterState. The header declares its flag as u8, but the
 // code here only matches with bool.
 extern "C" void resetPinSetterState__9RPBowLaneFb(RPBowLane* pLane,
                                                    bool isSecondThrow);
 
-// fn_803248F8 is defined as a C function in RPBowLane.cpp
+// RPBowLaneCountFallenPins is defined as a C function in RPBowLane.cpp
 inline int RPBowSequenceStandard::CountMovingPins() {
-    return ::fn_803248F8(pLanes->pLanes[0]);
+    return ::RPBowLaneCountFallenPins(pLanes->pLanes[0]);
 }
 
 inline RPBowSoundView* RPBowSequenceStandard::GetSound() {
@@ -568,11 +568,11 @@ extern "C" void fn_8032BA7C(RPBowRollSceneC* pScene);
 extern "C" void fn_8032B6B4(RPBowResultSceneC* pScene);
 extern "C" void fn_8032E528(RPBowMainSceneC* pScene);
 extern "C" void fn_8032C39C(RPBowSequenceStandard* pSeq);
-extern "C" void fn_803274A4(PinStatus* pDst, const PinStatus* pSrc);
-extern "C" void fn_80324AA8(PinStatus* pPins);
-extern "C" void fn_80324AF4(PinStatus* pPins, int num);
+extern "C" void RPBowLaneCopyPinBits(PinStatus* pDst, const PinStatus* pSrc);
+extern "C" void RPBowLaneClearPinBits(PinStatus* pPins);
+extern "C" void RPBowLaneSetAllPinBits(PinStatus* pPins, int num);
 extern "C" int fn_8032E43C(const PinStatus* pPins);
-PinStatus fn_80324994(RPBowLane* pLaneContext);
+PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 extern "C" void StartFade__18RPSportsWipeText3DFUciRC8_GXColor(void* p, int arg1, int arg2, GXColor* pColor);
 extern "C" void RPBowRemoteSetPlayer(void* pControllers, int player);
 extern "C" BOOL fn_8034F570(RPBowLayoutSet* pSet, int arg);
@@ -1030,15 +1030,15 @@ bool fn_8032E2C4(RPBowScoreState* pState) {
 inline void RPBowGameScore::RecordThrow(PinStatus result) {
     BOOL isEnd = FALSE;
     if (isAllStrike) {
-        fn_80324AA8(&result);
+        RPBowLaneClearPinBits(&result);
     }
 
-    fn_803274A4(&pins, &result);
-    fn_803274A4(&lastPins, &result);
+    RPBowLaneCopyPinBits(&pins, &result);
+    RPBowLaneCopyPinBits(&lastPins, &result);
     isStrike = 0;
     isSpare = 0;
     strikeNum = 0;
-    fn_803274A4(&frames[player][frame].throws[throwNum], &result);
+    RPBowLaneCopyPinBits(&frames[player][frame].throws[throwNum], &result);
     frames[player][frame].isThrown[throwNum] = 1;
 
     for (int i = 0; i < 11; i++) {
@@ -1187,7 +1187,7 @@ inline void RPBowGameScore::RecordThrow(PinStatus result) {
     }
 
     if (!fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(this))) {
-        fn_80324AF4(&pins, 10);
+        RPBowLaneSetAllPinBits(&pins, 10);
     }
     field_0x14 = 0;
 }
@@ -1245,13 +1245,13 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
                     pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
-        pSeq->pLanes->pLanes[0]->fn_80327330(&pSeq->pScore->pins);
+        pSeq->pLanes->pLanes[0]->SetPins(&pSeq->pScore->pins);
         resetPinSetterState__9RPBowLaneFb(
             pSeq->pLanes->pLanes[0], fn_8032E2C4(
             reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];
-        pLane->field_1EC4 = 0;
-        pLane->field_1EC0 = 0;
+        pLane->replayCount = 0;
+        pLane->replaySlot = 0;
         pSeq->pUi->SetAimHint(true);
         pSeq->pUi->field_0x23 = true;
         pSeq->pUi->ready = 0;
@@ -1306,7 +1306,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         if (pSeq->pAim->released) {
             SetCamFollow(
                 pSeq->pCamera,
-                pSeq->pLanes->pLanes[0]->throwContext.vec_0xD4.z > 1.7f);
+                pSeq->pLanes->pLanes[0]->throwContext.throwVelocity.z > 1.7f);
             pSeq->ChangeMode(3);
             pSeq->pScene->SetPauseEnable(TRUE);
         } else {
@@ -1316,7 +1316,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         }
     }
 
-    if (pSeq->pLanes->pLanes[0]->throwContext.pad_0xE0[0x18]) {
+    if (pSeq->pLanes->pLanes[0]->throwContext.isBallReturned) {
         pSeq->ChangeMode(3);
         pSeq->field_0x70 = 1;
         pSeq->pScene->SetPauseEnable(TRUE);
@@ -1382,7 +1382,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         }
     }
 
-    if (!pSeq->field_0x57 && pSeq->pLanes->pLanes[0]->throwContext.pad_0xD0[1]) {
+    if (!pSeq->field_0x57 && pSeq->pLanes->pLanes[0]->throwContext.isBesideLane) {
         pSeq->GetSound()->StartSound(0x37, 0);
         pSeq->field_0x57 = 1;
         pSeq->field_0x38 = 1;
@@ -1390,7 +1390,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
 
     pSeq->GetSound()->SetPosition(nw4r::math::VEC3(0.0f, 0.0f, 60.0f));
 
-    if (pSeq->pLanes->pLanes[0]->fn_80324B10()) {
+    if (pSeq->pLanes->pLanes[0]->IsThrowOver()) {
         pSeq->pScene->SetPauseEnable(TRUE);
         pSeq->isSplit = 0;
         pSeq->pUi->SetAimHint(0);
@@ -1399,7 +1399,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         PinStatus prevPins = pSeq->pScore->lastPins;
         BOOL isSecond = fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore));
 
-        pSeq->pScore->RecordThrow(fn_80324994(pSeq->pLanes->pLanes[0]));
+        pSeq->pScore->RecordThrow(RPBowLaneGetStandingPins(pSeq->pLanes->pLanes[0]));
 
         pSeq->ChangeMode(4);
         pSeq->field_0x54 = 0;
@@ -1533,7 +1533,7 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         }
     }
 
-    if (pScene->pLanes->pLanes[0]->fn_80324B10()) {
+    if (pScene->pLanes->pLanes[0]->IsThrowOver()) {
         pScene->rollCount++;
         PinStatus* pPins = &pScene->pScore->pins;
         if (pPins->getStandingPinCount() == 0) {
@@ -1668,7 +1668,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
 
         RPBowLane* pLane = pScene->pLanes->pLanes[0];
         PinStatus status;
-        pLane->fn_80327330(&status);
+        pLane->SetPins(&status);
         pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
         pScene->pLanes->pLanes[0]->resetPinSetterState(0);
 

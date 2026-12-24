@@ -62,7 +62,7 @@ struct RPBowPinHitState {
 #define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
 #define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
 
-#define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(unkPtr_0x18)
+#define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(pBall)
 #define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
 #define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVec1C())
 
@@ -74,7 +74,7 @@ struct RPBowBallView {
     EGG::Vector3f spin; // at 0xE0
 };
 
-#define BALL_VIEW reinterpret_cast<RPBowBallView*>(unkPtr_0x18)
+#define BALL_VIEW reinterpret_cast<RPBowBallView*>(pBall)
 
 bool CheckBallLaneIntersection(f32* pPos, f32 radius);
 
@@ -87,7 +87,7 @@ void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
 void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
 void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
                  f32* pValue, nw4r::math::VEC3* pVec2);
-bool fn_80323734(void* pLane, const nw4r::math::VEC3* pPos,
+bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
                  const BowlingPhysicsData* pData);
 void fn_80315998(void* pSound, u32 id, int num, f32 strength);
 void fn_80315A88(void* pSound, u32 id, int type, f32 strength);
