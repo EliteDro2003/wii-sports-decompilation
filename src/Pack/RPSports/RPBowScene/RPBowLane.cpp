@@ -2243,7 +2243,7 @@ void RPBowLane::DebugDrawFriction(BowlingPhysicsData* pData) {
 /**
  * @brief Builds the triangles of the slope behind the pins
  *
- * The normals of the edges are for the sphere test, fn_803349E0.
+ * The normals of the edges are for the sphere test, RPBowKColTestTriangle.
  */
 extern "C" void RPBowLaneBuildBackSlope() {
     f32 w = 10.0f * gBowlingPhysicsData.field_14;

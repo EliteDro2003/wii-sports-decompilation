@@ -267,7 +267,7 @@ void RPBowLayoutManagerUserDraw(RPBowLayoutManager* pSet, u32 view, int pass) {
         mtx._13 =
             static_cast<RPBowLytScore*>(
                 pSet->entries[RPBowLayoutManager::ELayout_Score].pLayout)
-                ->mDepth;
+                ->mCaptureY;
 
         EGG::DrawGX::BeginDrawQuad(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_ALWAYS,

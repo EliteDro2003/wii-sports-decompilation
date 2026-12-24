@@ -92,8 +92,8 @@ void RPGolSequenceDebug::Shot::Calc() {
             RPGolLayoutManager::ELayout_ShotInfo, true);
 
         RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-        pArg->mMode = RPGolLayoutArg::EMode_HoleInfo;
-        pArg->mIsHideMap = false;
+        pArg->mMode = RPGolLayoutArg::EMode_Stroke;
+        pArg->mIsHideInfo = false;
         pArg->mSide = 1;
 
         RPGolFieldManager::GetInstance()->SetWindVisible(true);
