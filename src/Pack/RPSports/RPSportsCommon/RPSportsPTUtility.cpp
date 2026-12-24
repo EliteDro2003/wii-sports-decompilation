@@ -3,7 +3,8 @@
 // Order of the party games (Wii Play) in their menu. RPSportsPTMenuBgModel uses
 // it. In Wii Sports the slot of a game is its index.
 //
-// NOTE: The names of these functions are guesses.
+// NOTE: The names of these functions are guesses, and so is the meaning of the
+// slot.
 
 //! Number of party games, also stands for "no game"
 #define PT_GAME_NUM 9

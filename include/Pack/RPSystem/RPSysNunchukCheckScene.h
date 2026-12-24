@@ -30,27 +30,12 @@ class RPSysMessage;
  */
 class RPSysLytNunchukCheck {
 public:
-    /**
-     * @brief Loads the panel's layout objects
-     *
-     * @param player Player index
-     * @param pAccessor Layout resource accessor
-     * @param pLayout Scene layout
-     * @param pMessage Common messages
-     */
     void Load(u16 player, RPSysLytResAccessor* pAccessor, RPSysLayout* pLayout,
               RPSysMessage* pMessage);
 
     void Reset();
     void Calc();
 
-    /**
-     * @brief Shows the panel
-     *
-     * @param ok Whether the controller is set up correctly
-     * @param channel Controller channel
-     * @param pName Player name
-     */
     void Start(bool ok, u8 channel, const wchar_t* pName);
 
     bool IsOK() {
