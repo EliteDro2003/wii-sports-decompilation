@@ -13,6 +13,8 @@
 
 /**
  * @brief Base class for the 3D sound range and the audio effects of a sport
+ * @details Each sport derives one, creates it with its scene and applies
+ * setting 0, the only one that is used.
  */
 class RPSportsFxSetter : public EGG::Disposer {
 public:
@@ -24,11 +26,13 @@ public:
 
     /**
      * @brief Applies one of the settings
+     *
+     * @param type Number of the setting
      */
     virtual void Apply(int type) = 0; // at 0xC
 
 protected:
-    int unk10;                 // at 0x10
+    int unk10;                 // at 0x10, set but never read
     RPSndAudioMgr* mpAudioMgr; // at 0x14
 };
 

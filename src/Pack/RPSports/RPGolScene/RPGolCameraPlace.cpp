@@ -80,7 +80,7 @@ static inline f32 GetMinHeight(BOOL target) {
  */
 static inline BOOL IsEndDangerState(const RPGolBall* pBall) {
     return pBall->mEndState == RPGolBall::EState_Water ||
-           pBall->mEndState == RPGolBall::EState_3;
+           pBall->mEndState == RPGolBall::EState_Valley;
 }
 /**
  * @brief Tests whether the shot ends on bad ground
@@ -231,7 +231,7 @@ void RPGolCameraPlace::Calc() {
             RPGolMath::GetXZ(&pos, target);
             if (RPGolKColManager::GetInstance()->FindGround(pos, &target, NULL,
                                                             NULL, NULL)) {
-                target.y += RPGolBall::fn_8029792C();
+                target.y += RPGolBall::GetRadius();
             }
         }
 
@@ -395,7 +395,7 @@ RPGolVec3 RPGolCameraPlace::FindPlace(const RPGolVec3& rLandPos,
     return place;
 }
 
-f32 RPGolCameraPlace::VF_0xC(const RPGolBall* pBall) {
+f32 RPGolCameraPlace::GetBallScaleDepth(const RPGolBall* pBall) {
     return Max(GetDepth(mStartBallPos), GetDepth(pBall->mEndPos));
 }
 

@@ -147,10 +147,10 @@ void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->unk114 = 0;
+        pBatter->mPosition = 0;
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
-        pBatter->unkDC = homePos;
+        pBatter->mHomePlatePos = homePos;
         pBatter->mIsLeftHanded = pPlayerMgr->GetPlayer(i)->GetHandSecondary();
     }
 
@@ -427,7 +427,7 @@ void RPBsbSequenceUchiwake::CalcPitch() {
 
     CalcPlay(mFrameStep);
 
-    if (pPhysics->unkAC) {
+    if (pPhysics->mIsJustHit) {
         if (mpBatter->mIsSwing) {
             mIsMiss = false;
         } else {
@@ -437,7 +437,7 @@ void RPBsbSequenceUchiwake::CalcPitch() {
         SetNextState(&mHitState);
     } else if (pField->IsBehindHome(pos)) {
         pBall->Hide(false);
-        pBall->CalcSpeedSound();
+        pBall->PlayMittSound();
         mTimer = sMissDelay;
         SetNextState(&mJudgeState);
     }
@@ -464,7 +464,7 @@ void RPBsbSequenceUchiwake::CalcHit() {
     case 0: {
         mBallPos = pPhysics->GetPos();
 
-        if (pPhysics->unkAA) {
+        if (pPhysics->mIsTouching) {
             switch (static_cast<int>(pHit->attribute)) {
             case 1:
             case 2:

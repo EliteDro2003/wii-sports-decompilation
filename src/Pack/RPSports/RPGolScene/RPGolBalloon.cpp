@@ -11,9 +11,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-extern "C" {
-f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
-}
+// NOTE: See RPGolTree.cpp about this function
+extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_fukidasi.brres";
 static const char* sModelNames[] = {"glf_fukidasi", "glf_fukidasi_A"};
@@ -40,6 +39,9 @@ static inline void Negate(RPGolVec3* pOut, const RPGolVec3& rVec) {
     pOut->z = -rVec.z;
 }
 
+/**
+ * @brief Loads the balloon with the color and the face of a player
+ */
 void RPGolBalloon::LoadResource(int player) {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
@@ -60,7 +62,13 @@ void RPGolBalloon::LoadResource(int player) {
     mpModel->SetCallback(this);
 }
 
-void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
+/**
+ * @brief Draws the balloon above a ball, unless it has faded out
+ * @details The scale grows with the depth, so that far balloons stay readable.
+ * The balloon is hidden from the address to the end of the shot, except in the
+ * cameras that do not follow the ball (see RPGolCameraManager::IsFollowing).
+ */
+void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     if (RPGolCameraManager::IsFollowing() &&
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
         return;
@@ -97,6 +105,8 @@ void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
         return;
     }
 
+    // Scale 15 at a depth of 150 units, and 180 at 3000. Near the camera it
+    // shrinks to almost 0
     f32 scale;
     if (depth < 150.0f) {
         scale =
@@ -121,6 +131,7 @@ void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
 
     UpdateMtx();
 
+    // EditJointLocalMtx runs for this joint first, and then for "AvaFaceB"
     RPGrpModel* pModel = mpModel;
     pModel->SetCallbackJointIndex(pModel->GetJointIndex("AvaFaceA"));
 
@@ -132,25 +143,36 @@ void RPGolBalloon::SetDrawOrder(int order) {
     mpModel->SetUnk4(RPGolDrawManager::UNK4_PIN + order);
 }
 
+/**
+ * @brief Turns the face of a flipped balloon back to the camera
+ */
 void RPGolBalloon::EditJointLocalMtx(RPGrpModel* pModel, u16 idx,
                                      nw4r::math::MTX34* pMtx,
                                      nw4r::math::VEC3* pScale) {
 #pragma unused(pModel, idx, pScale)
 
-    // Turn the face to the camera again
     pMtx->_00 = pMtx->_22 = mIsFlipped ? -1.0f : 1.0f;
 
     RPGrpModel* pMyModel = mpModel;
     pMyModel->SetCallbackJointIndex(pMyModel->GetJointIndex("AvaFaceB"));
 }
 
-void RPGolBalloon::fn_802B02F8() {
+/**
+ * @brief Shows the balloon until FadeOut
+ */
+void RPGolBalloon::Show() {
     mTimer = TIMER_VISIBLE;
     mFade = 0;
 }
 
-void RPGolBalloon::fn_802B02A8(BOOL near) {
-    if (near) {
+/**
+ * @brief Lets the balloon fade out
+ * @details After a call with TRUE the balloon stays hidden until Show.
+ *
+ * @param now Whether to fade out now, or to stay visible for three seconds
+ */
+void RPGolBalloon::FadeOut(BOOL now) {
+    if (now) {
         if (mTimer != TIMER_HIDDEN) {
             mTimer = TIMER_HIDDEN;
             mFade = 0;
@@ -163,12 +185,16 @@ void RPGolBalloon::fn_802B02A8(BOOL near) {
     }
 }
 
-// NOTE: Without this, the registers of the pin position are swapped
+// MATCH: Without this helper, the registers of the pin position are swapped.
 static inline const RPGolVec3& GetPinPos() {
     return RPGolFieldManager::GetInstance()->GetPinPos();
 }
 
-void RPGolBalloon::fn_802B020C() {
+/**
+ * @brief Turns the balloon around if the pin is to the right of the ball, as
+ * the shot camera sees it
+ */
+void RPGolBalloon::UpdateSide() {
     const RPGolVec3& rPin = GetPinPos();
     const RPGolVec3& rCamera =
         RPGolCameraManager::GetInstance()->GetShot()->GetPos();

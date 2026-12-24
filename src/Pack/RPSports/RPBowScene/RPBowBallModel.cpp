@@ -1,11 +1,16 @@
 #include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 
-// Returns a model color. A 4-byte struct comes back in r3, which the caller
-// splits into bytes.
-extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
+// These two are in RPUtlDraw, which declares them with other types.
+// Gets a color of a material
+extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int material, int color);
 
-// Applies the given color to the model
-extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
+// Sets a color of a material
+extern "C" void fn_801C37EC(RPGrpModel* pModel, int material, int color,
+                            GXColor* pColor);
+
+// The ball is not drawn when it is behind this z. Reset puts it far beyond.
+#define BALL_MAX_Z 49.0f
+#define BALL_PARKED_Z 9999.0f
 
 /**
  * @brief Destructor
@@ -13,16 +18,18 @@ extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pCo
 RPBowBallModel::~RPBowBallModel() {}
 
 /**
- * @brief Unknown stub
+ * @brief Does nothing. RPBowObjManager calls it after the constructor (name is
+ * a guess).
  */
-void RPBowBallModel::fn_8032ADF4(void) {
+void RPBowBallModel::Init() {
     ;
 }
 
 /**
- * @brief Sets the real and reflection models for a model set
+ * @brief Sets the models for one kind of ball
  */
-void RPBowBallModel::setModelSet(u32 index, RPGrpModel* realModel, RPGrpModel* reflectionModel) {
+void RPBowBallModel::setModelSet(u32 index, RPGrpModel* realModel,
+                                 RPGrpModel* reflectionModel) {
     models[index].pRealModel = realModel;
     models[index].pReflectionModel = reflectionModel;
 
@@ -30,31 +37,29 @@ void RPBowBallModel::setModelSet(u32 index, RPGrpModel* realModel, RPGrpModel* r
 }
 
 /**
- * @brief Initializes the render object to its default state
+ * @brief Puts the ball out of view
  */
 void RPBowBallModel::Reset() {
     MTX34Identity(&mtx);
 
-    field_0x74 = 0.0f;
+    radius = 0.0f;
     index = 0;
 
-    mtx._23 = 9999.0f;
+    mtx._23 = BALL_PARKED_Z;
     alpha = 1.0f;
 }
 
 /**
- * @brief Renders the currently selected model set
- *
- * Updates the main model's transform and color, renders a mirrored version used
- * for reflections, and optionally submits the model to the shadow texture renderer.
+ * @brief Draws the ball, its reflection in the lane, and its shadow
  */
 void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
-    if (mtx._23 > 49.0f) {
+    if (mtx._23 > BALL_MAX_Z) {
         return;
     }
 
     nw4r::math::MTX34 worldMtx = mtx;
 
+    // The scale has no effect
     f32 scale = 1.0f;
     worldMtx._00 *= scale;
     worldMtx._01 *= scale;
@@ -68,6 +73,7 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     worldMtx._21 *= scale;
     worldMtx._22 *= scale;
 
+    // Set the opacity
     GXColor color = fn_801C389C(models[index].pRealModel, 0, 0);
     color.a = (s8) (255.0f * alpha);
 
@@ -76,13 +82,15 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     fn_801C37EC(models[index].pRealModel, 0, 0, &modelColor);
 
     if (models[index].pRealModel->GetScnObj() != NULL) {
-        models[index].pRealModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &worldMtx);
+        models[index].pRealModel->GetScnObj()->SetMtx(
+            nw4r::g3d::ScnObj::MTX_LOCAL, &worldMtx);
     }
 
     models[index].pRealModel->UpdateFrame();
     models[index].pRealModel->Calc();
     models[index].pRealModel->Entry();
 
+    // The reflection is the ball mirrored at the lane surface
     nw4r::math::MTX34 reflectionMtx = worldMtx;
 
     reflectionMtx._10 *= -1.0f;
@@ -90,13 +98,10 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     reflectionMtx._12 *= -1.0f;
     reflectionMtx._13 *= -1.0f;
 
-    // Points of the ball, in its own space, that must stay out of the lane
-    // surface: only the centre. The table and the loop over it are a guess,
-    // but the original needs them: it sets up the point's address (r4) before
-    // the matrix (r3) for PSMTXMultVec, which MWCC does only for a value that
-    // lives outside the block of the call, as the loop's pointer does. With a
-    // single vector and a plain call the two addi come the other way round
-    // (about 100 forms of the call and of the vector tried).
+    // Keep the center of the reflection at least one radius below the surface,
+    // unless the ball is past the end of the lane.
+    // MATCH: The table of one point and the loop over it are a guess. A plain
+    // call sets up the two arguments of PSMTXMultVec in the other order.
     nw4r::math::VEC3 points[] = {nw4r::math::VEC3(0.0f, 0.0f, 0.0f)};
 
     f32 limit = 1.075f;
@@ -120,7 +125,8 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     reflectionMtx._13 += offset;
 
     if (models[index].pReflectionModel->GetScnObj() != NULL) {
-        models[index].pReflectionModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &reflectionMtx);
+        models[index].pReflectionModel->GetScnObj()->SetMtx(
+            nw4r::g3d::ScnObj::MTX_LOCAL, &reflectionMtx);
     }
 
     models[index].pReflectionModel->UpdateFrame();
@@ -133,6 +139,6 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
 }
 
 /**
- * @brief Empty function (padding after the pin code)
+ * @brief Does nothing. The ball needs no update besides Draw.
  */
 void RPBowBallModel::Update() {}

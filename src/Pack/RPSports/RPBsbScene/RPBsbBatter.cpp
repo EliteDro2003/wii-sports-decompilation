@@ -374,8 +374,8 @@ void RPBsbBatter::Create() {
     mpKokeshi->CreateBoundingInfo();
 
     mpModelAnm->SetModel(mpKokeshi->GetBodyModel());
-    unk100 = mpModelAnm->GetJointIndex("chest");
-    unkF8 = mpModelAnm->GetJointIndex("wrist_l");
+    mBodyJoint = mpModelAnm->GetJointIndex("chest");
+    mLeftWristJoint = mpModelAnm->GetJointIndex("wrist_l");
 
     mpKokeshi->GetBodyModel()->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_Chr, ANM_MAX);
@@ -461,7 +461,7 @@ void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
     }
 
     RPBsbAvatar::Move(step);
-    unk118 = step;
+    mTimeStep = step;
     unk268 = time;
     unk288 = unk;
 
@@ -494,15 +494,15 @@ void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
 
 void RPBsbBatter::CalcFace() {
     RPBsbAvatar::CalcFace();
-    VF_0x3C();
-    VF_0x40();
+    CalcLookPos();
+    CalcParts();
 
     EGG::Matrix34f mtx;
     PSMTXConcat(mBatMtx, mBatRotMtx, mtx);
     mpBat->mMtx = mtx;
     mpBat->Calc();
 
-    if (unkF4) {
+    if (mIsVisible) {
         EntryBody();
 
         if (mIsBatVisible) {
@@ -589,7 +589,7 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     static f32 sMoveDown = 0.9f;
 
     EGG::Matrix34f hand;
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &hand);
     MirrorMtx(&hand, 0);
 
     Slerp(&hand, hand, mHandMtx, mHandRatio);
@@ -631,7 +631,7 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     PSMTXConcat(bat, mBatHoldMtx, mBatMtx);
 }
 
-void RPBsbBatter::VF_0x40() {
+void RPBsbBatter::CalcParts() {
     EGG::Matrix34f head;
     CalcHeadMtx(&head);
     CalcModel(mpKokeshi->GetHeadModel(), head);
@@ -657,7 +657,7 @@ inline void RPBsbBatter::SetBatPos(const RPUtlVec3& rPos, f32 t) {
 
 void RPBsbBatter::EnterWait() {
     mpModelAnm->mRate = 1.0f;
-    mpModelAnm->Calc(unk118);
+    mpModelAnm->Calc(mTimeStep);
 
     if (unk288) {
         mpModelAnm->Start(ANM_WAIT, 0.0f);
@@ -690,7 +690,7 @@ void RPBsbBatter::CalcWait() {
     static f32 sPredictDelay = 10.0f;
     static f32 sAngleSpeed = 0.25f;
 
-    f32 step = unk118;
+    f32 step = mTimeStep;
     f32 time = unk268;
     RPBsbCtrl* pCtrl = mpCtrl;
 
@@ -742,9 +742,9 @@ void RPBsbBatter::CalcWait() {
         mSwingFromMtx = mBatHoldMtx;
 
         f32 volume = 1.0f;
-        if (unkF4) {
-            mpSound3D->StartPlayer(4, volume, mViewFlag);
-            mpSound3D->StartPlayer(5, volume, mViewFlag);
+        if (mIsVisible) {
+            mpSound3D->StartPlayer(4, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(5, volume, mRemoteFlag);
         }
 
         SetNextState(&mSwingState);
@@ -756,17 +756,17 @@ void RPBsbBatter::CalcWait() {
 }
 
 void RPBsbBatter::EnterBunt() {
-    unk120 = 0.0f;
-    unk11C = 0;
+    mStateTimer = 0.0f;
+    mStateStep = 0;
     mHandRatio = 0.0f;
     unk285 = true;
     mpModelAnm->StartBlend(ANM_BUNT, 5.0f, 0.0f);
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &mHandMtx);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &mHandMtx);
     MirrorMtx(&mHandMtx, 0);
 }
 
 void RPBsbBatter::CalcBunt() {
-    f32 step = unk118;
+    f32 step = mTimeStep;
     f32 time = unk268;
     nw4r::math::MTX34 hand;
 
@@ -775,7 +775,7 @@ void RPBsbBatter::CalcBunt() {
     RPUtlVec3 sway;
     sway = GetBuntSway(acc, step);
     SetBatPos(sBatPos + sway, sBatPosSpeed);
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &hand);
     RPUtlVec3 offset;
     offset = sBuntHandOffset;
     if (mIsLeftHanded) {
@@ -787,45 +787,45 @@ void RPBsbBatter::CalcBunt() {
     RPUtlVec3 pos = RPUtlMath::GetColumn(hand, 3) + offset;
     SetColumn(&mHandMtx, 3, pos);
 
-    switch (unk11C) {
+    switch (mStateStep) {
     case 0:
         mHandRatio += 1.0f / sBuntTime * step;
-        if (unk120 > sBuntTime) {
+        if (mStateTimer > sBuntTime) {
             mpModelAnm->StartBlend(ANM_BUNT_WAIT, 10.0f, 0.0f);
             mHandRatio = 1.0f;
-            unk120 = 0.0f;
-            unk11C++;
+            mStateTimer = 0.0f;
+            mStateStep++;
         }
         break;
     case 1:
         if (IsBuntEnd()) {
-            unk120 = 0.0f;
-            unk11C++;
+            mStateTimer = 0.0f;
+            mStateStep++;
         }
         break;
     case 2:
-        if (unk120 > sBuntWaitTime) {
+        if (mStateTimer > sBuntWaitTime) {
             SetNextState(&mBuntEndState);
         } else if (!IsBuntEnd()) {
-            unk11C = 1;
+            mStateStep = 1;
         }
         break;
     }
 
     mHandRatio = Clamp(mHandRatio, 0.0f, 1.0f);
-    unk120 += step;
+    mStateTimer += step;
 }
 
 void RPBsbBatter::EnterBuntEnd() {
-    unk120 = 0.0f;
-    unk11C = 0;
+    mStateTimer = 0.0f;
+    mStateStep = 0;
     mHandRatio = 1.0f;
     unk285 = false;
     mpModelAnm->StartAuto(ANM_WAIT, sBuntEndTime, 0.0f);
 }
 
 void RPBsbBatter::CalcBuntEnd() {
-    f32 step = unk118;
+    f32 step = mTimeStep;
     f32 time = unk268;
     nw4r::math::MTX34 hand;
 
@@ -834,7 +834,7 @@ void RPBsbBatter::CalcBuntEnd() {
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
     SetBatPos(sBatPos + sway, sBatPosSpeed);
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &hand);
     RPUtlVec3 offset;
     offset = sBuntHandOffset;
     if (mIsLeftHanded) {
@@ -846,42 +846,42 @@ void RPBsbBatter::CalcBuntEnd() {
     RPUtlVec3 pos = RPUtlMath::GetColumn(hand, 3) + offset;
     SetColumn(&mHandMtx, 3, pos);
 
-    switch (unk11C) {
+    switch (mStateStep) {
     case 0:
         mHandRatio -= 1.0f / sBuntEndTime * step;
-        if (unk120 > sBuntEndTime) {
+        if (mStateTimer > sBuntEndTime) {
             SetNextState(&mWaitState);
         }
         break;
     }
 
     mHandRatio = Clamp(mHandRatio, 0.0f, 1.0f);
-    unk120 += step;
+    mStateTimer += step;
 }
 
 void RPBsbBatter::EnterSwing() {
     mSwingTiming = 0.0f;
-    unk120 = 0.0f;
+    mStateTimer = 0.0f;
     RPUtlMath::Identity(&mSwingToMtx);
 }
 
 void RPBsbBatter::CalcSwingState() {
     static f32 sTime = 3.0f;
 
-    f32 step = unk118;
-    unk120 += step;
+    f32 step = mTimeStep;
+    mStateTimer += step;
 
     EGG::Matrix34f mtx;
     RPUtlMath::SlerpMtx(&mtx, mSwingFromMtx, mSwingToMtx,
-                        Clamp(unk120 / sTime, 0.0f, 1.0f));
+                        Clamp(mStateTimer / sTime, 0.0f, 1.0f));
     mBatHoldMtx = mtx;
 
     CalcLerps(step);
     mSwingTiming += step;
     CalcEffectIn(mSwingTiming);
 
-    if (unk120 >= sTime) {
-        if (unkF4) {
+    if (mStateTimer >= sTime) {
+        if (mIsVisible) {
             mpSound3D->StartPlayer(24, 1.0f, 0);
         }
 
@@ -891,7 +891,7 @@ void RPBsbBatter::CalcSwingState() {
 
 void RPBsbBatter::EnterFollow() {
     RPUtlMath::Identity(&mSwingToMtx);
-    unk11C = 0;
+    mStateStep = 0;
     unk283 = true;
 }
 
@@ -899,7 +899,7 @@ void RPBsbBatter::CalcFollow() {
     static f32 sMoveTime = 10.0f;
     static f32 sSlowFrame = 9.0f;
 
-    f32 step = unk118;
+    f32 step = mTimeStep;
     CalcLerps(step);
     mSwingTiming += step;
     CalcEffectIn(mSwingTiming);
@@ -939,13 +939,13 @@ void RPBsbBatter::CalcFollow() {
         mHandRatio = 0.0f;
     }
 
-    switch (unk11C) {
+    switch (mStateStep) {
     case 0:
         if (mSwingTiming > sMoveTime) {
             mBatPos.mFrom = mBatPos.mTo;
             mBatPos.mTo = sZero;
             mBatPos.mTime = 0.0f;
-            unk11C++;
+            mStateStep++;
         }
         break;
     case 1:
@@ -971,20 +971,20 @@ void RPBsbBatter::CalcFollow() {
 void RPBsbBatter::EnterWatch() {
     unk283 = false;
     mSwingTiming = 0.0f;
-    unk120 = 0.0f;
+    mStateTimer = 0.0f;
     mpModelAnm->mRate = 1.0f;
     mpModelAnm->StartBlend(ANM_SWING_WAIT1, sWatchBlend, 0.0f);
 }
 
 void RPBsbBatter::CalcWatch() {
-    f32 step = unk118;
+    f32 step = mTimeStep;
     CalcLerps(step);
     mSwingTiming += step;
     CalcEffectOut(mSwingTiming);
 
-    unk120 += step;
-    if (unk120 > mWatchTime || IsBallBehind() ||
-        (mpBall != NULL && mpBall->mpPhysics->unkAB)) {
+    mStateTimer += step;
+    if (mStateTimer > mWatchTime || IsBallBehind() ||
+        (mpBall != NULL && mpBall->mpPhysics->mIsLanded)) {
         SetNextState(&mReturnState);
     }
 }
@@ -1010,7 +1010,7 @@ void RPBsbBatter::CalcReturn() {
     static f32 sLimitZ = -0.2f;
 
     RPUtlVec3 acc = mpCtrl->VF_0x2C(0);
-    f32 step = unk118;
+    f32 step = mTimeStep;
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
 
@@ -1036,14 +1036,14 @@ void RPBsbBatter::CalcReturn() {
 
 void RPBsbBatter::EnterStandby() {
     mpModelAnm->mRate = 0.5f + RPUtlMath::RandF(1.0f);
-    mpModelAnm->Calc(unk118);
+    mpModelAnm->Calc(mTimeStep);
     mpModelAnm->StartAuto(ANM_STANDBY, 10.0f, 0.0f);
 
     mIsBatVisible = false;
     unk4EC = false;
     mIsLooking = true;
-    unk120 = 0.0f;
-    unk11C = 0;
+    mStateTimer = 0.0f;
+    mStateStep = 0;
 }
 
 void RPBsbBatter::CalcStandby() {
@@ -1065,7 +1065,7 @@ void RPBsbBatter::CalcStandby() {
     RPUtlVec3 proj;
     proj = RPUtlMath::Project(pos, axis);
     RPUtlVec3 runner;
-    runner = unkE8;
+    runner = mCameraPos;
     runner.y = 0.0f;
 
     RPUtlVec3 diff = proj - runner;
@@ -1074,40 +1074,40 @@ void RPBsbBatter::CalcStandby() {
         distance *= -1.0f;
     }
 
-    if (unk11C == 1 && distance > sStandbyLookSpeed && !unk4EC) {
-        unk11C = 2;
-        unk120 = RPUtlMath::RandF(sStandbyDelay);
+    if (mStateStep == 1 && distance > sStandbyLookSpeed && !unk4EC) {
+        mStateStep = 2;
+        mStateTimer = RPUtlMath::RandF(sStandbyDelay);
     }
 
-    switch (unk11C) {
+    switch (mStateStep) {
     case 0:
         offset.x = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.y = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.z = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         mStandbyLookPos = target + offset;
-        unk120 = 30.0f + RPUtlMath::RandF(90.0f);
-        unk11C++;
+        mStateTimer = 30.0f + RPUtlMath::RandF(90.0f);
+        mStateStep++;
         break;
     case 1:
-        unk120 -= 1.0f;
-        if (unk120 < 0.0f) {
-            unk11C = 0;
+        mStateTimer -= 1.0f;
+        if (mStateTimer < 0.0f) {
+            mStateStep = 0;
         }
         break;
     case 2:
-        unk120 -= 1.0f;
-        if (unk120 < 0.0f) {
-            unk120 = sStandbyLookTime + RPUtlMath::RandF(30.0f);
+        mStateTimer -= 1.0f;
+        if (mStateTimer < 0.0f) {
+            mStateTimer = sStandbyLookTime + RPUtlMath::RandF(30.0f);
             unk4EC = true;
-            unk11C = 3;
+            mStateStep = 3;
         }
         break;
     case 3:
-        mStandbyLookPos = unkE8;
+        mStandbyLookPos = mCameraPos;
         speed = sLookSpeedFast;
-        unk120 -= 1.0f;
-        if (unk120 < 0.0f) {
-            unk11C = 0;
+        mStateTimer -= 1.0f;
+        if (mStateTimer < 0.0f) {
+            mStateStep = 0;
         }
         break;
     }
@@ -1405,14 +1405,14 @@ bool RPBsbBatter::HitBall(f32 step) {
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(6, volume, mViewFlag);
-                mpSound3D->StartPlayer(7, volume, mViewFlag);
+                mpSound3D->StartPlayer(6, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(7, volume, mRemoteFlag);
             }
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(10, volume, mViewFlag);
-                mpSound3D->StartPlayer(11, volume, mViewFlag);
+                mpSound3D->StartPlayer(10, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(11, volume, mRemoteFlag);
             }
 
             pCtrl->StartRumble(10);
@@ -1422,14 +1422,14 @@ bool RPBsbBatter::HitBall(f32 step) {
             if (nw4r::math::VEC3Dot(&front, &newVel) < 0.0f) {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(14, volume, mViewFlag);
-                    mpSound3D->StartPlayer(15, volume, mViewFlag);
+                    mpSound3D->StartPlayer(14, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(15, volume, mRemoteFlag);
                 }
             } else {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(12, volume, mViewFlag);
-                    mpSound3D->StartPlayer(13, volume, mViewFlag);
+                    mpSound3D->StartPlayer(12, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(13, volume, mRemoteFlag);
                 }
             }
 
@@ -1515,7 +1515,7 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
 
     nw4r::math::MTX34 root;
     nw4r::math::MTX34 chest;
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unk100, &chest);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mBodyJoint, &chest);
     MirrorMtx(&chest, 2);
     SetColumn(&chest, 3, pos);
 
@@ -1553,7 +1553,7 @@ void RPBsbBatter::GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
 
 inline bool RPBsbBatter::IsBehindPlate(const RPUtlVec3& rPos) {
     RPUtlVec3 offset(-sBehindOffset, 0.0f, -sBehindOffset);
-    RPUtlVec3 plane = unkDC + offset;
+    RPUtlVec3 plane = mHomePlatePos + offset;
 
     if (rPos.x + rPos.z + -1.0f * plane.x + -1.0f * plane.z < 0.0f) {
         return true;
@@ -1568,7 +1568,7 @@ RPUtlVec3 RPBsbBatter::GetLookPos() {
     return out;
 }
 
-void RPBsbBatter::VF_0x3C() {
+void RPBsbBatter::CalcLookPos() {
     static f32 sFlySpeed = 0.01f;
 
     if (mpBall == NULL) {

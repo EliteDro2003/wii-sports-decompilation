@@ -240,7 +240,7 @@ void RPBsbJudgeSequence::CalcPitch() {
     pSequence->mpFielderManager->FindFielder(2);
     u32 flags = pSequence->mpJudge->mFlags;
 
-    if (pPhysics->unkAC) {
+    if (pPhysics->mIsJustHit) {
         SetNextState(&mHitState);
     } else if (flags & RPBsbJudge::cFlag_Catcher) {
         SetNextState(&mCountState);
@@ -516,7 +516,7 @@ void RPBsbJudgeSequence::CalcResult() {
 
             BOOL isRun = FALSE;
             if (num != 0) {
-                pRunnerManager->StartRun(pSequence->mpBatter->unk10C, num,
+                pRunnerManager->StartRun(pSequence->mpBatter->mPlayerNo, num,
                                          forced);
                 isRun = TRUE;
                 pRunner2D->Start(num, forced);
@@ -526,7 +526,7 @@ void RPBsbJudgeSequence::CalcResult() {
             pSequence->NextBatter(FALSE, FALSE);
 
             if (isRun) {
-                pSequence->mpBatter->unkF4 = false;
+                pSequence->mpBatter->mIsVisible = false;
                 pField->HideShadow(0);
             }
 
@@ -766,7 +766,7 @@ void RPBsbJudgeSequence::CalcEndPlay() {
                 pScore2D->Hide();
                 SetNextState(&mEndState);
             } else {
-                pSequence->mpBatter->unkF4 = true;
+                pSequence->mpBatter->mIsVisible = true;
                 pField->SetBatterShadow(pSequence->mpBatter);
                 SetNextState(&mNextState);
             }
@@ -884,7 +884,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
             RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
 
             if (mpField->IsOutfield(pos)) {
-                if (mpBall->mpPhysics->unkAB) {
+                if (mpBall->mpPhysics->mIsLanded) {
                     Remove();
                 } else {
                     mStep++;
@@ -894,7 +894,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         }
 
         case 1: {
-            if (mpBall->mpPhysics->unkAA) {
+            if (mpBall->mpPhysics->mIsTouching) {
                 if (mpBall->mpHit->attribute == 6) {
                     mpSequence->StartSound(0x33);
                 }

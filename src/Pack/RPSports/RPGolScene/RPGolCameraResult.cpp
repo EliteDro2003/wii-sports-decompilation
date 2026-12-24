@@ -49,6 +49,6 @@ void RPGolCameraResult::StartFrom(const RPGolCameraBase* /* pCamera */) {
     Start();
 }
 
-f32 RPGolCameraResult::VF_0xC(const RPGolBall* pBall) {
+f32 RPGolCameraResult::GetBallScaleDepth(const RPGolBall* pBall) {
     return GetDepth(pBall->GetPos());
 }

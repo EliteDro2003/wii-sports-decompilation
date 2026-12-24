@@ -172,7 +172,7 @@ void RPGolPlayerManager::Calc() {
             RPGolVec3 pos;
             RPGolMath::GetXZ(&xz, mLine[i]);
             if (pCol->FindGround(xz, &pos, NULL, NULL, NULL)) {
-                mLine[i].y = pos.y + RPGolBall::fn_8029792C();
+                mLine[i].y = pos.y + RPGolBall::GetRadius();
             } else {
                 mLine[i].y = mLine[i - 1].y;
             }
@@ -193,7 +193,7 @@ void RPGolPlayerManager::CalcModel() {
         mpLineModels[i].SetScale(RPGolVec3(scale, scale, scale));
 
         RPGolVec3 pos = mLine[(i + 1) * 8];
-        pos.y += (sBallScales[i] - 1.0f) * RPGolBall::fn_8029792C();
+        pos.y += (sBallScales[i] - 1.0f) * RPGolBall::GetRadius();
         mpLineModels[i].GetPos() = pos;
         mpLineModels[i].UpdateMtx();
         mpLineModels[i].Calc();
@@ -202,7 +202,7 @@ void RPGolPlayerManager::CalcModel() {
     mpSquareModel->SetScale(RPGolVec3(3.5f, 3.5f, 3.5f));
 
     RPGolVec3 pos = mLine[32];
-    pos.y += 6.0f * RPGolBall::fn_8029792C();
+    pos.y += 6.0f * RPGolBall::GetRadius();
     mpSquareModel->GetPos() = pos;
     mpSquareModel->UpdateMtx();
     mpSquareModel->Calc();
