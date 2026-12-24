@@ -816,7 +816,7 @@ void RPBoxEffect::Calc() {
         }
     } else if (RPBoxScene::GetInstance()->getEffectCreator()->isSlowEffect()) {
         RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
-        if (pReplay->IsPlay() && !pReplay->IsFlag(RPBoxReplay::EFlag_Loop)) {
+        if (pReplay->IsPlay() && !pReplay->IsFlag(RPBoxReplay::EFlag_KeepEnd)) {
             Frame replay = mpReplay[static_cast<int>(pReplay->mPlayIndex)];
             replay.flags |= EFlag_Replay;
             CalcEffect(replay);

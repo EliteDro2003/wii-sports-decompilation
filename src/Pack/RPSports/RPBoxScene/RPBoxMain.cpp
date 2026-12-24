@@ -1096,7 +1096,7 @@ void RPBoxMain::CalcDown() {
             mState.ChangeState(EMatchState_Result);
         } else {
             RPBoxScene::GetInstance()->GetReplay()->SetFlag(
-                RPBoxReplay::EFlag_Loop);
+                RPBoxReplay::EFlag_KeepEnd);
         }
         break;
     }
