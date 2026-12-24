@@ -421,7 +421,7 @@ void RPBsbSequenceRenzoku::Setup() {
         pBall->Hide(false);
     }
 
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
     mpBatter->mWatchTime = 0.0f;
     mpBatter->mReturnRate = sBatterUnk29C;
     mpBatter->mFollowTime = sBatterUnk28C;

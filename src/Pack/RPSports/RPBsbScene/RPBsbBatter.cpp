@@ -16,14 +16,60 @@
 
 enum {
     ANM_SWING,
-    ANM_SWING_WAIT1,
-    ANM_SWING_WAIT2,
+    ANM_SWING_WAIT1, //!< Stands after the swing (Watch)
+    ANM_SWING_WAIT2, //!< Goes back to the wait pose (Return)
     ANM_WAIT,
     ANM_BUNT,
     ANM_BUNT_WAIT,
-    ANM_STANDBY,
+    ANM_STANDBY, //!< Shared with the pitcher
 
     ANM_MAX
+};
+
+/**
+ * @brief IDs for RPBsbSound3DActor
+ * @details Most sounds are started in pairs. What the two sounds of a pair do
+ * is unknown.
+ */
+enum ESound {
+    ESound_Swing0 = 4,
+    ESound_Swing1 = 5,
+    ESound_JustHit0 = 6,
+    ESound_JustHit1 = 7,
+    ESound_JustHit2 = 10,
+    ESound_JustHit3 = 11,
+    ESound_Hit0 = 12,
+    ESound_Hit1 = 13,
+    ESound_HitBack0 = 14, //!< The ball goes backwards
+    ESound_HitBack1 = 15,
+    ESound_SwingEnd = 24, //!< At the end of the Swing state
+};
+
+/**
+ * @brief Values of mStateStep in the Bunt state
+ */
+enum EBuntStep {
+    EBuntStep_In,   //!< Moves the hand to the bunt pose
+    EBuntStep_Hold, //!< Until the remote leaves the bunt pose
+    EBuntStep_Out,  //!< Ends the bunt if the remote stays out of the pose
+};
+
+/**
+ * @brief Values of mStateStep in the Follow state
+ */
+enum EFollowStep {
+    EFollowStep_Aim, //!< The bat keeps the offset that meets the ball
+    EFollowStep_End, //!< The offset goes away, then the state ends
+};
+
+/**
+ * @brief Values of mStateStep in the Standby state
+ */
+enum EStandbyStep {
+    EStandbyStep_Select, //!< Picks a place to look at
+    EStandbyStep_Look,   //!< Looks at that place
+    EStandbyStep_Delay,  //!< The camera went by, waits a moment
+    EStandbyStep_Camera, //!< Looks at the camera
 };
 
 static const char* sBatFile = "model/G3D/bbl_Bat.brres";
@@ -33,7 +79,9 @@ static const char* sAnmNames[ANM_MAX] = {
     "bbl_b_swing1R", "bbl_b_swing_wait1R", "bbl_b_swing_wait2R", "bbl_b_waitR",
     "bbl_b_buntR",   "bbl_b_bunt_waitR",   "bbl_p_waitR"};
 
-//! Matrix with constructors that are used for the table of the swing
+/**
+ * @brief Matrix with the constructors that the table of the swing needs
+ */
 class RPBsbSwingMtx : public nw4r::math::MTX34 {
 public:
     RPBsbSwingMtx(f32 value) {
@@ -51,6 +99,7 @@ public:
     // clang-format on
 };
 
+//! Uses other axes of the remote (guess: a test). Never set.
 static bool sIsTestAcc;
 
 static RPUtlVec3 sZero(0.0f, 0.0f, 0.0f);
@@ -58,100 +107,152 @@ static RPUtlVec3 sZero(0.0f, 0.0f, 0.0f);
 static RPUtlVec3 sHandOffset(0.875f, 0.0f, 0.25f);
 //! Spin of a bunted ball
 static RPUtlVec3 sBuntSpin(-12.0f, 0.0f, 12.0f);
-//! Middle position of the bat
+//! Offset of the bat from the hand of the animation, in the wait and bunt poses
 static RPUtlVec3 sBatPos(3.0f, 2.0f, 1.0f);
 static nw4r::math::MTX34 sDebugMtx0;
 static nw4r::math::MTX34 sDebugMtx1;
 static nw4r::math::MTX34 sDebugMtx2;
-//! Direction of the bat in the animation
+//! Direction of the bat over the home base in the swing animation, for a
+//! right-handed batter
 static RPUtlVec3 sBatAxis(-1.0f, 0.0f, 1.0f);
 static RPUtlVec3 sUnused0(0.0f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused1(0.0f, 0.0f, 0.0f);
 
+//! Position and rotation from the joint of the hand to the bat
 static EGG::Matrix34f sHandPosMtx;
 static EGG::Matrix34f sHandRotMtx;
 
+//! Part of the bat's speed that the ball gets, before all other factors
 static f32 sHitScale = 0.48f;
-static f32 sSwingTime = 1.2f;
-//! Distance from the hand to the start of the bat
+//! Acceleration along the remote (Z) that starts a swing
+static f32 sSwingAcc = 1.2f;
+//! Distance from the hand to the part of the bat that can hit the ball
 static f32 sGripLength = 1.0f;
+
+// Places on the bat, from 0 (grip) to 1 (tip)
+//! Hits below this are weaker by sWeakScale
 static f32 sWeakRatio = 0.2f;
 static f32 sWeakScale = 0.5f;
+//! The best part of the bat, see GetHitPower
 static f32 sSweetStart = 0.45f;
 static f32 sSweetEnd = 0.85f;
+//! The part that the swing brings to the ball
 static f32 sTargetRatio = 0.68f;
+
+//! Frames of the blend into the swing and the wait animation
 static f32 sSwingBlend = 3.0f;
 static f32 sWaitBlend = 10.0f;
+//! Rotation of the bat in the hand, and of its model (radians)
 static f32 sHandRotY = -1.0f;
 static f32 sBatRotY = -1.5707964f;
+//! Part of the way that mBatDir moves per frame
 static f32 sBatDirSpeed = 0.1f;
+//! Whether a hit stops the time for a moment
 static bool sIsSlow = true;
+//! Longest stop in frames
 static f32 sSlowMax = 5.0f;
+//! How far the bat moves with the remote, to the side and up or down
+static f32 sSwayXZ = 0.75f;
 static f32 sSwayY = 0.75f;
-static f32 sSwayZ = 0.75f;
 static f32 sBuntSwayY = 3.0f;
+//! Part of the way that the bat moves per call in a bunt
 static f32 sBatPosSpeed = 0.1f;
+//! The batter follows a hit ball with the eyes from the first to the second
+//! time (frames after the hit)
 static f32 sLookStart = 10.0f;
 static f32 sLookEnd = 200.0f;
+//! Distance from which the batter looks at the pitch
 static f32 sLookDistance = 150.0f;
+//! X and Z distance from the home base to the plane of IsBehindPlate
 static f32 sBehindOffset = 3.0f;
+//! Speed of the swing animation
 static f32 sSwingRate = 0.85f;
+//! Part of the ball's speed that it keeps when it bounces off the bat
 static f32 sBounce = 0.35f;
 static f32 sBuntBounce = 1.9f;
+//! Hits before these frames of the swing animation are weaker
 static f32 sEarlyFrame2 = 6.28f;
 static f32 sEarlyFrame1 = 6.0f;
 static f32 sEarlyScale2 = 0.6f;
 static f32 sEarlyScale1 = 0.4f;
+//! The batter hits high balls harder. The scale is 1 at sHeightMiddle.
 static f32 sHeightMax = 9.0f;
 static f32 sHeightMiddle = 8.0f;
 static f32 sHeightMin = 5.0f;
 static f32 sHeightScaleMax = 1.25f;
 static f32 sHeightScaleMin = 0.8f;
+//! Limits of mBatDir in the wait pose. Z has no limit in effect, because the
+//! direction has a length of 1.
 static f32 sBatDirLimitY = 0.5f;
 static f32 sBatDirLimitZ = -5.0f;
+//! Height of the hands when the bat meets the ball
 static f32 sPivotY = 7.85f;
+//! The hands move up this far at most for a high ball
 static f32 sPivotMoveMax = 2.0f;
+//! The bat moves back this far at most for a near ball
 static f32 sBatMoveMax = 1.0f;
+//! Lowest Y of the direction of the bat for a low ball
 static f32 sBatAxisLimitY = -0.435f;
+//! Tilt of the swing for each unit that the ball falls per frame (radians)
 static f32 sDropScale = -0.5f;
+//! Usual tilt of the swing (radians)
 static f32 sBatAngle = 0.1f;
+
+// Defaults of the members with the same names
 static f32 sWatchTime = 180.0f;
 static f32 sFollowTime = 40.0f;
 static f32 sReturnBlend = 10.0f;
+
+//! Frames of the blend into the watch animation
 static f32 sWatchBlend = 15.0f;
+//! Frames of the return animation in which the bat begins to follow the remote
 static f32 sReturnStart = 40.0f;
 static f32 sReturnLength = 20.0f;
+//! X and Z of sPivotRight, which sPivotLeft swaps
 static f32 sPivotSide = 7.02f;
 static f32 sPivotFront = 0.24f;
+//! Frames of the steps EBuntStep_In and EBuntStep_Out, and of the BuntEnd state
 static f32 sBuntTime = 20.0f;
 static f32 sBuntWaitTime = 20.0f;
 static f32 sBuntEndTime = 15.0f;
-static f32 sBuntMax = -0.5f;
-static f32 sBuntMin = 0.2f;
-static f32 sStandbyLookSpeed = 4.0f;
+//! Limits of the Y of mBatDir in a bunt
+static f32 sBuntDirMinY = -0.5f;
+static f32 sBuntDirMaxY = 0.2f;
+//! In the line-up, the batter looks at the camera when it has gone by this far
+static f32 sStandbyDistance = 4.0f;
+//! Longest delay before that look (frames)
 static f32 sStandbyDelay = 10.0f;
+//! Shortest time of that look (frames)
 static f32 sStandbyLookTime = 70.0f;
+//! Distance from the chest joint to the shoulder
 static f32 sShoulderLength = 4.2f;
+//! Part of the way that mChestDir moves per frame
 static f32 sChestSpeed = 0.25f;
 // The original keeps these zeros in .sdata
 #pragma explicit_zero_data on
+//! Values of mBatAngle after a reset
 static f32 sAngleFrom = 0.0f;
 static f32 sAngleTo = 0.0f;
 #pragma explicit_zero_data reset
+//! First frame of the swing animation
 static f32 sSwingFrame;
+//! Scale of the time after a hit. Never set, so the time stands still.
 static f32 sSlowRate;
+//! Default of mReturnFrame
 static f32 sReturnFrame;
 
+//! Where the hands are when the bat meets the ball
 static RPUtlVec3 sPivotRight(sPivotSide, sPivotY, sPivotFront);
 static RPUtlVec3 sPivotLeft(sPivotFront, sPivotY, sPivotSide);
-//! Where the ball is in front of the batter, along the pitch
+//! X and Z of the point where the pitch crosses the line of the two pivots
 static f32 sHitPlane = 0.5f * (sPivotSide + sPivotFront);
 
 static RPUtlVec3 sUnused2(2.0f, 5.0f, 2.0f);
 static RPUtlVec3 sUnused3(-3.8729f, 9.8281f, -1.576f);
 static RPUtlVec3 sUnused4(0.0f, 0.0f, 0.0f);
 
-//! Matrices of the hand for each frame of the swing
+//! World matrices of the hand for each frame of the swing, for a right-handed
+//! batter. CalcFollow uses 6 to 13, the frames in which the bat meets the ball.
 static RPBsbSwingMtx sSwingMtx[] = {
     RPBsbSwingMtx(0.0f),
     RPBsbSwingMtx(0.0f),
@@ -192,9 +293,10 @@ static RPBsbSwingMtx sSwingMtx[] = {
 
 static RPUtlVec3 sUnused5;
 static nw4r::math::MTX34 sDebugMtx3;
-//! Position of the bat in the hand that holds it for a bunt
+//! Offset from the wrist of the animation to the hand in a bunt
 static RPUtlVec3 sBuntHandOffset(3.0f, 0.5f, 3.0f);
-//! Acceleration while the remote is not used
+//! Acceleration when the controller has none. Not used, because VF_0x54 is TRUE
+//! for every controller.
 static RPUtlVec3 sDefaultAcc(0.3f, 0.84f, 0.1f);
 
 static inline f32 Clamp(f32 x, f32 min, f32 max) {
@@ -252,6 +354,9 @@ void RPBsbBat::Create() {
     CreateBoundingInfo();
 }
 
+/**
+ * @brief Resets the matrices and sets up the drawing of the model
+ */
 void RPBsbBat::Reset() {
     RPUtlMath::Identity(&mMtx);
     RPUtlMath::Identity(&mEffectMtx);
@@ -259,8 +364,11 @@ void RPBsbBat::Reset() {
     mpModel->SetUnk4(12);
 }
 
-void RPBsbBat::SetVisible(bool visible) {
-    if (visible) {
+/**
+ * @brief Creates or removes the trail of the bat
+ */
+void RPBsbBat::SetTrail(bool on) {
+    if (on) {
         if (mpEffect != NULL) {
             mpEffect->create();
         }
@@ -271,6 +379,9 @@ void RPBsbBat::SetVisible(bool visible) {
     }
 }
 
+/**
+ * @brief Moves the model and the trail to mMtx
+ */
 void RPBsbBat::Calc() {
     static RPUtlVec3 scale(1.0f, 1.0f, 1.0f);
     SetMtx(scale, mMtx);
@@ -278,27 +389,33 @@ void RPBsbBat::Calc() {
     mEffectMtx = mMtx;
 }
 
+/**
+ * @brief Draws the model and updates the trail
+ */
 void RPBsbBat::Draw() {
     Entry();
     mpEffect->setMtx(mEffectMtx);
     mpEffect->update();
 }
 
+/**
+ * @brief Constructor. Sets the functions of the states, too.
+ */
 RPBsbBatter::RPBsbBatter()
     : RPBsbAvatar(6),
-      unk268(0.0f),
+      mFrameTime(0.0f),
       mSwingStart(0.0f),
       mSlowTimer(0.0f),
       mSlowRate(0.0f),
-      mSwingTiming(0.0f),
+      mSwingTime(0.0f),
       unk27C(0.0f),
       mIsSwing(false),
-      unk281(false),
-      unk282(false),
-      unk283(false),
-      unk284(false),
-      unk285(false),
-      unk286(false),
+      mIsHit(false),
+      mIsWatchEnabled(false),
+      mIsFollowing(false),
+      mIsBuntEnabled(false),
+      mIsBunting(false),
+      mIsBuntHitEnabled(false),
       mFollowTime(sFollowTime),
       mReturnBlend(sReturnBlend),
       mReturnFrame(sReturnFrame),
@@ -308,11 +425,11 @@ RPBsbBatter::RPBsbBatter()
       unk2A4(0.0f),
       mpBat(NULL),
       unk2AC(NULL),
-      mpNextBall(NULL),
+      mpPredictBall(NULL),
       mpPitcher(NULL),
       mHandRatio(0.0f),
       mPredictTimer(0.0f),
-      unk4DC(0) {
+      mBattingNo(0) {
     mpBat = new RPBsbBat();
 
     mBatDir.x = 0.0f;
@@ -329,7 +446,7 @@ RPBsbBatter::RPBsbBatter()
     RPUtlMath::Identity(&unk2DC);
 
     for (int i = 0; i < HISTORY_MAX; i++) {
-        mHistory[i] = -1;
+        mHistory[i] = EHistory_None;
     }
 
     mWaitState.Set(this, &RPBsbBatter::EnterWait, &RPBsbBatter::CalcWait);
@@ -349,6 +466,9 @@ RPBsbBatter::RPBsbBatter()
 
 RPBsbBatter::~RPBsbBatter() {}
 
+/**
+ * @brief Creates the Mii, the bat and the ball for the prediction
+ */
 void RPBsbBatter::LoadResource() {
     RPBsbAvatar::LoadResource();
 
@@ -362,9 +482,12 @@ void RPBsbBatter::LoadResource() {
     CreateFaceChanger();
 
     mpBat->LoadResource();
-    mpNextBall = new RPBsbBall();
+    mpPredictBall = new RPBsbBall();
 }
 
+/**
+ * @brief Loads the models and the animations
+ */
 void RPBsbBatter::Create() {
     mpBat->Create();
 
@@ -392,6 +515,11 @@ void RPBsbBatter::Create() {
     mpKokeshi->GetBodyModel()->SetCallback(this);
 }
 
+/**
+ * @brief Resets the pose, the swing and the state
+ * @details Keeps mHistory and the settings from the sequence. The next
+ * CalcSwing chooses the Wait state, unless StartStandby comes first.
+ */
 void RPBsbBatter::Reset() {
     RPBsbAvatar::Reset();
 
@@ -420,22 +548,22 @@ void RPBsbBatter::Reset() {
     mpBat->Reset();
     RPUtlBaseSequence::Reset();
 
-    unk268 = 0.0f;
+    mFrameTime = 0.0f;
     mSwingStart = 0.0f;
-    mSwingTiming = 0.0f;
+    mSwingTime = 0.0f;
     unk27C = 0.0f;
     mIsSwing = false;
-    unk281 = false;
-    unk283 = false;
-    unk285 = false;
+    mIsHit = false;
+    mIsFollowing = false;
+    mIsBunting = false;
     mIsBatVisible = true;
-    unk288 = false;
-    unk4EC = false;
+    mIsNoBlend = false;
+    mHasSeenCamera = false;
     mStandbyLookPos.x = mStandbyLookPos.y = mStandbyLookPos.z = 0.0f;
     mPredictTimer = -1.0f;
-    mNextBallPos.x = 0.0f;
-    mNextBallPos.y = 0.0f;
-    mNextBallPos.z = 0.0f;
+    mPredictPos.x = 0.0f;
+    mPredictPos.y = 0.0f;
+    mPredictPos.z = 0.0f;
 
     mBatPos.Set(sZero, sZero, 0.0f);
     mBatPos.SetSpeed(0.0f);
@@ -454,7 +582,16 @@ void RPBsbBatter::Reset() {
     mStanceRatio = 0.0f;
 }
 
-void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
+/**
+ * @brief Runs the batter for a part of a frame
+ * @details Runs the state, poses the body and the bat, and hits the ball if the
+ * bat touches it.
+ *
+ * @param isNoBlend Whether the Wait state starts its animation without a blend
+ * @param step Length of the part, in frames
+ * @param time Time since the start of the frame
+ */
+void RPBsbBatter::CalcSwing(bool isNoBlend, f32 step, f32 time) {
     if (mSlowTimer > 0.0f) {
         mSlowTimer -= step;
         step *= mSlowRate;
@@ -462,8 +599,8 @@ void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
 
     RPBsbAvatar::Move(step);
     mTimeStep = step;
-    unk268 = time;
-    unk288 = unk;
+    mFrameTime = time;
+    mIsNoBlend = isNoBlend;
 
     if (mpPitcher != NULL && mpPitcher->mIsReleased) {
         mIsSwing = false;
@@ -492,6 +629,9 @@ void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
     mLastBatMtx = mBatMtx;
 }
 
+/**
+ * @brief Poses the head and draws the batter and the bat
+ */
 void RPBsbBatter::CalcFace() {
     RPBsbAvatar::CalcFace();
     CalcLookPos();
@@ -515,6 +655,11 @@ void RPBsbBatter::CalcFace() {
     mChestDir = RPBsbLerp(mChestDir, mTargetDir, sChestSpeed);
 }
 
+/**
+ * @brief Tests whether the remote is held level, with the buttons up
+ * @details When the batter lets a pitch pass in this pose, RPBsbJudge counts a
+ * strike.
+ */
 bool RPBsbBatter::IsBuntPose() {
     static f32 sMinX = -0.7f;
     static f32 sMaxX = 0.7f;
@@ -533,6 +678,12 @@ bool RPBsbBatter::IsBuntPose() {
     return false;
 }
 
+/**
+ * @brief Adds the result of a time at bat
+ * @details When mHistory is full, the oldest result goes away.
+ *
+ * @param value EHistory
+ */
 void RPBsbBatter::AddHistory(int value) {
     for (int i = 0; i < HISTORY_MAX; i++) {
         if (mHistory[i] < 0) {
@@ -550,6 +701,9 @@ int RPBsbBatter::GetHistory(int idx) {
     return mHistory[idx];
 }
 
+/**
+ * @brief Stands without a bat, for the line-up before a game
+ */
 void RPBsbBatter::StartStandby() {
     SetNextState(&mStandbyState);
 }
@@ -558,6 +712,9 @@ RPUtlVec3 RPBsbBatter::LerpVec3::Get() {
     return RPBsbLerp(mFrom, mTo, mTime);
 }
 
+/**
+ * @brief Gets the value at mTime
+ */
 f32 RPBsbBatter::LerpF32::Get() {
     f32 to = mTo;
     f32 from = mFrom;
@@ -565,18 +722,31 @@ f32 RPBsbBatter::LerpF32::Get() {
     return from + t * (to - from);
 }
 
+/**
+ * @brief Fades the trail of the bat in
+ *
+ * @param time Frames since the start of the swing
+ */
 inline void RPBsbBatter::CalcEffectIn(f32 time) {
     static f32 sSpeed = 15.0f;
     int alpha = Clamp(sSpeed * time, 0.0f, 180.0f);
     mpBat->SetEffectAlpha(alpha);
 }
 
+/**
+ * @brief Fades the trail of the bat out
+ *
+ * @param time Frames since the start of the fade
+ */
 inline void RPBsbBatter::CalcEffectOut(f32 time) {
     static f32 sSpeed = 20.0f;
     int alpha = Clamp(180.0f - sSpeed * time, 0.0f, 180.0f);
     mpBat->SetEffectAlpha(alpha);
 }
 
+/**
+ * @brief RPUtlMath::SlerpMtx, whose output can also be an input
+ */
 static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
                          EGG::Matrix34f& rTo, f32 t) {
     EGG::Matrix34f mtx;
@@ -584,6 +754,14 @@ static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
     *pOut = mtx;
 }
 
+/**
+ * @brief Places the hand that holds the bat
+ * @details It starts at the hand of the animation, or at mHandMtx. The bat then
+ * turns and moves to meet the ball (mBatAxis, mBatAngle and mBatPos). Last,
+ * mBatHoldMtx tilts it with the remote.
+ *
+ * @param step Time in frames
+ */
 void RPBsbBatter::CalcBatMtx(f32 step) {
     static f32 sMoveUp = 0.9f;
     static f32 sMoveDown = 0.9f;
@@ -595,6 +773,7 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     Slerp(&hand, hand, mHandMtx, mHandRatio);
     MirrorMtx(&hand, 0);
 
+    // Split the position off, so that the rotations turn around the hand
     static RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
     f32 x = hand._03;
     f32 y = hand._13;
@@ -602,6 +781,7 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     RPUtlVec3 pos(x, y, z);
     SetColumn(&hand, 3, zero);
 
+    // Turn the bat of the animation to the direction that meets the ball
     RPUtlVec3 to;
     RPUtlVec3 from;
     from = GetBatAxis();
@@ -611,6 +791,7 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     EGG::Matrix34f rot;
     RPUtlMath::FromQuat(&rot, quat);
 
+    // Tilt the path of the swing
     static RPUtlVec3 axis(-1.0f, 0.0f, 1.0f);
     mBatAngle.Calc(step);
     f32 angle = mBatAngle.Get();
@@ -631,6 +812,9 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     PSMTXConcat(bat, mBatHoldMtx, mBatMtx);
 }
 
+/**
+ * @brief Poses the head and the hand that holds the bat
+ */
 void RPBsbBatter::CalcParts() {
     EGG::Matrix34f head;
     CalcHeadMtx(&head);
@@ -642,6 +826,12 @@ void RPBsbBatter::CalcInit() {
     SetNextState(&mWaitState);
 }
 
+/**
+ * @brief Moves the bat in the hand
+ *
+ * @param rPos Position for a right-handed batter
+ * @param t Part of the way to move, 1 = all of it
+ */
 inline void RPBsbBatter::SetBatPos(const RPUtlVec3& rPos, f32 t) {
     RPUtlVec3 pos;
     pos = rPos;
@@ -655,11 +845,14 @@ inline void RPBsbBatter::SetBatPos(const RPUtlVec3& rPos, f32 t) {
     SetColumn(&mBatHoldMtx, 3, pos);
 }
 
+/**
+ * @brief Takes the wait pose and forgets the last swing
+ */
 void RPBsbBatter::EnterWait() {
     mpModelAnm->mRate = 1.0f;
     mpModelAnm->Calc(mTimeStep);
 
-    if (unk288) {
+    if (mIsNoBlend) {
         mpModelAnm->Start(ANM_WAIT, 0.0f);
     } else {
         mpModelAnm->StartAuto(ANM_WAIT, sWaitBlend, 0.0f);
@@ -675,23 +868,28 @@ void RPBsbBatter::EnterWait() {
     mBatAxis.SetSpeed(0.0f);
 
     mSwingStart = 99.9f;
-    mNextBallPos.x = mNextBallPos.y = mNextBallPos.z = 0.0f;
+    mPredictPos.x = mPredictPos.y = mPredictPos.z = 0.0f;
     mBatAngle.Set(sBatAngle, sBatAngle, 0.0f);
     mBatAngle.SetSpeed(0.0f);
 
-    unk283 = false;
-    unk285 = false;
+    mIsFollowing = false;
+    mIsBunting = false;
     mHandRatio = 0.0f;
     mIsBatVisible = true;
     SetBatPos(sBatPos, 1.0f);
 }
 
+/**
+ * @brief Moves the bat with the remote and starts a swing or a bunt
+ * @details 10 frames after the pitch, a copy of the ball shows where the ball
+ * will meet the bat. A swing before that moves the bat as the animation does.
+ */
 void RPBsbBatter::CalcWait() {
     static f32 sPredictDelay = 10.0f;
     static f32 sAngleSpeed = 0.25f;
 
     f32 step = mTimeStep;
-    f32 time = unk268;
+    f32 time = mFrameTime;
     RPBsbCtrl* pCtrl = mpCtrl;
 
     RPUtlVec3 acc = GetAcc(time);
@@ -704,10 +902,10 @@ void RPBsbBatter::CalcWait() {
         mPredictTimer += step;
 
         if (mPredictTimer > sPredictDelay && mpBall != NULL) {
-            mpNextBall->Copy(*mpBall);
+            mpPredictBall->Copy(*mpBall);
 
             f32 drop = 0.0f;
-            mNextBallPos = PredictBallPos(&drop);
+            mPredictPos = PredictBallPos(&drop);
             f32 angle = Clamp(drop * sDropScale, 0.0f, 0.25f);
             mBatAngle.mFrom = sBatAngle;
             mBatAngle.mTo = angle;
@@ -717,61 +915,69 @@ void RPBsbBatter::CalcWait() {
 
     CalcEffectIn(0.0f);
 
+    // Once per frame: find the time in the frame when the swing starts
     if (0.0f == time) {
-        mSwingStart = pCtrl->VF_0x34(sSwingTime);
+        mSwingStart = pCtrl->VF_0x34(sSwingAcc);
     }
 
     if (time >= mSwingStart) {
-        RPUtlVec3 swing(0.0f, 0.0f, sSwingTime);
+        RPUtlVec3 swing(0.0f, 0.0f, sSwingAcc);
         pCtrl->VF_0x28(swing);
-        f32 offset = pCtrl->VF_0x40(mNextBallPos.z - mNextBallPos.x);
+        f32 error = pCtrl->VF_0x40(mPredictPos.z - mPredictPos.x);
         f32 zero = 0.0f;
         f32 speed = sAngleSpeed;
         mBatAngle.mTime = zero;
         mBatAngle.mSpeed = speed;
 
-        if (!IsZero(mNextBallPos)) {
-            mNextBallPos.y += offset;
-            SetSwingTarget(mNextBallPos);
+        if (!IsZero(mPredictPos)) {
+            // The controller decides how far the bat is above or below the ball
+            mPredictPos.y += error;
+            SetSwingTarget(mPredictPos);
         }
 
         mpModelAnm->mRate = sSwingRate;
         mpModelAnm->StartBlend(ANM_SWING, sSwingBlend, sSwingFrame);
         mIsSwing = true;
-        unk281 = false;
+        mIsHit = false;
         mSwingFromMtx = mBatHoldMtx;
 
         f32 volume = 1.0f;
         if (mIsVisible) {
-            mpSound3D->StartPlayer(4, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(5, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_Swing0, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_Swing1, volume, mRemoteFlag);
         }
 
         SetNextState(&mSwingState);
-    } else if (unk284) {
+    } else if (mIsBuntEnabled) {
         if (IsBuntStart()) {
             SetNextState(&mBuntState);
         }
     }
 }
 
+/**
+ * @brief Starts the bunt animation from the current hand
+ */
 void RPBsbBatter::EnterBunt() {
     mStateTimer = 0.0f;
     mStateStep = 0;
     mHandRatio = 0.0f;
-    unk285 = true;
+    mIsBunting = true;
     mpModelAnm->StartBlend(ANM_BUNT, 5.0f, 0.0f);
     mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &mHandMtx);
     MirrorMtx(&mHandMtx, 0);
 }
 
+/**
+ * @brief Holds the bat level and moves it with the remote
+ */
 void RPBsbBatter::CalcBunt() {
     f32 step = mTimeStep;
-    f32 time = unk268;
+    f32 time = mFrameTime;
     nw4r::math::MTX34 hand;
 
     RPUtlVec3 acc = GetAcc(time);
-    CalcBuntDir(acc, step, sBuntMax, sBuntMin);
+    CalcBuntDir(acc, step, sBuntDirMinY, sBuntDirMaxY);
     RPUtlVec3 sway;
     sway = GetBuntSway(acc, step);
     SetBatPos(sBatPos + sway, sBatPosSpeed);
@@ -788,7 +994,7 @@ void RPBsbBatter::CalcBunt() {
     SetColumn(&mHandMtx, 3, pos);
 
     switch (mStateStep) {
-    case 0:
+    case EBuntStep_In:
         mHandRatio += 1.0f / sBuntTime * step;
         if (mStateTimer > sBuntTime) {
             mpModelAnm->StartBlend(ANM_BUNT_WAIT, 10.0f, 0.0f);
@@ -797,17 +1003,17 @@ void RPBsbBatter::CalcBunt() {
             mStateStep++;
         }
         break;
-    case 1:
+    case EBuntStep_Hold:
         if (IsBuntEnd()) {
             mStateTimer = 0.0f;
             mStateStep++;
         }
         break;
-    case 2:
+    case EBuntStep_Out:
         if (mStateTimer > sBuntWaitTime) {
             SetNextState(&mBuntEndState);
         } else if (!IsBuntEnd()) {
-            mStateStep = 1;
+            mStateStep = EBuntStep_Hold;
         }
         break;
     }
@@ -816,17 +1022,23 @@ void RPBsbBatter::CalcBunt() {
     mStateTimer += step;
 }
 
+/**
+ * @brief Starts to go back to the wait pose
+ */
 void RPBsbBatter::EnterBuntEnd() {
     mStateTimer = 0.0f;
     mStateStep = 0;
     mHandRatio = 1.0f;
-    unk285 = false;
+    mIsBunting = false;
     mpModelAnm->StartAuto(ANM_WAIT, sBuntEndTime, 0.0f);
 }
 
+/**
+ * @brief Moves the hand from the bunt back to the wait animation
+ */
 void RPBsbBatter::CalcBuntEnd() {
     f32 step = mTimeStep;
-    f32 time = unk268;
+    f32 time = mFrameTime;
     nw4r::math::MTX34 hand;
 
     RPUtlVec3 acc = GetAcc(time);
@@ -859,12 +1071,18 @@ void RPBsbBatter::CalcBuntEnd() {
     mStateTimer += step;
 }
 
+/**
+ * @brief Starts to move the bat into line with the hand
+ */
 void RPBsbBatter::EnterSwing() {
-    mSwingTiming = 0.0f;
+    mSwingTime = 0.0f;
     mStateTimer = 0.0f;
     RPUtlMath::Identity(&mSwingToMtx);
 }
 
+/**
+ * @brief Moves the bat from the wait pose into line with the hand
+ */
 void RPBsbBatter::CalcSwingState() {
     static f32 sTime = 3.0f;
 
@@ -877,38 +1095,48 @@ void RPBsbBatter::CalcSwingState() {
     mBatHoldMtx = mtx;
 
     CalcLerps(step);
-    mSwingTiming += step;
-    CalcEffectIn(mSwingTiming);
+    mSwingTime += step;
+    CalcEffectIn(mSwingTime);
 
     if (mStateTimer >= sTime) {
         if (mIsVisible) {
-            mpSound3D->StartPlayer(24, 1.0f, 0);
+            mpSound3D->StartPlayer(ESound_SwingEnd, 1.0f, 0);
         }
 
         SetNextState(&mFollowState);
     }
 }
 
+/**
+ * @brief Lets a hit stop the time from now on (StartSlow)
+ */
 void RPBsbBatter::EnterFollow() {
     RPUtlMath::Identity(&mSwingToMtx);
     mStateStep = 0;
-    unk283 = true;
+    mIsFollowing = true;
 }
 
+/**
+ * @brief Runs the rest of the swing
+ * @details While the bat can meet the ball, the hand comes from sSwingMtx, not
+ * from the animation.
+ */
 void RPBsbBatter::CalcFollow() {
     static f32 sMoveTime = 10.0f;
     static f32 sSlowFrame = 9.0f;
 
     f32 step = mTimeStep;
     CalcLerps(step);
-    mSwingTiming += step;
-    CalcEffectIn(mSwingTiming);
+    mSwingTime += step;
+    CalcEffectIn(mSwingTime);
 
+    // The start of the swing is slower (sSwingRate)
     f32 frame = mpModelAnm->mFrame;
     if (frame > sSlowFrame) {
         mpModelAnm->mRate = 1.0f;
     }
 
+    // Place the hand while the bat can meet the ball
     if (frame >= 6.0f && frame < 13.0f) {
         int idx = static_cast<int>(frame);
 
@@ -918,6 +1146,7 @@ void RPBsbBatter::CalcFollow() {
                              t);
         mHandMtx = mtx;
 
+        // A left-handed batter is the mirror image: swap X and Z
         if (mIsLeftHanded) {
             f32 m00 = mHandMtx._00;
             f32 m01 = mHandMtx._01;
@@ -939,18 +1168,19 @@ void RPBsbBatter::CalcFollow() {
         mHandRatio = 0.0f;
     }
 
+    // Take the bat back to the animation, then choose the next state
     switch (mStateStep) {
-    case 0:
-        if (mSwingTiming > sMoveTime) {
+    case EFollowStep_Aim:
+        if (mSwingTime > sMoveTime) {
             mBatPos.mFrom = mBatPos.mTo;
             mBatPos.mTo = sZero;
             mBatPos.mTime = 0.0f;
             mStateStep++;
         }
         break;
-    case 1:
-        if (mSwingTiming > mFollowTime) {
-            if (unk282 && unk281) {
+    case EFollowStep_End:
+        if (mSwingTime > mFollowTime) {
+            if (mIsWatchEnabled && mIsHit) {
                 if (IsBallBehind()) {
                     SetNextState(&mReturnState);
                 } else {
@@ -968,19 +1198,25 @@ void RPBsbBatter::CalcFollow() {
     }
 }
 
+/**
+ * @brief Starts the pose after the swing
+ */
 void RPBsbBatter::EnterWatch() {
-    unk283 = false;
-    mSwingTiming = 0.0f;
+    mIsFollowing = false;
+    mSwingTime = 0.0f;
     mStateTimer = 0.0f;
     mpModelAnm->mRate = 1.0f;
     mpModelAnm->StartBlend(ANM_SWING_WAIT1, sWatchBlend, 0.0f);
 }
 
+/**
+ * @brief Stands still until the ball lands or goes foul, or for mWatchTime
+ */
 void RPBsbBatter::CalcWatch() {
     f32 step = mTimeStep;
     CalcLerps(step);
-    mSwingTiming += step;
-    CalcEffectOut(mSwingTiming);
+    mSwingTime += step;
+    CalcEffectOut(mSwingTime);
 
     mStateTimer += step;
     if (mStateTimer > mWatchTime || IsBallBehind() ||
@@ -989,12 +1225,15 @@ void RPBsbBatter::CalcWatch() {
     }
 }
 
+/**
+ * @brief Starts to go back to the wait pose
+ */
 void RPBsbBatter::EnterReturn() {
     static f32 sAxisSpeed = 0.1f;
     static f32 sAngleSpeed = 0.05f;
 
-    unk283 = false;
-    mSwingTiming = 0.0f;
+    mIsFollowing = false;
+    mSwingTime = 0.0f;
     mpModelAnm->SetRate(mReturnRate);
     mpModelAnm->StartBlend(ANM_SWING_WAIT2, mReturnBlend, mReturnFrame);
 
@@ -1005,6 +1244,11 @@ void RPBsbBatter::EnterReturn() {
     mBatAngle.SetSpeed(sAngleSpeed);
 }
 
+/**
+ * @brief Goes back to the wait pose
+ * @details Near the end of the animation the bat begins to follow the remote
+ * again.
+ */
 void RPBsbBatter::CalcReturn() {
     static f32 sLimitY = -0.6f;
     static f32 sLimitZ = -0.2f;
@@ -1014,6 +1258,7 @@ void RPBsbBatter::CalcReturn() {
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
 
+    // How much the bat follows the remote
     f32 t = 0.0f;
     f32 frame = mpModelAnm->mFrame;
     if (frame >= sReturnStart) {
@@ -1026,26 +1271,33 @@ void RPBsbBatter::CalcReturn() {
     SetBatPos(sway, 1.0f);
 
     CalcLerps(step);
-    mSwingTiming += step;
-    CalcEffectOut(mSwingTiming);
+    mSwingTime += step;
+    CalcEffectOut(mSwingTime);
 
     if (mpModelAnm->IsFinished()) {
         SetNextState(&mWaitState);
     }
 }
 
+/**
+ * @brief Starts to stand without a bat, with a random animation speed
+ */
 void RPBsbBatter::EnterStandby() {
     mpModelAnm->mRate = 0.5f + RPUtlMath::RandF(1.0f);
     mpModelAnm->Calc(mTimeStep);
     mpModelAnm->StartAuto(ANM_STANDBY, 10.0f, 0.0f);
 
     mIsBatVisible = false;
-    unk4EC = false;
+    mHasSeenCamera = false;
     mIsLooking = true;
     mStateTimer = 0.0f;
     mStateStep = 0;
 }
 
+/**
+ * @brief Looks around in the line-up, and once at the camera when it goes by
+ * @details The timers count calls, not mTimeStep.
+ */
 void RPBsbBatter::CalcStandby() {
     static f32 sRange = 20.0f;
     static f32 sLookSpeed = 0.05f;
@@ -1058,29 +1310,33 @@ void RPBsbBatter::CalcStandby() {
     RPUtlVec3 look = GetLookPos();
     f32 speed = sLookSpeed;
 
+    // The places to look at are around a point in front of the batter
     target = pos + front * 20.0f;
     target.y = 14.0f;
 
+    // Distance to the camera, which moves along this axis to the home base. It
+    // is negative until the camera has gone by.
     RPUtlVec3 axis(1.0f, 0.0f, 1.0f);
     RPUtlVec3 proj;
     proj = RPUtlMath::Project(pos, axis);
-    RPUtlVec3 runner;
-    runner = mCameraPos;
-    runner.y = 0.0f;
+    RPUtlVec3 camera;
+    camera = mCameraPos;
+    camera.y = 0.0f;
 
-    RPUtlVec3 diff = proj - runner;
+    RPUtlVec3 diff = proj - camera;
     f32 distance = nw4r::math::VEC3Len(&diff);
     if (nw4r::math::VEC3Dot(&diff, &axis) < 0.0f) {
         distance *= -1.0f;
     }
 
-    if (mStateStep == 1 && distance > sStandbyLookSpeed && !unk4EC) {
-        mStateStep = 2;
+    if (mStateStep == EStandbyStep_Look && distance > sStandbyDistance &&
+        !mHasSeenCamera) {
+        mStateStep = EStandbyStep_Delay;
         mStateTimer = RPUtlMath::RandF(sStandbyDelay);
     }
 
     switch (mStateStep) {
-    case 0:
+    case EStandbyStep_Select:
         offset.x = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.y = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.z = RPUtlMath::RandF(sRange) - 0.5f * sRange;
@@ -1088,35 +1344,40 @@ void RPBsbBatter::CalcStandby() {
         mStateTimer = 30.0f + RPUtlMath::RandF(90.0f);
         mStateStep++;
         break;
-    case 1:
+    case EStandbyStep_Look:
         mStateTimer -= 1.0f;
         if (mStateTimer < 0.0f) {
-            mStateStep = 0;
+            mStateStep = EStandbyStep_Select;
         }
         break;
-    case 2:
+    case EStandbyStep_Delay:
         mStateTimer -= 1.0f;
         if (mStateTimer < 0.0f) {
             mStateTimer = sStandbyLookTime + RPUtlMath::RandF(30.0f);
-            unk4EC = true;
-            mStateStep = 3;
+            mHasSeenCamera = true;
+            mStateStep = EStandbyStep_Camera;
         }
         break;
-    case 3:
+    case EStandbyStep_Camera:
         mStandbyLookPos = mCameraPos;
         speed = sLookSpeedFast;
         mStateTimer -= 1.0f;
         if (mStateTimer < 0.0f) {
-            mStateStep = 0;
+            mStateStep = EStandbyStep_Select;
         }
         break;
     }
 
+    // Turn the look a part of the way in each call
     RPUtlVec3 next;
     next = RPBsbLerp(look, mStandbyLookPos, speed);
     mLookPos = next;
 }
 
+/**
+ * @brief Tests whether the remote points a little below level, with the buttons
+ * up
+ */
 inline bool RPBsbBatter::IsBuntStart() {
     static f32 sMaxX = 0.5f;
     static f32 sMinY = 0.1f;
@@ -1130,6 +1391,9 @@ inline bool RPBsbBatter::IsBuntStart() {
     return false;
 }
 
+/**
+ * @brief Tests whether the remote points up, or its buttons are down
+ */
 inline bool RPBsbBatter::IsBuntEnd() {
     static f32 sMinY = -0.75f;
     static f32 sMaxZ = 0.0f;
@@ -1141,6 +1405,11 @@ inline bool RPBsbBatter::IsBuntEnd() {
     return false;
 }
 
+/**
+ * @brief Gets the acceleration of the remote
+ *
+ * @param time Time since the start of the frame
+ */
 RPUtlVec3 RPBsbBatter::GetAcc(f32 time) {
     RPBsbCtrl* pCtrl = mpCtrl;
     RPUtlVec3 acc = pCtrl->VF_0x30(time);
@@ -1162,20 +1431,31 @@ RPUtlVec3 RPBsbBatter::GetAcc(f32 time) {
     return out;
 }
 
+/**
+ * @brief Gets how far the bat moves with the remote in the wait pose
+ * @details To the side with the acceleration, up or down with the tilt.
+ *
+ * @param rAcc Acceleration of the remote
+ */
 RPUtlVec3 RPBsbBatter::GetSway(const RPUtlVec3& rAcc, f32 /* step */) {
     RPUtlVec3 out;
-    out.z = rAcc.y * sSwayY;
-    out.x = -rAcc.x * sSwayY;
+    out.z = rAcc.y * sSwayXZ;
+    out.x = -rAcc.x * sSwayXZ;
 
     f32 y = mBatDir.z;
     if (y < -0.6f) {
         y = -0.6f;
     }
-    out.y = y * sSwayZ;
+    out.y = y * sSwayY;
 
     return out;
 }
 
+/**
+ * @brief Gets how far the bat moves up or down with the remote in a bunt
+ *
+ * @param rAcc Acceleration of the remote
+ */
 RPUtlVec3 RPBsbBatter::GetBuntSway(const RPUtlVec3& rAcc, f32 /* step */) {
     RPUtlVec3 out(0.0f, 0.0f, 0.0f);
     f32 z = Clamp(rAcc.z, -0.9f, 0.9f);
@@ -1183,12 +1463,27 @@ RPUtlVec3 RPBsbBatter::GetBuntSway(const RPUtlVec3& rAcc, f32 /* step */) {
     return out;
 }
 
+/**
+ * @brief Interpolates two vectors
+ *
+ * @param t 0 = rFrom, 1 = rTo. It has no limits.
+ */
 RPUtlVec3 RPBsbLerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t) {
     RPUtlVec3 out;
     out = rFrom + (rTo - rFrom) * t;
     return out;
 }
 
+/**
+ * @brief Tilts the bat in the hand as the player tilts the remote
+ *
+ * @param rAcc Acceleration of the remote. Zero keeps the last target.
+ * @param step Time in frames
+ * @param limitY Limit for the Y of the direction
+ * @param limitZ Limit for the Z of the direction
+ * @param signY 1 when limitY is the highest value, -1 when it is the lowest
+ * @param signZ The same for limitZ
+ */
 void RPBsbBatter::CalcBatDir(const RPUtlVec3& rAcc, f32 step, f32 limitY,
                              f32 limitZ, int signY, int signZ) {
     if (!IsZero(rAcc)) {
@@ -1211,8 +1506,16 @@ void RPBsbBatter::CalcBatDir(const RPUtlVec3& rAcc, f32 step, f32 limitY,
     SetColumn(&mBatHoldMtx, 3, pos);
 }
 
-void RPBsbBatter::CalcBuntDir(const RPUtlVec3& rAcc, f32 step, f32 max,
-                              f32 min) {
+/**
+ * @brief Tilts the bat in the hand in a bunt, where it stays nearly level
+ *
+ * @param rAcc Acceleration of the remote. Zero keeps the last target.
+ * @param step Time in frames
+ * @param minY Lowest Y of the direction
+ * @param maxY Highest Y of the direction
+ */
+void RPBsbBatter::CalcBuntDir(const RPUtlVec3& rAcc, f32 step, f32 minY,
+                              f32 maxY) {
     if (!IsZero(rAcc)) {
         mTargetDir.x = -rAcc.x;
         mTargetDir.y = rAcc.z;
@@ -1220,8 +1523,8 @@ void RPBsbBatter::CalcBuntDir(const RPUtlVec3& rAcc, f32 step, f32 max,
         nw4r::math::VEC3Normalize(&mTargetDir, &mTargetDir);
     }
 
-    RPUtlMath::ClampComponent(&mTargetDir, 1, -1, max);
-    RPUtlMath::ClampComponent(&mTargetDir, 1, 1, min);
+    RPUtlMath::ClampComponent(&mTargetDir, 1, -1, minY);
+    RPUtlMath::ClampComponent(&mTargetDir, 1, 1, maxY);
     mBatDir = mBatDir + (mTargetDir - mBatDir) * sBatDirSpeed * step;
 
     RPUtlVec3 up(0.0f, 1.0f, 0.0f);
@@ -1233,6 +1536,13 @@ void RPBsbBatter::CalcBuntDir(const RPUtlVec3& rAcc, f32 step, f32 max,
     SetColumn(&mBatHoldMtx, 3, pos);
 }
 
+/**
+ * @brief Gets how strong a hit is, from the place on the bat
+ * @details The power goes up to sMiddle at sSweetStart, then faster up to sMax.
+ * It stays there until sSweetEnd and falls to sTip at the tip.
+ *
+ * @param ratio Where the ball hits the bat, from 0 (grip) to 1 (tip)
+ */
 f32 RPBsbBatter::GetHitPower(f32 ratio) {
     static f32 sMin = 0.4f;
     static f32 sMiddle = 0.8f;
@@ -1263,6 +1573,21 @@ f32 RPBsbBatter::GetHitPower(f32 ratio) {
     return sMax - (ratio - sSweetEnd) / (1.0f - sSweetEnd) * (sMax - sTip);
 }
 
+/**
+ * @brief Tests whether the bat hits the ball, and gets the new velocity
+ * @details The ball bounces off the bat, and the motion of the bat pushes it.
+ * The bat is thin at the grip and thick at the tip.
+ *
+ * @param step Time since the last call, in frames
+ * @param rPos Position of the ball
+ * @param rVel Velocity of the ball, per frame
+ * @param radius Radius of the ball
+ * @param[out] pNormal Direction from the bat to the ball
+ * @param[out] pVel New velocity of the ball
+ * @param[out] pAngle Angle between pNormal and rVel, pi = head-on
+ * @param[out] pIsJust Whether the hit is perfect
+ * @return Whether there is a hit. If not, the outputs keep their values.
+ */
 bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
                            const RPUtlVec3& rVel, f32 radius,
                            RPUtlVec3* pNormal, RPUtlVec3* pVel, f32* pAngle,
@@ -1282,21 +1607,26 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
     RPUtlVec3 tip;
     GetBatEnds(mBatMtx, &grip, &tip);
 
+    // Quick test with the thickest part of the bat
     f32 range = radius + sRadiusTip;
     f32 distance = 0.0f;
     if (RPUtlMath::IsSegmentNear(grip, tip, rPos, &distance, range)) {
+        // Nearest point of the bat
         RPUtlVec3 toBall = rPos - grip;
         RPUtlVec3 bat = tip - grip;
         f32 lengthSq = mpBat->mLengthSq;
-        f32 t = Clamp(nw4r::math::VEC3Dot(&toBall, &bat) / lengthSq, 0.0f, 1.0f);
+        f32 t =
+            Clamp(nw4r::math::VEC3Dot(&toBall, &bat) / lengthSq, 0.0f, 1.0f);
 
         RPUtlVec3 point = grip + bat * t;
         RPUtlVec3 normal = rPos - point;
         nw4r::math::VEC3Normalize(&normal, &normal);
 
+        // They touch, and the ball comes towards the bat
         f32 max = radius + (sRadiusGrip + t * (sRadiusTip - sRadiusGrip));
         if (distance < max &&
             nw4r::math::VEC3Dot(&normal, &rVel) < 0.0f) {
+            // Motion of the bat since the last call
             RPUtlVec3 lastGrip;
             RPUtlVec3 lastTip;
             GetBatEnds(mLastBatMtx, &lastGrip, &lastTip);
@@ -1304,11 +1634,14 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
             RPUtlVec3 gripVel = grip - lastGrip;
             RPUtlVec3 tipVel = tip - lastTip;
             RPUtlVec3 toPoint = point - grip;
-            // The original keeps the length in the register of the radius
+            // MATCH: The length reuses the variable of the radius. With its own
+            // variable, the register changes.
             radius = mpBat->mLength;
             f32 ratio = nw4r::math::VEC3Len(&toPoint) / radius;
             f32 power = GetHitPower(ratio);
 
+            // The power takes the place of the position on the bat, so a good
+            // hit counts as faster than the bat really is there
             RPUtlVec3 batVel;
             batVel = gripVel + (tipVel - gripVel) * power;
             if (nw4r::math::VEC3Len(&batVel) > 0.5f) {
@@ -1316,6 +1649,7 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
                 batVel *= 0.5f;
             }
 
+            // Scale it by the timing, the swing of the player and the height
             if (frame < sEarlyFrame1) {
                 batVel *= sEarlyScale1;
             } else if (frame < sEarlyFrame2) {
@@ -1341,12 +1675,15 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
             batVel *= scale;
             batVel *= sHitScale / sSwingRate;
 
+            // Only the part towards the ball pushes it. Change it to a velocity
+            // per frame.
             RPUtlVec3 push;
             push = RPUtlMath::Project(batVel, normal);
             if (0.0f != step) {
                 push *= 1.0f / step;
             }
 
+            // Turn the part of the ball's velocity towards the bat around
             RPUtlVec3 bounce;
             bounce = RPUtlMath::Project(rVel, normal);
             f32 bounceScale = IsBunt() ? sBuntBounce : sBounce;
@@ -1357,6 +1694,7 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
             *pNormal = normal;
             *pVel = push + vel;
 
+            // Stop the time for a moment and judge the hit
             RPUtlVec3 dir;
             dir = rVel;
             nw4r::math::VEC3Normalize(&dir, &dir);
@@ -1378,6 +1716,13 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
     return false;
 }
 
+/**
+ * @brief Hits the ball if the bat touches it
+ * @details Gives the ball its new velocity and spin, and starts the effects.
+ *
+ * @param step Time since the last call, in frames
+ * @return Whether there is a hit
+ */
 bool RPBsbBatter::HitBall(f32 step) {
     RPBsbBall* pBall = mpBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
@@ -1393,7 +1738,8 @@ bool RPBsbBatter::HitBall(f32 step) {
                  &isJust)) {
         RPBsbCtrl* pCtrl = mpCtrl;
 
-        if (isJust || (unk286 && unk285)) {
+        // Effect, sounds and rumble
+        if (isJust || (mIsBuntHitEnabled && mIsBunting)) {
             RPUtlVec3 effectPos;
             effectPos = pos;
             {
@@ -1405,14 +1751,14 @@ bool RPBsbBatter::HitBall(f32 step) {
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(6, volume, mRemoteFlag);
-                mpSound3D->StartPlayer(7, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(ESound_JustHit0, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(ESound_JustHit1, volume, mRemoteFlag);
             }
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(10, volume, mRemoteFlag);
-                mpSound3D->StartPlayer(11, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(ESound_JustHit2, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(ESound_JustHit3, volume, mRemoteFlag);
             }
 
             pCtrl->StartRumble(10);
@@ -1422,22 +1768,25 @@ bool RPBsbBatter::HitBall(f32 step) {
             if (nw4r::math::VEC3Dot(&front, &newVel) < 0.0f) {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(14, volume, mRemoteFlag);
-                    mpSound3D->StartPlayer(15, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(ESound_HitBack0, volume,
+                                           mRemoteFlag);
+                    mpSound3D->StartPlayer(ESound_HitBack1, volume,
+                                           mRemoteFlag);
                 }
             } else {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(12, volume, mRemoteFlag);
-                    mpSound3D->StartPlayer(13, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(ESound_Hit0, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(ESound_Hit1, volume, mRemoteFlag);
                 }
             }
 
             pCtrl->StartRumble(5);
         }
 
+        // The ball spins more when the bat only grazes it
         f32 spin = Clamp(1.0f + (3.1415927f - angle), 1.0f, 3.0f);
-        if (unk286 && unk285) {
+        if (mIsBuntHitEnabled && mIsBunting) {
             pPhysics->mSpin.x = sBuntSpin.x;
             pPhysics->mSpin.y = sBuntSpin.y;
             pPhysics->mSpin.z = sBuntSpin.z;
@@ -1445,19 +1794,28 @@ bool RPBsbBatter::HitBall(f32 step) {
             pPhysics->SetSpin(normal, spin);
         }
 
+        // A breaking ball stops changing its spin
         pPhysics->mVel.x = newVel.x;
         pPhysics->mVel.y = newVel.y;
         pPhysics->mVel.z = newVel.z;
         pPhysics->mSpinAcc.x = sZero.x;
         pPhysics->mSpinAcc.y = sZero.y;
         pPhysics->mSpinAcc.z = sZero.z;
-        unk281 = true;
+        mIsHit = true;
         return true;
     }
 
     return false;
 }
 
+/**
+ * @brief Stops the batter and the ball for a moment after a hit
+ * @details Only in the Follow state. The stop is longer for a head-on hit, and
+ * shorter near the two ends of the bat. The ball stops one frame less.
+ *
+ * @param ratio Where the ball hits the bat, from 0 (grip) to 1 (tip)
+ * @param angle Angle from CheckHit
+ */
 void RPBsbBatter::StartSlow(f32 ratio, f32 angle) {
     static f32 sTipMax = 2.5f;
     static f32 sRate = 0.2f;
@@ -1480,7 +1838,7 @@ void RPBsbBatter::StartSlow(f32 ratio, f32 angle) {
         }
     }
 
-    if (sIsSlow && unk283) {
+    if (sIsSlow && mIsFollowing) {
         f32 timer = static_cast<int>(time);
         f32 ballTimer = timer - 1.0f;
         if (ballTimer < 0.0f) {
@@ -1492,10 +1850,15 @@ void RPBsbBatter::StartSlow(f32 ratio, f32 angle) {
     }
 }
 
+/**
+ * @brief Blends mStanceRatio to 1 in a bunt and to 0 otherwise
+ *
+ * @param step Time in frames
+ */
 inline void RPBsbBatter::CalcStance(f32 step) {
     static f32 sSpeed = 0.1f;
 
-    if (unk285) {
+    if (mIsBunting) {
         mStanceRatio += sSpeed * step;
         if (mStanceRatio > 1.0f) {
             mStanceRatio = 1.0f;
@@ -1508,6 +1871,11 @@ inline void RPBsbBatter::CalcStance(f32 step) {
     }
 }
 
+/**
+ * @brief Gets the head matrix, turned to the look position
+ * @details The chest limits how far the head can turn. In a bunt the root joint
+ * does.
+ */
 void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     EGG::Matrix34f head;
     mpKokeshi->GetHeadJointMtx(&head);
@@ -1521,6 +1889,7 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
 
     mpKokeshi->GetBodyModel()->GetWorldMtx(0, &root);
 
+    // Up, front and side of the root joint are its Y, Z and X axes
     static RPUtlVec3 axes[3];
     for (int i = 0; i < 3; i++) {
         axes[i] = RPUtlMath::GetColumn(root, i);
@@ -1540,6 +1909,13 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     GetHeadMtx(mtx, pOut);
 }
 
+/**
+ * @brief Gets the two ends of the part of the bat that can hit the ball
+ *
+ * @param rMtx mBatMtx or mLastBatMtx
+ * @param[out] pGrip End at the hand
+ * @param[out] pTip End at the tip
+ */
 void RPBsbBatter::GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                              RPUtlVec3* pTip) {
     RPUtlVec3 pos;
@@ -1551,6 +1927,9 @@ void RPBsbBatter::GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
     *pTip = *pGrip + axis * mpBat->mLength;
 }
 
+/**
+ * @brief Tests whether a position is behind the home base
+ */
 inline bool RPBsbBatter::IsBehindPlate(const RPUtlVec3& rPos) {
     RPUtlVec3 offset(-sBehindOffset, 0.0f, -sBehindOffset);
     RPUtlVec3 plane = mHomePlatePos + offset;
@@ -1568,6 +1947,12 @@ RPUtlVec3 RPBsbBatter::GetLookPos() {
     return out;
 }
 
+/**
+ * @brief Chooses what the batter looks at
+ * @details The batter looks at the pitch when it is near, and keeps the last
+ * point when it is behind the home base. After a hit the eyes follow the ball
+ * slowly for some time.
+ */
 void RPBsbBatter::CalcLookPos() {
     static f32 sFlySpeed = 0.01f;
 
@@ -1609,6 +1994,9 @@ void RPBsbBatter::CalcLookPos() {
     }
 }
 
+/**
+ * @brief Tests whether the ball is outside of the two foul lines
+ */
 inline bool RPBsbBatter::IsBallBehind() {
     static f32 sLimit = -2.0f;
 
@@ -1622,6 +2010,9 @@ inline bool RPBsbBatter::IsBallBehind() {
     return false;
 }
 
+/**
+ * @brief Gets the direction of the bat over the home base in the animation
+ */
 RPUtlVec3 RPBsbBatter::GetBatAxis() {
     if (mIsLeftHanded) {
         return sBatAxis * -1.0f;
@@ -1630,6 +2021,13 @@ RPUtlVec3 RPBsbBatter::GetBatAxis() {
     return static_cast<const nw4r::math::VEC3&>(sBatAxis);
 }
 
+/**
+ * @brief Makes the swing go through a position
+ * @details The hands move up for a high ball, or the bat turns to a lower one.
+ * They also move back for a ball that is too near.
+ *
+ * @param rPos Where the best part of the bat should be
+ */
 void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     static f32 sSpeed = 0.2f;
 
@@ -1637,6 +2035,7 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     RPUtlVec3 pivot;
     pivot = mIsLeftHanded ? sPivotLeft : sPivotRight;
 
+    // Move the hands up to the height of the ball
     bool isHigh = false;
     f32 up = 0.0f;
     if (rPos.y > sPivotY) {
@@ -1648,6 +2047,7 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
         pivot.y += up;
     }
 
+    // Move the hands back when the ball is nearer than the bat reaches
     static RPUtlVec3 sFront(-1.0f, 0.0f, 1.0f);
     RPUtlVec3 front;
     front = mIsLeftHanded ? sFront * -1.0f : sFront;
@@ -1657,6 +2057,7 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     diff.y = 0.0f;
     f32 distance = nw4r::math::VEC3Len(&diff);
 
+    // 8.2 is the length of the bat
     f32 reach = 8.2f * sTargetRatio + sGripLength;
     f32 lengthSq = reach * reach - height * height;
     f32 length = 0.0f;
@@ -1667,6 +2068,7 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     move = front * Clamp(distance - length, -sBatMoveMax, 0.0f);
     move.y = up;
 
+    // Turn the bat to the ball
     if (!isHigh) {
         RPUtlVec3 axis = rPos - pivot - move;
         if (IsZero(axis)) {
@@ -1693,12 +2095,18 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     mBatPos.SetSpeed(sSpeed);
 }
 
+/**
+ * @brief Moves mpPredictBall ahead to the place where the bat can meet it
+ *
+ * @param[out] pDrop Change of its height in the last step, negative = it falls
+ * @return Position, or 0 when the ball does not get there in time
+ */
 RPUtlVec3 RPBsbBatter::PredictBallPos(f32* pDrop) {
     static int sStepMax = 60;
     static f32 sStep = 1.0f;
 
     RPBsbBallPhysics* pPhysics;
-    RPBsbBall* pBall = mpNextBall;
+    RPBsbBall* pBall = mpPredictBall;
     pPhysics = pBall->mpPhysics;
     RPUtlVec3 pos;
     RPUtlVec3 last = pPhysics->GetPos();
@@ -1730,6 +2138,10 @@ RPUtlVec3 RPBsbBatter::PredictBallPos(f32* pDrop) {
     return out;
 }
 
+/**
+ * @brief Leans the chest to the side with the remote, with the shoulder joints
+ * @details The model calls this while it calculates its world matrices.
+ */
 void RPBsbBatter::EditWorldMtx(RPGrpModel* pModel) {
     static u16 sChestJoint = 2;
     static u16 sShoulderJoint0 = 19;
