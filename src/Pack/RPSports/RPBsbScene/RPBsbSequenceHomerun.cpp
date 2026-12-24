@@ -187,7 +187,7 @@ BOOL RPBsbSequenceHomerun::Update(f32 step) {
 }
 
 /**
- * @brief Prepares the faces of the players and the ball for drawing
+ * @brief Draws the players and the ball
  */
 void RPBsbSequenceHomerun::CalcView() {
     RPBsbSequenceBase::CalcView();
