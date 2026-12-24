@@ -11,7 +11,9 @@
 // guesses.
 
 /**
- * @brief Camera that looks down at the course from a fixed place
+ * @brief Fixed camera of the small view, which shows the wind
+ * @details RPGolCameraManager owns it, and only calls Reset. The view
+ * shows the arrow of the wind (RPGolWind) from above at an angle.
  */
 class RPGolCameraTilt : public RPGolCameraBase {
 public:

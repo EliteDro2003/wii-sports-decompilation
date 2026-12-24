@@ -45,7 +45,7 @@ void RPGolClubPT::Shoot(f32 power, const RPGolVec2& rDir, u16 /* attr */,
     CalcShot(rate, 0.004f, 0.41f, 0.0f, 0.0f, rDir, pVel, pSpin);
 }
 
-void RPGolClubPT::VF_0x10(f32 /* power */, f32* pOut) {
+void RPGolClubPT::CalcSideSpin(f32 /* power */, f32* pOut) {
     *pOut = 0.0f;
 }
 
@@ -57,15 +57,16 @@ int RPGolClubPT::GetDistance() const {
     return 20;
 }
 
-f32 RPGolClubPT::VF_0x30() const {
+f32 RPGolClubPT::GetStanceDistance() const {
     return 5.5f;
 }
 
-f32 RPGolClubPT::VF_0x34() const {
+f32 RPGolClubPT::GetPostureAngle() const {
     return 0.0f;
 }
 
-f32 RPGolClubPT::VF_0x14(f32 /* start */, f32 /* time */, u16 /* attr */) {
+f32 RPGolClubPT::CalcOverPower(f32 /* start */, f32 /* time */,
+                               u16 /* attr */) {
     return 0.0f;
 }
 
@@ -80,7 +81,7 @@ f32 RPGolClubPT::ToShotPower(f32 power, u16 attr) {
         shot = RPGolUtlInline::MapBias(0.42f, RPGolSwing::MIN_POWER_PT, 1.0f,
                                        RPGolSwing::MIN_POWER_PT, 1.0f, power);
     } else {
-        shot = RPGolUtlInline::MapBias(UNK_0_2, RPGolSwing::MIN_POWER_PT, mid,
+        shot = RPGolUtlInline::MapBias(LOW_BIAS, RPGolSwing::MIN_POWER_PT, mid,
                                        RPGolSwing::MIN_POWER_PT, 0.15f, power);
     }
 
@@ -106,22 +107,23 @@ f32 RPGolClubPT::ToSwingPower(f32 power, u16 attr) {
                                        RPGolSwing::MIN_POWER_PT, 1.0f, power);
     } else {
         swing =
-            RPGolUtlInline::MapBiasInv(UNK_0_2, RPGolSwing::MIN_POWER_PT, 0.15f,
-                                       RPGolSwing::MIN_POWER_PT, mid, power);
+            RPGolUtlInline::MapBiasInv(LOW_BIAS, RPGolSwing::MIN_POWER_PT,
+                                       0.15f, RPGolSwing::MIN_POWER_PT, mid,
+                                       power);
     }
 
     return swing / sPowerRates[attr];
 }
 
-f32 RPGolClubPT::VF_0x38() const {
+f32 RPGolClubPT::GetSpeedScale() const {
     return 0.15f;
 }
 
-f32 RPGolClubPT::VF_0x20(f32 power, u16 attr) {
+f32 RPGolClubPT::GetSwingVolume(f32 power, u16 attr) {
     return 2.0f * ToShotPower(power, attr);
 }
 
-f32 RPGolClubPT::VF_0x24(f32 power, u16 attr) {
+f32 RPGolClubPT::GetImpactPower(f32 power, u16 attr) {
     return 1.5f * ToShotPower(power, attr);
 }
 
