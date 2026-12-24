@@ -25,8 +25,8 @@ class RPGrpView;
  * @brief Draws a scene: its views, model scenes and draw objects
  *
  * Each RPSysScene owns one. The scene creates the views (CreateView3D and
- * CreateView2D), then calls Configure, and adds its draw objects with
- * AppendDrawObject.
+ * CreateView2D), then calls Configure. There are two draw objects: the scene
+ * itself, which draws its own objects in UserDraw, and its RPSysCommonObject.
  *
  * Rendering draws the views in the order of their IDs. For each view it goes
  * through several render passes, and calls UserDraw of every draw object in

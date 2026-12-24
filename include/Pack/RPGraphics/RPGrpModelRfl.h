@@ -222,7 +222,7 @@ private:
         EFlag_DrawOpa = 1 << 6,
         //! Draw the translucent parts. Always set.
         EFlag_DrawXlu = 1 << 7,
-        //! Not in the scene itself, but drawn together with the head that has
+        //! Not drawn by the scene itself, but together with the head that has
         //! this one as mpRflParent. Never set.
         EFlag_DrawByChild = 1 << 8,
         //! Set while EFlag_DrawByChild hides the head. Not read.
