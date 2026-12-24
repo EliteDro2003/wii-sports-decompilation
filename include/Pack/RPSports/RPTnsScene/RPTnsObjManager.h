@@ -34,15 +34,15 @@ template <typename T> class RPTnsList;
 class RPTnsObjManager : public RP_DEBUG_STUB_2 {
 public:
     enum EObj {
-        EObj_Pole,     //!< Target practice
+        EObj_Pole,     //!< "Timing Your Swing"
         EObj_Audience, //!< Match
-        EObj_Wall,     //!< Wall practice
+        EObj_Wall,     //!< "Target Practice"
         EObj_Field,    //!< Every game mode
-        EObj_Net0,     //!< Every game mode but the wall practice
+        EObj_Net0,     //!< Every game mode but "Target Practice"
         // Nets of the courts on both sides, on the training court
         EObj_Net1,
         EObj_Net2,
-        EObj_Target,         //!< Wall practice
+        EObj_Target,         //!< "Target Practice"
         EObj_DemoCameraCtrl, //!< Match
 
         EObj_Max,

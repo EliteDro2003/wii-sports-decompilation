@@ -224,7 +224,8 @@ public:
         f32 spinMax;   // at 0x1C, strongest topspin
         f32 spinMin;   // at 0x20, strongest backspin, without its sign
         f32 chaseRate; // at 0x24, how often a CPU at the net goes for a ball
-        // These replace heightMax and heightMin for a CPU at the net
+        // These replace heightMax and heightMin for a CPU that is at the net
+        // when SetLevel runs
         f32 netHeightMax; // at 0x28
         f32 netHeightMin; // at 0x2C
         f32 returnRate;   // at 0x30, part of the way back after a shot
@@ -269,6 +270,7 @@ public:
     int GetCourtEnd() const;
     int GetFormation() const;
 
+    // The numbers do not tell the place: each opponent can be at the net
     RPTnsPlayer* GetOpponent1() const;
     RPTnsPlayer* GetOpponent0() const;
     RPTnsPlayer* GetPartner() const;
@@ -292,7 +294,7 @@ public:
     RPTnsBall* GetBall() const;
     const nw4r::math::VEC3* GetBallPos() const;
 
-    // These call the function of RPTnsPlayerMoveBase that has the comment
+    // These call GetSide, Step and SetMode of the movement
     int GetMoveSide() const;
     void MoveStep(int isReal);
     void SetMoveMode(int mode);

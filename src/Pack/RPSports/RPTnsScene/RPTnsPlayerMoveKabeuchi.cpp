@@ -89,7 +89,8 @@ void RPTnsPlayerMoveKabeuchi::CalcWalkSpeed() {
 }
 
 /**
- * @brief Tests whether a point is on the left of the player
+ * @brief Tests whether a point is on the left of mWalkPos, which the player
+ * follows
  */
 BOOL RPTnsPlayerMoveKabeuchi::IsLeftSide(const nw4r::math::VEC3* pPos) {
     return mWalkPos.x > pPos->x;

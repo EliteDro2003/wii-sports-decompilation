@@ -61,7 +61,8 @@ public:
     f32 mStartDifficulty;      // at 0x24, difficulty when the scene started
     int mCpuId;                // at 0x28, rank of the CPU, 0 is the strongest
     int mCpuIndex;             // at 0x2C, place of the CPU in RPSportsCpuData
-    // These allow one update per game, also when one human has two players
+    // These allow one update per game, also when one human has two players.
+    // AddSkill does not check them, so it then counts twice
     BOOL mIsChangeDifficulty;  // at 0x30
     BOOL mIsChangeSkill;       // at 0x34
 };
