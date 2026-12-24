@@ -39,10 +39,11 @@ extern f32 gPinSplitMinSpeed;
 
 // RPBowPin.cpp: stands a pin up, draws its debug view, and sets it up
 void RPBowPinStandUp(PinPhysicsBody* pBody);
-void RPBowPinDebugDraw(PinPhysicsBody* pBody, bool flag0, bool flag1, bool flag2);
+void RPBowPinDebugDraw(PinPhysicsBody* pBody, bool flag0, bool flag1,
+                       bool flag2);
 void RPBowPinSetup(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                 f32 param168, f32 param16C, void* p258, void* p260,
-                 void* p254, f32 param294, void* p25C);
+                   f32 param168, f32 param16C, void* p258, void* p260,
+                   void* p254, f32 param294, void* p25C);
 }
 
 /**
@@ -342,9 +343,11 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
 
         for (int j = 0; j <= i; j++) {
             nw4r::math::VEC3 pos(x, 0.0f, z);
-            RPBowPinSetup(pPinManager->pPinBodies[num++], &pos, pData->pinHeight,
-                        pData->pinCenterHeight, &pData->sphereRadius0, &pData->sphereSpacing0,
-                        &pData->outlineRadius0, pData->pinSpinLimit, &pData->wideSphereRadius0);
+            RPBowPinSetup(pPinManager->pPinBodies[num++], &pos,
+                          pData->pinHeight, pData->pinCenterHeight,
+                          &pData->sphereRadius0, &pData->sphereSpacing0,
+                          &pData->outlineRadius0, pData->pinSpinLimit,
+                          &pData->wideSphereRadius0);
             x += pinSpacingX;
         }
     }
@@ -460,18 +463,21 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
     bool isNear[3] = {true, false, false};
 
     if (pPin->state.position.x <
-        0.5f * -pData->laneWidth + (pData->pinHeight - pData->pinCenterHeight)) {
+        0.5f * -pData->laneWidth +
+            (pData->pinHeight - pData->pinCenterHeight)) {
         isNear[1] = true;
     }
     if (pPin->state.position.x >
-        0.5f * pData->laneWidth - (pData->pinHeight - pData->pinCenterHeight)) {
+        0.5f * pData->laneWidth -
+            (pData->pinHeight - pData->pinCenterHeight)) {
         isNear[2] = true;
     }
 
     // The walls push less while the ball is near the pin
     nw4r::math::VEC3 toBall = BALL_POS - RPBowVector(pPin->state.position);
     if (nw4r::math::VEC3Len(&toBall) <
-        1.5f + (pData->ballRadius + (pData->pinHeight - pData->pinCenterHeight))) {
+        1.5f + (pData->ballRadius +
+                (pData->pinHeight - pData->pinCenterHeight))) {
         rates[1] = rates[2] = 1.0f;
     }
 
@@ -540,10 +546,11 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                                 pData->floorTurn, 1, 1);
 
                     // The foot of a pin makes no sound
-                    if (!PIN_HIT(pPin)->hasLaneSound && pData->playPinLaneSound &&
-                        j != 0) {
-                        f32 volume = (speed - pData->pinLaneMinSpeed) /
-                                     (pData->pinLaneMaxSpeed - pData->pinLaneMinSpeed);
+                    if (!PIN_HIT(pPin)->hasLaneSound &&
+                        pData->playPinLaneSound && j != 0) {
+                        f32 volume =
+                            (speed - pData->pinLaneMinSpeed) /
+                            (pData->pinLaneMaxSpeed - pData->pinLaneMinSpeed);
                         if (volume > 0.0f) {
                             if (volume > 1.0f) {
                                 volume = 1.0f;
@@ -687,8 +694,8 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                             speedB = gPinSplitMinSpeed;
                         }
 
-                        f32 power =
-                            depth * pData->pinPushByDepth + speed * pData->pinPushBySpeed;
+                        f32 power = depth * pData->pinPushByDepth +
+                                    speed * pData->pinPushBySpeed;
                         nw4r::math::VEC3 forceA =
                             normal * power * (speedB / (speedA + speedB));
                         nw4r::math::VEC3 forceB =
@@ -711,8 +718,9 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                         if (!(PIN_HIT(PIN(i))->pinSoundFlags[j / 30] &
                               1 << j % 30) &&
                             pData->playPinPinSound) {
-                            f32 volume = (speed - pData->pinPinMinSpeed) /
-                                         (pData->pinPinMaxSpeed - pData->pinPinMinSpeed);
+                            f32 volume =
+                                (speed - pData->pinPinMinSpeed) /
+                                (pData->pinPinMaxSpeed - pData->pinPinMinSpeed);
                             if (volume > 0.0f) {
                                 if (volume > 1.0f) {
                                     volume = 1.0f;
@@ -745,8 +753,9 @@ void RPBowLaneNagitaoshi::CollidePinWithBall(PinPhysicsBody* pPin,
                                              nw4r::math::MTX34* pRestMtx,
                                              nw4r::math::MTX34* pInvMtx,
                                              f32 power) {
-    f32 limit = 0.5f * pData->laneWidth - (pData->pinHeight - pData->pinCenterHeight) -
-                1.8f - pData->ballRadius;
+    f32 limit = 0.5f * pData->laneWidth -
+                (pData->pinHeight - pData->pinCenterHeight) - 1.8f -
+                pData->ballRadius;
 
     if (pBall->GetPos().x < -limit || pBall->GetPos().x > limit) {
         RPBowLane::CollidePinWithBall(pPin, pData, pThrow, pMtx, pRestMtx,
@@ -847,7 +856,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
     }
 
     // Set up the ball's contacts: field_00 is the bounce, field_04 and field_08
-    // are the static and the kinetic friction, headPinDistance is the depth, and
+    // are the static and the kinetic friction, field_18 is the depth, and
     // field_1C is the spin around the normal that a step takes away
     ThrowPosState_A contacts[HIT_MAX];
     f32 staticFriction;
@@ -1055,8 +1064,10 @@ extern "C" void RPBowLaneNagitaoshiDraw(RPBowLaneNagitaoshi* pLane) {
 
     for (int i = 0; i < pLane->pinCount; i++) {
         if (pLane->pPinManager->pPinBodies[i]->isActive) {
-            RPBowPinDebugDraw(pLane->pPinManager->pPinBodies[i], pData->drawPinSpheres != 0,
-                        pData->drawPinOutlines != 0, pData->drawPinMarkers != 0);
+            RPBowPinDebugDraw(pLane->pPinManager->pPinBodies[i],
+                              pData->drawPinSpheres != 0,
+                              pData->drawPinOutlines != 0,
+                              pData->drawPinMarkers != 0);
         }
     }
 
