@@ -327,8 +327,8 @@ void RPBowSequenceStandard::EndGame() {}
 
 /**
  * @brief Runs one frame of the game
- * @details The mode stands still while a scene wipe plays, until the wipe
- * covers the screen. The other lanes, the camera and the layouts go on.
+ * @details While a scene wipe plays, the mode runs only in a frame in which the
+ * wipe covers the screen. The other lanes, the camera and the layouts go on.
  *
  * @return Whether the game has ended. This never happens, because nothing sets
  * EMode_End
@@ -422,8 +422,8 @@ BOOL RPBowSequenceStandard::Update() {
         RPBowPlayerCalc(pPlayer, pCamera->GetPlayerAlpha(), 0);
     }
 
-    // Noise of the alley, and the sounds of the other lanes. The results are
-    // quiet
+    // Noise of the alley, and the sounds for the throws on the other lanes.
+    // Both are off from the replay on
     if (mode < EMode_Replay) {
         if (isFacingPins || mode == EMode_Intro) {
             pActor->holdSound(static_cast<u32>(SE_LV_Kansei_Base));
@@ -526,7 +526,7 @@ void RPBowSequenceStandardUpdateIntro(RPBowSequenceStandard* pSeq) {
             BGM_CoursePresentationDemo_WS);
     }
 
-    // The last view shows the players
+    // The third view looks at the lounge
     if (pSeq->introType == 2) {
         RPBowSequenceStandardSetView(pSeq, false);
     } else {
@@ -986,6 +986,7 @@ void RPBowSequenceStandardUpdateThrow(RPBowSequenceStandard* pSeq) {
         }
     }
 
+    // The ball rolled back, or it never left the player
     if (pSeq->pLanes->pLanes[0]->throwContext.isBallReturned) {
         pSeq->ChangeMode(RPBowSequenceStandard::EMode_FailedThrow);
         pSeq->isBallReturned = 1;
@@ -1193,7 +1194,7 @@ void RPBowSequenceStandardUpdateReplay(RPBowSequenceStandard* pSeq) {
         RequestReplay(pSeq->pLanes->pLanes[0]);
         pSeq->isResultShown = false;
 
-        // A strike or a miss is no secret
+        // The result of a strike or a throw without a pin shows at once
         if (pSeq->pScore->IsStrike()) {
             RPBowDirectorFlags* pFlags = GetFlags(pSeq);
             pFlags->playStrike = true;
@@ -1279,7 +1280,7 @@ void RPBowSequenceStandardUpdateReplay(RPBowSequenceStandard* pSeq) {
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
             RPBowRemoteGetChannelFlag(pSeq->pControllers));
-        // The sound for the next player waits a little after this one
+        // The sound for the next player waits until this is above 30
         GetFlags(pSeq)->counter = 0;
         done = TRUE;
     }
@@ -1459,8 +1460,7 @@ void RPBowSequenceStandardSetView(RPBowSequenceStandard* pSeq,
 }
 
 /**
- * @brief Runs one frame of the game over text, then fades to white and goes on
- * to the results
+ * @brief Runs one frame of the game over text, then fades over to the results
  */
 void RPBowSequenceStandardUpdateGameOver(RPBowSequenceStandard* pSeq) {
     if (pSeq->timer == 0) {

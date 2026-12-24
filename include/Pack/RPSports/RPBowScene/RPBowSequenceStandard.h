@@ -86,7 +86,7 @@ public:
     // Cheers that played in this throw
     u8 isManyPinsSoundPlayed; // at 0x55, for 7 pins or more
     u8 isStrikeSoundPlayed;   // at 0x56
-    u8 isLaughPlayed;         // at 0x57, the ball landed beside the lane
+    u8 isLaughPlayed;         // at 0x57, the ball was beside the lane
     // The aim. It stays after a failed throw, else it goes back to the middle
     f32 aimPosition;          // at 0x58, X
     f32 aimRotation;          // at 0x5C, in radians
@@ -94,7 +94,8 @@ public:
     u8 isResultShown;         // at 0x64, the replay showed the result at once
     int introType;            // at 0x68, view of the opening demo, 0 to 2
     int skipCount;            // at 0x6C, presses of A that close the tutorial
-    u8 isBallReturned;        // at 0x70, the ball rolled back to the player
+    //! The ball rolled back to the player, or never left
+    u8 isBallReturned;        // at 0x70
     bool isSplit;             // at 0x71, the last throw picked up a split
     u8 isFacingPins;          // at 0x72, what SetView shows
     int exitTimer;            // at 0x74, frames since the end of the text, or 0
