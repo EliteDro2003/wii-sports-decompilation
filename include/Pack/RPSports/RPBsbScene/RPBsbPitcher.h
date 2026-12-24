@@ -27,8 +27,8 @@ public:
     virtual void Reset();        // at 0x2C
     virtual void Move(f32 step); // at 0x30
     virtual void CalcFace();     // at 0x34
-    virtual void VF_0x3C();      // at 0x3C
-    virtual void VF_0x40();      // at 0x40
+    virtual void CalcLookPos();  // at 0x3C
+    virtual void CalcParts();    // at 0x40
 
     /**
      * @brief Moves the pitcher back to the mound
@@ -70,7 +70,7 @@ public:
     void StartPitch(bool isSideThrow);
 
     void SetSweatVisible(bool visible) {
-        if (unkF6) {
+        if (mIsCpuTeam) {
             if (visible) {
                 mpSweatEffect->setDisableDraw(false);
             } else {

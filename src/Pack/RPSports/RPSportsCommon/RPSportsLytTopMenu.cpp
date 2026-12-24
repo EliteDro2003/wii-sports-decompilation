@@ -215,8 +215,8 @@ void RPSportsLytTopMenu::Reset(RPSportsLytMenuFrame* pFrame) {
     mPointerRatio.x = 0.0f;
     mPointerRatio.y = 0.0f;
 
-    mAlphaCtrl.SetOutFrame(40);
-    mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+    mAlphaCtrl.SetFadeInFrame(40);
+    mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
 
     RP_GET_INSTANCE(RPSndAudioMgr)->startStreamOnce("STRM_SportsPackSelect");
 }
@@ -273,7 +273,7 @@ void RPSportsLytTopMenu::UpdateState() {
             mSelect = -1;
             mKeySelect = mInitialSelect;
             mIsCursorSe = false;
-            mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+            mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
 
             UpdatePointer();
 
@@ -476,7 +476,7 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
     }
 
     if (next != mSelect) {
-        mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+        mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
     }
 
     if (nextPane != -1) {

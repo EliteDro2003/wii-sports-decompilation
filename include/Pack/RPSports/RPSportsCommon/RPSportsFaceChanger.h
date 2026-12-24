@@ -15,39 +15,19 @@ class RPGrpModel;
 
 /**
  * @brief Changes a Mii's expression and makes it blink at random intervals
- * (RPSportsFaceChanger.cpp)
+ * @details Each sport creates one per avatar and calls Calc. The Mii blinks
+ * only while its expression is RFLExp_Normal.
  */
 class RPSportsFaceChanger {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsFaceChanger();
 
-    /**
-     * @brief Sets the Mii head model to change
-     *
-     * @param pModel Mii head model
-     */
     void SetModel(RPGrpModel* pModel);
 
-    /**
-     * @brief Sets the expression to show
-     *
-     * @param expression Expression (RFLExp_Normal lets the Mii blink)
-     */
     void SetExpression(RFLExpression expression);
 
-    /**
-     * @brief Updates the blink timer and applies the expression
-     */
     void Calc();
 
-    /**
-     * @brief Sets how much the open-eye timer drops per frame
-     *
-     * @param speed Timer speed
-     */
     void SetSpeed(f32 speed);
 
 private:
@@ -64,11 +44,11 @@ private:
     RPGrpModel* mpModel; // at 0x0
     //! Expression to show
     RFLExpression mExpression; // at 0x4
-    //! Blink state
+    //! Blink state, see EState
     s32 mState; // at 0x8
     //! Frames left in the blink state
     f32 mTimer; // at 0xC
-    //! Open-eye timer speed
+    //! How much the timer drops per frame while the eyes are open
     f32 mSpeed; // at 0x10
 };
 
