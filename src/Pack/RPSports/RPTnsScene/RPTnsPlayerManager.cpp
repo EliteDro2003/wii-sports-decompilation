@@ -25,7 +25,7 @@
 RPTnsPlayerManager::~RPTnsPlayerManager() {}
 
 /**
- * @brief Constructor
+ * @brief Creates the players and everything that they use
  */
 RPTnsPlayerManager::RPTnsPlayerManager() {
     int i = cPlayerNum - 1;
@@ -70,8 +70,13 @@ RPTnsPlayerManager::RPTnsPlayerManager() {
     mpMiiManager = new RPTnsMiiManager();
 }
 
-// The entries of each table are: the dark group, the players, CPUs 0-3, the
-// next CPU for each of those, CPUs 4-7 and the trainer
+/**
+ * @brief Loads the players and fills the tables of the avatars, the data and
+ * the icons
+ *
+ * @details EData lists the entries of the tables. A CPU can be in a table more
+ * than once.
+ */
 void RPTnsPlayerManager::LoadResource() {
     int i = cPlayerNum - 1;
     do {
@@ -142,7 +147,7 @@ void RPTnsPlayerManager::LoadResource() {
     mpDatas[16] = mpMiiManager->GetCpuData(7);
     mpDatas[17] = mpMiiManager->GetCpuData(8);
 
-    // The original keeps an empty loop here. Its body was probably debug code.
+    // MATCH: The original has an empty loop here
     i = 0;
     do {
     } while (++i <= cDataNum - 1);
@@ -206,6 +211,10 @@ void RPTnsPlayerManager::LoadResource() {
     mpColorIcons[17] = mpMiiManager->GetCpuColorIcon(8);
 }
 
+/**
+ * @brief Resets all players and their parts, and makes every player a shade
+ * with the CPU control
+ */
 void RPTnsPlayerManager::Reset() {
     int i = cPlayerNum - 1;
     do {
@@ -231,7 +240,7 @@ void RPTnsPlayerManager::Reset() {
     i = cPlayerNum - 1;
     do {
         RPTnsPlayer* pPlayer = mpPlayers[i];
-        // NOTE: SetKinds does not match here
+        // MATCH: SetKinds does not match here
         pPlayer->mDataIndex = 0;
         pPlayer->mCtrlKind = ECtrl_Cpu;
         pPlayer->mMoveKind = EMove_Normal;
@@ -250,10 +259,14 @@ void RPTnsPlayerManager::Reset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Remembers which human controls each player, for the next match
+ */
 void RPTnsPlayerManager::SaveSelect() {
     int i = cPlayerNum - 1;
     do {
         int data = mpPlayers[i]->mDataIndex;
+        // Everything that is not a human counts as nobody
         if (data < 1 || data > 4) {
             data = 0;
         }
@@ -261,6 +274,9 @@ void RPTnsPlayerManager::SaveSelect() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Updates the active players once per frame, before the ball steps
+ */
 void RPTnsPlayerManager::PreCalc() {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -270,6 +286,9 @@ void RPTnsPlayerManager::PreCalc() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Updates the active players for one ball step
+ */
 void RPTnsPlayerManager::SubCalc() {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -279,6 +298,9 @@ void RPTnsPlayerManager::SubCalc() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Updates the active players once per frame, after the ball steps
+ */
 void RPTnsPlayerManager::Calc() {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -288,6 +310,9 @@ void RPTnsPlayerManager::Calc() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Adds the models of the active players to the scene
+ */
 void RPTnsPlayerManager::CalcModel() {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -297,6 +322,9 @@ void RPTnsPlayerManager::CalcModel() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Draws the shadows of the active players on the ground
+ */
 void RPTnsPlayerManager::DrawShadow() {
     EGG::ShadowTexture::BeginDrawQuad(EGG::ShadowTexture::Blend_0);
     GXSetAlphaUpdate(GX_FALSE);
@@ -309,6 +337,9 @@ void RPTnsPlayerManager::DrawShadow() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Prepares the active players for a new point
+ */
 void RPTnsPlayerManager::StartPoint() {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -318,6 +349,16 @@ void RPTnsPlayerManager::StartPoint() {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Sets the data, control and movement of a player and resets it
+ *
+ * @details The player is active afterwards.
+ *
+ * @param player Player (0-3)
+ * @param data EData
+ * @param ctrl ECtrl
+ * @param move EMove
+ */
 void RPTnsPlayerManager::Setup(int player, int data, int ctrl, int move) {
     RPTnsPlayer* pPlayer = mpPlayers[player];
     RPTnsPlayer::Kinds kinds = {data, ctrl, move};
@@ -357,6 +398,11 @@ void RPTnsPlayerManager::SetActive(int player, BOOL active) {
     mpPlayers[player]->mIsActive = active;
 }
 
+/**
+ * @brief Tells the movements of the active players that a point or a game ended
+ *
+ * @param event RPTnsPlayerMoveBase::EEvent
+ */
 void RPTnsPlayerManager::NotifyMoveEvent(int event) {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -366,6 +412,9 @@ void RPTnsPlayerManager::NotifyMoveEvent(int event) {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Adds a ball to the balls to hit of every active player
+ */
 void RPTnsPlayerManager::AddBall(RPTnsBall* pBall) {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -375,6 +424,11 @@ void RPTnsPlayerManager::AddBall(RPTnsBall* pBall) {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Takes a ball off the balls to hit of every active player
+ *
+ * @param isKeep Whether the players go on looking at it
+ */
 void RPTnsPlayerManager::RemoveBall(RPTnsBall* pBall, BOOL isKeep) {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
@@ -402,18 +456,26 @@ void RPTnsPlayerManager::ClearFlag(u32 flag) {
     } while (--ppPlayer >= mpPlayers);
 }
 
+/**
+ * @brief Gets the icon with the face of a player. A shade has none and gets the
+ * one of player 1
+ */
 RPSysKokeshiIcon* RPTnsPlayerManager::GetIcon(int player) const {
     int data = mpPlayers[player]->mDataIndex;
-    if (data == 0) {
-        return mpIcons[1];
+    if (data == EData_None) {
+        return mpIcons[EData_Player];
     }
     return mpIcons[data];
 }
 
+/**
+ * @brief Gets the icon of a player with an edge in the player's color. A shade
+ * has none and gets the one of player 1
+ */
 RPSysKokeshiIcon* RPTnsPlayerManager::GetColorIcon(int player) const {
     int data = mpPlayers[player]->mDataIndex;
-    if (data == 0) {
-        return mpColorIcons[1];
+    if (data == EData_None) {
+        return mpColorIcons[EData_Player];
     }
     return mpColorIcons[data];
 }
