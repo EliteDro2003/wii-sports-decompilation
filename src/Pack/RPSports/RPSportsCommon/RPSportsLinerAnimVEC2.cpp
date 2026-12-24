@@ -23,8 +23,8 @@ RPSportsLinerAnimVEC2::RPSportsLinerAnimVEC2(s32 keyCapacity) {
 
 /**
  * @brief Advances the animation by one frame
- * @details It stops one frame before the last key, so GetValue never quite
- * reaches the value of that key.
+ * @details It stops one frame before the last key, so the final value is the
+ * one just before that key.
  */
 void RPSportsLinerAnimVEC2::Calc() {
     if (mState == EState_Stop || mKeyNum == 0) {
