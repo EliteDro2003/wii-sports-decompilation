@@ -12,6 +12,17 @@ namespace ef {
 // Also a random call in each branch, a pointer to the generator and sqrt with
 // throw(), and switch, goto and loop forms. ef_point does load the seed again
 // after its sqrt. Without the call our seed stays in a register too.
+// Also tried: 1152 combinations of the first draw, the square root, the branch
+// and the second draw, 32 forms of RandFloat and MixRandomSeed in ef_random.h,
+// and the other compilers that accept our source. None of them matches.
+// Every instruction matches, here and in EmissionSub of ef_cylinder.cpp, when
+// the seed is copied to a local after "dist" and put back before the draw for
+// "angle":
+//     Random random = pEmitter->mRandom;
+//     ...
+//     pEmitter->mRandom = random;
+// Those lines do nothing, so they are not used. The original seems to have some
+// local copy of the seed here.
 void EmitterFormDisc::Emission(Emitter* pEmitter, ParticleManager* pManager,
                                int count, u32 flags, f32* pParams, u16 life,
                                f32 lifeRnd, const math::MTX34* pSpace) {
