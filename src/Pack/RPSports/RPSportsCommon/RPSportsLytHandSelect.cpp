@@ -17,16 +17,15 @@
 #include <egg/gfxe/eggScreen.h>
 #include <nw4r/lyt.h>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The other
+// names are guesses.
 
-// MWCC emits this file's functions in reverse source order, so the
-// definitions run from the highest address down.
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
-//! Gets the speaker flag of a controller
+//! Gets the flag that sends a sound to a remote (RPSportsLytAButton.cpp)
 extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 controller);
 
-//! Pane, bounding pane and text box of each button
+//! Pane, bounding pane and text box of each button (EButton)
 static const char* sButtonNames[][3] = {
     {"P_LR_00", "B_LR_00", "T_LR_00"},
     {"P_LR_01", "B_LR_01", "T_LR_01"},
@@ -44,7 +43,7 @@ static const char* sButtonNames[][3] = {
 };
 
 static const char* sBarNames[] = {"P_LRbg_00", "P_LRbg_01", "P_LRbg_02",
-                           "P_LRbg_03", "P_LRbg_04", "P_LRbg_05"};
+                                  "P_LRbg_03", "P_LRbg_04", "P_LRbg_05"};
 
 static const char* sButtonAnmNames[] = {
     "playerSelect_01_activeLR_00.brlan",
@@ -59,6 +58,7 @@ static const char* sButtonAnmNames[] = {
 static const char* sBarAnmName = "playerSelect_01_activeBar_00.brlan";
 static const char* sSportAnmName = "playerSelect_01_onOffSports_00.brlan";
 
+//! Text boxes of the caption, the sports and the rows
 static const char* sTitleNames[] = {
     "T_handSelect", "T_tennis_00", "T_baseball_00", "T_bowling_00",
     "T_golf_00",    "T_boxing_00", "T_title_00",    "T_title_01",
@@ -68,17 +68,23 @@ static const char* sTitleNames[] = {
 static const char* sSportPaneNames[] = {
     "N_tennis_00", "N_baseball_00", "N_bowling_00", "N_golf_00", "N_boxing_00"};
 
+//! Pane of each row, then the one around both Baseball rows
 static const char* sRowPaneNames[] = {
     "N_tennis_00", "N_baseThrow_00", "N_baseHit_00",  "N_bowling_00",
     "N_golf_00",   "N_boxing_00",    "N_baseball_00"};
 
+/**
+ * @brief Message group and index pair
+ */
 struct MessageID {
     u32 id;    // at 0x0
     u32 index; // at 0x4
 };
 
+//! "L", "R" and "OK"
 static const MessageID sButtonMessages[] = {{0x140, 0}, {0x141, 0}, {0x14A, 0}};
 
+//! Texts for sTitleNames
 static const MessageID sTitleMessages[] = {
     {0x12C, 0}, {0x12D, 0}, {0x12E, 0}, {0x12F, 0}, {0x130, 0}, {0x131, 0},
     {0x136, 0}, {0x137, 0}, {0x138, 0}, {0x139, 0}, {0x13A, 0}, {0x13B, 0},
@@ -87,17 +93,19 @@ static const MessageID sTitleMessages[] = {
 RPSportsLytHandSelect* RPSportsLytHandSelect::spInstance;
 
 /**
- * @brief Resets both buttons of a row to the "no choice" animation
+ * @brief Greys out both buttons of a row
  */
 inline void RPSportsLytHandSelect::DisableRow(int row) {
-    mpButtons[row * 2]->SetDefaultAnm(EAnm_ActiveNone);
-    mpButtons[row * 2 + 1]->SetDefaultAnm(EAnm_ActiveNone);
+    mpButtons[row * 2]->SetDefaultAnm(EAnm_Disabled);
+    mpButtons[row * 2 + 1]->SetDefaultAnm(EAnm_Disabled);
     mpButtons[row * 2]->ResetAnm(mpLayout);
     mpButtons[row * 2 + 1]->ResetAnm(mpLayout);
 }
 
 /**
  * @brief Finds the button to select after a hand was pushed
+ * @details It is in the same column of the next row, or the OK button after the
+ * last usable row.
  */
 inline int RPSportsLytHandSelect::GetNextButton(int button) {
     if (mSport != ESport_All && mSport != ESport_Baseball) {
@@ -115,7 +123,7 @@ inline int RPSportsLytHandSelect::GetNextButton(int button) {
 }
 
 /**
- * @brief Starts the push animation of a button
+ * @brief Starts the animation of a pushed button, and the timer for it
  */
 inline void RPSportsLytHandSelect::StartPush(int button) {
     mpButtonMgr->StartAnm(button, GetPushAnm(button), mpLayout);
@@ -123,7 +131,7 @@ inline void RPSportsLytHandSelect::StartPush(int button) {
 }
 
 /**
- * @brief Plays a sound effect at the cursor or the pointer
+ * @brief Plays a sound effect at the selected button or at the pointer
  */
 inline void RPSportsLytHandSelect::PlayPushSe(const char* pName) {
     if (mIsPad == true) {
@@ -137,28 +145,19 @@ inline void RPSportsLytHandSelect::PlayPushSe(const char* pName) {
     }
 }
 
-/**
- * @brief Creates the instance
- */
 void RPSportsLytHandSelect::CreateInstance() {
     spInstance = new RPSportsLytHandSelect();
 }
 
-/**
- * @brief Destroys the instance
- */
 void RPSportsLytHandSelect::DestroyInstance() {
     delete spInstance;
     spInstance = NULL;
 }
 
-/**
- * @brief Destructor
- */
 RPSportsLytHandSelect::~RPSportsLytHandSelect() {}
 
 /**
- * @brief Creates the resource accessor
+ * @brief Creates the resource accessor and sets the default player and sport
  */
 void RPSportsLytHandSelect::Init() {
     mpAccessor = RPSysLytResAccessor::create(NULL);
@@ -170,7 +169,7 @@ void RPSportsLytHandSelect::Init() {
 /**
  * @brief Loads the layout, its animations and the messages
  *
- * @param pArchive Layout archive
+ * @param pArchive Archive that holds playerSelect.arc
  * @param pCommonArchive Archive of the frame cursors
  */
 void RPSportsLytHandSelect::Load(EGG::Archive* pArchive,
@@ -200,9 +199,11 @@ void RPSportsLytHandSelect::Load(EGG::Archive* pArchive,
 }
 
 /**
- * @brief Hides the layout
+ * @brief Connects the buttons to the panes, and hides the layout until Start
+ * @details Every row starts with the right hand.
  *
- * @param pMenuFrame Menu frame that owns the back button
+ * @param pMenuFrame Menu frame that owns the back button. NULL keeps the last
+ * one
  */
 void RPSportsLytHandSelect::Reset(RPSportsLytMenuFrame* pMenuFrame) {
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
@@ -235,7 +236,7 @@ void RPSportsLytHandSelect::Reset(RPSportsLytMenuFrame* pMenuFrame) {
 }
 
 /**
- * @brief Updates the state and the layout
+ * @brief Handles the input, then updates the layout and the cursors
  */
 void RPSportsLytHandSelect::Calc() {
     mIsPointerValid = CalcPointer();
@@ -251,15 +252,13 @@ void RPSportsLytHandSelect::Calc() {
     mCircleCursor.Calc();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPSportsLytHandSelect::Draw() {
     mpLayout->draw();
 }
 
 /**
- * @brief Draws the frame cursors
+ * @brief Draws the cursors
+ * @details Separate from Draw, because the menu frame comes between them.
  */
 void RPSportsLytHandSelect::DrawCursor() {
     mCircleCursor.Draw();
@@ -269,7 +268,10 @@ void RPSportsLytHandSelect::DrawCursor() {
 void RPSportsLytHandSelect::Exit() {}
 
 /**
- * @brief Updates the state
+ * @brief Runs the current state
+ * @details After the in animation, the first selection is the button under the
+ * pointer. If there is none, it is the OK button, unless the pointer is on the
+ * back button.
  */
 void RPSportsLytHandSelect::CalcState() {
     switch (mState) {
@@ -312,16 +314,20 @@ void RPSportsLytHandSelect::CalcState() {
 }
 
 /**
- * @brief Handles the input
+ * @brief Waits for the animation of a pushed button, or handles the input
+ * @details After a hand was pushed with the +Control Pad, the selection moves
+ * on to the next row. With the pointer it stays where the pointer is.
  */
 void RPSportsLytHandSelect::CalcSelect() {
     if (mSelectState == ESelect_PushOk) {
+        // Close the screen
         if (--mTimer < 0) {
             mState = EState_End;
             mpRootPane->SetVisible(false);
             mFrameCursor.SetEnable(false);
         }
     } else if (mSelectState == ESelect_PushPad) {
+        // Select the next row
         if (--mTimer < 0) {
             mSelectState = ESelect_Input;
 
@@ -333,6 +339,7 @@ void RPSportsLytHandSelect::CalcSelect() {
 
             int pointed = GetPointedButton(mPointerPos);
             if (pointed != EButton_None) {
+                // The pointer takes over in the next frame
                 mIsPad = false;
             }
         }
@@ -342,6 +349,7 @@ void RPSportsLytHandSelect::CalcSelect() {
 
             int button = GetPointedButton(mPointerPos);
             if (button == mCurrentButton) {
+                // Go from the pushed animation back to the highlight
                 mCurrentButton = EButton_None;
                 Select(button);
             } else {
@@ -351,10 +359,12 @@ void RPSportsLytHandSelect::CalcSelect() {
             mCurrentButton = button;
         }
     } else if (mSelectState == ESelect_Back) {
+        // Wait for the animation of the back button
         if (mpMenuFrame->IsBackNotPushed()) {
             mState = EState_Back;
         }
     } else {
+        // B or minus: go back
         if (RP_GET_CORE_CTRL(mController)
                 ->downTrigger(EGG::cCORE_BUTTON_B | EGG::cCORE_BUTTON_MINUS) &&
             mpMenuFrame->IsBackWait()) {
@@ -367,9 +377,11 @@ void RPSportsLytHandSelect::CalcSelect() {
             return;
         }
 
+        // The code below turns the cursors on again where they are needed
         mFrameCursor.SetEnable(false);
         mCircleCursor.SetEnable(false);
 
+        // A: push the selected button
         if (RP_GET_CORE_CTRL(mController)->downTrigger(EGG::cCORE_BUTTON_A) &&
             mCurrentButton != EButton_None) {
             if (mCurrentButton == EButton_Ok) {
@@ -386,6 +398,7 @@ void RPSportsLytHandSelect::CalcSelect() {
                     mSelectState = ESelect_PushPad;
                 }
 
+                // Choose this hand, and not the other one of the row
                 int current = mCurrentButton;
                 int offset = 1;
                 if (current % 2 == 1) {
@@ -405,10 +418,13 @@ void RPSportsLytHandSelect::CalcSelect() {
             return;
         }
 
+        // MATCH: The result is not used
         RP_GET_CORE_CTRL(mController);
 
+        // Move the selection
         int button = GetPointedButton(mPointerPos);
         if (button != EButton_None) {
+            // The pointer is on a button
             mIsMoved = true;
 
             if (button != EButton_Ok) {
@@ -423,9 +439,10 @@ void RPSportsLytHandSelect::CalcSelect() {
 
             mIsPad = false;
             Select(button);
-            mBackCursorState = 2;
+            mBackCursorState = EBackCursor_Off;
         } else if (button == EButton_None) {
             if (mpMenuFrame->IsInsideBack(mPointerPos)) {
+                // The pointer is on the back button
                 mIsMoved = true;
                 mIsPad = false;
                 Select(button);
@@ -436,15 +453,16 @@ void RPSportsLytHandSelect::CalcSelect() {
                     mSelectState = ESelect_Back;
                     mpMenuFrame->PushBack(
                         RPSportsLytAButtonGetSpeakerFlag(mController));
-                } else if (mBackCursorState == 2) {
-                    mBackCursorState = 0;
+                } else if (mBackCursorState == EBackCursor_Off) {
+                    mBackCursorState = EBackCursor_On;
                     RP_GET_CORE_CTRL(mController)
                         ->rumble(RPSysCoreController::cRumblePattern_Cursor);
                     mpMenuFrame->FocusBack(true, -1);
                     PlayCursorSe(0, mNormalizedPos);
                 }
             } else {
-                mBackCursorState = 2;
+                // The pointer is on nothing: use the +Control Pad
+                mBackCursorState = EBackCursor_Off;
                 mpMenuFrame->FocusBack(false, -1);
 
                 button = CalcPad(button);
@@ -469,8 +487,9 @@ void RPSportsLytHandSelect::CalcSelect() {
 
 /**
  * @brief Moves the highlight and the cursors to a button
+ * @details The caller stores the button in mCurrentButton afterwards.
  *
- * @param button Button index, or -1 for none
+ * @param button Button, or EButton_None
  */
 void RPSportsLytHandSelect::Select(int button) {
     if (mCurrentButton == button) {
@@ -482,6 +501,7 @@ void RPSportsLytHandSelect::Select(int button) {
         mpButtonMgr->StartAnm(mCurrentButton, anm, mpLayout);
     }
 
+    // Highlight the button and bring its row to the front
     if (button != EButton_None) {
         mpButtonMgr->StartAnm(button, GetOnAnm(button), mpLayout);
 
@@ -490,6 +510,7 @@ void RPSportsLytHandSelect::Select(int button) {
             mFrameCursor.SetTarget(mpBoundingPane);
             mCircleCursor.SetTarget(mpBoundingPane);
 
+            // The OK button has a frame of its own
             if (button == EButton_Ok) {
                 mFrameCursor.SetFrame(0);
             } else {
@@ -497,6 +518,7 @@ void RPSportsLytHandSelect::Select(int button) {
             }
         }
 
+        // For the OK button, the row is ERow_Max. Then the Baseball pane moves.
         int row = button / 2;
         RPSysLayout::becomeYoungestChild(mpRowPanes[row]);
         if (row == ERow_BaseThrow || row == ERow_BaseHit) {
@@ -504,6 +526,8 @@ void RPSportsLytHandSelect::Select(int button) {
         }
     }
 
+    // Change the bar when the row changes. The "+ 2" keeps EButton_None apart
+    // from row 0.
     if (mCurrentButton != EButton_None && mCurrentButton < LR_BUTTON_MAX &&
         (mCurrentButton + 2) / 2 != (button + 2) / 2) {
         mpBarMgr->StartAnm(mCurrentButton / 2, EAnm_ActiveOff, mpLayout);
@@ -516,7 +540,7 @@ void RPSportsLytHandSelect::Select(int button) {
 }
 
 /**
- * @brief Shows the chosen hands and turns every highlight off
+ * @brief Shows the chosen hands, with no highlight and no cursor
  */
 void RPSportsLytHandSelect::ResetButtons() {
     for (int i = 0; i < LR_BUTTON_MAX; i++) {
@@ -541,7 +565,7 @@ void RPSportsLytHandSelect::ResetButtons() {
 }
 
 /**
- * @brief Prepares the in animation
+ * @brief Hides the layout, starts the in animation and clears the input
  */
 void RPSportsLytHandSelect::ResetIn() {
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
@@ -555,7 +579,7 @@ void RPSportsLytHandSelect::ResetIn() {
     mpRootPane->SetVisible(false);
 
     mSelectState = ESelect_Input;
-    mBackCursorState = 2;
+    mBackCursorState = EBackCursor_Off;
     mIsCursorSe = false;
     mColumn = 0;
 }
@@ -591,7 +615,7 @@ void RPSportsLytHandSelect::CreateButtons(RPSysLayout* pLayout) {
                 EAnm_ActiveOff,
                 pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[1]));
             mpButtons[i]->SetAnmObj(
-                EAnm_ActiveNone,
+                EAnm_Disabled,
                 pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[6]));
             mpButtons[i]->SetKeepFrame(true);
         } else {
@@ -630,7 +654,7 @@ void RPSportsLytHandSelect::CreateButtons(RPSysLayout* pLayout) {
 }
 
 /**
- * @brief Connects the buttons to the panes and clears the choices
+ * @brief Connects the buttons to the panes and chooses every right hand
  *
  * @param pLayout Layout
  */
@@ -660,6 +684,7 @@ void RPSportsLytHandSelect::SetupButtons(RPSysLayout* pLayout) {
 
 /**
  * @brief Greys out the sports that are not played
+ * @details Does nothing for ESport_All, the only value that the scene uses.
  */
 void RPSportsLytHandSelect::SetupSport() {
     if (mSport == ESport_All) {
@@ -691,6 +716,9 @@ void RPSportsLytHandSelect::SetupSport() {
 
 /**
  * @brief Sets the texts
+ * @bug The text boxes of the titles replace those of the buttons in
+ * mpButtonTextBoxes. mpTitleTextBoxes was probably meant. It does no harm,
+ * because nothing uses the boxes later.
  */
 void RPSportsLytHandSelect::SetupMessages() {
     for (int i = 0; i < EButton_Max; i++) {
@@ -706,7 +734,6 @@ void RPSportsLytHandSelect::SetupMessages() {
         }
     }
 
-    // BUG: Overwrites the text boxes of the buttons
     for (int i = 0; i < LR_BUTTON_MAX; i++) {
         mpButtonTextBoxes[i] = mpLayout->findTextBox(sTitleNames[i]);
         mpButtonTextBoxes[i]->setMessage(mpMessage, sTitleMessages[i].id,
@@ -718,7 +745,7 @@ void RPSportsLytHandSelect::SetupMessages() {
  * @brief Finds the usable button under the pointer
  *
  * @param pos Pointer position
- * @return Button index, or -1 if there is none
+ * @return Button, or EButton_None
  */
 int RPSportsLytHandSelect::GetPointedButton(EGG::Vector2f pos) {
     EGG::Vector2f pointer = pos;
@@ -728,14 +755,15 @@ int RPSportsLytHandSelect::GetPointedButton(EGG::Vector2f pos) {
 /**
  * @brief Filters out the buttons of the sports that are not played
  *
- * @param button Button index
- * @return Button index, or -1 if it is not usable
+ * @param button Button, or EButton_None
+ * @return Same button, or EButton_None if it cannot be used
  */
 int RPSportsLytHandSelect::CheckButton(int button) const {
     if (button == EButton_Ok || mSport == ESport_All) {
         return button;
     }
 
+    // After Baseball the row is the sport plus one, because Baseball has two rows
     int first;
     int last;
     if (mSport == ESport_Tennis) {
@@ -758,12 +786,15 @@ int RPSportsLytHandSelect::CheckButton(int button) const {
 
 /**
  * @brief Moves between the buttons with the +Control Pad
+ * @details While the pointer selects, the first press only switches to the
+ * +Control Pad, at the last selected button.
  *
- * @param button Button under the pointer
- * @return New button index
+ * @param button Button to return when the +Control Pad does not select
+ * @return New button
  */
 int RPSportsLytHandSelect::CalcPad(int button) {
     if (mIsPad == true) {
+        // Move by one button. Only up and down repeat while they are held.
         int column = mColumn;
         int row = mPadButton / 2;
 
@@ -788,6 +819,8 @@ int RPSportsLytHandSelect::CalcPad(int button) {
             row++;
         }
 
+        // The first move up or down from the OK button goes to the top row, to
+        // the hand that is not chosen
         if (!mIsMoved && mPadButton == EButton_Ok && row != mPadButton / 2) {
             int first;
             if (mHands[0] == true) {
@@ -802,6 +835,7 @@ int RPSportsLytHandSelect::CalcPad(int button) {
             return mPadButton;
         }
 
+        // Wrap around. The row of the OK button keeps the last column.
         int newColumn = (column + COLUMN_MAX) % COLUMN_MAX;
         int newRow = (row + (ERow_Max + 1)) % (ERow_Max + 1);
         if (newRow != ERow_Max) {
@@ -817,6 +851,7 @@ int RPSportsLytHandSelect::CalcPad(int button) {
         return mPadButton;
     }
 
+    // The pointer selected until now: any direction switches
     if (RP_GET_CORE_CTRL(mController)->getCursorTrig() &
             (EGG::cCORE_BUTTON_UP | EGG::cCORE_FSSTICK_UP) ||
         RP_GET_CORE_CTRL(mController)->getCursorTrig() &
@@ -838,11 +873,11 @@ int RPSportsLytHandSelect::CalcPad(int button) {
 }
 
 /**
- * @brief Finds the row to move to
+ * @brief Finds the row to move to, without the sports that are not played
  *
  * @param row Wanted row
  * @param prevRow Current row
- * @return Row index
+ * @return New row, or ERow_Max for the OK button
  */
 int RPSportsLytHandSelect::MoveRow(int row, int prevRow) const {
     if (mSport == ESport_All || row == prevRow) {
@@ -851,6 +886,7 @@ int RPSportsLytHandSelect::MoveRow(int row, int prevRow) const {
 
     if (mSport == ESport_Baseball) {
         if (prevRow == ERow_Max) {
+            // Down goes to the first Baseball row, up to the second
             return row == 0 ? mSport : mSport + 1;
         }
         return CheckRow(row);
@@ -866,8 +902,8 @@ int RPSportsLytHandSelect::MoveRow(int row, int prevRow) const {
 /**
  * @brief Filters out the rows of the sports that are not played
  *
- * @param row Row index
- * @return Row index, or the row of the OK button if it is not usable
+ * @param row Row
+ * @return Same row, or ERow_Max (the OK button) if it cannot be used
  */
 int RPSportsLytHandSelect::CheckRow(int row) const {
     if (mSport == ESport_All) {
@@ -895,9 +931,9 @@ int RPSportsLytHandSelect::CheckRow(int row) const {
 }
 
 /**
- * @brief Reads the pointer
+ * @brief Reads the pointer of the player
  *
- * @return Whether the pointer is on the screen
+ * @return Whether the pointer is valid. If not, mPointerPos is off the screen
  */
 bool RPSportsLytHandSelect::CalcPointer() {
     EGG::CoreStatus status = *RP_GET_CORE_CTRL(mController)->getCoreStatus();
@@ -917,21 +953,19 @@ bool RPSportsLytHandSelect::CalcPointer() {
 }
 
 /**
- * @brief Tests whether the choice was confirmed
+ * @brief Tests whether the player confirmed. Also true before Start
  */
 bool RPSportsLytHandSelect::IsEnd() const {
     return mState == EState_End;
 }
 
-/**
- * @brief Tests whether the back button was pushed
- */
 bool RPSportsLytHandSelect::IsBack() const {
     return mState == EState_Back;
 }
 
 /**
- * @brief Shows the layout
+ * @brief Starts the screen for a player
+ * @details SetHand, SetPlayer and SetSport come first.
  */
 void RPSportsLytHandSelect::Start() {
     ResetIn();
@@ -943,8 +977,8 @@ void RPSportsLytHandSelect::Start() {
 /**
  * @brief Chooses the hand of a row
  *
- * @param row Row index
- * @param hand 1 for the left column
+ * @param row Row (see ERow)
+ * @param hand 1 for the left hand, others for the right
  */
 void RPSportsLytHandSelect::SetHand(int row, u32 hand) {
     if (hand == 1) {
@@ -957,23 +991,24 @@ void RPSportsLytHandSelect::SetHand(int row, u32 hand) {
 }
 
 /**
- * @brief Tests whether the left column of a row is chosen
+ * @brief Tests whether the left hand of a row is chosen
  *
- * @param row Row index
+ * @param row Row (see ERow)
  */
 bool RPSportsLytHandSelect::GetHand(int row) const {
     return mHands[row * 2];
 }
 
 /**
- * @brief Plays the cursor sound effect
- * @details The first call after the reset is silent.
+ * @brief Plays the sound of a moving selection
+ * @details The sound depends on whether the row changes. The first call after
+ * Start is silent.
  *
- * @param button Button index
- * @param pos Position (unused)
+ * @param button New button
+ * @param pos Position of the selection (not used)
  */
 void RPSportsLytHandSelect::PlayCursorSe(int button, EGG::Vector2f pos) {
-    // Unused, but the original also makes this copy
+    // MATCH: The copy is not used
     EGG::Vector2f sePos = pos;
 
     if (mIsCursorSe == true) {
@@ -991,8 +1026,6 @@ void RPSportsLytHandSelect::PlayCursorSe(int button, EGG::Vector2f pos) {
 
 /**
  * @brief Converts a screen position to the range from -1 to 1
- *
- * @param pos Screen position
  */
 EGG::Vector2f
 RPSportsLytHandSelect::Normalize(EGG::Vector2f pos) const {
