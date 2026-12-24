@@ -14,7 +14,15 @@ class RPBsbBatting2D;
 // guesses.
 
 /**
- * @brief Swing control (training)
+ * @brief Batting Practice (training)
+ * @details RPBsbSequenceManager creates it, also for the fitness test. The CPU
+ * pitcher throws 30 balls, and the player tries to hit as many of them in a row
+ * as possible. A hit counts when the ball flies roughly to the front. The more
+ * hits, the faster the balls follow each other and the harder they are.
+ *
+ * A ball goes through the states PitchWait, Pitch and NextBall. The balls that
+ * were hit keep flying during the next pitches and can bounce off each other,
+ * so there are many ball objects.
  */
 class RPBsbSequenceRenzoku : public RPBsbSequenceBase {
 public:
@@ -57,36 +65,25 @@ public:
 
 private:
     void Setup();
-
-    /**
-     * @brief Moves all balls and the batter
-     */
     void CalcBalls(f32 step);
-
-    /**
-     * @brief Plays the sound of a hit or a miss
-     *
-     * @param combo Hits in a row, or a negative value for a miss
-     */
     void StartComboSound(int combo) DECOMP_DONT_INLINE;
-
     f32 GetMissRate() const;
 
 private:
     RenzokuState mSetupState;     // at 0x144
     RenzokuState mPitchWaitState; // at 0x164, until the pitcher lets go
     RenzokuState mPitchState;     // at 0x184, until the ball is hit or missed
-    RenzokuState mNextBallState;  // at 0x1A4
+    RenzokuState mNextBallState;  // at 0x1A4, short delay
 
-    int unk1C4;                // at 0x1C4
-    RPBsbBatting2D* mpBatting; // at 0x1C8
-    RPBsbBall* mpBalls;        // at 0x1CC, array
-    int mBallCount;            // at 0x1D0
+    int unk1C4;                // at 0x1C4, set to 0, never read
+    RPBsbBatting2D* mpBatting; // at 0x1C8, the numbers on the screen
+    RPBsbBall* mpBalls;        // at 0x1CC, array of cBallObjNum
+    int mBallCount;            // at 0x1D0, balls thrown so far
     int mHitCount;             // at 0x1D4
     int mCombo;                // at 0x1D8, hits in a row
-    int mMaxCombo;             // at 0x1DC
-    int mBallIdx;              // at 0x1E0, pitched ball
-    f32 mComboScore;           // at 0x1E4, sum of the hits in a row
+    int mMaxCombo;             // at 0x1DC, never used
+    int mBallIdx;              // at 0x1E0, last pitched ball in mpBalls, or -1
+    f32 mComboScore;           // at 0x1E4, each hit adds its mCombo
 };
 
 //! @}

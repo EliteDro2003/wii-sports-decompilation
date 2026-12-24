@@ -24,7 +24,9 @@ class RPBsbResult2D;
 // guesses.
 
 /**
- * @brief Model that marks a part of the field
+ * @brief Model that marks something on the field
+ * @details RPBsbSequenceUchiwake owns one for each EModel. It sets the matrix
+ * and the visibility, and updates and draws the model.
  */
 class RPBsbAreaModel : public RPUtlModelDebug {
 public:
@@ -35,14 +37,8 @@ public:
 
     virtual void Load(const char* pFileName, const char* pModelName,
                       const char* pLabel); // at 0xC
-    /**
-     * @brief Loads a model whose texture moves
-     */
     virtual void LoadTexSrt(const char* pFileName, const char* pModelName,
                             const char* pLabel); // at 0x10
-    /**
-     * @brief Loads a model whose shape follows an angle
-     */
     virtual void LoadShp(const char* pFileName, const char* pModelName,
                          const char* pLabel); // at 0x14
 
@@ -93,14 +89,22 @@ public:
 };
 
 /**
- * @brief Batting practice (training)
- * @details The player hits the ball into one of three areas of the field.
+ * @brief Swing Control (training)
+ * @details RPBsbSequenceManager creates it, also for the fitness test. The
+ * player gets ten equal pitches and hits them into an area of the field: four
+ * times in the center, then three times to each side. The closer the ball is to
+ * the direction of the area, the more points it gives. The distance does not
+ * matter.
+ *
+ * A ball goes through the states Area, PitchWait, Pitch, Hit and Judge. A
+ * missed ball skips Hit.
  */
 class RPBsbSequenceUchiwake : public RPBsbSequenceBase {
 public:
     typedef RPUtlSequenceState<RPBsbSequenceUchiwake> UchiwakeState;
 
-    enum EArea { EArea_0, EArea_Center, EArea_2, EArea_Max };
+    //! Left and right as seen from the home base
+    enum EArea { EArea_Left, EArea_Center, EArea_Right, EArea_Max };
 
     enum EModel {
         EModel_Arrow, // Marks the ball
@@ -150,25 +154,11 @@ public:
 
 private:
     void Setup();
-
-    /**
-     * @brief Gets the points for the position of the ball
-     */
     f32 JudgeArea(const nw4r::math::VEC3& rPos, int area);
     f32 GetAreaRate(f32 angle) const;
-    /**
-     * @brief Moves the arrow and the stick to the ball
-     *
-     * @param rBallPos Position of the ball
-     * @param rDirPos Position that sets the direction
-     */
     void CalcMarks(const nw4r::math::VEC3& rBallPos,
                    const nw4r::math::VEC3& rDirPos);
-    /**
-     * @brief Turns the area models to an area
-     */
     void ShowArea(int area) DECOMP_DONT_INLINE;
-
     void SetMarksVisible(bool visible);
 
 private:
@@ -176,25 +166,25 @@ private:
     UchiwakeState mAreaState;      // at 0x164, shows the next area
     UchiwakeState mPitchWaitState; // at 0x184, until the pitcher lets go
     UchiwakeState mPitchState;     // at 0x1A4, until the ball is hit or missed
-    UchiwakeState mHitState;       // at 0x1C4, until the ball lands
-    UchiwakeState mJudgeState;     // at 0x1E4
+    UchiwakeState mHitState;       // at 0x1C4, two seconds of the flight
+    UchiwakeState mJudgeState;     // at 0x1E4, shows the points
 
-    RPBsbAreaHit2D* mpAreaHit2D;         // at 0x204
-    RPBsbResult2D* mpResult2D;           // at 0x208
-    RPBsbLytAreaHit* mpLytAreaHit;       // at 0x20C
-    RPBsbLytResult* mpLytResult;         // at 0x210
-    int unk214;                          // at 0x214
-    EGG::Matrix34f unk218;               // at 0x218
-    nw4r::math::VEC3 mStickScale;        // at 0x248
-    int mBallCount;                      // at 0x254
-    int mArea;                           // at 0x258
-    int mPoint;                          // at 0x25C, of the last ball
-    bool mIsMiss;                        // at 0x260
-    bool mIsMarksVisible;                // at 0x261
-    RPUtlVec3 mBallPos;                  // at 0x264
-    int mScore;                          // at 0x270
-    int mAngleSum;                       // at 0x274, distances from the areas
-    f32 unk278;                          // at 0x278
+    RPBsbAreaHit2D* mpAreaHit2D;   // at 0x204, marks for the balls
+    RPBsbResult2D* mpResult2D;     // at 0x208, never shown
+    RPBsbLytAreaHit* mpLytAreaHit; // at 0x20C
+    RPBsbLytResult* mpLytResult;   // at 0x210, never shown
+    int unk214;                    // at 0x214, never set or read
+    EGG::Matrix34f unk218;         // at 0x218, set to identity, never read
+    nw4r::math::VEC3 mStickScale;  // at 0x248, never read
+    int mBallCount;                // at 0x254, balls thrown so far
+    int mArea;                     // at 0x258, EArea, or -1 before the first
+    int mPoint;                    // at 0x25C, of the last ball, from 0 to 3
+    bool mIsNoSwing;               // at 0x260, hit the bat without a swing
+    bool mIsMarksVisible;          // at 0x261, never read
+    RPUtlVec3 mBallPos;            // at 0x264, position that gets the points
+    int mScore;                    // at 0x270, from 0 to 100
+    int mAngleSum; // at 0x274, degrees between the balls and areas, never used
+    f32 unk278;    // at 0x278, set to 0, never read
     RPBsbAreaModel* mpModels[EModel_Max]; // at 0x27C
 };
 

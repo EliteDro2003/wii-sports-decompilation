@@ -11,49 +11,37 @@ class RPSysKokeshiIcon;
 //! @addtogroup rp_sports
 //! @{
 
-// NOTE: Only the class name is official (from the unit name). The rest are
-// guesses based on behavior.
+// NOTE: Only the class name is official (from the unit name). The other names
+// are guesses.
 
 /**
- * @brief One player's records for the sport being played
- * (RPSportsPlayer.cpp)
+ * @brief Player of the current sport scene, with the records of the sport
+ * @details RPSportsPlayerList owns the objects and creates them for each sport
+ * scene. It has two for each player number: one uses the save data of the
+ * RPSysPlayer, if there is one. The other is a record of the game being played
+ * and has guest data.
  *
- * RPSportsPlayerList (0x801F704C) builds two arrays of four: saved players
- * that point at an RPSysPlayer, and current-game records with guest data.
- * Most getters and setters forward to the RPSportsPlayerData from GetData():
- * the RPSysPlayer's data if there is one, otherwise the guest data.
- *
- * The sport at 0x4 is an RPSportsPlayerData::ESport. The game is
- * RPSportsStaticMem::mUnkC.
- *
- * Functions are listed in address order; the source defines them in reverse.
+ * Most getters and setters forward to the RPSportsPlayerData of GetData. The
+ * training functions use the training game of RPSportsStaticMem.
  */
 class RPSportsPlayer {
 public:
-    // 0x801F7150: sets a training medal and records in mNewMedalLevel which
-    // medal levels became complete for every sport and game.
     void SetTrainingMedal(u8 medal, int sport, int game);
-    // 0x801F72D4: the "Pro" message (0x74E0) for skill >= 1000, else "".
     static const wchar_t* GetProString(f32 skill);
-    // 0x801F7308: the best score in pData for the current sport and game.
     RPSportsScore GetBestScore(const RPSportsPlayerData* pData);
-    // 0x801F7558: binds a system player (or makes guest data) and the index.
     void Init(RPSysPlayer* pPlayer, int idx);
-    // 0x801F7AB0 to 0x801F7AC8: read the data copied at Init (mpInitData).
+
+    // These read the copy of Init. Guests do not have it.
     s8 GetInitGolStandardBest(RPSportsPlayerData::ECourse course) const;
     u16 GetInitBowStandardBest() const;
     RPSportsScore GetInitBestScore();
     bool IsInitPro();
-    // 0x801F7B08: sets the training best of the current sport and game.
+
     void SetTrainingBest(u16 score) DECOMP_DONT_INLINE;
-    // 0x801F7B80: stores a score as the best score.
     void SetScore(const RPSportsScore& rScore);
-    // 0x801F7D58
     RPSportsScore GetBestScore();
-    // 0x801F7D74, 0x801F7D80
-    void SetUnk2A(int idx, u8 value);
-    BOOL GetUnk2A(int idx) const;
-    // 0x801F7D8C to 0x801F7F18: forwarders to GetData().
+    void SetHoleInOne(int hole, u8 value);
+    BOOL HasHoleInOne(int hole) const;
     void SetGolAceCount(u8 count);
     u8 GetGolAceCount() const;
     void SetGolStandardBest(s8 score, RPSportsPlayerData::ECourse course);
@@ -69,62 +57,72 @@ public:
     f32 GetTnsSuccess() const;
     void SetTnsDifficulty(f32 difficulty);
     f32 GetTnsDifficulty() const;
-    // 0x801F7F34: sets mFirstChampion if not yet beaten, then marks it.
     void SetDefeatChampion();
     bool IsDefeatChampion() const;
-    // 0x801F7FD4 onwards: current sport and game.
     void SetTrainingMedal(u8 medal);
     u8 GetTrainingMedal() const;
     u16 GetTrainingPlayCount() const;
-    // 0x801F803C: sets the first date on the first play, then counts.
     void IncTrainingPlayCount();
     u16 GetStandardPlayCount() const;
-    // 0x801F813C: like IncTrainingPlayCount, adding num (capped at 0xFFFF).
     void AddStandardPlayCount(int num);
     RPTime16 GetTrainingFirstDate() const;
     RPTime16 GetStandardFirstDate() const;
-    // 0x801F8268: shifts the skill graph and stores the new level.
     void SetSkillLevel(f32 level);
-    // 0x801F8360: the skill level `back` graph points ago.
     f32 GetSkillLevel(int back);
-    // 0x801F841C: skill >= 1000.
     bool IsPro();
     RPSportsPlayerData::EHand GetHandSecondary() const;
     RPSportsPlayerData::EHand GetHandPrimary() const;
     RPSysKokeshiIcon* GetIcon() const;
-    // 0x801F84C0: GetProString of the current skill level.
     const wchar_t* GetProString();
-    // 0x801F8534: the Mii name (icon + 0x68).
     const wchar_t* GetName() const;
 
-    virtual ~RPSportsPlayer(); // at 0x8 (0x801F8684)
-    virtual void CreateIcon(); // at 0xC (0x801F8558)
-    virtual void LoadIcon();   // at 0x10 (0x801F8540)
-    RPSportsPlayer();          // 0x801F86C4
+    virtual ~RPSportsPlayer(); // at 0x8
+    virtual void CreateIcon(); // at 0xC
+    virtual void LoadIcon();   // at 0x10
+    RPSportsPlayer();
 
+    /**
+     * @brief Gets the save data of the player, or the data of the guest
+     */
     RPSportsPlayerData* GetData() const {
         if (mpSysPlayer != NULL) {
             return mpSysPlayer->getSportsPlayerData();
         }
+
         return mpGuestData;
     }
 
 public:
-    s32 mSport;                       // at 0x4
-    RPSysPlayer* mpSysPlayer;         // at 0x8
-    RPSysKokeshiIcon* mpIcon;         // at 0xC
-    s32 mIndex;                       // at 0x10
-    s32 mUnk14;                       // at 0x14
-    RPSportsPlayerData* mpInitData;   // at 0x18
-    RPSportsPlayerData* mpGuestData;  // at 0x1C
-    s32 mBoxValue1;                   // at 0x20
-    s32 mBoxValue2;                   // at 0x24
-    u8 mIsNewMedal;                   // at 0x28
-    u8 mIsNewRecord;                  // at 0x29
-    u8 mUnk2A[10];                    // at 0x2A
-    u8 mNewMedalLevel[5];             // at 0x34
-    u8 mFirstChampion;                // at 0x39
-    bool mIsPerfectGame;              // at 0x3A (set by Bowling)
+    s32 mSport;               // at 0x4, RPSportsPlayerData::ESport
+    RPSysPlayer* mpSysPlayer; // at 0x8, NULL for a guest
+    RPSysKokeshiIcon* mpIcon; // at 0xC
+    s32 mIndex;               // at 0x10, player number
+    s32 mUnk14;               // at 0x14, set to 0 and not used
+
+    //! Copy of the save data from before the game. NULL for a guest
+    RPSportsPlayerData* mpInitData; // at 0x18
+    //! Own data of a guest, otherwise NULL
+    RPSportsPlayerData* mpGuestData; // at 0x1C
+
+    // Values 1 and 2 of the stored Boxing score. The save data has no place for
+    // them
+    s32 mBoxValue1; // at 0x20
+    s32 mBoxValue2; // at 0x24
+
+    //! Whether the last training game gave a higher medal than before
+    u8 mIsNewMedal; // at 0x28
+    //! Whether the last training game beat the best score
+    u8 mIsNewRecord; // at 0x29
+    //! Holes that the player made in one stroke in this game of Golf. The
+    //! index is the hole number (1 to 9), entry 0 is not used
+    u8 mHasHoleInOne[10]; // at 0x2A
+    //! For each medal: whether the last change of a medal completed it, so that
+    //! every training game now has this medal or a higher one
+    u8 mNewMedalLevel[5]; // at 0x34
+    //! Whether the player beat the champion for the first time
+    u8 mFirstChampion; // at 0x39
+    //! Whether the player bowled a perfect game. Set by Bowling
+    bool mIsPerfectGame; // at 0x3A
 };
 
 //! @}

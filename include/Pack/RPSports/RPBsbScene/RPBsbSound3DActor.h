@@ -11,36 +11,17 @@
 // guesses.
 
 /**
- * @brief Plays the sounds that have a position
+ * @brief Plays the sounds that have a position in the stadium
+ * @details The balls and the avatars have one each, and move it with them. It
+ * can play four sounds at once. The IDs are in rp_Bsb_sound.h.
  */
 class RPBsbSound3DActor : public TRPSndStopObject<4> {
 public:
     virtual ~RPBsbSound3DActor() {} // at 0x40
 
-    /**
-     * @brief Plays the sound of the ball hitting something
-     *
-     * @param attribute Collision attribute of what the ball hits
-     * @param volume Volume from 0 to 1
-     */
     void StartBound(int attribute, f32 volume);
-    /**
-     * @brief Holds the sound of a rolling ball
-     *
-     * @param volume Volume from 0 to 1, silent below 0.25
-     */
     void HoldRoll(u32 id, f32 volume);
-    /**
-     * @brief Plays a sound of the ball
-     *
-     * @param remoteFlag Remote speakers to use
-     */
     void StartBall(u32 id, f32 volume, u32 remoteFlag);
-    /**
-     * @brief Plays a sound of a player
-     *
-     * @param remoteFlag Remote speakers to use
-     */
     void StartPlayer(u32 id, f32 volume, u32 remoteFlag);
 };
 
