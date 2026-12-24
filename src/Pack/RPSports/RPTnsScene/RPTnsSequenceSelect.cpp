@@ -345,8 +345,9 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
                 RPTnsConfig::EGameMode_Neraiuchi) {
             offset = 30.0f;
         }
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk5C =
-            offset;
+        pMain->GetDrawManager()
+            ->GetCameraManager(0)
+            ->mpCameraNormal->mScreenOffsetX = offset;
 
         pMain->GetDrawManager()->DisableDof();
     }

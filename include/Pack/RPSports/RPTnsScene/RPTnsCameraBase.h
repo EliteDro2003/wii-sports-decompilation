@@ -17,6 +17,13 @@ class RPTnsCameraManager;
 
 /**
  * @brief Base class for the cameras of RPTnsCameraManager
+ *
+ * @details Each view has one object of every camera, and one of them is current.
+ * A camera sets its position, orientation and field of view, and the manager
+ * reads them through GetView.
+ *
+ * The Z axis of the orientation points backwards, from the scene to the
+ * camera.
  */
 class RPTnsCameraBase : public RP_DEBUG_STUB_2 {
 public:
@@ -60,18 +67,7 @@ public:
      */
     void CalcView();
 
-    /**
-     * @brief Gets the angles of the camera's direction, in degrees
-     */
     void GetAngles(f32* pPitch, f32* pYaw);
-    /**
-     * @brief Gets the angles between an orientation and a direction, in degrees
-     *
-     * @param rVec Direction (unit length)
-     * @param rDir Orientation
-     * @param[out] pPitch Pitch
-     * @param[out] pYaw Yaw
-     */
     void CalcAngles(const nw4r::math::VEC3& rVec, const RPUtlDir& rDir,
                     f32* pPitch, f32* pYaw);
 
@@ -79,12 +75,15 @@ public:
     RPTnsCameraManager* mpManager;     // at 0x4
     nw4r::math::VEC3 mPos;             // at 0x8
     RPUtlDir mDir;                     // at 0x14
-    f32 mFovy;                         // at 0x38
+    f32 mFovy;                         // at 0x38, in degrees
     f32 mNear;                         // at 0x3C
-    const nw4r::math::VEC3* mpTarget;  // at 0x40
-    nw4r::math::VEC3 unk44;            // at 0x44
-    nw4r::math::VEC3 unk50;            // at 0x50
-    f32 unk5C;                         // at 0x5C
+    const nw4r::math::VEC3* mpTarget;  // at 0x40, never read
+    nw4r::math::VEC3 unk44;            // at 0x44, set to 0, never read
+    //! Point that the camera looks at, for RPTnsCameraNormal::EBlend_Target.
+    //! Only RPTnsCameraNormal and RPTnsCameraIntro set it
+    nw4r::math::VEC3 mLookPos;         // at 0x50
+    //! How far the picture is moved to the right, in screen units
+    f32 mScreenOffsetX;                // at 0x5C
 };
 
 //! @}
