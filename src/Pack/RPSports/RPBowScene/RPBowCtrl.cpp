@@ -837,12 +837,23 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 10 of 1028 instructions differ, only in integer register numbers.
+ * TODO: 10 of 1028 instructions differ, only in integer register numbers
+ * (20 lines by match.py diff, 0 with the registers masked).
  * The float registers match since the launch angle of the first loop is no
  * named local: both angles are computed inside the call, the sine through
  * sinf, and CalcLaunchAngle keeps its steps in named locals. A named local
  * for the angle is coloured before the constants of the later loops and
- * shifts all of them by one register.
+ * shifts all of them by one register (f19 to f28).
+ * Left, 1: in the block for a turned swing, "lbl_804C5DC8 - 1" of the two
+ * GetStraightRate calls is r28 in the original and the count stays in r31;
+ * ours puts it in r31. Ours colours it too early. Without effect: a result
+ * local in GetStraightRate. Other code: the last row as a local before the
+ * test, both rows in locals, the table in a local.
+ * Left, 2: the swing pointer of the last section (the test of isReleased
+ * down to the two areas) is r5 in the original and r4 in ours, with r4 free.
+ * Without effect: the pointer or the track in a local, also one that is set
+ * again for the two maxima; the frame or the limit in a local; the areas
+ * declared outside; a pointer to the array.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
