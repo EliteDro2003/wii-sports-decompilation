@@ -320,6 +320,25 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  *   The match needs it before the index, with the official database after.
  * - A second use of the official database's variable (before or after) does
  *   not move it.
+ * Round 6, last part (about 300 forms, rigs x1.py to x9.py):
+ * - Colouring order found: named locals of inlines by inline level (level 1
+ *   first; the local of getRandU32(u32) is at level 3), then the temporaries
+ *   (the random database, then an inline's return value), then the seed, the
+ *   hoisted constants and the count, then the locals of this function in
+ *   declaration order.
+ * - The random database is the temporary of its new expression. It becomes a
+ *   variable only when two assignments survive. Diagnostic, not natural: with
+ *   an if/else on a runtime flag in an inline for the random database and
+ *   three inlines around CreateOfficialDB (level 4), all registers are right
+ *   (r15, r16, r17). The same if/else on a constant is folded and the random
+ *   database is a temporary again.
+ * - So the match needs the random database as a real variable of an inline at
+ *   level 3 or less, and the official database below the local of
+ *   getRandU32(u32). Without effect on the random database: an assignment
+ *   inside the expression, a reference result, a result parameter, a count
+ *   getter with a `const T&` parameter, a `const T&` local after the block,
+ *   its address taken, a NULL first, a ternary, a do-while, inlines defined
+ *   after this function.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
