@@ -36,7 +36,7 @@ struct RPBoxLayoutArg {
     enum EGaugeCommand {
         EGaugeCommand_Show,
         EGaugeCommand_SetRound,
-        EGaugeCommand_SetNames, //!< Also sets the icons and the frame
+        EGaugeCommand_SetNames, //!< Also uses the icons and playMode
         EGaugeCommand_Hide,
     };
 
@@ -91,15 +91,6 @@ struct RPBoxLayoutArg {
     };
 
     /**
-     * @brief Winner of a round, see results
-     */
-    enum EResult {
-        EResult_Win0 = 1, //!< Boxer 0 gets a point
-        EResult_Win1,     //!< Boxer 1 gets a point
-        EResult_Draw,     //!< Both get a point
-    };
-
-    /**
      * @brief Kind of a training score
      */
     enum EScore {
@@ -123,7 +114,7 @@ struct RPBoxLayoutArg {
     u8 command;                 // at 0x4, see the enum of the layout
     int frame;                  // at 0x8, frames to stay open, or -1 (Explain)
     f32 pos[2];                 // at 0xC, set by RPBoxMain::ShowHint, not read
-    int results[3];             // at 0x14, see EResult (Judge)
+    int results[3];             // at 0x14, RPBoxMain::EResult (Judge)
     int round;                  // at 0x20, from 0 (Gauge), last one (Judge)
     f32 scale;                  // at 0x24, remaining time, 0 to 1 (FTest)
     int score;                  // at 0x28 (FTest)

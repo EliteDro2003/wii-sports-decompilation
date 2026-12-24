@@ -140,7 +140,8 @@ public:
     f32 mStepHeight;                    // at 0x18C
     f32 unk190;                         // at 0x190, always 1, see GetRatio
     f32 unk194;                         // at 0x194, set to 0, not read
-    //! How much a step raises the body, see RPBoxPosture::RaiseHeight
+    //! How much a step raises the body, see RPBoxPosture::RaiseHeight. It is
+    //! negative early in a step, which has no effect.
     f32 mBodyRise;                      // at 0x198
     char unk19C[0x1A0 - 0x19C];
     f32 mStepBodyRise;                  // at 0x1A0, about the most mBodyRise

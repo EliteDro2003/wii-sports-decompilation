@@ -647,7 +647,8 @@ void RPBoxGlove::GetChestMtx(nw4r::math::MTX34* pMtx) const {
 /**
  * @brief Gets the matrix of a glove or a mitt
  *
- * A glove has the axes of the parts, a mitt those of its fist joint.
+ * The right glove has the axes of the arm (RPBoxArm::mMtx), the left one has
+ * others. A mitt has those of its fist joint.
  *
  * @param side Side, 0 for left
  * @param[out] pMtx Matrix, not set for bare hands

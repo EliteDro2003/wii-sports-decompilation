@@ -131,7 +131,7 @@ void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
  * @brief Calculates where the foot should stand
  *
  * It is beside the body, on the floor. The feet go apart when the body is low,
- * or tilts along the Z axis of the world.
+ * or tilts towards +Z in the world.
  */
 void RPBoxLeg::CalcTarget() {
     nw4r::math::VEC3 side;
@@ -197,6 +197,9 @@ void RPBoxLeg::SetBlendRatio(f32 ratio) {
     }
 }
 
+/**
+ * @brief Tests whether an animation moves the leg (nothing calls it)
+ */
 BOOL RPBoxLeg::IsCollide() {
     return (mLegFlags & ELegFlag_Blend) != 0;
 }
@@ -626,7 +629,8 @@ void RPBoxLeg::CalcPose() {
 /**
  * @brief Pulls a leg without support to where it hangs from the body
  *
- * That is one length of the leg below the hip, but not below the floor.
+ * That is one length of the leg from the hip, down along the body, but not
+ * below the floor.
  */
 void RPBoxLeg::CalcSpring() {
     if (mLegFlags & ELegFlag_Support) {

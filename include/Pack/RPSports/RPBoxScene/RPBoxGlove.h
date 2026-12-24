@@ -47,7 +47,7 @@ public:
      * @brief What the boxer wears on the hands
      */
     enum EType {
-        EType_Glove, //!< The two boxers in the ring
+        EType_Glove, //!< Everyone but the trainer
         EType_Mitt,  //!< The trainer in the mitt training
         EType_Hand,  //!< The trainer in the other modes
     };
@@ -122,7 +122,9 @@ public:
     //! COLOR_CHAMPION
     int mColor;                // at 0x48
     GXColor mShadowColor;      // at 0x4C
-    nw4r::math::MTX34 mRootMtx; // at 0x50, root joint in the boxer's space
+    //! Root joint of the animation in the boxer's space, but with its height
+    //! above RPBoxPosture::GetRigidHeight
+    nw4r::math::MTX34 mRootMtx; // at 0x50
     f32 mFaceTimer;            // at 0x80, frames until the normal face
 };
 
