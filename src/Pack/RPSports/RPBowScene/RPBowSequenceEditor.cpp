@@ -100,7 +100,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
 
     static_cast<RPBowLaneNagitaoshi*>(laneContext)->lastRow = frame + 3;
     laneContext->SetPins(&status);
-    laneContext->resetPinSetterState(0);
+    laneContext->ResetPinSetter(0);
     objectManager->setAlternateMode(1);
 }
 

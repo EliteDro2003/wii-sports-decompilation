@@ -78,7 +78,7 @@ struct PhysicsBody {
     // 3 bytes of padding (not a member: the copy assignment skips them)
 
     void fn_8032A81C();
-    void fn_80329088(float, float, float, float);
+    void Init(float, float, float, float);
 };
 
 struct PinSubVecs {

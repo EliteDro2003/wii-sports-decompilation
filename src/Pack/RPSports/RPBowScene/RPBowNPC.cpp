@@ -262,7 +262,7 @@ void RPBowNPC::update() {
         case NPC_BOWLING_STATE_PREPARE: { // PREPARE
             if ((rand() % 100) != 0) break;
             if (mStateTimer <= 80) break;
-            if (mpLaneContext->isPinSetterActive()) break;
+            if (mpLaneContext->IsPinSetterActive()) break;
 
             mStateId = 3;
             mStateTimer = -1;
@@ -273,7 +273,7 @@ void RPBowNPC::update() {
             if (mStateTimer == 0) {
                 SetNpcState(mpCurrentNpc, NPC_STATE_BOWL);
 
-                mpLaneContext->resetPinSetterState(mIsSecondThrow);
+                mpLaneContext->ResetPinSetter(mIsSecondThrow);
                 mHasPlayedGutterSfx = false;
 
                 if (mIsSecondThrow) {

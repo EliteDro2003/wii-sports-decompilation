@@ -195,7 +195,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     pScore->player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pLane->lastRow = 3;
     pLane->SetPins(&pScore->pins);
-    pLane->resetPinSetterState(0);
+    pLane->ResetPinSetter(0);
     RPBowDirectorReset(pUi);
     RPBowDirectorSetNagitaoshiScore(pUi, pScene, pScore);
     RPBowCtrlReset(pAim, pControllers, pSwing, pLane,
@@ -456,7 +456,7 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
-        pSeq->pLane->resetPinSetterState(0);
+        pSeq->pLane->ResetPinSetter(0);
         RPBowRemoteSetPlayer(
             pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
@@ -557,7 +557,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
-        pSeq->pLane->resetPinSetterState(0);
+        pSeq->pLane->ResetPinSetter(0);
         RPBowLane* pLane = pSeq->pLane;
         pLane->replayCount = 0;
         pLane->replaySlot = 0;
@@ -788,7 +788,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         }
     }
 
-    pSeq->pLane->resetPinSetterState(0);
+    pSeq->pLane->ResetPinSetter(0);
 
     BOOL done = FALSE;
     if (pSeq->field_0x61) {

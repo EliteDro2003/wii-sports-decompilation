@@ -252,8 +252,9 @@ void fn_80318EB0(RPBowObjManager* pMgr, RPBowScene* pScene, bool isNormal,
                  int playerNum);
 void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pAnalyzer);
 void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
-void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
-void fn_80320E00(RPBowResourceManager* pMgr);
+void* RPBowResourceManagerGetFile(RPBowResourceManager* pMgr,
+                                  const char* pName);
+void RPBowResourceManagerLoad(RPBowResourceManager* pMgr);
 void RPBowCtrlInit(RPBowSoundManager* pMgr);
 void RPBowLaneResetBuffer();
 void fn_8032B3AC(RPBowGameScore* pScore);
@@ -502,24 +503,25 @@ struct RPBowLightMapView {
  * @brief Loads the archives and hands the files to the scene parts
  */
 void RPBowScene::OnLoadResource() {
-    fn_80320E00(RPBowResourceManager::sInstance);
+    RPBowResourceManagerLoad(RPBowResourceManager::sInstance);
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
     RPSysKokeshiManager::CreateLightTexture(0);
 
-    void* pLightMap =
-        fn_80320D9C(RPBowResourceManager::sInstance,
-                    "Environment/scene_Lm.plmap");
+    void* pLightMap = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "Environment/scene_Lm.plmap");
     reinterpret_cast<RPBowLightMapView*>(
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
     RPBowChallengeDataManagerSetFile(
-        mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
-                                       "GateChallengeData.bin"));
+        mpObstacleMgrs[0],
+        RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                    "GateChallengeData.bin"));
     RPBowChallengeDataManagerSetFile(
         mpObstacleMgrs[1],
-        fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
+        RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                    "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
@@ -530,27 +532,24 @@ void RPBowScene::OnLoadResource() {
     void* pTrial = mpObstacleMgrs[1]->pFile;
     mpHostIO->Register(2, "TrialData.bin", pTrial,
                        RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[1]));
-    void* pEffect =
-        fn_80320D9C(RPBowResourceManager::sInstance,
-                    "effect/sports_bowling.breff");
-    void* pTexture =
-        fn_80320D9C(RPBowResourceManager::sInstance,
-                    "effect/sports_bowling.breft");
+    void* pEffect = RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                                "effect/sports_bowling.breff");
+    void* pTexture = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "effect/sports_bowling.breft");
     getEffectCreator()->setEffectResource(pEffect, pTexture);
 
     fn_80316C7C(mpObjManager);
 
-    pModelMgr->GetLightManager(0)->SetBinary(
-        fn_80320D9C(RPBowResourceManager::sInstance,
-                    "Environment/scene_Light.plight"));
+    pModelMgr->GetLightManager(0)->SetBinary(RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "Environment/scene_Light.plight"));
 
     RPSndAudioMgr::GetInstance()->attachArchive("rp_Bow_sound.brsar", false);
     RPSndAudioMgr::GetInstance()->loadGroup(0u);
 
-    void* pFieldCol =
-        fn_80320D9C(RPBowResourceManager::sInstance, "bwg_field_col.kcl");
-    void* pField91Col =
-        fn_80320D9C(RPBowResourceManager::sInstance, "bwg_field_91_col.kcl");
+    void* pFieldCol = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "bwg_field_col.kcl");
+    void* pField91Col = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "bwg_field_91_col.kcl");
     if (mpLaneManager != NULL) {
         mpLaneManager->loadCollision(pFieldCol, pField91Col);
     }
@@ -673,7 +672,7 @@ void RPBowScene::ResetParts() {
         PinStatus status;
 
         pLane->SetPins(&status);
-        mpLaneNagitaoshi->resetPinSetterState(0);
+        mpLaneNagitaoshi->ResetPinSetter(0);
         mpLaneNagitaoshi->Reset();
     }
 
@@ -682,7 +681,7 @@ void RPBowScene::ResetParts() {
         PinStatus status;
 
         pLane->SetPins(&status);
-        mpLaneChallenge->resetPinSetterState(0);
+        mpLaneChallenge->ResetPinSetter(0);
         mpLaneChallenge->Reset();
     }
 

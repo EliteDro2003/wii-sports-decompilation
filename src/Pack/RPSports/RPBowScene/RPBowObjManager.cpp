@@ -27,7 +27,8 @@ extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
                             RPBowCamera* pCam);
 
 // Gets a file from the common archive
-extern "C" void* fn_80320D9C(RPBowResourceManager* pData, const char* pName);
+extern "C" void* RPBowResourceManagerGetFile(RPBowResourceManager* pData,
+                                             const char* pName);
 // Resets the players (in RPBowPlayer)
 extern "C" void fn_80320968(RPBowPlayer* pPlayer);
 
@@ -421,7 +422,7 @@ static inline RPGrpHandle LoadModelFile(RPGrpModelResManager* pResMgr,
                                         const char* pName) {
     return pResMgr->CreateData(
         RPGrpModelResManager::Type_ResFile,
-        fn_80320D9C(RPBowResourceManager::sInstance, pName));
+        RPBowResourceManagerGetFile(RPBowResourceManager::sInstance, pName));
 }
 
 /**
@@ -584,10 +585,10 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     RPBowField* pField = new RPBowField();
     pMgr->entities.alleyModels = pField;
 
-    void* pFieldFile =
-        fn_80320D9C(RPBowResourceManager::sInstance, "G3D/bwg_field.brres");
-    void* pField91File =
-        fn_80320D9C(RPBowResourceManager::sInstance, "G3D/bwg_field_91.brres");
+    void* pFieldFile = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "G3D/bwg_field.brres");
+    void* pField91File = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "G3D/bwg_field_91.brres");
     RPGrpHandle hField =
         pResMgr->CreateData(RPGrpModelResManager::Type_ResFile, pFieldFile);
     RPGrpHandle hField91 =
@@ -815,8 +816,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         RPBowPinsetter* pSetter = pMgr->entities.setters[i];
         RPGrpHandle hSetter = pResMgr->CreateData(
             RPGrpModelResManager::Type_ResFile,
-            fn_80320D9C(RPBowResourceManager::sInstance,
-                        "G3D/bwg_conveyer.brres"));
+            RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                        "G3D/bwg_conveyer.brres"));
         RPGrpModel* pReal =
             RPGrpModel::Construct(hSetter, "pin_conveyer", 1, 0, 0x10);
         RPGrpModel* pReflection =
@@ -829,7 +830,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                 RPGrpModelAnm::Anm_Chr, 0, hSetter, "pin_conveyer");
         }
 
-        pSetter->setModels(pReal, pReflection);
+        pSetter->SetModels(pReal, pReflection);
         SetupReflection(pReflection);
     }
 
@@ -867,8 +868,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         pMgr->entities.environmentProps[i] = pGate;
         RPGrpHandle hGate = pResMgr->CreateData(
             RPGrpModelResManager::Type_ResFile,
-            fn_80320D9C(RPBowResourceManager::sInstance,
-                        "G3D/bwg_gate.brres"));
+            RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                        "G3D/bwg_gate.brres"));
         RPGrpModel* pRealL =
             RPGrpModel::Construct(hGate, "bwg_gate_frame_L", 1, 0, 0x10);
         RPGrpModel* pRealGate =

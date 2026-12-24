@@ -127,10 +127,10 @@ struct RPBowSoundView : public RPBowSoundBase {
 };
 
 extern "C" int RPBowLaneCountFallenPins(RPBowLane* pLane);
-// RPBowLane::resetPinSetterState. The header declares its flag as u8, but the
+// RPBowLane::ResetPinSetter. The header declares its flag as u8, but the
 // code here only matches with bool.
-extern "C" void resetPinSetterState__9RPBowLaneFb(RPBowLane* pLane,
-                                                   bool isSecondThrow);
+extern "C" void ResetPinSetter__9RPBowLaneFb(RPBowLane* pLane,
+                                             bool isSecondThrow);
 
 // RPBowLaneCountFallenPins is defined as a C function in RPBowLane.cpp
 inline int RPBowSequenceStandard::CountMovingPins() {
@@ -296,8 +296,8 @@ struct RPBowGameManagerResetC {
     u8 field_0x72;                       // at 0x72
 };
 
-extern bool gGameStateFlag1_804BF9E8;
-extern bool gGameStateFlag2_804BF9E9;
+extern bool gBowShowRestingPinsetter;
+extern bool gBowHideMainPinsetter;
 
 extern "C" void RPBowRemoteSelectBalls(RPBowControllerSet* pSet);
 extern "C" void RPBowDirectorReset(RPBowGameModeState* pState);
@@ -688,8 +688,8 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     pMgr->field_0x58 = 0.0f;
     pMgr->pObjMgr->entities.balls[0]->index =
         reinterpret_cast<const int*>(pMgr->pControllers)[3];
-    gGameStateFlag2_804BF9E9 = false;
-    gGameStateFlag1_804BF9E8 = false;
+    gBowHideMainPinsetter = false;
+    gBowShowRestingPinsetter = false;
 }
 
 void RPBowSequenceStandard::EndGame() {}
@@ -1235,8 +1235,8 @@ static inline BOOL IsSplit(const PinStatus& rPins) {
  */
 void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     if (pSeq->timer == 0) {
-        gGameStateFlag2_804BF9E9 = false;
-        gGameStateFlag1_804BF9E8 = false;
+        gBowHideMainPinsetter = false;
+        gBowShowRestingPinsetter = false;
         SetCamState(pSeq->pCamera, 3);
         RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
         int player = pSeq->pScore->VF_0xC();
@@ -1247,9 +1247,9 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLanes->pLanes[0]->SetPins(&pSeq->pScore->pins);
-        resetPinSetterState__9RPBowLaneFb(
-            pSeq->pLanes->pLanes[0], fn_8032E2C4(
-            reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
+        ResetPinSetter__9RPBowLaneFb(
+            pSeq->pLanes->pLanes[0],
+            fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];
         pLane->replayCount = 0;
         pLane->replaySlot = 0;
@@ -1518,8 +1518,8 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         RPBowRollInput* pInput = pScene->pInput;
         pInput->field_0x27 = true;
         pInput->pressed = false;
-        gGameStateFlag1_804BF9E8 = true;
-        gGameStateFlag2_804BF9E9 = true;
+        gBowShowRestingPinsetter = true;
+        gBowHideMainPinsetter = true;
     }
 
     BOOL done = FALSE;
@@ -1539,14 +1539,14 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         PinStatus* pPins = &pScene->pScore->pins;
         if (pPins->getStandingPinCount() == 0) {
             if (pScene->rollCount == 1) {
-                gGameStateFlag2_804BF9E9 = false;
+                gBowHideMainPinsetter = false;
                 ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
                 SetCameraState(pScene->pCamTransform, 11);
                 pScene->rollTimer = 0;
             }
 
             if (pScene->rollCount == 2) {
-                gGameStateFlag2_804BF9E9 = true;
+                gBowHideMainPinsetter = true;
                 ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
                 SetCameraState(pScene->pCamTransform, 12);
                 pScene->rollTimer = 0;
@@ -1632,7 +1632,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
     if (pScene->timer == 0) {
         reinterpret_cast<RPSportsBaseScene*>(pScene->pSkill)
             ->SetPauseEnable(FALSE);
-        gGameStateFlag2_804BF9E9 = false;
+        gBowHideMainPinsetter = false;
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
             pScene->pSkill->pSkills->SetSkillLevel(
@@ -1671,7 +1671,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
         PinStatus status;
         pLane->SetPins(&status);
         pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
-        pScene->pLanes->pLanes[0]->resetPinSetterState(0);
+        pScene->pLanes->pLanes[0]->ResetPinSetter(0);
 
         RPBowIntroInput* pInput = pScene->pInput;
         pInput->field_0x9 = true;

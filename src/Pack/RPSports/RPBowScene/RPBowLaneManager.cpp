@@ -136,7 +136,7 @@ void RPBowLaneManager::resetLanePinsAndAnimations() {
         PinStatus status;
 
         pLane->SetPins(&status);
-        pLanes[i]->resetPinSetterState(0);
+        pLanes[i]->ResetPinSetter(0);
     }
     isPlayerLaneStopped = 0;
 }

@@ -808,7 +808,7 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
                 f32 x = mtx._03 + offset;
                 mtx._03 = x;
 
-                pInst[i].body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+                pInst[i].body.Init(10.0f, 0.5f, 1.0f, 0.0f);
                 pInst[i].body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
                 pInst[i].body.state.basisX = nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
                 pInst[i].body.state.basisY = nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
@@ -824,7 +824,7 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
 
     PinStatus pins = GetStagePins(pScene->pObstacleMgr, status, pos);
     pScene->pLane->SetPins(&pins);
-    pScene->pLane->resetPinSetterState(0);
+    pScene->pLane->ResetPinSetter(0);
     RPBowLane* pLane = pScene->pLane;
     pLane->replayCount = 0;
     pLane->replaySlot = 0;
@@ -1158,7 +1158,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
         pScene->wasBlocked = 0;
     }
 
-    pScene->pLane->resetPinSetterState(0);
+    pScene->pLane->ResetPinSetter(0);
 
     BOOL done = FALSE;
     if (pScene->keepPose) {
