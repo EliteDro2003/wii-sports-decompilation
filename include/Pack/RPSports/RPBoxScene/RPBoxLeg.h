@@ -21,7 +21,11 @@ class RPUtlRigidCollider;
 
 /**
  * @brief Leg
- * @details It stands on its foot and takes a step when the body moves away.
+ * @details Each RPBoxBoxer owns two. The rigid body is the foot, and the knee
+ * follows from the hip and the foot. The foot stands still and takes a step
+ * when its target below the body gets too far away. While one leg steps, the
+ * other has to wait until the middle of that step. Without support (the boxer
+ * is down) the leg hangs on a spring.
  */
 class RPBoxLeg : public RPBoxBodyPart {
 public:
@@ -31,17 +35,18 @@ public:
     enum EState {
         EState_Stand,
         EState_Step,
-        EState_Fall, //!< On the way to the floor
+        EState_Fall, //!< The rigid body falls to the floor
         EState_Free, //!< Does not hold the body
     };
 
     enum {
-        ELegFlag_HitOver = 1 << 1,  //!< Too far from the hip in a collision
-        ELegFlag_PoseOver = 1 << 2, //!< Too far from the hip in the pose
+        //! Was too far from the hip in a collision, not read
+        ELegFlag_HitOver = 1 << 1,
+        ELegFlag_PoseOver = 1 << 2, //!< Too far from the hip, not read
         ELegFlag_Floor = 1 << 4,    //!< Touched the floor in the last frame
         ELegFlag_Support = 1 << 5,  //!< Holds the body
         ELegFlag_CanStep = 1 << 6,  //!< The other leg may take a step
-        ELegFlag_Blend = 1 << 7,    //!< Keeps some of the simulation
+        ELegFlag_Blend = 1 << 7,    //!< An animation moves it, no new steps
     };
 
 public:
@@ -67,20 +72,10 @@ public:
     f32 GetRatio() const {
         return unk190;
     }
-    /**
-     * @brief Sets whether the leg holds the body
-     */
     void SetSupport(BOOL support);
-
-    /**
-     * @brief Sets the blend ratio when the boxer gets up (guess)
-     */
-    void SetGetUpRatio(f32 ratio);
+    void SetFootBlendRatio(f32 ratio);
 
 private:
-    /**
-     * @brief Calculates the matrices of the thigh and the shin
-     */
     void CalcJointMtx();
 
     inline BOOL CalcJoints(nw4r::math::VEC3* pHip, nw4r::math::VEC3* pKnee,
@@ -98,9 +93,9 @@ public:
 
     /**
      * @brief Collider of one sphere of a rigid body
-     * @details NOTE: The members are set before the virtual table, so they are in
-     * a base class. Its own table is not in the game.
      */
+    // MATCH: The members have to be in a base class, because they are set
+    // before the virtual table.
     class SphereCollider : public RPUtlCollider {
     public:
         SphereCollider(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg, u8 no)
@@ -118,7 +113,7 @@ public:
     protected:
         RPUtlRigidCollider* mpRigid; // at 0x60
         RPBoxLeg* mpLeg;             // at 0x64
-        u8 mNo;                      // at 0x68
+        u8 mNo;                      // at 0x68, index of the sphere
     };
 
     /**
@@ -139,34 +134,39 @@ public:
 public:
     char unk170[0x17C - 0x170];
     RPUtlRigidCollider* mpRigid;        // at 0x17C, same as mpRigidBody
-    f32 unk180;                         // at 0x180
-    f32 mStepRatio;                     // at 0x184
-    f32 mStepSpeed;                     // at 0x188
+    f32 unk180;                         // at 0x180, set to 0, not read
+    f32 mStepRatio;                     // at 0x184, progress, 0 to 1
+    f32 mStepSpeed;                     // at 0x188, progress per frame
     f32 mStepHeight;                    // at 0x18C
-    f32 unk190;                         // at 0x190
-    f32 unk194;                         // at 0x194
-    f32 mToe;                           // at 0x198, tilt of the foot
+    f32 unk190;                         // at 0x190, always 1, see GetRatio
+    f32 unk194;                         // at 0x194, set to 0, not read
+    //! How much a step raises the body, see RPBoxPosture::RaiseHeight. It is
+    //! negative early in a step, which has no effect.
+    f32 mBodyRise;                      // at 0x198
     char unk19C[0x1A0 - 0x19C];
-    f32 mStepToe;                       // at 0x1A0, most tilt in a step
-    f32 mPush;                          // at 0x1A4, strength of the last hit
+    f32 mStepBodyRise;                  // at 0x1A0, about the most mBodyRise
+    //! Strength with which the foot landed in this frame, 0 to 1. RPBoxEffect
+    //! plays the sound of the step with it.
+    f32 mLandPower;                     // at 0x1A4
     nw4r::math::VEC3 mPos;              // at 0x1A8, foot
-    nw4r::math::VEC3 mLastPos;          // at 0x1B4
+    nw4r::math::VEC3 mLastPos;          // at 0x1B4, foot in the last frame
     nw4r::math::VEC3 mUp;               // at 0x1C0, axes of the foot
     nw4r::math::VEC3 mFront;            // at 0x1CC
-    nw4r::math::VEC3 unk1D8;            // at 0x1D8
-    nw4r::math::VEC3 mKneeDir;          // at 0x1E4
-    nw4r::math::VEC3 mStandPos;         // at 0x1F0, heel
-    nw4r::math::VEC3 mStandToe;         // at 0x1FC
-    nw4r::math::VEC3 unk208;            // at 0x208, from the heel to the toe
-    nw4r::math::VEC3 unk214;            // at 0x214, same with length 1
+    nw4r::math::VEC3 unk1D8;            // at 0x1D8, zero, not read
+    nw4r::math::VEC3 mKneeDir;          // at 0x1E4, where the knee points
+    nw4r::math::VEC3 mStandPos;         // at 0x1F0, where the foot stands
+    nw4r::math::VEC3 mStandToe;         // at 0x1FC, where the toe stands
+    //! From mStandPos to mStandToe, only set by Reset and not read
+    nw4r::math::VEC3 mFootVec;          // at 0x208
+    nw4r::math::VEC3 mFootDir;          // at 0x214, same with length 1
     nw4r::math::VEC3 mStepStart;        // at 0x220
     nw4r::math::VEC3 mTarget;           // at 0x22C, where the foot should be
-    nw4r::math::VEC3 unk238;            // at 0x238
-    nw4r::math::VEC3 unk244;            // at 0x244
-    nw4r::math::VEC3 mMove;             // at 0x250, in the last frame
+    nw4r::math::VEC3 unk238;            // at 0x238, first position, not read
+    nw4r::math::VEC3 unk244;            // at 0x244, first position, not read
+    nw4r::math::VEC3 mMove;             // at 0x250, since the last frame
     RPBoxMtxComplementer mThighMtx;     // at 0x25C
     RPBoxMtxComplementer mShinMtx;      // at 0x2F8
-    u32 mLegFlags;                      // at 0x394
+    u32 mLegFlags;                      // at 0x394, see ELegFlag_Floor
 };
 
 //! @}

@@ -14,7 +14,14 @@ struct PinMatrixPair {
     nw4r::math::MTX34 reflectionMtx;  // offset 0x30, size 0x30
 };
 
-class RPBowPinModelNagitaoshi : public RPBowDebugObject, public IRPGrpModelCallback {
+/**
+ * @brief The models of the 91 pins of the Power Throws training and of their
+ * reflections in the floor
+ * @details RPBowObjManager owns it. It works like RPBowPinModel, but does not
+ * check whether a pin is in view, and casts no shadow.
+ */
+class RPBowPinModelNagitaoshi : public RPBowDebugObject,
+                                public IRPGrpModelCallback {
 public:
     virtual ~RPBowPinModelNagitaoshi();
     // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
@@ -28,7 +35,8 @@ public:
     virtual void Reset();
     virtual void Draw(nw4r::math::MTX34* pViewMtx);
     virtual void Update();
-    void transformMatrix(int pinIndex, const nw4r::math::MTX34* pMtx, f32 yOffset);
+    void transformMatrix(int pinIndex, const nw4r::math::MTX34* pMtx,
+                         f32 yOffset);
     void clearMatrices(int startIndex);
 };
 

@@ -85,9 +85,9 @@ BOOL RPBsbVsScore2D::VF_0x18() {
     }
     }
 
-    mpCounts[ECount_Ball]->Start(mpScore->unk8);
-    mpCounts[ECount_Strike]->Start(mpScore->unk4);
-    mpCounts[ECount_Out]->Start(mpScore->unkC);
+    mpCounts[ECount_Ball]->Start(mpScore->mBallNum);
+    mpCounts[ECount_Strike]->Start(mpScore->mStrikeNum);
+    mpCounts[ECount_Out]->Start(mpScore->mOutNum);
 
     mpCounts[ECount_Ball]->mDelay = COUNT_DELAY;
     mpCounts[ECount_Strike]->mDelay = COUNT_DELAY;

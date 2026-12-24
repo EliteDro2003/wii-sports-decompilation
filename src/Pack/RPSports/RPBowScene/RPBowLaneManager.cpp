@@ -67,8 +67,8 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit,
     }
 }
 
-// RPBowCollisionLane.cpp: loads the collision meshes of a lane
-void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
+// RPBowKColManager.cpp: creates the collision meshes of a lane
+void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 //! Number of pins on a lane
 static const int PIN_NUM = 10;
@@ -120,7 +120,7 @@ void RPBowLaneManager::resetLanes() {
  */
 void RPBowLaneManager::loadCollision(void* pFieldCol, void* pField91Col) {
     for (int i = 0; i < LANE_NUM; i++) {
-        fn_803295D0(pLanes[i]->pLaneBvhData, pFieldCol, pField91Col);
+        RPBowKColManagerInit(pLanes[i]->pLaneBvhData, pFieldCol, pField91Col);
     }
     isInitialized = 1;
 }
@@ -136,7 +136,7 @@ void RPBowLaneManager::resetLanePinsAndAnimations() {
         PinStatus status;
 
         pLane->SetPins(&status);
-        pLanes[i]->resetPinSetterState(0);
+        pLanes[i]->ResetPinSetter(0);
     }
     isPlayerLaneStopped = 0;
 }
@@ -186,10 +186,10 @@ void RPBowLaneManager::updatePinModels(RPBowCamera* pCamera,
 
     nw4r::math::MTX34* pMtx;
     nw4r::math::MTX34* pResultMtx =
-        pObjectManager->processCamera(pProjection, pCamera);
+        pObjectManager->updateClipper(pProjection, pCamera);
 
     for (int i = 0; i < LANE_NUM; i++) {
-        RPBowPinModel* pPinModel = pObjectManager->entities.pinManagers[i];
+        RPBowPinModel* pPinModel = pObjectManager->entities.pPins[i];
         int validCount = 0;
 
         // The model gets only the active pins, without gaps
@@ -242,7 +242,7 @@ void RPBowLaneManager::updateBallsMdl(RPBowObjManager* pObjectManager) {
             mtx._23 = 9999.0f;
         }
 
-        float radius = gBowlingPhysicsData.field_110;
+        float radius = gBowlingPhysicsData.ballRadius;
         pBall->mtx = mtx;
         pBall->radius = radius;
     }

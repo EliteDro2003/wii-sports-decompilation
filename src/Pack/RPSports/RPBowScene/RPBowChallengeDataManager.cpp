@@ -200,7 +200,7 @@ void RPBowChallengeDataManager::resetLaneObstacles(u32 stage, u32 isRightHand,
         pState->active = 0;
 
         if (pObstacleDef->scale > MIN_SCALE) {
-            pState->body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+            pState->body.Init(10.0f, 0.5f, 1.0f, 0.0f);
             f32 posZ = -pObstacleDef->offsetZ;
             f32 offsetX = (isRightHand != 0) ? (pObstacleDef->offsetX)
                                              : (-pObstacleDef->offsetX);

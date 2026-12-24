@@ -15,9 +15,23 @@ class RPSysKokeshiIcon;
 // guesses.
 
 /**
- * @brief Layout of the table with the runs of every inning
+ * @brief Table with the runs of every inning at the end of a match
+ * @details RPBsbSequenceVs owns it, opens it after the match and waits for
+ * IsEnd. RPSportsWipeText3D draws the 3D score that belongs to it. Both stay
+ * until the player presses the A Button.
  */
 class RPBsbLytGameResult : public RPUtlLyt {
+public:
+    /**
+     * @brief Steps of the display (mStep)
+     */
+    enum EStep {
+        EStep_OpenButton,
+        EStep_WaitButton,
+        EStep_Close,
+        EStep_End
+    };
+
 public:
     RPBsbLytGameResult();
     virtual ~RPBsbLytGameResult(); // at 0x8
@@ -40,8 +54,8 @@ private:
     void OpenButton();
 
 public:
-    f32 mTimer;                   // at 0x2C
-    int mStep;                    // at 0x30
+    f32 mTimer;                   // at 0x2C, in frames
+    int mStep;                    // at 0x30, EStep
     RPSysKokeshiIcon* mpIcons[2]; // at 0x34, from RPBsbLytVsGame
 };
 

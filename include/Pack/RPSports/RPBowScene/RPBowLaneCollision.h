@@ -24,7 +24,7 @@ struct RPBowLaneHit {
     enum EType {
         EType_Boards = 0,
         EType_Gutter = 1,
-        EType_Wall = 2, //!< Walls of Power Throws
+        EType_Wall = 2, //!< Walls beside the pins, walls of Power Throws
         EType_BackWall = 3,
         EType_PitFloor = 5,  //!< The floor behind the lane
         EType_BackSlope = 6, //!< gBackSlopes
@@ -38,7 +38,8 @@ struct RPBowLaneHit {
 };
 
 /**
- * @brief The result of the sphere test against one triangle, fn_803349E0
+ * @brief The result of the sphere test against one triangle,
+ * RPBowKColTestTriangle
  */
 struct RPBowWallContact {
     nw4r::math::VEC3 pos;    // at 0x0
@@ -110,15 +111,17 @@ extern "C" {
 void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
 
 // RPBowRigid.cpp: pushes a body, and includes a delta in its inner or outer box
-void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
-                 const nw4r::math::VEC3& rForce, f32 scale, int linear,
-                 int angular);
-void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
-void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
+void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
+                    const nw4r::math::VEC3& rForce, f32 scale, int linear,
+                    int angular);
+void RPBowRigidAddMove(RPBowBoundsPair* pBounds,
+                       const nw4r::math::VEC3& rPoint);
+void RPBowRigidAddVelocity(RPBowBoundsPair* pBounds,
+                           const nw4r::math::VEC3& rPoint);
 
 // RPBowPin.cpp: gets one of the pin's eight collision spheres
-void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
-                 f32* pValue, nw4r::math::VEC3* pVec2);
+void RPBowPinGetSphere(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
+                       f32* pValue, nw4r::math::VEC3* pVec2);
 
 // RPBowLane.cpp
 bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
@@ -134,18 +137,21 @@ void fn_80316070(void* pSound, int type, f32 strength);
 
 // RPBowKColManager.cpp: the contacts of a sphere with the mesh of the Power
 // Throws lane, and with the mesh of the other lanes
-int fn_80329480(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
-                const nw4r::math::VEC3* pPos, f32 radius, f32 width);
-int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
-                const nw4r::math::VEC3* pPos, BOOL allowType3,
-                BOOL useAltQuery, f32 radius);
+int RPBowKColManagerCheckPowerThrows(LaneBvhData* pBvhData, RPBowLaneHit* pOut,
+                                     int maxHits, const nw4r::math::VEC3* pPos,
+                                     f32 radius, f32 width);
+int RPBowKColManagerCheckLane(LaneBvhData* pBvhData, RPBowLaneHit* pOut,
+                              int maxHits, const nw4r::math::VEC3* pPos,
+                              BOOL useBackWall, BOOL isWide, f32 radius);
 
 // RPBowKCol.cpp: tests a sphere against one triangle
-BOOL fn_803349E0(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
-                 const nw4r::math::VEC3* pVertex,
-                 const nw4r::math::VEC3* pFace, const nw4r::math::VEC3* pEdge0,
-                 const nw4r::math::VEC3* pEdge1,
-                 const nw4r::math::VEC3* pEdge2, f32 radius, f32 height);
+BOOL RPBowKColTestTriangle(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
+                           const nw4r::math::VEC3* pVertex,
+                           const nw4r::math::VEC3* pFace,
+                           const nw4r::math::VEC3* pEdge0,
+                           const nw4r::math::VEC3* pEdge2,
+                           const nw4r::math::VEC3* pEdge1, f32 radius,
+                           f32 height);
 }
 
 static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
@@ -169,8 +175,8 @@ struct RPBowPoint : public nw4r::math::VEC3 {
     }
 };
 
-static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
-    return pPin->pinVecs;
+static inline PinSphere* GetPinVecs(PinPhysicsBody* pPin) {
+    return pPin->spheres;
 }
 
 static inline void SetContactPlane(ThrowPosState_A* pContact,
