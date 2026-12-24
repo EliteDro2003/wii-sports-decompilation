@@ -53,7 +53,7 @@ public:
     void SetPriority(u8 priority) {
         RPGrpModel* pModel = mpModel;
         pModel->SetPriorityOpa(priority);
-        pModel->SetUnk4(priority);
+        pModel->SetPriorityXlu(priority);
     }
 
     /**

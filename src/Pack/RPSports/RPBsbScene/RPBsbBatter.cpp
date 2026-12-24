@@ -361,8 +361,8 @@ void RPBsbBat::Create() {
 void RPBsbBat::Reset() {
     RPUtlMath::Identity(&mMtx);
     RPUtlMath::Identity(&mEffectMtx);
-    mpModel->SetUnk3(12);
-    mpModel->SetUnk4(12);
+    mpModel->SetPriorityOpa(12);
+    mpModel->SetPriorityXlu(12);
 }
 
 /**

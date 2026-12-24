@@ -173,7 +173,7 @@ void RPGrpModelG3D::ExecCallback_CALC_MAT(nw4r::g3d::ScnObj::Timing timing,
                                           nw4r::g3d::ScnObj* /* pObj */,
                                           u32 /* param */, void* /* pInfo */) {
 
-    if (!(unkFlag & 0x40)) {
+    if (!(mOptionFlags & 0x40)) {
         if (timing & nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
             CalcMaterial();
         }

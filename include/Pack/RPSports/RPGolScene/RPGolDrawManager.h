@@ -36,8 +36,8 @@ public:
 
     /**
      * @name Draw priorities of the opaque materials of a model
-     * @details Values of RPGrpModel::SetUnk3. In a draw group, lower values are
-     * drawn first.
+     * @details Values of RPGrpModel::SetPriorityOpa. In a draw group, lower
+     * values are drawn first.
      */
     /**@{*/
     static const u8 OPA_FIELD;
@@ -48,7 +48,8 @@ public:
 
     /**
      * @name Draw priorities of the translucent materials of a model
-     * @details Values of RPGrpModel::SetUnk4. Lower values are drawn first.
+     * @details Values of RPGrpModel::SetPriorityXlu. Lower values are drawn
+     * first.
      */
     /**@{*/
     static const u8 XLU_TARGET_WATER;

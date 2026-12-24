@@ -314,8 +314,8 @@ void RPBsbJudgeSequence::CalcHit() {
     }
 
     if (flags & RPBsbJudge::cFlag_0x200000) {
-        pCamera0->unk20D = true;
-        pCamera1->unk20D = true;
+        pCamera0->mIsBallOutside = true;
+        pCamera1->mIsBallOutside = true;
     }
 
     mTimer += mFrameStep;
@@ -407,8 +407,8 @@ void RPBsbJudgeSequence::EnterResult() {
 
     if (flags & RPBsbJudge::cFlag_Homerun) {
         pField->unk58 = 1.0f;
-        pCamera0->unk20D = true;
-        pCamera1->unk20D = true;
+        pCamera0->mIsBallOutside = true;
+        pCamera1->mIsBallOutside = true;
         pSequence->StartTextHomerun0();
         pSequence->StartHomerunSound(FALSE);
         pSequence->StartSound(0x33);
@@ -416,8 +416,8 @@ void RPBsbJudgeSequence::EnterResult() {
         mTimer = 180.0f;
     } else if (flags & RPBsbJudge::cFlag_BigHomerun) {
         pField->unk58 = 1.0f;
-        pCamera0->unk20D = true;
-        pCamera1->unk20D = true;
+        pCamera0->mIsBallOutside = true;
+        pCamera1->mIsBallOutside = true;
         pSequence->StartTextHomerun1();
         pDrawManager->SetScreenEnable(true, false);
         pSequence->StartHomerunSound(TRUE);

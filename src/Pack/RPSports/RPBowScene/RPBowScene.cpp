@@ -255,7 +255,7 @@ void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
 void fn_80320E00(RPBowResourceManager* pMgr);
 void fn_80323228(RPBowSoundManager* pMgr);
-void fn_80327E50();
+void RPBowLaneResetBuffer();
 void fn_8032B3AC(RPBowGameScore* pScore);
 void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
@@ -274,9 +274,9 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowStageScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
 void fn_8033AC68(RPBowLaneNagitaoshi* pLane, RPBowPinsetter* pPinSetter);
-int fn_80340C34(RPBowObstacleMgr* pMgr);
-void fn_80341390(RPBowObstacleMgr* pMgr, void* pFile);
-void fn_80342D60(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
+int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
+void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
+void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
 void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
@@ -299,18 +299,18 @@ void fn_8034FBE8(RPBowLayoutManager* pMgr, u8 scene0, u8 scene1,
 /**
  * @brief Sets the two epsilon limits and clears the two values after them
  */
-LaneContextSubClassA::LaneContextSubClassA() {
-    unkFloats[4] = 1.1920929e-7f;
-    unkFloats[5] = 1.1920929e-7f;
-    unkFloats[6] = 0.0f;
-    unkFloats[7] = 0.0f;
+RPBowBallSnapshot::RPBowBallSnapshot() {
+    values[4] = 1.1920929e-7f;
+    values[5] = 1.1920929e-7f;
+    values[6] = 0.0f;
+    values[7] = 0.0f;
 }
 
-LaneContextSubClassA::~LaneContextSubClassA() {}
+RPBowBallSnapshot::~RPBowBallSnapshot() {}
 
-LaneContextSubClassB::LaneContextSubClassB() {}
+RPBowThrowSnapshot::RPBowThrowSnapshot() {}
 
-LaneContextSubClassB::~LaneContextSubClassB() {}
+RPBowThrowSnapshot::~RPBowThrowSnapshot() {}
 
 /**
  * @brief Sets the reverb that fits the output mode
@@ -440,7 +440,7 @@ void RPBowScene::OnConfigure() {
     mpLaneManager = NULL;
     mpLaneNagitaoshi = NULL;
     mpLaneChallenge = NULL;
-    fn_80327E50();
+    RPBowLaneResetBuffer();
 
     if (!isTraining) {
         mpLaneManager = new RPBowLaneManager();
@@ -450,7 +450,7 @@ void RPBowScene::OnConfigure() {
         fn_8033AC68(mpLaneNagitaoshi, mpObjManager->entities.setters[0]);
 
         mpLaneChallenge = new RPBowLaneChallenge();
-        fn_80342D60(mpLaneChallenge, mpObjManager->entities.setters[0]);
+        RPBowLaneChallengeInit(mpLaneChallenge, mpObjManager->entities.setters[0]);
     }
 
     mpNpcManager = new RPBowNPCManager();
@@ -511,20 +511,22 @@ void RPBowScene::OnLoadResource() {
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
-    fn_80341390(mpObstacleMgrs[0],
-                fn_80320D9C(RPBowResourceManager::sInstance, "GateChallengeData.bin"));
-    fn_80341390(mpObstacleMgrs[1],
-                fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
+                                       "GateChallengeData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[1],
+        fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
                        RPBowResourceManager::sInstance->pGlobalFile, 0x2BE4);
-    void* pGate = mpObstacleMgrs[0]->unkPointers[1];
+    void* pGate = mpObstacleMgrs[0]->pFile;
     mpHostIO->Register(1, "GateChallengeData.bin", pGate,
-                       fn_80340C34(mpObstacleMgrs[0]));
-    void* pTrial = mpObstacleMgrs[1]->unkPointers[1];
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[0]));
+    void* pTrial = mpObstacleMgrs[1]->pFile;
     mpHostIO->Register(2, "TrialData.bin", pTrial,
-                       fn_80340C34(mpObstacleMgrs[1]));
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[1]));
     void* pEffect =
         fn_80320D9C(RPBowResourceManager::sInstance,
                     "effect/sports_bowling.breff");
@@ -666,18 +668,18 @@ void RPBowScene::ResetParts() {
         RPBowLane* pLane = mpLaneNagitaoshi;
         PinStatus status;
 
-        pLane->fn_80327330(&status);
+        pLane->SetPins(&status);
         mpLaneNagitaoshi->resetPinSetterState(0);
-        mpLaneNagitaoshi->fn_803277B4();
+        mpLaneNagitaoshi->Reset();
     }
 
     if (mpLaneChallenge != NULL) {
         RPBowLane* pLane = mpLaneChallenge;
         PinStatus status;
 
-        pLane->fn_80327330(&status);
+        pLane->SetPins(&status);
         mpLaneChallenge->resetPinSetterState(0);
-        mpLaneChallenge->fn_803277B4();
+        mpLaneChallenge->Reset();
     }
 
     if (mpLaneManager != NULL) {

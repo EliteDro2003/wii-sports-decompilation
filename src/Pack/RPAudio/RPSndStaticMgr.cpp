@@ -40,7 +40,8 @@ bool RPSndStaticMgr::setupArchive() {
 }
 
 /**
- * @brief Updates the state of the sound player
+ * @brief Starts the waiting sounds whose remote speaker is ready, and updates
+ * the sound player
  */
 void RPSndStaticMgr::calc() {
     for (int i = 0; i < RP_MAX_CONTROLLERS; i++) {
@@ -68,7 +69,7 @@ void RPSndStaticMgr::calc() {
 
 /**
  * @brief Starts a sound effect through the main output and the specified
- * player's remote output
+ * player's remote output, or lets it wait until the remote speaker is ready
  *
  * @param id Sound effect ID
  * @param player Player index
@@ -94,10 +95,14 @@ void RPSndStaticMgr::startSe(u32 id, s32 player) {
 }
 
 /**
- * @brief Configures the main and remote output volumes for the specified
- * sound
+ * @brief Applies the output volumes from the archive to the current sound
  *
- * @param playerFlag Player output line flags
+ * The user parameter of the sound holds three volumes (127 is full volume):
+ * remote speaker (bits 24 to 31), main output (bits 16 to 22) and main output
+ * when the remote speakers are muted (bits 8 to 14). A sound without the first
+ * two keeps its defaults.
+ *
+ * @param playerFlag Players that hear the sound on their remote (one bit each)
  */
 void RPSndStaticMgr::setRemoteSend(u32 playerFlag) {
     if (!mSoundHandle.IsAttachedSound()) {
@@ -109,11 +114,10 @@ void RPSndStaticMgr::setRemoteSend(u32 playerFlag) {
         return;
     }
 
-    // clang-format off
-    f32 mainOut =   static_cast<f32>(param >> 16 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
-    f32 muteOut =   static_cast<f32>(param >> 8  & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
-    f32 remoteOut = static_cast<f32>(param >> 24)        / WPAD_MAX_SPEAKER_VOLUME;
-    // clang-format on
+    f32 mainOut =
+        static_cast<f32>(param >> 16 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
+    f32 muteOut = static_cast<f32>(param >> 8 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
+    f32 remoteOut = static_cast<f32>(param >> 24) / WPAD_MAX_SPEAKER_VOLUME;
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)
         ->setRemoteSend(&mSoundHandle, playerFlag, mainOut, remoteOut, muteOut);

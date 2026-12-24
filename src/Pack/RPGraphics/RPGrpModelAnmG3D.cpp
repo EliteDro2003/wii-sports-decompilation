@@ -1,15 +1,31 @@
 #include <Pack/RPGraphics/RPGrpModelAnmImplement.h>
 
-// The original has RPGrpModelAnmImplement's vtable in the middle of the .data
-// that these functions share with RPGrpModelAnmImplement.cpp. MWCC puts vtables
-// after a file's jump tables, so this is a separate file. Its name is a guess.
+// The rest of RPGrpModelAnmG3D is in RPGrpModelAnmImplement.cpp. The name of
+// this file is a guess.
+// MATCH: The two files have to be separate. The vtable of the class lies
+// between the jump tables of both, and MWCC puts it after all jump tables of a
+// file.
 
+/**
+ * @brief Registers an animation from a resource file, by its name
+ *
+ * @bug Anm_6 and Anm_7 write to the list of Anm_Vis. Their own lists stay
+ * empty, so starting such an animation would crash. The game does not use these
+ * types.
+ *
+ * @param anm Animation type
+ * @param idx Index that the animation gets
+ * @param handle Handle of a Type_ResFile resource
+ * @param pName Name of the animation in the file
+ */
 template <>
 void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
                                          RPGrpHandle handle,
                                          const char* pName, u32 /* arg4 */) {
     InternalRegist(anm, idx);
 
+    // Look up the resource, create its animation object and bind it to the
+    // model
     switch (anm) {
     case Anm_Chr: {
         const nw4r::g3d::ResAnmChr chr =
@@ -91,11 +107,25 @@ void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
     }
 }
 
+/**
+ * @brief Registers an animation from a resource file, by its index
+ *
+ * @bug Anm_6 and Anm_7 write to the list of Anm_Vis. Their own lists stay
+ * empty, so starting such an animation would crash. The game does not use these
+ * types.
+ *
+ * @param anm Animation type
+ * @param idx Index that the animation gets
+ * @param handle Handle of a Type_ResFile resource
+ * @param id Index of the animation among those of its type in the file
+ */
 template <>
 void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
                                          RPGrpHandle handle, u32 id) {
     InternalRegist(anm, idx);
 
+    // Look up the resource, create its animation object and bind it to the
+    // model
     switch (anm) {
     case Anm_Chr: {
         const nw4r::g3d::ResAnmChr chr =
@@ -178,6 +208,9 @@ void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
 template <>
 RPGrpModelAnmG3D::~RPGrpModelAnmImplement() {}
 
+/**
+ * @brief Clears the animation lists (for the constructor)
+ */
 template <>
 void RPGrpModelAnmG3D::Init() {
     mppAnmObjChrRes = NULL;
@@ -197,6 +230,12 @@ void RPGrpModelAnmG3D::Init() {
     mpShpBlendInfo = NULL;
 }
 
+/**
+ * @brief Takes over the list for the animations of a type
+ *
+ * @param anm Animation type
+ * @param ppAnmObjs List of animation objects, still empty
+ */
 template <>
 void RPGrpModelAnmG3D::SetAnmObj(Anm anm, nw4r::g3d::AnmObj** ppAnmObjs) {
     switch (anm) {
@@ -254,6 +293,12 @@ void RPGrpModelAnmG3D::SetAnmObj(Anm anm, nw4r::g3d::AnmObj** ppAnmObjs) {
     InternalSetAnmObj(anm);
 }
 
+/**
+ * @brief Gets an animation object
+ *
+ * @param anm Animation type
+ * @param idx Animation index
+ */
 template <>
 nw4r::g3d::AnmObj* RPGrpModelAnmG3D::InternalGetAnmObj(Anm anm,
                                                        AnmIdx idx) const {

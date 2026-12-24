@@ -603,8 +603,8 @@ void RPBoxField::CollideSphere(RPUtlCollider* pCollider) {
 }
 
 void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
-    RPUtlCollider::Collide(pBoxer->unkE0->mpCollider, mpFloor, 1.0f);
-    pBoxer->unkE4->mpRigid->Collide(mpFloor, 1.0f);
+    RPUtlCollider::Collide(pBoxer->mpHead->mpCollider, mpFloor, 1.0f);
+    pBoxer->mpBody->mpRigid->Collide(mpFloor, 1.0f);
 
     for (int i = 0; i < 2; i++) {
         RPUtlCollider::Collide(pBoxer->mpArms[i]->mpCollider, mpFloor, 1.0f);
@@ -619,11 +619,11 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
         RPUtlCollider collider;
         collider.ResetHit();
 
-        collider.SetPos(pBoxer->unkE4->unk140->mPos);
+        collider.SetPos(pBoxer->mpBody->mpRigidBody->mPos);
         collider.SetRadius(3.0f);
         CollideRope(&collider);
 
-        collider.SetPos(pBoxer->unkE0->unk140->mPos);
+        collider.SetPos(pBoxer->mpHead->mpRigidBody->mPos);
         collider.SetRadius(2.0f);
         CollideRope(&collider);
 
@@ -631,7 +631,7 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
             nw4r::math::VEC3 push;
             collider.GetPush(&push);
 
-            RPUtlRigidCollider* pRigid = pBoxer->unkE4->mpRigid;
+            RPUtlRigidCollider* pRigid = pBoxer->mpBody->mpRigid;
             pRigid->AddPush(push);
             pBoxer->mpPosture->Push(pBoxer, &push);
         }
@@ -749,8 +749,8 @@ void RPBoxField::VF_0x10() {
         mpModels[i]->SetDrawGroup(0);
     }
 
-    mpModels[EModel_Hall]->SetUnk3(14);
-    mpModels[EModel_Hall]->SetUnk4(14);
+    mpModels[EModel_Hall]->SetPriorityOpa(14);
+    mpModels[EModel_Hall]->SetPriorityXlu(14);
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_TexSrt, 2);
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
@@ -762,8 +762,8 @@ void RPBoxField::VF_0x10() {
     mpModels[EModel_Hall]->GetModelAnm()->RegistFromResFile(
         RPGrpModelAnm::Anm_TexPat, 0, handle, "box_hall");
 
-    mpModels[EModel_Light]->SetUnk3(1);
-    mpModels[EModel_Light]->SetUnk4(1);
+    mpModels[EModel_Light]->SetPriorityOpa(1);
+    mpModels[EModel_Light]->SetPriorityXlu(1);
     mpModels[EModel_Light]->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_TexSrt, 1);
     mpModels[EModel_Light]->GetModelAnm()->RegistFromResFile(
@@ -781,8 +781,8 @@ void RPBoxField::VF_0x10() {
     for (int i = EModel_Gym; i < EModel_Max; i++) {
         mpModels[i] = RPGrpModel::Construct(
             mHandles[EType_Gym], sGymModelNames[i - EModel_Gym], 3, 0, 0);
-        mpModels[i]->SetUnk3(14);
-        mpModels[i]->SetUnk4(2);
+        mpModels[i]->SetPriorityOpa(14);
+        mpModels[i]->SetPriorityXlu(2);
     }
 }
 

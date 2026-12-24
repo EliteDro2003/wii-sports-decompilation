@@ -341,7 +341,7 @@ void RPGolPlayerManager::UpdateLayout() {
     pArg->mClub = RPGolClubManager::GetInstance()->GetClubType();
     pArg->mIsMapVisible = !RPGolFieldManager::GetInstance()->IsMapHidden();
 
-    if (RPGolConfig::IsDebugMode()) {
+    if (RPGolConfig::IsHideInfo()) {
         pArg->mIsHideMap = true;
     }
 }
@@ -449,7 +449,7 @@ void RPGolPlayerManager::SetupExplain() {
         }
     }
 
-    if (RPGolConfig::IsDebugMode()) {
+    if (RPGolConfig::IsHideInfo()) {
         unk4F0 = false;
         return;
     }

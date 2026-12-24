@@ -10,7 +10,7 @@ static const char* sModelName2 = "glf_sky2";
 
 void RPGolSky::Create(Placement* pPlacement, int unused) {
     const char* pName;
-    if (RPGolConfig::IsFieldType3()) {
+    if (RPGolConfig::IsSky2Field()) {
         pName = sModelName2;
     } else {
         pName = sModelName;
@@ -21,5 +21,5 @@ void RPGolSky::Create(Placement* pPlacement, int unused) {
 
     Construct(pPlacement, unused, handle, pName, 0, 0, 1, 0, 0);
     RegistAnim(handle, RPGrpModelAnm::Anm_Chr, pName, true);
-    mpModel->SetUnk4(RPGolDrawManager::XLU_SKY);
+    mpModel->SetPriorityXlu(RPGolDrawManager::XLU_SKY);
 }

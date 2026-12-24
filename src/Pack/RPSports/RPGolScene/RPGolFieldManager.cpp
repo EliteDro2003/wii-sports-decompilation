@@ -303,7 +303,7 @@ void RPGolFieldManager::LoadModels() {
         GetCourseFile(), RPGolResourceManager::EArchive_GameStage);
     const char* pName = GetCourseModel();
     mpCourse->Construct(handle, pName, 0, 0, 1, 0, 0, 1);
-    mpCourse->GetModel()->SetUnk3(RPGolDrawManager::OPA_FIELD);
+    mpCourse->GetModel()->SetPriorityOpa(RPGolDrawManager::OPA_FIELD);
     if (pResManager->HasFile<RPGrpModelResManager::Type_ResAnmTexSrt>(handle,
                                                                       pName)) {
         mpCourse->RegistAnim(handle, RPGrpModelAnm::Anm_TexSrt, pName, true);
@@ -318,7 +318,7 @@ void RPGolFieldManager::LoadModels() {
     }
 
     // UpdateGrid() and SetupCupGrid() place these pictures on the green
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         GetGreenMaterial(mpCourse)->SetManualMapMode(EFFECT_MTX_GRID);
         GetGreenMaterial(mpCourse)->SetManualMapMode(EFFECT_MTX_CUP);
     }
@@ -385,7 +385,7 @@ void RPGolFieldManager::LoadModels() {
         mpMapTree = NULL;
     }
 
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         GetGreenMaterial(mpMap)->SetManualMapMode(EFFECT_MTX_GRID);
         GetGreenMaterial(mpMap)->SetManualMapMode(EFFECT_MTX_CUP);
     }
@@ -395,7 +395,7 @@ void RPGolFieldManager::LoadModels() {
  * @brief Empties the shadows. The models add themselves again in CalcModel()
  */
 void RPGolFieldManager::PreCalc() {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         for (int i = 0; i < SHADOW_NUM; i++) {
             mpShadows[i]->ResetList();
         }
@@ -747,7 +747,7 @@ static inline void SetupShadow(RPGrpShadowTexture*& rpShadow) {
  * Each one takes the place of a texture of the course model.
  */
 void RPGolFieldManager::CreateShadowTextures() {
-    if (!RPGolConfig::fn_8029D970()) {
+    if (!RPGolConfig::IsTexProjectionEnabled()) {
         return;
     }
 
@@ -764,7 +764,7 @@ void RPGolFieldManager::CreateShadowTextures() {
         rpShadow->Replace(mpCourse->GetModel(), sShadowNames[i]);
     }
 
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         mpCourse->SetTevKColor(3, sShadowColor);
 
         for (int i = 0; i < SHADOW_NUM; i++) {
@@ -976,7 +976,7 @@ void RPGolFieldManager::DrawOpa() {
  */
 void RPGolFieldManager::AddShadowModel(int idx, RPGrpModel* pModel,
                                        BOOL useMaterial) {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         RPGrpShadowTexture* pShadow = GetInstance()->mpShadows[idx];
         if (useMaterial) {
             pShadow->AddModelUseMaterial(pModel, 1.0f);
@@ -993,7 +993,7 @@ void RPGolFieldManager::AddShadowModel(int idx, RPGrpModel* pModel,
  * @param alpha Factor for the normal opacity
  */
 void RPGolFieldManager::SetShadowAlpha(int idx, f32 alpha) {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         GetInstance()->mpShadows[idx]->SetAlpha(sShadowColor.a * alpha);
     }
 }
@@ -1004,11 +1004,11 @@ void RPGolFieldManager::SetShadowAlpha(int idx, f32 alpha) {
  * The size of the picture follows the radius of the cup.
  */
 void RPGolFieldManager::SetupCupGrid() {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         RPGrpModelMaterial* pMaterial = GetGreenMaterial(mpCourse);
 
         nw4r::math::MTX34 projMtx;
-        f32 size = 32.5f * RPGolCup::fn_802B7450() / 1.5f;
+        f32 size = 32.5f * RPGolCup::GetDrawRadius() / 1.5f;
         C_MTXLightOrtho(projMtx, size, -size, size, -size, 1.0f, 1.0f, 0.05f,
                         0.95f);
 
@@ -1036,7 +1036,7 @@ void RPGolFieldManager::CalcGrid() {
  * pin. It does not change while the ball is exactly at the pin.
  */
 void RPGolFieldManager::UpdateGrid() {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         RPGrpModelMaterial* pMaterial = GetGreenMaterial(mpCourse);
         RPGrpModelMaterial* pMapMaterial = GetGreenMaterial(mpMap);
 
@@ -1100,7 +1100,7 @@ static inline void SetGreenColor(const RPGolModel* pModel,
  * White hides the grid.
  */
 void RPGolFieldManager::UpdateGridColor() {
-    if (RPGolConfig::fn_8029D970()) {
+    if (RPGolConfig::IsTexProjectionEnabled()) {
         if (mIsGrid) {
             mGridRate = AddClamp(mGridRate, GRID_FADE_RATE, 1.0f);
         } else {
@@ -1135,9 +1135,8 @@ static inline BOOL IsPar3() {
  */
 void RPGolFieldManager::ToggleGrid() {
     if (RPGolCameraManager::GetMap()->IsZoom() || IsPar3()) {
-        if (!RPGolConfig::IsDebugMode() || RPGolPlayerManager::GetInstance()
-                                               ->GetCurrentPlayer()
-                                               ->IsOnGreen()) {
+        if (!RPGolConfig::IsHideInfo() ||
+            RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
             if (mIsGrid) {
                 StartPlayerSe(SE_TR_ToukousenClose);
                 StartPlayerSe(SE_TR_ToukousenClose_TVSP);
