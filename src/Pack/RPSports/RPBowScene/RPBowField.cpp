@@ -3,9 +3,6 @@
 // X position of each lane slot (RPBowLaneManager.cpp)
 extern const f32 gLaneXOffsets[];
 
-/**
- * @brief Destructor
- */
 RPBowField::~RPBowField() {}
 
 /**

@@ -307,8 +307,8 @@ extern "C" void RPBowDirectorSetStandardScore(RPBowGameModeState* pState,
 // The flag comes before the float here: the caller loads it first.
 // RPBow_80320EFC.cpp declares them the other way round; the registers are the same.
 extern "C" void RPBowCtrlReset(RPBowModeOwner* pOwner, void* pController,
-                            RPBowModeHolder* pHolder, void* p51C, void* p520,
-                            u8 flag, f32 value);
+                               RPBowModeHolder* pHolder, void* p51C, void* p520,
+                               u8 flag, f32 value);
 
 // One frame of the score card as the results step sees it
 struct RPBowResultFrame {
@@ -658,8 +658,8 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     RPBowDirectorSetStandardScore(pMgr->pModeState, pMgr->pModeVal5,
                                   pMgr->pScore);
     RPBowCtrlReset(pMgr->pOwner, pMgr->pControllers, pMgr->pHolder,
-                pMgr->pLanes->pLanes[0], pMgr->field_0xC,
-                *pPositions, 0.0f);
+                   pMgr->pLanes->pLanes[0], pMgr->field_0xC,
+                   *pPositions, 0.0f);
     pMgr->pContext->linkNpcLanes(pMgr->pLanes, pMgr->pObjMgr);
     pMgr->pCamTransform->resetCameraTransform();
     pMgr->field_0x4C = debugStop;
@@ -1240,9 +1240,9 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
         int player = pSeq->pScore->VF_0xC();
         RPBowCtrlReset(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
-                    pSeq->pControllers,
-                    reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
-                    pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
+                       pSeq->pControllers,
+                       reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
+                       pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLanes->pLanes[0]->SetPins(&pSeq->pScore->pins);

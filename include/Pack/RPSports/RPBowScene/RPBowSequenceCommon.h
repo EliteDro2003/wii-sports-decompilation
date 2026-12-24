@@ -243,7 +243,7 @@ static inline RPBowBallModel* GetBall(RPBowObjManager* pObjMgr, int idx) {
 
 extern "C" {
 void RPBowCtrlUpdateAim(RPBowSequenceAim* pAim, BOOL checkLane, f32 moveLimit,
-                 f32 turnLimit);
+                        f32 turnLimit);
 void RPBowCtrlUpdateSwing(RPBowSequenceAim* pAim);
 bool RPBowCtrlIsReady(RPBowSequenceAim* pAim);
 f32 RPBowRemoteGetSkillLevel(RPBowSequenceControllers* pCtrl);

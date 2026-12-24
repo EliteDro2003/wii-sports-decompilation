@@ -924,7 +924,7 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
     BALL_VIEW->spin = BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
 
     ballHistory->setPinContact(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
-                            GetPtr(spinMin + spinMax));
+                               GetPtr(spinMin + spinMax));
 }
 
 /**

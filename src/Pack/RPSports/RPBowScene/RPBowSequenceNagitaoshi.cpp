@@ -98,7 +98,7 @@ void RPBowDirectorReset(void* pGameMode);
 void RPBowDirectorSetNagitaoshiScore(void* pGameMode, void* pArg,
                                      RPBowStageScore* pScore);
 void RPBowCtrlReset(void* pLaneData, void* pPlayers, void* pArg20, void* pLane,
-                 void* pArgC, u8 flag, f32 value);
+                    void* pArgC, u8 flag, f32 value);
 bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
 int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl, s32 playerNo);
@@ -199,7 +199,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     RPBowDirectorReset(pUi);
     RPBowDirectorSetNagitaoshiScore(pUi, pScene, pScore);
     RPBowCtrlReset(pAim, pControllers, pSwing, pLane,
-                pPlayer, *pPositions, 0.0f);
+                   pPlayer, *pPositions, 0.0f);
     pCamera->resetCameraTransform();
     field_0x3C = debugStop;
 
@@ -550,8 +550,9 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         SetCamState(pSeq->pCamera, 3);
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        RPBowCtrlReset(pSeq->pAim, pSeq->pControllers, pSeq->pSwing, pSeq->pLane,
-                    pSeq->pPlayer, pSeq->pPositions[currentNo], 0.0f);
+        RPBowCtrlReset(pSeq->pAim, pSeq->pControllers, pSeq->pSwing,
+                       pSeq->pLane, pSeq->pPlayer, pSeq->pPositions[currentNo],
+                       0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLane->field_0x294C = pSeq->pScore->GetStage() + 3;

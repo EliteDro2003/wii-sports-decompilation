@@ -40,7 +40,7 @@ struct RPBowBallHistoryEntry {
     nw4r::math::VEC3 posChange;      // offset 0xF0, size 0xC
     nw4r::math::VEC3 velocityChange; // offset 0xFC, size 0xC
     nw4r::math::VEC3 spinChange;     // offset 0x108, size 0xC
-    u8 hasPinContact;                // offset 0x114, size 0x1
+    u8 hasPinContact;                // offset 0x114, size 0x1, a pin was near
     u8 pad_115[3];                   // offset 0x115, size 0x3
 };
 

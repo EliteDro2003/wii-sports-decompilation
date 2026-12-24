@@ -5,9 +5,6 @@
 extern "C" bool fn_801C3490(void* pCullingCtx, const nw4r::math::VEC3* pos,
                             f32 radius);
 
-/**
- * @brief Destructor
- */
 RPBowGate::~RPBowGate() {}
 
 /**

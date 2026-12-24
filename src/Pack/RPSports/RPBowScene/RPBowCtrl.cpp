@@ -157,7 +157,7 @@ struct RPBowAimWork {
     u8 isMisthrown;      // at 0x4FA, thrown backward or dropped
     u8 isSpinSet;        // at 0x4FB
     u8 _4FC;
-    u8 isStraightSet;    // at 0x4FD, a straight throw has been handled
+    u8 isStraightSet;    // at 0x4FD, the test for a straight throw is done
     bool isRightHanded;  // at 0x4FE
     u8 _4FF;
     f32 center;          // at 0x500, X of the middle of the lane
@@ -174,7 +174,7 @@ struct RPBowAimWork {
 /**
  * @brief The aim and the throw of the current player
  * @details RPBowScene owns the only one, as RPBowSoundManager. The sequences
- * see it as RPBowSequenceAim and update it every frame.
+ * see it as RPBowSequenceAim and update it while a player aims and throws.
  */
 struct RPBowAimState {
     u8 _00[0x4];
@@ -212,8 +212,10 @@ extern "C" bool RPBowRemoteIsTriggerUp(void* pController);
 extern "C" bool RPBowRemoteIsTriggerB(void* pController);
 extern "C" bool RPBowRemoteIsHoldB(void* pController);
 
-extern "C" int RPBowLaneIsPathLeftOfPins(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
-                           const nw4r::math::VEC3* pDir, f32 offset);
+extern "C" int RPBowLaneIsPathLeftOfPins(RPBowLane* pLane,
+                                         const nw4r::math::VEC3* pPos,
+                                         const nw4r::math::VEC3* pDir,
+                                         f32 offset);
 extern "C" void RPBowRemoteSetAccParam(void* pController, f32 radius,
                                        f32 sensitivity);
 extern "C" s32 RPBowRemoteGetReadLength(void* pController);
@@ -272,8 +274,7 @@ static inline nw4r::math::VEC3 RotateDir(nw4r::math::VEC3 dir, f32 angle) {
 
 // The spin of the ball (angular velocity) kept by the lane
 static inline nw4r::math::VEC3 GetBallSpin(RPBowLane* pLane) {
-    return *reinterpret_cast<nw4r::math::VEC3*>(
-        &pLane->throwContext.spin);
+    return *reinterpret_cast<nw4r::math::VEC3*>(&pLane->throwContext.spin);
 }
 
 /**
@@ -474,8 +475,8 @@ void RPBowCtrlInit(RPBowAimState* pState) {
  * @param center X of the middle of the lane
  */
 void RPBowCtrlReset(RPBowAimState* pState, void* pController,
-                 RPBowAccAnalyzer* pSwing, RPBowLane* pLane,
-                 RPBowAimHolder* pHolder, f32 center, bool isRightHanded) {
+                    RPBowAccAnalyzer* pSwing, RPBowLane* pLane,
+                    RPBowAimHolder* pHolder, f32 center, bool isRightHanded) {
     pState->pController = pController;
     pState->pSwing = pSwing;
     pState->pLane = pLane;
@@ -609,7 +610,8 @@ void RPBowCtrlUpdateAim(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
     }
 
     // The error sound plays once, when a limit is reached. The sounds of
-    // moving and turning last as long as the button is held
+    // moving and turning last as long as the button is held and no limit is
+    // reached
     u8 wasAtLimit = pState->work.isAtLimit;
     pState->work.isAtLimit = FALSE;
     if (hitLimit) {
@@ -744,7 +746,8 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
                       pState->pSwing->track.isReleased);
 
     // The release angle only counts if the arm has been between -70 and 175
-    // degrees since the forward swing began. If not, 175 degrees is used
+    // degrees since the forward swing began, or since an early release. If not,
+    // 175 degrees is used
     if (pState->pSwing->track.phase >= RPBowSwingTrack::EPhase_Forward &&
         pState->pSwing->track.angle > -1.2217295f &&
         pState->pSwing->track.angle < 3.0543237f) {

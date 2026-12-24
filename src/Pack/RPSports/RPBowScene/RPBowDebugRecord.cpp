@@ -10,9 +10,6 @@ RPBowBallHistoryEntry::RPBowBallHistoryEntry() {
     rigidValues[6] = 0.0f;
 }
 
-/**
- * @brief Destructor
- */
 RPBowBallHistoryEntry::~RPBowBallHistoryEntry() {}
 
 RPBowBallEvent::RPBowBallEvent() {}

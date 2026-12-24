@@ -175,7 +175,7 @@ extern "C" void RPBowDirectorReset(void* pGameMode);
 extern "C" void RPBowDirectorSetChallengeScore(void* pGameMode, void* pModeVal,
                                                void* pMode);
 extern "C" void RPBowCtrlReset(void* pOwner, void* pController, void* pHolder,
-                            void* pLane, void* pData, u8 flag, f32 value);
+                               void* pLane, void* pData, u8 flag, f32 value);
 
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 extern "C" void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg);
@@ -299,7 +299,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     RPBowDirectorReset(pUi);
     RPBowDirectorSetChallengeScore(pUi, pModeVal, this->pStatus);
     RPBowCtrlReset(pModeOwner, pControllers, pModeHolder,
-                pLane, pHolder, *pPositions, angle);
+                   pLane, pHolder, *pPositions, angle);
 
     pCamTransform->resetCameraTransform();
     pCamTransform->isSpinControl = this->special;
@@ -963,9 +963,10 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
             pScene->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
         RPBowCtrlReset(pScene->pModeOwner, pScene->pControllers,
-                    pScene->pModeHolder, pScene->pLane, pScene->pHolder,
-                    pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()],
-                    pScene->angle);
+                       pScene->pModeHolder, pScene->pLane, pScene->pHolder,
+                       pScene->pPositions[RPSportsPlayerMgr::GetInstance()
+                                              ->GetCurrentPlayer()],
+                       pScene->angle);
 
         pScene->pModeOwner->SetPose(pScene->value1C7F0 + pScene->angle,
                                     pScene->value1C7F4);
