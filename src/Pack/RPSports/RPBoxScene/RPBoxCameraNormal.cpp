@@ -159,7 +159,7 @@ void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     f32 alpha = RPBoxLerp(sCurveAlpha.Get(mOpaque), mAlpha, 1.0f);
     alpha = Clamp(alpha, 0.0f, 1.0f);
 
-    // The front of the boxer against the direction of the camera
+    // GetForward points to the back of the camera, so -1 is seen from behind
     nw4r::math::VEC3 dir;
     dir.x = mpBoxer->mMtx._02;
     dir.y = mpBoxer->mMtx._12;
