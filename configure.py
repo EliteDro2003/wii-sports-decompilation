@@ -802,7 +802,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggLightManager.cpp"),
             Object(Matching, "egg/gfxe/eggLightTexture.cpp"),
             Object(Matching, "egg/gfxe/eggLightTextureManager.cpp"),
-            Object(NonMatching, "egg/gfxe/eggModelBoundingInfo.cpp"),
+            Object(Matching, "egg/gfxe/eggModelBoundingInfo.cpp"),
             Object(Matching, "egg/gfxe/eggModelEx.cpp"),
             Object(Matching, "egg/gfxe/eggModelSnapshot.cpp"),
             Object(Matching, "egg/gfxe/eggPostEffectBase.cpp"),
