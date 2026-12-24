@@ -11,19 +11,28 @@
 //! @{
 
 /**
- * @brief Model implementation for nw4r::g3d
+ * @brief Model from a file, drawn by nw4r::g3d
+ *
+ * RPGrpModel::Construct creates it. The NW4R model is a ScnMdlSimple, or a
+ * ScnMdl when the model needs its own copy of some of the resource data. Data
+ * without a copy is shared: a change shows on every model that is made from the
+ * same resource.
+ *
+ * It registers itself as the callback of the NW4R model. That is how it passes
+ * the joint matrices to IRPGrpModelCallback and RPGrpModelRecord, and writes
+ * the materials back in time.
  */
 class RPGrpModelG3D : public RPGrpModel,
                       public nw4r::g3d::IScnObjCallback,
                       public nw4r::g3d::ICalcWorldCallback {
 public:
-    RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
+    RPGrpModelG3D(RPGrpHandle handle, u8 viewNum, u32 typeOption,
                   u32 bufferOption);
 
-    RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo, u32 typeOption,
+    RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNum, u32 typeOption,
                   u32 bufferOption);
 
-    RPGrpModelG3D(RPGrpHandle handle, const char* pName, u8 viewNo,
+    RPGrpModelG3D(RPGrpHandle handle, const char* pName, u8 viewNum,
                   u32 typeOption, u32 bufferOption);
 
     virtual ~RPGrpModelG3D() override {} // at 0x88
@@ -44,6 +53,7 @@ public:
         return GetScnMdlSimple()->GetScnMdlCallbackNodeID();
     }
 
+    // Stubs, see RPGrpModel
     virtual UNKTYPE VF_0x8(UNKTYPE) override {}  // at 0x8
     virtual UNKTYPE VF_0x10(UNKTYPE) override {} // at 0x10
     virtual UNKTYPE VF_0xC(UNKTYPE) override {}  // at 0xC
@@ -102,12 +112,21 @@ public:
         return GetScnMdlSimple()->GetResMdl().GetResShp(pName).GetID();
     }
 
+    /**
+     * @brief Shows or hides a shape, in all models made from the same resource
+     */
     virtual void SetShapeVisible(u32 idx, bool enable) override { // at 0x34
-        GetScnMdlSimple()->GetResMdl().GetResShp(static_cast<int>(idx)).SetVisible(enable);
+        GetScnMdlSimple()
+            ->GetResMdl()
+            .GetResShp(static_cast<int>(idx))
+            .SetVisible(enable);
     }
 
     virtual bool IsShapeVisible(u32 idx) const override { // at 0x38
-        return GetScnMdlSimple()->GetResMdl().GetResShp(static_cast<int>(idx)).IsVisible();
+        return GetScnMdlSimple()
+            ->GetResMdl()
+            .GetResShp(static_cast<int>(idx))
+            .IsVisible();
     }
 
     virtual void CalcBeforeDraw() override; // at 0x80
@@ -116,6 +135,9 @@ public:
     virtual void CreateAnm() override;    // at 0x90
     virtual void InternalCalc() override; // at 0x94
 #endif
+
+    // Callbacks of the NW4R scene object. Configure only enables CALC_MAT, so
+    // the others are not called.
 
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                          nw4r::g3d::ScnObj* pObj, u32 param,
@@ -139,6 +161,8 @@ public:
                                        nw4r::g3d::ScnObj* pObj, u32 param,
                                        void* pInfo) override; // at 0x1C
 
+    // Callbacks of the NW4R world matrix calculation
+
     virtual void
     ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3d::ResMdl mdl,
                   nw4r::g3d::FuncObjCalcWorld* pFuncObj) override; // at 0xC
@@ -154,7 +178,7 @@ public:
 private:
     // NOTE: The name is a guess. The stack slots of the constructors show that
     // they share an inline function.
-    static nw4r::g3d::ScnObj* CreateScnObj(nw4r::g3d::ResMdl mdl, u8 viewNo,
+    static nw4r::g3d::ScnObj* CreateScnObj(nw4r::g3d::ResMdl mdl, u8 viewNum,
                                            u32 typeOption, u32 bufferOption);
 };
 
