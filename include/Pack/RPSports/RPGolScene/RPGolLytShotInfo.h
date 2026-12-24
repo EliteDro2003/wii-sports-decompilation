@@ -99,7 +99,7 @@ private:
         nw4r::lyt::Pane* pClub;         // at 0x10
         RPSysLytTextBox* pClubTexts[2]; // at 0x14
         nw4r::lyt::Pane* pPad;          // at 0x1C, +Control Pad icon
-        RPSysLytAnmObj* pPadAnm;        // at 0x20, its frame is the direction
+        RPSysLytAnmObj* pPadAnm;        // at 0x20, marks up, down or both
     };
 
     //! One ball of the shot counter

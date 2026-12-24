@@ -11,7 +11,8 @@
 // NOTE: No official symbols exist for these classes. The names come from the
 // names of their layout files. Members are guesses.
 //
-// RPGolLayoutManager owns one of each, and the sequences open and close them.
+// RPGolLayoutManager owns one of each. The sequences open and close them, but
+// the manager itself shows the shot number, together with the player change.
 // The state goes from EState_Closed over EState_In and EState_Wait to
 // EState_Out. The pop-ups (hole-out text, target points, start point, give-up)
 // have only one animation: after it they go back to EState_Closed by

@@ -152,7 +152,7 @@ bool RPGolPhaseBase::IsPlayerIntroClosed() {
 }
 
 /**
- * @brief Shows the "Start" caption, and then starts the music
+ * @brief Shows the "Start" caption, and starts the music after a delay
  *
  * @param bgmID Sound ID of the music
  */
@@ -192,8 +192,10 @@ bool RPGolPhaseBase::IsPressA() {
 }
 
 /**
- * @brief Stops the game and shows the result of a training game or a fitness
- * test
+ * @brief Stops the game, and shows the result of a training game or goes on
+ * with the fitness test
+ * @details The fitness test changes to the preview of the next event, or to the
+ * results after the last one.
  *
  * @param physicalScore Score of the fitness test. The training does not use it
  * @param score0 Result of the training: points, distance or cleared holes

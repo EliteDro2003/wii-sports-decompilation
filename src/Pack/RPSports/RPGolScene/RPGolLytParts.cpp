@@ -695,7 +695,7 @@ void RPGolLytLiePinTA::Calc(const RPSportsLayoutArg* pBaseArg) {
         RPSysStringUtility::GetFloat(text));
 
     if (pArg->mIsOutOfRange) {
-        // Off the green in the training: the distance is a fixed penalty
+        // Off the green in Nearpin: the distance is a fixed penalty
         group = 0x5B0F;
         message = 1;
     } else if (pArg->mIsFeet) {

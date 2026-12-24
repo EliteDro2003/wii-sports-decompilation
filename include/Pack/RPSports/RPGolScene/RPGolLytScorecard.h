@@ -39,7 +39,8 @@ private:
     };
 
     //! Colors of a score, with the names of the files. Calc uses them the other
-    //! way around: "bogey" (orange) is under par, "birdie" (blue) is over par
+    //! way around: "bogey" (orange) is under par, "birdie" (turquoise) is over
+    //! par
     enum EScoreAnm {
         EScoreAnm_Bogey,
         EScoreAnm_Par,

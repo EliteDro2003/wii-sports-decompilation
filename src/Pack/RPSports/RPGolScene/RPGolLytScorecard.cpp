@@ -87,7 +87,7 @@ void RPGolLytScorecard::Reset() {
 /**
  * @brief Opens and closes the layout, and writes the pars and the scores
  * @details It also stores the result of each player, relative to par, in the
- * argument. The scorecard that all sports share takes it from there.
+ * argument. The scorecard that Bowling and Golf share takes it from there.
  */
 void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
     // The layout stores the results in its argument

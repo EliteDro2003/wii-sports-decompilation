@@ -179,7 +179,7 @@ void RPGolMain::SetupFirst() {
  * @param retry Whether the last shot does not count. Every caller passes FALSE
  */
 void RPGolMain::SetupShot(BOOL retry) {
-    // These two training games change the tee and the pin between the shots
+    // In these two training games, the tee and the pin can change between shots
     if (RPGolConfig::GetInstance()->IsNearpin() ||
         RPGolConfig::GetInstance()->IsOnepat()) {
         RPGolFieldManager::GetInstance()->SetupPin();
