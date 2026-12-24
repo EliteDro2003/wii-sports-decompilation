@@ -27,7 +27,7 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 /**
  * @brief Names of a button's panes
@@ -340,14 +340,14 @@ inline void RPSportsLytPhysicalMenu::PlayDecideSe(const char* pName) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, pos, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     } else {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, mPointerRatio, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     }
 }
 
