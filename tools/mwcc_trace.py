@@ -5,6 +5,8 @@ Usage:
   python tools/mwcc_trace.py <unit> --list
   python tools/mwcc_trace.py <unit> <function> [--nth N] [--src FILE] [--class gpr|fpr|all]
                              [--pcode] [--json FILE]
+  python tools/mwcc_trace.py <unit> <function> --sched [--run before|after] [--grep RE]
+                             [--nth N] [--src FILE] [--json FILE]
 
 <function> is the plain name (Calc), the qualified name (RPBoxBoxer::BlendMgr::Calc)
 or the mangled name (Calc__Q210RPBoxBoxer8BlendMgrFv; only its name and classes
@@ -26,6 +28,33 @@ register, in the order the allocator coloured them:
 A class is allocated again after spill code was added, so a function may show
 several passes of one class; the last one is what reaches the object.
 --pcode also prints the instructions before colouring, with virtual registers.
+
+--sched traces the instruction scheduler instead. It runs per basic block, and
+from optimization level 2 on it runs twice: before colouring (virtual
+registers; this order decides what interferes) and after colouring (real
+registers; this order reaches the object). Blocks of one or two instructions
+are not scheduled and are not shown. Per block it prints a table in the order
+the scheduler received the instructions:
+  in     position on entry          out   position the scheduler gave it
+  lat    cycles until its result is ready
+  hgt    the longest chain of latencies from it to the end of the block
+  late   the cycle by which it must start to keep the block's critical path
+  waits for   the earlier instructions it depends on, with the kind:
+         raw (it reads what that one writes), war (it overwrites what that one
+         reads), waw (both write it), mem-raw/mem-war/mem-waw (the same for a
+         load and a store the compiler could not tell apart), serial, branch
+  A load or store shows what it touches in braces: variable+offset:size,
+  variable[*] (anywhere in it), "set N" or "anything".
+Then one line per pick: the cycle, the instruction, the ready list, and the
+rule that decided. A ready entry is "#in late/unblocks/height". The scheduler
+takes the ready instructions in program order and keeps the first, unless a
+later one wins by, in this order: late <= cycle (it is due now) against one
+that is not; more instructions that wait for it alone ("unblocks"); a greater
+height; and, only in the run before colouring, a lower opcode class. "held"
+lists instructions that wait for nothing but that the machine model did not
+let start in that cycle (two picks per cycle, and its units were taken).
+--run keeps one of the two runs, --grep the blocks with an instruction that
+matches the regular expression.
 
 The unit is compiled once with its own build command, without the compile
 cache and without sjiswrap, and with the output in a temporary folder. The
@@ -67,7 +96,12 @@ COLORGRAPH_RET = 0x59728D     # the ret of colorgraph(IGNode *stack_top): eax 1 
 SIMPLIFY_COST_PICK = 0x597551  # in simplifygraph: edi is the node picked by lowest cost/degree
 # To check that the program is this compiler build before it is touched.
 ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08"), COLORGRAPH_RET: b"\xC3",
-               SIMPLIFY_COST_PICK: bytes.fromhex("66834f1402")}
+               SIMPLIFY_COST_PICK: bytes.fromhex("66834f1402"),
+               0x468750: bytes.fromhex("5356575583ec4c"), 0x5995C0: bytes.fromhex("0fbe15fcef7000"),
+               0x599740: bytes.fromhex("5356575583ec0c"), 0x599E90: bytes.fromhex("5356558b6c2410"),
+               0x599817: bytes.fromhex("8b35d8706e00"), 0x59985E: bytes.fromhex("e8bd00000089c6"),
+               0x59994C: bytes.fromhex("ff561485c0"), 0x5999BE: bytes.fromhex("ff551485c0"),
+               0x599A5D: bytes.fromhex("833d9403710000")}
 
 COLORING_CLASS = 0x726060          # s8: the class being coloured
 N_REAL_REGISTERS = 0x710274        # s32[5]: the first virtual register number of each class
@@ -118,8 +152,49 @@ ARG_IMM = 0x02             # s32
 ARG_OBJ = 0x06             # Object *
 ARG_LABEL = 0x02           # PCodeLabel *
 LABEL_BLOCK = 0x04         # PCodeLabel: PCodeBlock *
-OPCODEINFO = 0x6B52EC      # {char *name; ...}
+OPCODEINFO = 0x6B52EC      # {char *name; ...; u8 class at +9; ...}
 OPCODEINFO_SIZE = 0x16
+OPCODEINFO_CLASS = 0x09
+PC_FLAGS = 0x0C            # u32: 0x20002 load, 0x40004 store
+PC_ALIAS = 0x1C            # Alias *: what a load or store touches
+ALIAS_OBJ = 0x10           # Alias: Object *
+ALIAS_OFFSET = 0x14        # s32
+ALIAS_SIZE = 0x18          # s32
+ALIAS_INDEX = 0x28         # s32
+ALIAS_KIND = 0x2C          # u8: 0 object+offset:size, 1 a whole object, 2 a set of aliases
+WORST_CASE_ALIAS = 0x715C54  # Alias *: the set that may be anything
+
+# The instruction scheduler (Scheduler.c)
+CODEGEN = 0x468750               # the function's Object is at [[esp+4]+4]
+SCHEDULEINSTRUCTIONS = 0x5995C0  # (Boolean after_colouring): the flag is at [esp+4]
+SCHEDULEBLOCK = 0x599740         # (PCodeBlock *block): at [esp+4]
+ADDSUCCESSOR = 0x599E90          # (DGNode *earlier, DGNode *later, ...): [esp] is the caller
+SCHED_GRAPH_DONE = 0x599817      # in scheduleblock: the graph is built, ebp is the first node
+SCHED_PICKED = 0x599863          # after selectinstruction: eax is the node, u16 [esp+8] the cycle
+# In selectinstruction, after the two calls of the machine's "can this start now" test:
+SCHED_ISSUE_FIRST = 0x59994F     # eax is the answer for the node in edi
+SCHED_ISSUE_REST = 0x5999C1      # eax is the answer for the node in esi
+SCHED_BREAKS = (SCHEDULEINSTRUCTIONS, SCHEDULEBLOCK, ADDSUCCESSOR, SCHED_GRAPH_DONE, SCHED_PICKED,
+                SCHED_ISSUE_FIRST, SCHED_ISSUE_REST)
+SCHED_MAXHEIGHT = 0x6E70DC       # u16: the critical path of the block
+SCHED_CLASS_RULE = 0x710394      # s32: not zero when the opcode class breaks the last tie
+MACHINEINFO = 0x6E70D8           # MachineInfo *: s32 at +0 is the number of picks per cycle
+DG_SIZE = 0x1A      # DGNode
+DG_NEXT = 0x00      # DGNode *: the next in program order
+DG_SUCC = 0x08      # DGSuccessor *
+DG_INSTR = 0x0C     # PCode *
+DG_LATENCY = 0x10   # u16
+DG_EARLIEST = 0x12  # u16: the first cycle it may start in
+DG_LATEST = 0x14    # u16: the critical path minus the height
+DG_HEIGHT = 0x16    # u16
+DG_NPRED = 0x18     # u16: predecessors that are not picked yet
+DGS_NEXT = 0x00     # DGSuccessor
+DGS_NODE = 0x04
+DGS_LATENCY = 0x08  # u16
+# The caller of addsuccessor tells the kind of the dependence.
+SCHED_EDGE_KINDS = {0x599B80: "after", 0x599BE1: "serial", 0x599C20: "serial",
+                    0x599C47: "branch", 0x599CB2: "mem-war", 0x599D70: "mem-raw",
+                    0x599D80: "mem-waw", 0x599DD1: "raw", 0x599E07: "waw", 0x599E5E: "war"}
 
 # Win32
 DEBUG_ONLY_THIS_PROCESS = 0x2
@@ -320,7 +395,13 @@ class Debugger:
             raise TraceError(f"cannot write the registers (error {ctypes.get_last_error()})")
 
     def add_break(self, addr: int) -> None:
+        """May be called before run() and from the handler."""
+        if addr in self.breaks:
+            return
         self.breaks[addr] = b""
+        if self.process:
+            self.breaks[addr] = self.read(addr + self.delta, 1)
+            self.write(addr + self.delta, b"\xCC")
 
     def stop(self) -> None:
         self.stopped = True
@@ -579,40 +660,51 @@ class Tracer:
         """The function's instructions before colouring: block labels and [name, args]."""
         dbg = self.dbg
         lines: List[object] = []
-        blocks, block = {}, dbg.u32(PCBASICBLOCKS)
-        while block and len(blocks) < 100000:
-            blocks[block] = len(blocks)
-            block = dbg.u32(block + BLOCK_NEXT)
+        blocks = self.block_numbers()
         for block, count in blocks.items():
             lines.append(f"B{count}:")
             pc = dbg.u32(block + BLOCK_FIRST)
             while pc:
-                raw = dbg.read(pc, PC_ARGS)
-                op, argc = struct.unpack_from("<Hh", raw, PC_OP)
-                if op not in self.opnames:
-                    text = dbg.cstr(dbg.u32(OPCODEINFO + OPCODEINFO_SIZE * op), 16)
-                    self.opnames[op] = (text or f"op{op}").lower()
-                args = []
-                data = dbg.read(pc + PC_ARGS, ARG_SIZE * argc) if argc > 0 else b""
-                for i in range(max(argc, 0)):
-                    a = data[i * ARG_SIZE:(i + 1) * ARG_SIZE]
-                    kind = a[ARG_KIND]
-                    if kind == 0:
-                        effect, reg = struct.unpack_from("<Hh", a, ARG_EFFECT)
-                        args.append([0, a[ARG_CLASS], reg, effect])
-                    elif kind == 2:
-                        args.append([2, struct.unpack_from("<i", a, ARG_IMM)[0]])
-                    elif kind in (3, 4):
-                        imm, obj = struct.unpack_from("<iI", a, ARG_IMM)
-                        args.append([kind, imm, self.object_name(obj)])
-                    elif kind == 6:
-                        label, = struct.unpack_from("<I", a, ARG_LABEL)
-                        args.append([6, blocks.get(dbg.u32(label + LABEL_BLOCK), -1)])
-                    else:
-                        args.append([kind])
-                lines.append([self.opnames[op], args])
+                line, raw = self.read_instruction(pc, blocks)
+                lines.append(line)
                 pc = struct.unpack_from("<I", raw, PC_NEXT)[0]
         return lines
+
+    def block_numbers(self) -> Dict[int, int]:
+        """The address of each basic block of the function -> its number."""
+        blocks, block = {}, self.dbg.u32(PCBASICBLOCKS)
+        while block and len(blocks) < 100000:
+            blocks[block] = len(blocks)
+            block = self.dbg.u32(block + BLOCK_NEXT)
+        return blocks
+
+    def read_instruction(self, pc: int, blocks: Dict[int, int]):
+        """One PCode -> ([name, args], its first bytes)."""
+        dbg = self.dbg
+        raw = dbg.read(pc, PC_ARGS)
+        op, argc = struct.unpack_from("<Hh", raw, PC_OP)
+        if op not in self.opnames:
+            text = dbg.cstr(dbg.u32(OPCODEINFO + OPCODEINFO_SIZE * op), 16)
+            self.opnames[op] = (text or f"op{op}").lower()
+        args = []
+        data = dbg.read(pc + PC_ARGS, ARG_SIZE * argc) if argc > 0 else b""
+        for i in range(max(argc, 0)):
+            a = data[i * ARG_SIZE:(i + 1) * ARG_SIZE]
+            kind = a[ARG_KIND]
+            if kind == 0:
+                effect, reg = struct.unpack_from("<Hh", a, ARG_EFFECT)
+                args.append([0, a[ARG_CLASS], reg, effect])
+            elif kind == 2:
+                args.append([2, struct.unpack_from("<i", a, ARG_IMM)[0]])
+            elif kind in (3, 4):
+                imm, obj = struct.unpack_from("<iI", a, ARG_IMM)
+                args.append([kind, imm, self.object_name(obj)])
+            elif kind == 6:
+                label, = struct.unpack_from("<I", a, ARG_LABEL)
+                args.append([6, blocks.get(dbg.u32(label + LABEL_BLOCK), -1)])
+            else:
+                args.append([kind])
+        return [self.opnames[op], args], raw
 
     def read_pass(self, stack_top: int, result: int) -> dict:
         """The interference graph and the colouring, read as colorgraph returns."""
@@ -660,17 +752,157 @@ class Tracer:
                 "cost_picks": sorted(self.cost_picks), "result": result & 0xFF, "nodes": nodes}
 
 
+class SchedTracer(Tracer):
+    """Collects what the instruction scheduler did with one function, or with all."""
+
+    def __init__(self, dbg: Debugger, want: Optional[str], nth: int, every: bool = False):
+        super().__init__(dbg, want, nth, every)
+        self.blocks: Dict[int, int] = {}
+        self.block: Optional[dict] = None
+        self.index: Dict[int, int] = {}   # DGNode address -> position on entry
+        self.edges: Dict[tuple, set] = {}
+        self.can_issue: Dict[int, bool] = {}  # DGNode address -> the machine lets it start now
+
+    def on_break(self, addr: int) -> None:
+        dbg = self.dbg
+        if addr == CODEGEN:
+            if self.active and not self.every:
+                dbg.stop()
+                return
+            arg = dbg.u32(dbg.context().Esp + 4)
+            obj = dbg.u32(arg + 4) if arg else 0
+            plain, qualified = self.object_name(obj) or "?", self.qualified_name(obj)
+            self.functions.append(qualified)
+            if self.want and name_matches(self.want, plain, qualified):
+                self.hits += 1
+            if self.every or (self.want and self.hits == self.nth and not self.traces):
+                self.active = True
+                self.traces.append({"function": qualified, "number": len(self.functions),
+                                    "runs": []})
+                for a in SCHED_BREAKS:  # only now: they are reached very often
+                    dbg.add_break(a)
+        elif not self.active:
+            return
+        elif addr == SCHEDULEINSTRUCTIONS:
+            self.blocks = self.block_numbers()
+            machine = dbg.u32(MACHINEINFO)
+            self.traces[-1]["runs"].append({
+                "after_colouring": dbg.u8(dbg.context().Esp + 4),
+                "width": dbg.u32(machine) if machine else 0, "blocks": []})
+        elif addr == SCHEDULEBLOCK:
+            number = self.blocks.get(dbg.u32(dbg.context().Esp + 4), -1)
+            self.block = {"block": number, "nodes": [], "picks": []}
+            self.traces[-1]["runs"][-1]["blocks"].append(self.block)
+            self.edges, self.index, self.can_issue = {}, {}, {}
+        elif self.block is None:
+            return
+        elif addr in (SCHED_ISSUE_FIRST, SCHED_ISSUE_REST):
+            ctx = dbg.context()
+            self.can_issue[ctx.Edi if addr == SCHED_ISSUE_FIRST else ctx.Esi] = bool(ctx.Eax)
+        elif addr == ADDSUCCESSOR:
+            esp = dbg.context().Esp
+            caller, earlier, later = struct.unpack("<III", dbg.read(esp, 12))
+            kind = SCHED_EDGE_KINDS.get(caller, f"?{caller:#x}")
+            self.edges.setdefault((earlier, later), set()).add(kind)
+        elif addr == SCHED_GRAPH_DONE:
+            self.read_graph(dbg.context().Ebp)
+        elif addr == SCHED_PICKED:
+            ctx = dbg.context()
+            if ctx.Eax:
+                self.read_pick(ctx.Eax, dbg.u16(ctx.Esp + 8))
+            self.can_issue = {}
+
+    def node_list(self, head: int) -> List[tuple]:
+        """(address, fields) of the dependence nodes that are still on the list."""
+        out, node = [], head
+        while node and len(out) < 100000:
+            raw = self.dbg.read(node, DG_SIZE)
+            succ, instr = struct.unpack_from("<II", raw, DG_SUCC)
+            latency, earliest, latest, height, npred = struct.unpack_from("<5H", raw, DG_LATENCY)
+            out.append((node, {"succ": succ, "instr": instr, "lat": latency, "earliest": earliest,
+                               "latest": latest, "height": height, "npred": npred}))
+            node, = struct.unpack_from("<I", raw, DG_NEXT)
+        return out
+
+    def successors(self, first: int) -> List[tuple]:
+        out, edge = [], first
+        while edge and len(out) < 100000:
+            nxt, node, latency = struct.unpack("<IIH", self.dbg.read(edge, 10))
+            out.append((node, latency))
+            edge = nxt
+        return out
+
+    def alias_text(self, alias: int) -> Optional[str]:
+        """What a load or store touches, as the scheduler's alias test sees it."""
+        dbg = self.dbg
+        if not alias:
+            return None
+        try:
+            if alias == dbg.u32(WORST_CASE_ALIAS):
+                return "anything"
+            kind = dbg.u8(alias + ALIAS_KIND)
+            if kind == 2:
+                return f"set {dbg.u32(alias + ALIAS_INDEX)}"
+            obj, offset, size = struct.unpack("<Iii", dbg.read(alias + ALIAS_OBJ, 12))
+            name = self.object_name(obj) or "?"
+            return f"{name}+{offset}:{size}" if kind == 0 else f"{name}[*]"
+        except TraceError:
+            return None
+
+    def read_graph(self, head: int) -> None:
+        """The block as the scheduler received it, with the dependences it found."""
+        dbg, nodes = self.dbg, self.node_list(head)
+        self.index = {addr: i for i, (addr, _) in enumerate(nodes)}
+        for addr, d in nodes:
+            line, raw = self.read_instruction(d["instr"], self.blocks)
+            flags, = struct.unpack_from("<I", raw, PC_FLAGS)
+            op, = struct.unpack_from("<H", raw, PC_OP)
+            alias = None
+            if flags & 0x60006:
+                alias = self.alias_text(struct.unpack_from("<I", raw, PC_ALIAS)[0])
+            succ = [[self.index.get(to, -1), latency, sorted(self.edges.get((addr, to), ()))]
+                    for to, latency in self.successors(d["succ"])]
+            self.block["nodes"].append({
+                "instr": line, "alias": alias, "lat": d["lat"], "height": d["height"],
+                "latest": d["latest"], "npred": d["npred"], "succ": succ,
+                "load": bool(flags & 0x20002), "store": bool(flags & 0x40004),
+                "opclass": dbg.u8(OPCODEINFO + OPCODEINFO_SIZE * op + OPCODEINFO_CLASS)})
+        self.block["maxheight"] = dbg.u16(SCHED_MAXHEIGHT)
+
+    def read_pick(self, picked: int, cycle: int) -> None:
+        """The ready list at the moment of a pick: [position, late, unblocks, height].
+
+        "held" are the ones with nothing to wait for that the machine model did
+        not let start in this cycle (its units are taken)."""
+        ready, held = [], []
+        for addr, d in self.node_list(self.dbg.context().Ebp):
+            if d["npred"] == 0 and d["earliest"] <= cycle:
+                if not self.can_issue.get(addr, addr == picked):
+                    held.append(self.index.get(addr, -1))
+                    continue
+                unblocks = sum(1 for to, _ in self.successors(d["succ"])
+                               if self.dbg.u16(to + DG_NPRED) == 1)
+                ready.append([self.index.get(addr, -1), d["latest"], unblocks, d["height"]])
+        self.block["picks"].append({"cycle": cycle, "node": self.index.get(picked, -1),
+                                    "ready": ready, "held": held,
+                                    "class_rule": self.dbg.u32(SCHED_CLASS_RULE)})
+
+
 def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[str] = None,
-              every: bool = False) -> Tracer:
+              every: bool = False, sched: bool = False) -> Tracer:
     """Compiles the unit and traces one function, or with every=True all of them."""
     with tempfile.TemporaryDirectory(prefix="mwtrace_") as tmp:
         log = os.path.join(tmp, "compiler.log")
         dbg = Debugger(traced_command(unit, src, tmp), match.ROOT, log)
-        tracer = Tracer(dbg, function, nth, every)
-        dbg.add_break(COLORINSTRUCTIONS)
-        if function or every:
-            dbg.add_break(COLORGRAPH_RET)
-            dbg.add_break(SIMPLIFY_COST_PICK)
+        if sched:
+            tracer: Tracer = SchedTracer(dbg, function, nth, every)
+            dbg.add_break(CODEGEN)
+        else:
+            tracer = Tracer(dbg, function, nth, every)
+            dbg.add_break(COLORINSTRUCTIONS)
+            if function or every:
+                dbg.add_break(COLORGRAPH_RET)
+                dbg.add_break(SIMPLIFY_COST_PICK)
         try:
             dbg.run(tracer.on_break)
         except TraceError as e:
@@ -797,6 +1029,86 @@ def print_pass(number: int, p: dict) -> None:
     print()
 
 
+def decide(block: dict, pick: dict):
+    """Applies the scheduler's rules to a ready list -> (position chosen, the reason)."""
+    nodes, cycle = block["nodes"], pick["cycle"]
+    best, why = pick["ready"][0], "first ready"
+    for cand in pick["ready"][1:]:
+        due, best_due = cand[1] <= cycle, best[1] <= cycle
+        if due != best_due:
+            reason = "it is due now" if due else None
+        elif cand[2] != best[2]:
+            reason = f"it unblocks {cand[2]}, not {best[2]}" if cand[2] > best[2] else None
+        elif cand[3] != best[3]:
+            reason = f"height {cand[3]} over {best[3]}" if cand[3] > best[3] else None
+        elif pick.get("class_rule") and nodes[cand[0]]["opclass"] != nodes[best[0]]["opclass"]:
+            lower = nodes[cand[0]]["opclass"] < nodes[best[0]]["opclass"]
+            reason = (f"opcode class {nodes[cand[0]]['opclass']} under "
+                      f"{nodes[best[0]]['opclass']}") if lower else None
+        else:
+            reason = None
+        if reason:
+            why, best = f"beats #{best[0]}: {reason}", cand
+    return best[0], why
+
+
+def sched_text(node: dict) -> str:
+    op, args = node["instr"]
+    if len(args) > 12:  # a call lists every register it may change
+        args = [a for a in args if a[0] != 0][:1]
+    text = re.sub(r"\s+$", "", instruction_text([op, args]))
+    return text + (f"  {{{node['alias']}}}" if node.get("alias") else "")
+
+
+def print_sched(trace: dict, want_run: Optional[str], grep: Optional[str]) -> None:
+    runs = trace["runs"]
+    if not runs:
+        print("the scheduler did not run for this function (it runs from optimization level 2 on)")
+    for number, run in enumerate(runs, 1):
+        when = "after" if run["after_colouring"] else "before"
+        if want_run and want_run != when:
+            continue
+        shown = 0
+        for block in run["blocks"]:
+            nodes = block["nodes"]
+            texts = [sched_text(n) for n in nodes]
+            if not nodes or (grep and not any(re.search(grep, t) for t in texts)):
+                continue
+            shown += 1
+            out = {p["node"]: k for k, p in enumerate(block["picks"])}
+            waits: Dict[int, List[str]] = {}
+            for i, n in enumerate(nodes):
+                for to, _, kinds in n["succ"]:
+                    waits.setdefault(to, []).append(f"#{i} {'/'.join(kinds) or '?'}")
+            width = max(len(t) for t in texts)
+            print(f"== run {number} of {len(runs)}, {when} colouring; block B{block['block']}: "
+                  f"{len(nodes)} instructions, critical path {block.get('maxheight', '?')}, "
+                  f"{run['width']} picks per cycle")
+            print(f"{'in':>4} {'out':>4}  {'instruction':<{width}} {'lat':>3} {'hgt':>3} "
+                  f"{'late':>4}  waits for")
+            for i, (n, text) in enumerate(zip(nodes, texts)):
+                print(f"{i:>4} {out.get(i, '-'):>4}  {text:<{width}} {n['lat']:>3} {n['height']:>3} "
+                      f"{n['latest']:>4}  {', '.join(waits.get(i, []))}")
+            print('picks: cycle, instruction, ready list as "#in late/unblocks/height", the rule')
+            for p in block["picks"]:
+                ready = " ".join(f"{'*' if r[0] == p['node'] else ''}#{r[0]} {r[1]}/{r[2]}/{r[3]}"
+                                 for r in p["ready"])
+                if p.get("held"):
+                    ready += " held: " + " ".join(f"#{i}" for i in p["held"])
+                if p["ready"]:
+                    chosen, why = decide(block, p)
+                    if chosen != p["node"]:
+                        why = f"not explained: the rules give #{chosen}"
+                else:
+                    why = "not explained: the ready list is empty"
+                text = texts[p["node"]] if 0 <= p["node"] < len(texts) else "?"
+                print(f"  c{p['cycle']:<3} #{p['node']:<3} {text:<{width}} | {ready} | {why}")
+            print("out order: " + " ".join(f"#{p['node']}" for p in block["picks"]))
+            print()
+        if not shown:
+            print(f"run {number} of {len(runs)}, {when} colouring: no block to show")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("unit")
@@ -808,13 +1120,19 @@ def main():
                     help="print only the integer or only the float registers")
     ap.add_argument("--pcode", action="store_true", help="print the instructions before colouring")
     ap.add_argument("--json", help="also write the raw trace to this file")
+    ap.add_argument("--sched", action="store_true", help="trace the instruction scheduler")
+    ap.add_argument("--run", choices=["before", "after"],
+                    help="--sched: only the run before or after colouring")
+    ap.add_argument("--grep", metavar="RE",
+                    help="--sched: only the blocks with an instruction that matches")
     args = ap.parse_args()
     if os.name != "nt":
         sys.exit("this tool uses the Win32 debug API and runs on Windows only")
     if not args.function and not args.list:
         ap.error("give a function, or --list")
     unit = match.resolve_unit(args.unit)
-    tracer = run_trace(unit, None if args.list else args.function, args.nth, args.src)
+    tracer = run_trace(unit, None if args.list else args.function, args.nth, args.src,
+                       sched=args.sched and not args.list)
     if args.list:
         for i, name in enumerate(tracer.functions, 1):
             print(f"{i:4} {name}")
@@ -829,6 +1147,9 @@ def main():
     if args.json:
         with open(args.json, "w", encoding="utf-8", newline="\n") as f:
             json.dump(trace, f, indent=1)
+    if args.sched:
+        print_sched(trace, args.run, args.grep)
+        return
     if args.pcode:
         print("instructions before colouring:")
         for line in trace["pcode"]:
