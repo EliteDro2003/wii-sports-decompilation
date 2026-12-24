@@ -184,22 +184,22 @@ BOOL RPBowSequenceEditor::Update() {
 }
 
 /**
- * @brief Does the work of one drawing pass (see IRPBowSequence::DebugAction)
+ * @brief Does the work of one drawing pass (see IRPBowSequence::UserDraw)
  *
  * @param state View that is drawn: 1 for the scene, 3 for the values of the
  * camera
  * @param action Drawing pass, an RPGrpRenderer::RenderPassState
  */
-void RPBowSequenceEditor::DebugAction(u32 state, int action) {
-    if (action == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
-        pObjMgr->updateVisibility(state, 1.0f);
+void RPBowSequenceEditor::UserDraw(u32 view, int pass) {
+    if (pass == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
+        pObjMgr->updateVisibility(view, 1.0f);
     }
 
-    if (state == 1 && action == RPGrpRenderer::RENDERPASS_DRAW) {
+    if (view == 1 && pass == RPGrpRenderer::RENDERPASS_DRAW) {
         pObjMgr->updateAllEntities();
     }
 
-    if (state == 3 && action == RPGrpRenderer::RENDERPASS_DRAW) {
+    if (view == 3 && pass == RPGrpRenderer::RENDERPASS_DRAW) {
         pCameraData->debugPrintCameraInfo();
     }
 }

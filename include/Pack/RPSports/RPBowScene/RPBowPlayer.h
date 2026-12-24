@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 // Forward declarations
 class RPSportsFaceChanger;
@@ -69,7 +69,7 @@ struct KokeshiGroupPair {
  * arms. Each blends over from the previous one in 30 frames. While the player
  * aims and throws, the frame of the arm animation follows the angle of the arm.
  */
-class RPBowPlayer : public RPBowDebugObject, public IRPSysHostIOSocket {
+class RPBowPlayer : public RPBowSceneObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x130
     virtual ~RPBowPlayer();

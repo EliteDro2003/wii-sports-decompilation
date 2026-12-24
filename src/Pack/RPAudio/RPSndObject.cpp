@@ -9,7 +9,7 @@
  ******************************************************************************/
 
 /**
- * @brief List of all active actors
+ * @brief List of all sound actors
  */
 nw4r::ut::List RPSndAudioActorBase::sActorList;
 
@@ -20,9 +20,11 @@ nw4r::ut::List RPSndAudioActorBase::sActorList;
  ******************************************************************************/
 
 /**
- * @brief Fades out all active sounds in the specified number of frames
+ * @brief Fades out and stops the sounds of all sound actors
  *
- * @param frames Fade out time
+ * The sounds that RPSndAudioMgr plays itself, like the BGM, go on.
+ *
+ * @param frames Fade out length
  */
 void RPSndObjMgr::stopAllActorSound(int frames) {
     RP_NW4R_LIST_FOREACH (RPSndAudioActorBase, it,

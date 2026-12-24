@@ -109,7 +109,8 @@ struct RPBowDirectorFlags {
     bool field_0x2E;            // at 0x2E
     //! The player holds the remote still in the pose before the swing
     bool isSwingReady;          // at 0x2F
-    //! Counts up every frame. The use is unknown
+    //! Counts up every frame. The sound for the next player waits until it is
+    //! above 30. A new game sets it to 9999, and A in a replay sets it to 0
     int counter;                // at 0x30
 };
 

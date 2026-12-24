@@ -28,7 +28,7 @@ void RPBowDebugRecord::allocate(u32 count) {
         maxEvents = 100;
 
         pEntries = new RPBowBallHistoryEntry[count];
-        pContacts = new ThrowPosState_A[maxContacts];
+        pContacts = new RPBowBallContact[maxContacts];
         pEvents = new RPBowBallEvent[maxEvents];
     } else {
         maxEvents = 0;
@@ -191,7 +191,7 @@ void RPBowDebugRecord::setPinContact(nw4r::math::VEC3* pPosChange,
  * @details Contacts that do not fit in the array are dropped, but the entry
  * still counts them.
  */
-void RPBowDebugRecord::addContacts(ThrowPosState_A* pSrcArr, int count) {
+void RPBowDebugRecord::addContacts(RPBowBallContact* pSrcArr, int count) {
     if (!pActiveEntry) return;
 
     pActiveEntry->firstContact = contactIndex;

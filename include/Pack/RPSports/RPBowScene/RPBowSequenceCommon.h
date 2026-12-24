@@ -307,7 +307,7 @@ static inline void SetGuideAim(RPBowThrowLine* pGuide, f32 x, f32 angle,
     pGuide->mStartX = x;
     pGuide->mAngle = angle;
     pGuide->mActiveModelIndex = !turning;
-    *reinterpret_cast<u8*>(&pGuide->unk_0x5C) = isZoomed;
+    pGuide->mIsAimZoomed = isZoomed;
     pGuide->mLimitCenter = center;
     pGuide->mLimitWidth = width;
 }

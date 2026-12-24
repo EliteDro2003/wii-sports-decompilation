@@ -4,7 +4,7 @@
 
 #include <Pack/RPKernel.h>
 #include <Pack/RPUtility.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
 class RPBowNPCMove;
@@ -58,7 +58,7 @@ struct NpcActionState {
  * triggerTransition and triggerThrow. RPBowNPCMove has the paths. Draw runs the
  * state, and draws the Mii, its reflection and its shadow.
  */
-class RPBowNPCPlayer : public RPBowDebugObject {
+class RPBowNPCPlayer : public RPBowSceneObject {
 public:
     // total size: 0xA8
     virtual ~RPBowNPCPlayer();

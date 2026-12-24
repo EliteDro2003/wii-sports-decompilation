@@ -137,49 +137,75 @@ void RPBowDirectorUpdate(RPBowGameModeState* pState) {
     }
 
     sContext.skipAnm = pState->current.skipAnm;
-    sContext.isCameraNear = pState->current.isAimZoomed;
+    sContext.isAimZoomed = pState->current.isAimZoomed;
     gBowLayoutManager->pContext = &sContext;
 
-    // Show the layouts. The numbers are the order in which RPBowLayoutManager
-    // creates them.
+    // Show the layouts
     if (pState->current.showFullScore) {
         sContext.showAllFrames = true;
-        RPBowLayoutManagerShow(gBowLayoutManager, 0, true);
+        RPBowLayoutManagerShow(gBowLayoutManager,
+                               RPBowLayoutManager::ELayout_Score, true);
     } else if (pState->current.showShortScore) {
         sContext.showAllFrames = false;
-        RPBowLayoutManagerShow(gBowLayoutManager, 0, true);
+        RPBowLayoutManagerShow(gBowLayoutManager,
+                               RPBowLayoutManager::ELayout_Score, true);
     } else {
-        RPBowLayoutManagerShow(gBowLayoutManager, 0, false);
+        RPBowLayoutManagerShow(gBowLayoutManager,
+                               RPBowLayoutManager::ELayout_Score, false);
     }
 
-    RPBowLayoutManagerShow(gBowLayoutManager, 1, pState->current.showPins);
-    RPBowLayoutManagerShow(gBowLayoutManager, 2,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Pin,
+                           pState->current.showPins);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_PlayerChange,
                            pState->current.showPlayerChange);
-    RPBowLayoutManagerShow(gBowLayoutManager, 3,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_PlayerRecord,
                            pState->current.showPlayerRecord);
-    RPBowLayoutManagerShow(gBowLayoutManager, 4,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_PinNagitaoshi,
                            pState->current.showNagitaoshi);
-    RPBowLayoutManagerShow(gBowLayoutManager, 5, pState->current.showGuidance);
-    RPBowLayoutManagerShow(gBowLayoutManager, 6,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Guidance,
+                           pState->current.showGuidance);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_EventText,
                            pState->current.showDownNum ||
                                pState->current.showMiss);
-    RPBowLayoutManagerShow(gBowLayoutManager, 7, pState->current.showCount);
-    RPBowLayoutManagerShow(gBowLayoutManager, 8,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Count,
+                           pState->current.showCount);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_CountNagitaoshi,
                            pState->current.showNagitaoshi);
-    RPBowLayoutManagerShow(gBowLayoutManager, 9,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_MoveExplain,
                            pState->current.showMoveExplain);
-    RPBowLayoutManagerShow(gBowLayoutManager, 10,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_TrainingStage,
                            pState->current.showChallengeStage);
-    RPBowLayoutManagerShow(gBowLayoutManager, 11,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_PowerThrowsStage,
                            pState->current.showNagitaoshiStage);
-    RPBowLayoutManagerShow(gBowLayoutManager, 12,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Challenge,
                            pState->current.showChallengeClear);
-    RPBowLayoutManagerShow(gBowLayoutManager, 13,
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_BwgGlfScorecard,
                            pState->current.showScorecard);
-    RPBowLayoutManagerShow(gBowLayoutManager, 14, pState->current.showGameOver);
-    RPBowLayoutManagerShow(gBowLayoutManager, 15, pState->current.showStrike);
-    RPBowLayoutManagerShow(gBowLayoutManager, 16, pState->current.showPerfect);
-    RPBowLayoutManagerShow(gBowLayoutManager, 17, pState->current.showTutorial);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_GameOver,
+                           pState->current.showGameOver);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Strike,
+                           pState->current.showStrike);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Perfect,
+                           pState->current.showPerfect);
+    RPBowLayoutManagerShow(gBowLayoutManager,
+                           RPBowLayoutManager::ELayout_Tutorial,
+                           pState->current.showTutorial);
     sContext.showScorecard = pState->current.showScorecard;
 
     if (pState->current.showReplay) {

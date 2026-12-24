@@ -11,8 +11,8 @@
  * @brief The Wii Remote of the player whose turn it is
  *
  * RPBowRemote.cpp has the same struct under the name RPBowRemote, with the
- * functions. BowlerContext points to it. No file includes this header: the
- * others only declare the names.
+ * functions. RPBowAimState in RPBowCtrl.cpp points to it. No file includes this
+ * header.
  */
 struct ControllerWrapper {
     // total size: 0x1C
@@ -28,8 +28,8 @@ struct ControllerWrapper {
 /**
  * @brief Eight flags and a Wii Remote
  *
- * RPBowScoreManager has a pointer to one. No code that uses it is known, so the
- * meaning of the flags is unknown.
+ * No code that uses it is known, so its owner and the meaning of the flags are
+ * unknown.
  */
 struct ControllerWrapperManager {
     // total size: 0x10

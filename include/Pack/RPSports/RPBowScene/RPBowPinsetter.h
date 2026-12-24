@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -14,7 +14,7 @@
  * plays the animation. RPBowLane::UpdatePinSetter decides which part of it
  * comes next and moves the pins to match.
  */
-class RPBowPinsetter : public RPBowDebugObject {
+class RPBowPinsetter : public RPBowSceneObject {
 public:
     // total size: 0x4C
 
