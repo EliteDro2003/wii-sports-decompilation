@@ -258,14 +258,18 @@ static f32 lbl_804BF9B0[2];
 
 // The launch angle for a swing angle (same as in fn_8032212C)
 static inline f32 CalcLaunchAngle(const RPBowAimState* pState, f32 angle) {
+    f32 result;
     if (angle > 1.570795f) {
-        angle = 1.570795f + angle;
-        return pState->param.curveHigh * (3.14159f - angle) + angle;
+        f32 t = 1.570795f + angle;
+        f32 d = 3.14159f - t;
+        result = pState->param.curveHigh * d + t;
     } else if (angle < -1.570795f) {
-        return pState->param.curveLow;
+        result = pState->param.curveLow;
     } else {
-        return -(1.570795f - angle) * pState->param.curveScale + 3.14159f;
+        f32 d = 1.570795f - angle;
+        result = -d * pState->param.curveScale + 3.14159f;
     }
+    return result;
 }
 
 // Tells if the swing was started since the last call
@@ -833,27 +837,33 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 141 of 1028 instructions differ, only in register numbers (nearly all
- * float registers). The original seems to
- * share function level variables between the sections: sharing the angle of
- * the second loop with the x of the curve loop lowered an earlier count from 172 to 161.
- * Without effect: the buffers declared in the sections, a function after the
- * last one, the launch angle inside the call or in s.
- * About 640 sets of variables moved to the top of the function or merged
- * across the sections: none is better.
- * In the original px of the 64-step loop and x and t of the curve loop are
- * f19, below the constants. An inline that returns "r * cos(a) + c" for px, or
- * "16.0f * (i / n)" for t, moves them below the constants too, but to f18, and
- * a and col then get f19. One shared variable for px and x is the best of all
- * merged pairs (22 lines fewer), but gives f25.
- * Without effect: each section or point in an inline, getters for the swing or
- * its track, the angle in a local or an inline.
- * Also without effect: other mixes of the integer and float parameters of the
- * drawing functions, fn_80321FB0, fn_80321F0C and CalcLaunchAngle. Sines and
- * cosines written inside the drawing calls are worse.
- * Also without effect: the tables of GetStraightRate and GetSpeedValue read
- * through getters that return a named local (some or all reads). The last
- * index through such a getter is worse (308 lines).
+ * TODO: 10 of 1028 instructions differ, only in integer register numbers
+ * (20 lines by match.py diff, 0 with the registers masked).
+ * The float registers match since the launch angle of the first loop is no
+ * named local: both angles are computed inside the call, the sine through
+ * sinf, and CalcLaunchAngle keeps its steps in named locals. A named local
+ * for the angle is coloured before the constants of the later loops and
+ * shifts all of them by one register (f19 to f28).
+ * Left, 1: in the block for a turned swing, "lbl_804C5DC8 - 1" of the two
+ * GetStraightRate calls is r28 in the original and the count stays in r31;
+ * ours puts it in r31, so ours colours it before the values of the speed
+ * table. As a test, taking out the text call between the two rates, or the
+ * sprintf before it, gives r28: the value has a few neighbours too many when
+ * the allocator reaches it. Reading rows[idx] through GetTableValue (a getter
+ * with a named local) also gives r28, but with lfsx and other float
+ * registers in the interpolation. Without effect, with the same code: a
+ * result local, the count or the last row through an inline, the place and
+ * type of "last", idx + 1 in a local, a getter for the table at any single
+ * read, a wrapper around the text call, the rate, the twist or the color in a
+ * local. Other code: "last" as a local before the test, the table or the
+ * rows in a local.
+ * Left, 2: the swing pointer of the last section (the test of isReleased
+ * down to the two areas) is r5 in the original and r4 in ours, with r4 free.
+ * Without effect: the pointer or the track in a local, also one that is set
+ * again for the two maxima or declared before or after a pointer to the
+ * array; the frame or the limit in a local; the areas declared outside.
+ * match.py permute still stops with "the preprocessed unit gives other code
+ * than the real one".
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
@@ -887,11 +897,9 @@ void fn_80320EFC(RPBowAimState* pState) {
             f32 py = 60.0f * (f32)std::sin(a) + cy;
             fn_801C3CB0(0xC0FF0000, cx - 2.0f, cy - 2.0f, 2.0f + cx,
                         2.0f + cy);
-            f32 launch = CalcLaunchAngle(pState, a);
-            f32 ls = (f32)std::sin(CalcLaunchAngle(pState, a));
-            f32 lc = (f32)std::cos(launch);
-            fn_801C3B94(0xC0FFFFFF, 8, px, py, px - 15.0f * lc,
-                        py - 15.0f * ls);
+            fn_801C3B94(0xC0FFFFFF, 8, px, py,
+                        px - 15.0f * (f32)std::cos(CalcLaunchAngle(pState, a)),
+                        py - 15.0f * sinf(CalcLaunchAngle(pState, a)));
         }
 
         f32 a;
@@ -1041,7 +1049,8 @@ void fn_80320EFC(RPBowAimState* pState) {
         if (pState->pSwing->track.isReleased) {
             f32 x = sx * pState->pSwing->track.speed + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
-            std::sprintf(buf1, "%3.2f", pState->pSwing->track.speed);
+            f32 speed = pState->pSwing->track.speed;
+            std::sprintf(buf1, "%3.2f", speed);
             fn_801C38B8(sx * pState->pSwing->track.speed + x0, 36.0f + y0, buf1,
                         0xFFFF00FF, 1, 1.0f);
 
