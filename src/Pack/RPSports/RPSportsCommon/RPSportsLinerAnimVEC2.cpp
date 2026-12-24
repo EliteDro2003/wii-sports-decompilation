@@ -82,8 +82,8 @@ nw4r::math::VEC2 RPSportsLinerAnimVEC2::GetValue() {
 
 /**
  * @brief Adds a key
- * @details Keys must come in frame order, and at most as many as the constructor
- * allocated. Nothing checks this.
+ * @details Keys must come in frame order, and there must be a free one. Nothing
+ * checks this.
  *
  * @param frame Key frame
  * @param value Key value

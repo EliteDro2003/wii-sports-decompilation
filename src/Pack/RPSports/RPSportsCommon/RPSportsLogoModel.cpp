@@ -42,7 +42,7 @@ RPSportsLogoModel::RPSportsLogoModel(u8 viewNo, u8 drawScene)
 /**
  * @brief Loads the model and its animation
  *
- * @param pArchive Archive to load from (NULL for the common archive of the game)
+ * @param pArchive Archive to load from (NULL for the common one of the game)
  */
 void RPSportsLogoModel::createData(EGG::Archive* pArchive) {
     if (pArchive == NULL) {

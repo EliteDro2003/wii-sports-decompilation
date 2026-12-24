@@ -12,9 +12,11 @@
 #include <nw4r/lyt.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses. MWCC emits this file's functions in reverse source
-// order, so the definitions run from the highest address down.
+// other names are guesses.
 
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
+//! Mounts an archive inside pArchive (RPUtlLayoutSimpleBase.cpp)
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
@@ -30,10 +32,12 @@ struct MsgId {
 
 } // namespace
 
+//! Bounding panes that make up the button
 static const char* sBoundingNames[2] = {"B_backButton_00", "B_backButton_01"};
 static const char* sArcName = "backCommon.arc";
 static const char* sLytName = "backCommon_00.brlyt";
 
+//! Animations by EAnm
 static const char* sAnmNames[4] = {
     "backCommon_00_outFrame_00.brlan",
     "backCommon_00_inFrame_00.brlan",
@@ -42,14 +46,16 @@ static const char* sAnmNames[4] = {
 };
 
 static const char* sCaptionName = "T_caption_01";
+//! Pane whose position pans the cursor sound
 static const char* sCenterName = "B_backButton_00";
 
-static const MsgId sCaptionMsgs[2] = {{0x1C2, 0}, {0x1C2, 1}};
+//! Captions: "Back" and "Main Menu"
+static const MsgId sCaptionMsgs[2] = {{450, 0}, {450, 1}};
 
 /**
  * @brief Constructor
  *
- * @param message Caption message index (0 or 1)
+ * @param message Caption: 0 for "Back", 1 for "Main Menu"
  */
 RPSportsLytBackButton::RPSportsLytBackButton(int message) {
     mMessageIdx = message;
@@ -61,7 +67,7 @@ RPSportsLytBackButton::RPSportsLytBackButton(int message) {
 RPSportsLytBackButton::~RPSportsLytBackButton() {}
 
 /**
- * @brief Loads the layout
+ * @brief Loads the layout and sets the caption
  *
  * @param pArchive Archive holding backCommon.arc
  */
@@ -95,6 +101,7 @@ void RPSportsLytBackButton::Reset() {
  * @brief Updates the state and the layout
  */
 void RPSportsLytBackButton::Calc() {
+    // Enter the state that was asked for
     if (mNextState != mState) {
         switch (mNextState) {
         case EState_Hidden: {
@@ -134,6 +141,7 @@ void RPSportsLytBackButton::Calc() {
         }
     }
 
+    // Leave the state when its animation ends
     switch (mState) {
     case EState_Hidden: {
         break;
@@ -178,6 +186,10 @@ void RPSportsLytBackButton::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Does nothing
+ * @details The Golf course select scene calls it in Exit.
+ */
 void RPSportsLytBackButton::VF_0x18() {}
 
 /**
@@ -207,6 +219,8 @@ bool RPSportsLytBackButton::IsInside(const EGG::Vector2f& rPos) {
 
 /**
  * @brief Tests whether the button accepts input
+ * @details After Push, the owners use it to wait for the end of the pressed
+ * animation.
  */
 bool RPSportsLytBackButton::IsActive() const {
     if (mState == EState_Wait || mState == EState_Focus) {
@@ -226,9 +240,10 @@ void RPSportsLytBackButton::Open() {
 }
 
 /**
- * @brief Highlights the button
+ * @brief Highlights the button, with a sound and a rumble
+ * @details Does nothing unless the button is in EState_Wait.
  *
- * @param controller Index of the controller to rumble
+ * @param controller Index of the remote to rumble
  */
 void RPSportsLytBackButton::Focus(int controller) {
     if (mState == EState_Wait) {
@@ -263,16 +278,19 @@ static inline void SetXY(nw4r::math::VEC2& rPos, f32 x, f32 y) {
 }
 
 /**
- * @brief Gets the screen position of a pane
- *
- * @param pPane Pane
+ * @brief Gets the screen position of a pane, as of the last calculation
+ * @details The name is a guess. RPSportsLytMenuFrame uses it too.
  */
-extern "C" EGG::Vector2f fn_801D0D10(nw4r::lyt::Pane* pPane) {
+extern "C" EGG::Vector2f
+RPSportsLytBackButtonGetPanePos(nw4r::lyt::Pane* pPane) {
     EGG::Vector2f pos;
     SetXY(pos, pPane->GetGlobalMtx()._03, pPane->GetGlobalMtx()._13);
     return pos;
 }
 
+/**
+ * @brief Starts the highlight animation, the cursor sound and the rumble
+ */
 void RPSportsLytBackButton::EnterFocus() {
     mState = EState_Focus;
     mpLayout->unbindAllAnmObj();
@@ -319,8 +337,10 @@ void RPSportsLytBackButton::EnterFocus() {
     mpAnms[EAnm_Active]->setRate(1.0f);
     mpAnms[EAnm_Active]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
 
+    // The sound comes from the position of the button on the screen
     RPSndAudioMgr* pAudioMgr = RP_GET_INSTANCE(RPSndAudioMgr);
-    EGG::Vector2f pos = fn_801D0D10(mpLayout->findPane(sCenterName));
+    EGG::Vector2f pos =
+        RPSportsLytBackButtonGetPanePos(mpLayout->findPane(sCenterName));
     pos.x = pos.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
     pos.y = pos.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
     pAudioMgr->startPointCursorSe("RP_COMMON_SE_KEY_CURSOR_01", pos, 0.5f, 0);
@@ -329,6 +349,9 @@ void RPSportsLytBackButton::EnterFocus() {
         ->rumble(RPSysCoreController::cRumblePattern_Cursor);
 }
 
+/**
+ * @brief Plays the highlight animation backward
+ */
 void RPSportsLytBackButton::EnterUnfocus() {
     mState = EState_Unfocus;
     mpLayout->unbindAllAnmObj();
@@ -376,6 +399,11 @@ void RPSportsLytBackButton::EnterUnfocus() {
     mpAnms[EAnm_Active]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
 }
 
+/**
+ * @brief Starts the pressed animation and its sound
+ * @details The sound for the remote (CTSP) goes to the first remote, whoever
+ * pressed the button.
+ */
 void RPSportsLytBackButton::EnterPush() {
     mState = EState_Push;
     mpLayout->unbindAllAnmObj();
@@ -427,8 +455,12 @@ void RPSportsLytBackButton::EnterPush() {
     pAudioMgr->startSystemSeWithRemote("RP_COMMON_SE_KEY_BACK_01_CTSP", 1);
 }
 
-// Calc and Reset inline the next four. The linker strips the copies below.
+// MATCH: Calc and Reset inline the next four functions. The linker strips the
+// copies below.
 
+/**
+ * @brief Starts to slide the bar out
+ */
 void RPSportsLytBackButton::EnterOut() {
     mState = EState_Out;
     mpLayout->unbindAllAnmObj();
@@ -441,6 +473,9 @@ void RPSportsLytBackButton::EnterOut() {
     mpAnms[EAnm_Out]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
 }
 
+/**
+ * @brief Holds the first frame of the out animation, with the bar shown
+ */
 void RPSportsLytBackButton::EnterWait() {
     mState = EState_Wait;
     mpLayout->unbindAllAnmObj();
@@ -454,6 +489,9 @@ void RPSportsLytBackButton::EnterWait() {
     mpAnms[EAnm_Out]->stop();
 }
 
+/**
+ * @brief Starts to slide the bar in
+ */
 void RPSportsLytBackButton::EnterIn() {
     mState = EState_In;
     mpLayout->unbindAllAnmObj();
@@ -466,6 +504,9 @@ void RPSportsLytBackButton::EnterIn() {
     mpAnms[EAnm_In]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
 }
 
+/**
+ * @brief Holds the first frame of the in animation, with the bar off screen
+ */
 void RPSportsLytBackButton::EnterHidden() {
     mState = EState_Hidden;
     mpLayout->unbindAllAnmObj();
@@ -479,8 +520,8 @@ void RPSportsLytBackButton::EnterHidden() {
     mpAnms[EAnm_In]->stop();
 }
 
-// Not in the final game (stripped by the linker), but needed to place -1.0f
-// before the integer conversion constant in .sdata2. The name and body are
+// MATCH: The linker strips this function from the game. It places -1.0f before
+// the integer conversion constant in .sdata2. The name and the body are
 // guesses.
 void RPSportsLytBackButtonStripped(RPSysLayout* pLayout,
                                    RPSysLytAnmObj* pAnm) {
