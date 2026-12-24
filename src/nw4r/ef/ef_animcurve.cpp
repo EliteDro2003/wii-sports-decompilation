@@ -15,157 +15,17 @@ namespace ef {
 // docs/NONMATCHING.md there, row nw4r/ef/ef_animcurve.cpp. Texture, createChild
 // and Child are ours.
 //
-// AnimCurveExecuteF32 and AnimCurveExecuteRotate match since round 10: the
-// random byte is read back through the value pointer (GetKeyHead), not from
-// the key, and an inline returns the value pointer. The notes on these two
-// below are older. revvmp/pokemon-rumble-decomp (MIT) and doldecomp/forecast
-// (CC0) also read the head of a key through the value pointer.
+// The block that sets up the two keys matches only in this form: the value
+// pointer comes from the key, and the random byte is read back through the value
+// pointer (GetKeyHead). There are no locals for the key addresses. The compiler
+// orders and colours this block by when each value is ready, so a byte that is
+// read through the key gives other registers. revvmp/pokemon-rumble-decomp (MIT)
+// and doldecomp/forecast (CC0) also read the head of a key through the value
+// pointer. In F32 and Rotate about half of the statement orders of the block
+// match, so the order here is not proven to be the author's.
 //
-// Not matching yet: AnimCurveExecuteU8. Only the block that sets up the two
-// keys differs (pKey0, pKey1, the value and interp pointers
-// and the two random flags): registers and the order that follows from them.
-//
-// Tried on that block here, none kept:
-// - The value pointer first and the key from it (pValue1 = pKeys + (idx + 1) *
-//   size + 12; pKey1 = pValue1 - 12), the same for the first key through the
-//   interp or the value pointer, in about 700 statement orders. Best: U8 8
-//   masked and 22 in all, Rotate 14 and 16, F32 unchanged. In Rotate all named
-//   registers are right then, but the temporaries of isRandom0 take r6
-//   (original r3 and r9), so pValue0 comes late.
-// - idx + 1 in a local, pInterp from pValue0, the second flag read through
-//   pValue1, const on the parameters of the helpers (match.py flips).
-// The key table of CalcLoopSection has to be a pointer to const: the plain
-// pointer changes 200 lines in each of the three functions.
-//
-// Round of 2026-12-24 (lines that differ with registers masked / in all: U8
-// 12 / 24, Rotate 8 / 20, F32 12 / 48):
-// - What the original needs, read from its registers: the add of pKey0 comes
-//   before the multiply of the second key, and pValue0, pValue1 and pInterp
-//   are computed early, so they take their registers before the temporaries of
-//   the two flags (pKey1 and pValue1 share one register in all three).
-// - Diagnostic only: one more instruction between the load of random0 and
-//   isRandom0 (`(random0 & 0x7F) != 0`, or an s8 random0 tested with `& 0xFF`)
-//   gives that order (U8: 1 line masked, plus the extra instruction). No form
-//   without an extra instruction did it: copies, getters, casts, the types
-//   int, u32 and u16, reading the byte twice, reading it through the struct.
-// - Kept: Rotate sets up the first key completely before the second (the
-//   first pick is right then). The same order gives U8 8 / 26 and nothing in
-//   F32. Kept: GetKeyValues in F32 only (Rotate gets 10 / 26 with it).
-// - No gain: one variable for both keys, or for the key and its values
-//   (`p += 12`, also through a reference helper); the variables of the exact
-//   path reused; index loops in Rotate; the statement of t moved through the
-//   block; a getter for each of the nine values (all 511 sets); 108 statement
-//   orders per function with the first key first.
-// - F32 only, exact and lo of FindKeySection in swapped registers: `const
-//   bool`, the call inside the if, an int, the place of the declaration of
-//   exact in the function: all the same code. The helper with lo declared
-//   first fixes F32 and breaks U8 and Rotate (Wii Play's notes), so F32 has
-//   its own copy, FindKeySectionF32 (56 lines less in F32).
-// - Looked for a form whose extra operation is folded away before the final
-//   code. None found. The type of the field (a bit-field of 8 bits, bool,
-//   char, s8, a one-byte struct, an array of two), the test (`!= false`, a
-//   cast to bool, inlines that return bool or int, an inline that compares
-//   two u8), a mask of 0xFF kept in a u8 local, a pointer or a reference to
-//   the flag, a named local for the offset of a key or for idx + 1, and one
-//   temporary used for both keys: the same code, or one more instruction.
-//   The two flags are in two keys and the original loads each with lbz, so
-//   one u16 load for both does not fit.
-//
-// Round 7, with tools/mwcc_trace.py (U8 12 / 24, Rotate 8 / 20, F32 12 / 14):
-// - No renumbering gives the original's registers. In the traced graph of F32
-//   pKey1 interferes with the neg temporary of isRandom0, and the original
-//   keeps both in r9. So the instructions are in another order BEFORE
-//   colouring: the original has neg, or, add (pKey1), srwi., lbz (random1),
-//   ours has neg, add, or, lbz, srwi. in the pcode.
-// - The code generator's order (`#pragma scheduling off`) is the source
-//   order: both keys, the three pointers, the two loads, the two tests. The
-//   scheduling pass before colouring makes the order above from it, so the
-//   difference is made there, from the same instructions. What it needs is
-//   timing: in F32 the chain of the second key (mullw, add, lbz) one step
-//   later against the chain of the first flag, in U8 one step EARLIER (ours
-//   has neg, or, add, srwi., lbz there and the original neg, add, lbz, or,
-//   srwi.). One source change for all three is therefore unlikely.
-// - The pass counts instructions that are gone in the final code: the copy
-//   that GetKeyValues leaves (`mr pValue0, temp`) takes a place in F32. An
-//   identity inline around the keys, the flags or pInterp leaves no copy
-//   (the front end removes it), and int, u32, u16 or casts for random0 leave
-//   no extension: the pcode is the same instruction for instruction.
-// - The scheduler trace (`mwcc_trace.py --sched --run before`) shows the pick
-//   that decides. It is timing in all three, never the incoming order:
-//   F32, cycle 16: the add of pKey1 and the `or` of isRandom0 are both ready.
-//   The add is first in program order and two instructions wait for it alone
-//   (the load of random1, pValue1), so the `or` cannot beat it in any source
-//   order. The `or` was ready in cycle 14, but held: the second multiply
-//   keeps one integer unit for cycles 10 to 14, and then an instruction that
-//   depends on the one of the cycle before has to wait. Cycle 15 is empty (six
-//   instructions in flight behind the multiply). The original needs the add
-//   not ready before cycle 17.
-//   U8, cycle 29: neg beats the addi of pInterp, and `or` goes in cycle 31,
-//   two cycles before the add of pKey1 (the multiply ends in 32). The
-//   original has the addi first and the `or` after the add and the load.
-//   Rotate, cycles 8 to 15: the addi of pValue0 loses every pick to the flag
-//   chains. The original takes it right after the load of random0.
-// - One extra instruction as a probe at each place of the chains (not a
-//   form to keep): F32 gets the original's order with it between the second
-//   multiply and its add (5 masked), U8 with it between the load of random0
-//   and neg (7 masked), Rotate with none (best 9). So no single hidden
-//   instruction explains all three.
-// - No natural form leaves a copy between the multiply and the add: inlines
-//   that return the offset or the key, `idx++`, a helper that adds the offset
-//   to its parameter, `pKey1 = pKeys; pKey1 += ...`, an offset built in two
-//   steps: the front end gives the same pcode each time.
-//
-// Round 8 (lines that differ with registers masked / in all: U8 6 / 10,
-// Rotate 8 / 20, F32 12 / 14):
-// - Kept in U8: no key pointers. Each value is read from the whole expression
-//   `pKeys + idx * keySize`, the value pointer before the random byte. The
-//   exact path matches with it. In F32 (at best 10 / 20) and Rotate (at best
-//   12 / 16) the same text is no clear gain, so they keep the pointers.
-// - False lead: `isRandom0 = random0` with an integer flag gives U8 4 lines,
-//   but only because neg, or and srwi. of the first flag are gone (1325 lines
-//   of code, the original has 1327). The original makes both flags with
-//   `!= 0`. The random byte itself as the flag of both keys is 5 lines short
-//   in all three functions.
-// - A model of the scheduler and of the colouring, searched over the source
-//   orders of the block and over copies (`mr`) that are gone in the final
-//   code. It gives the original's block for U8 with one copy, of random0
-//   right after its load; for Rotate with two (the address of the first key
-//   and pValue1); for F32 only with four (pValue0, pValue1, isRandom0 and the
-//   second multiply). In all of these the first key is complete before the
-//   second. No set of copies that was searched fits all three.
-// - No form found that leaves the copy of random0. An inline that returns a
-//   value pointer does leave one for pValue0 and pValue1. None for the byte:
-//   getters, output parameters, one variable for both keys or shared with the
-//   exact path, s8, bool or a reference for the flag, local arrays of keys,
-//   indices or bytes, a loop over the two keys.
-//
-// Round 9 (no change to the code):
-// - Two forms of one value (int and u32 operands, a const and a plain pointer)
-//   leave no copy in this block: see "An extra or missing move" in
-//   docs/matching.md. An int or const int& local for the random byte and an
-//   inline for the value pointers, in six statement orders, with and without
-//   key pointers (288 forms per function): no gain.
-// - Better targets from the model, which now also lets pValue1 or pInterp
-//   share the register of its key (the code generator does that when the
-//   pointer is one expression). U8: a load from the first key right after its
-//   address, with a result that is not used, is enough too. Rotate: one copy
-//   of `time - prevFrame`, with pInterp in the register of the first key. F32:
-//   two copies, of pValue0 and of the second multiply, with pValue1 in the
-//   register of the second key. No form is known that leaves the load, the
-//   copy of the difference or the copy of the multiply.
-// - U8 has the order of the original without any copy when the first key is
-//   complete before the second. Then only two registers differ: the address of
-//   the first key would have to be numbered after the neg of its own flag.
-//   Replayed with tools/mwcc_sim.py: that number alone gives the registers of
-//   the original (the second multiply and the second address have to be plain
-//   temporaries after it). 39 traced forms (locals and changed parameters in
-//   inlines, key classes, output parameters, flag inlines, references, local
-//   arrays, u32 operands): the address always gets its number before the neg,
-//   because the flag is read through it.
-// - Rotate: 25 traced forms of t (helpers with a local, with a changed parameter, with
-//   const references, output parameters, time changed in place) never leave
-//   a copy of `time - prevFrame`, also with pInterp made from the first key's
-//   address in place.
+// The key table of CalcLoopSection has to be a pointer to const, and F32 needs
+// its own copy of the key search (FindKeySectionF32): both change many lines.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
@@ -702,9 +562,16 @@ static inline u8 InterpolateU8(const u8& interp, u32 t, u8 v0, u8 v1) {
     }
 }
 
+// The head of the key that the values belong to
+static inline AnimCurveKeyHead* GetKeyHead(void* pValue) {
+    return reinterpret_cast<AnimCurveKeyHead*>(pValue) - 1;
+}
+
 void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                         u32 life) {
     bool exact;
+    u8 random0;
+    u8 random1;
     u8 enable;
     bool isRandom1;
     u32 loop1;
@@ -806,10 +673,12 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
             (nextFrame - prevFrame);
 
     pValue0 = pKeys + idx * keySize + 12;
-    pInterp = pKeys + idx * keySize + 4;
     pValue1 = pKeys + (idx + 1) * keySize + 12;
-    isRandom0 = (pKeys + idx * keySize)[2] != 0;
-    isRandom1 = (pKeys + (idx + 1) * keySize)[2] != 0;
+    pInterp = pKeys + idx * keySize + 4;
+    random0 = GetKeyHead(pValue0)->random;
+    random1 = GetKeyHead(pValue1)->random;
+    isRandom0 = random0 != 0;
+    isRandom1 = random1 != 0;
 
     if (!isRandom0 && !isRandom1) {
         for (; mask != 0; mask >>= 1) {
@@ -833,8 +702,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         u16 rangeIdx = *reinterpret_cast<u16*>(pValue0);
         u32 rnd;
         u8* pRange = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                      rangeSize, (pKeys + idx * keySize)[2],
-                                      rangeIdx, loop,
+                                      rangeSize, random0, rangeIdx, loop,
                                       seed, rnd);
 
         for (; mask != 0; mask >>= 1) {
@@ -857,7 +725,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     } else if (!isRandom0 && isRandom1) {
         u32 rnd;
         u8* pRange = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                      rangeSize, (pKeys + (idx + 1) * keySize)[2],
+                                      rangeSize, random1,
                                       *reinterpret_cast<u16*>(pValue1), loop1,
                                       seed, rnd);
 
@@ -882,14 +750,12 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         u32 rnd0;
         rangeIdx0 = *reinterpret_cast<u16*>(pValue0);
         u8* pRange0 = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                       rangeSize, (pKeys + idx * keySize)[2],
-                                       rangeIdx0, loop,
+                                       rangeSize, random0, rangeIdx0, loop,
                                        seed, rnd0);
         u32 rnd1;
         rangeIdx1 = *reinterpret_cast<u16*>(pValue1);
         u8* pRange1 = GetRandomRange(pHeader, pRangeTbl, pRandomTbl,
-                                       rangeSize, (pKeys + (idx + 1) * keySize)[2],
-                                       rangeIdx1, loop1,
+                                       rangeSize, random1, rangeIdx1, loop1,
                                        seed, rnd1);
 
         for (; mask != 0; mask >>= 1) {
@@ -1058,11 +924,6 @@ static inline bool FindKeySectionF32(AnimCurveKey* pKeyTbl, u8* pKeys, int keySi
 static inline f32* GetKeyValues(u8* pKeys, int idx, int keySize) {
     return reinterpret_cast<f32*>(pKeys + idx * keySize +
                                   sizeof(AnimCurveKeyHead));
-}
-
-// The head of the key that the values belong to
-static inline AnimCurveKeyHead* GetKeyHead(f32* pValue) {
-    return reinterpret_cast<AnimCurveKeyHead*>(pValue) - 1;
 }
 
 void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
