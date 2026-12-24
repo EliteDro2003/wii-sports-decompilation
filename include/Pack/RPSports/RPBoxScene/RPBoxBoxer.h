@@ -250,6 +250,19 @@ public:
     Arm* GetHitArm() const {
         return mpArms[unk3D4];
     }
+    /**
+     * @brief Gets how well the boxer can move (guess)
+     * @details Zero after a hit, then it returns to one.
+     */
+    f32 GetCondition() const {
+        return unk118;
+    }
+    /**
+     * @brief Slows a movement down after a hit (guess)
+     */
+    f32 ScaleSpeed(f32 speed) const {
+        return speed * GetCondition();
+    }
 
     /**
      * @brief Tests what the boxer is doing
