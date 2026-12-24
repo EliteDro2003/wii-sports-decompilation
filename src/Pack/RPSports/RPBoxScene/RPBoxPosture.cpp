@@ -202,7 +202,7 @@ void RPBoxPosture::CalcMtx() {
     PSMTXConcat(bodyMtx, mComplementer.mMtx, bodyMtx);
     PSMTXConcat(mpBoxer->mMtx, bodyMtx, unk34);
 
-    RPBoxMtxLerpRot(&unk34, 1.0f - mStandRatio, &unk34, &mpBoxer->unkE4->mMtx);
+    RPBoxMtxLerpRot(&unk34, 1.0f - mStandRatio, &unk34, &mpBoxer->mpBody->mMtx);
 }
 
 void RPBoxPosture::CalcRigid() {
@@ -392,7 +392,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
 }
 
 void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
-    f32 speed = mpBoxer->unk118;
+    f32 speed = mpBoxer->mMoveRate;
     RPBoxVec3Lerp(&mLean,
                   0.06f * speed * RP_DEBUG_STUB_7::GetFrameStep(),
                   mLean, *pLean);
