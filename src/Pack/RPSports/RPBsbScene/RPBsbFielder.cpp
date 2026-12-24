@@ -18,31 +18,18 @@
 
 // NOTE: The names of the static variables are guesses.
 
-enum {
-    POSITION_PITCHER = 1,
-    POSITION_CATCHER = 2,
-    POSITION_INFIELD_END = 6
-};
-
+/**
+ * @brief Animations of the body
+ */
 enum {
     ANM_RUN,
     ANM_WAIT,
-    ANM_BASE_RUN,
-    ANM_HAPPY,
-    ANM_CATCHER_CATCH,
+    ANM_BASE_RUN,      //!< Runner
+    ANM_HAPPY,         //!< Runner who comes home
+    ANM_CATCHER_CATCH, //!< Loaded, but nothing starts it
     ANM_CATCHER_WAIT,
 
     ANM_MAX
-};
-
-enum {
-    LOOK_BALL = 0,
-    LOOK_POS_SLOW = 10,
-    LOOK_POS = 20,
-    LOOK_AHEAD_START = 30,
-    LOOK_AHEAD,
-    LOOK_DOWN,
-    LOOK_BASE = 40
 };
 
 static const char* sGloveFile = "model/G3D/bbl_Glove.brres";
@@ -60,53 +47,68 @@ static const char* sAnmNames[ANM_MAX] = {"bbl_A0_runR",   "bbl_A0_waitR",
                                          "bbl_c_recerveR", "bbl_c_waitR"};
 
 static f32 sRunAnmRate = 1.0f;
+//! Change of the vertical speed per frame
 static f32 sGravity = -0.05f;
 
-// Limits of the ball for a jump
+// Jump. The ball must be in a sphere in front of the fielder and above him.
+//! Center and radius of the sphere
 static f32 sJumpAhead = 50.0f;
 static f32 sJumpHeight = 38.0f;
 static f32 sJumpRadius = 12.0f;
+//! First vertical speed of the fielder
 static f32 sJumpSpeed = 1.4f;
 static f32 sJumpSpeedPitcher = 1.0f;
+//! Limits of the ball's direction, up or down, and its lowest speed
 static f32 sJumpDirMin = -0.1f;
 static f32 sJumpDirMax = 0.2f;
 static f32 sJumpBallSpeed = 2.5f;
 
-// Limits of the ball for a dive
+// Dive. The ball must be in one of two spheres, in front of the fielder to the
+// left and to the right.
+//! Center and radius of the spheres
 static f32 sDiveAhead = 20.0f;
 static f32 sDiveSide = 21.0f;
 static f32 sDiveHeight = 5.0f;
 static f32 sDiveRadius = 11.0f;
+//! Lowest speed of the ball
 static f32 sDiveBallSpeed = 1.5f;
 
+//! Time from an error to its effect (frames)
 static f32 sShockDelay = 8.0f;
 
 //! Joint that carries the glove
 static int sShoulderJoint = 2;
-//! Joint that turns the glove
+//! Joint that gives the axes for the glove
 static int sBodyJoint = 0;
 
+//! Part of the way that the look position moves per frame
 static f32 sLookRatioSlow = 0.005f;
 static f32 sLookRatioPos = 0.1f;
 static f32 sLookRatioAhead = 0.15f;
 static f32 sLookRatioBase = 0.05f;
+//! Height of the point to look at in ELookMode_Ahead
 static f32 sLookHeight = 10.0f;
+//! Time in ELookMode_Ahead, and of the way down in ELookMode_Down (frames)
 static f32 sLookAheadTime = 30.0f;
 static f32 sLookDownTime = 15.0f;
-
 
 static RPUtlVec3 sUnused0(2.6f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused1(0.0f, 10.0f, 0.0f);
 static RPUtlVec3 sUnused2(3.5f, 3.5f, 3.5f);
+//! From the shoulder joint of the glove arm to the other shoulder
 static RPUtlVec3 sShoulderOffset(-12.0f, -1.0f, 0.0f);
+//! From the shoulder joint to the start of the glove arm, for a glove and for
+//! the mitt
 static RPUtlVec3 sGloveOffset(-4.0f, -1.0f, 0.0f);
 static RPUtlVec3 sMittOffset(2.0f, 2.0f, 0.0f);
 static RPUtlVec3 sUnused3(-0.5f, -0.5f, 1.0f);
-//! Position of the ball in the glove
+//! Position of the ball in the glove, for a right-handed player
 static RPUtlVec3 sBallOffset(2.6f, 0.03f, 0.7f);
 static RPUtlVec3 sUnused4(3.0f, 0.0f, 2.0f);
 static RPUtlVec3 sUnused5(2.0f, 0.0f, 0.0f);
+//! Rotation and size of the cylinder that draws the shadow
 static EGG::Matrix34f sShadowMtx;
+//! Added to the front direction in ELookMode_Down
 static RPUtlVec3 sLookDownDir(0.0f, -0.1f, 0.0f);
 static EGG::Matrix34f sUnusedMtx0;
 static EGG::Matrix34f sUnusedMtx1;
@@ -160,6 +162,9 @@ static inline void CalcModel(RPGrpModel* pModel,
     pModel->Calc();
 }
 
+/**
+ * @brief Blends two matrices
+ */
 static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
                          EGG::Matrix34f& rTo, const f32& t) {
     EGG::Matrix34f mtx;
@@ -173,17 +178,29 @@ RPBsbGlove::RPBsbGlove() {}
 
 RPBsbGlove::~RPBsbGlove() {}
 
+/**
+ * @brief Loads the model
+ *
+ * The last parameter is a name (for example "glove" in Japanese) and not used.
+ */
 void RPBsbGlove::Load(const char* pFileName, const char* pModelName,
                       const char* /* pAnmName */) {
     RPUtlModelDebug::Load(pFileName, pModelName,
-                          RPUtlResourceManager::EArchive(0), 0, 0);
+                          RPUtlResourceManager::EArchive_GameCommon, 0, 0);
     CreateBoundingInfo();
 }
 
+/**
+ * @brief Loads the model and chooses its color
+ *
+ * @param pFileName Resource file
+ * @param pModelName Name of the model and of its texture animation
+ * @param frame Frame of the animation, each one has another color
+ */
 void RPBsbGlove::LoadAnm(const char* pFileName, const char* pModelName,
                          const char* /* pAnmName */, int frame) {
     RPGrpHandle handle = RPUtlModelDebug::Load(
-        pFileName, pModelName, RPUtlResourceManager::EArchive(0), 0, 0);
+        pFileName, pModelName, RPUtlResourceManager::EArchive_GameCommon, 0, 0);
     CreateBoundingInfo();
 
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
@@ -199,6 +216,9 @@ void RPBsbGlove::Reset() {
     mpModel->SetPriorityXlu(12);
 }
 
+/**
+ * @brief Updates the model with mMtx
+ */
 void RPBsbGlove::Calc() {
     static RPUtlVec3 scale(1.0f, 1.0f, 1.0f);
     SetMtx(scale, mMtx);
@@ -210,6 +230,9 @@ void RPBsbGlove::Draw() {
     Entry();
 }
 
+/**
+ * @brief Constructor. Prepares the matrix of the shadow, too.
+ */
 RPBsbFielder::RPBsbFielder()
     : RPBsbAvatar(7),
       mpSequence(NULL),
@@ -229,13 +252,13 @@ RPBsbFielder::RPBsbFielder()
       mGloveRatio(0.0f),
       mGloveBallRatio(0.0f),
       mLookTimer(0.0f),
-      unk3FC(true),
-      unk3FE(false),
-      unk3FF(false),
+      mIsCollidable(true),
+      mIsPitched(false),
+      mIsRunScored(false),
       mRank(-1),
       mGroupRank(-1),
-      unk408(false),
-      unk409(false) {
+      mIsThrowToFirst(false),
+      mIsBallTaken(false) {
     RPUtlMath::Identity(&sShadowMtx);
     RPUtlMath::RotXYZRad(&sShadowMtx, NW4R_MATH_PI / 2, 0.0f, 0.0f);
 
@@ -247,10 +270,15 @@ RPBsbFielder::RPBsbFielder()
 
 RPBsbFielder::~RPBsbFielder() {}
 
+/**
+ * @brief Creates the Mii, the gear, the effects and the sequence
+ * @details Stands in for LoadResource, which is empty.
+ *
+ * @param rInfo[in,out] Mii to use. The settings of the body are changed.
+ */
 void RPBsbFielder::CreateKokeshi(const RPSysKokeshiGenInfo& rInfo) {
     RPBsbAvatar::LoadResource();
 
-    // TODO: The original likely takes a pointer that is not const
     RPSysKokeshiGenInfo* pInfo = const_cast<RPSysKokeshiGenInfo*>(&rInfo);
     pInfo->SetGenType(RPSysKokeshiManager::cGenType_Direct);
     pInfo->SetBodyType(1);
@@ -260,7 +288,7 @@ void RPBsbFielder::CreateKokeshi(const RPSysKokeshiGenInfo& rInfo) {
     CreateFaceChanger();
 
     mpGlove = new RPBsbGlove();
-    if (mPosition == POSITION_CATCHER) {
+    if (mPosition == EPosition_Catcher) {
         mpMask = new RPBsbGlove();
         mpProtector = new RPBsbGlove();
     }
@@ -274,8 +302,12 @@ void RPBsbFielder::CreateKokeshi(const RPSysKokeshiGenInfo& rInfo) {
     mpSequence->Configure(this);
 }
 
+/**
+ * @brief Loads the glove, or the mitt and the gear of the catcher
+ * @details It also connects the animation to the body.
+ */
 void RPBsbFielder::LoadGlove() {
-    if (mPosition == POSITION_CATCHER) {
+    if (mPosition == EPosition_Catcher) {
         mpGlove->Load(sMittFile, sMittName, "キャッチャーミット");
         mpProtector->LoadAnm(sProtectorFile, sProtectorNames[mTeam],
                              "プロテクター", mTeamColor);
@@ -289,6 +321,9 @@ void RPBsbFielder::LoadGlove() {
     mpModelAnm->SetModel(mpKokeshi->GetBodyModel());
 }
 
+/**
+ * @brief Loads the models and the animations of the body
+ */
 void RPBsbFielder::Create() {
     RPSysKokeshiOverloadInfo info;
     SetupOverloadInfo(&info);
@@ -307,19 +342,23 @@ void RPBsbFielder::Create() {
     RegistAnm(ANM_BASE_RUN, sAnmNames[ANM_BASE_RUN], handle);
     RegistAnm(ANM_HAPPY, sAnmNames[ANM_HAPPY], handle);
 
-    if (mPosition == POSITION_CATCHER) {
+    if (mPosition == EPosition_Catcher) {
         RegistAnm(ANM_CATCHER_CATCH, sAnmNames[ANM_CATCHER_CATCH], handle);
         RegistAnm(ANM_CATCHER_WAIT, sAnmNames[ANM_CATCHER_WAIT], handle);
     }
 }
 
+/**
+ * @brief Clears the state for a new half of an inning or a new game
+ */
 void RPBsbFielder::Reset() {
     RPBsbAvatar::Reset();
 
-    unk164.x = unk164.y = unk164.z = 0.0f;
-    unk170.x = unk170.y = unk170.z = 0.0f;
-    unk17C.x = unk17C.y = unk17C.z = 0.0f;
-    unk188.x = unk188.y = unk188.z = 0.0f;
+    // Movement
+    mVel.x = mVel.y = mVel.z = 0.0f;
+    mAccel.x = mAccel.y = mAccel.z = 0.0f;
+    mLastPos.x = mLastPos.y = mLastPos.z = 0.0f;
+    mTargetPos.x = mTargetPos.y = mTargetPos.z = 0.0f;
     mTargetFront.x = -1.0f;
     mTargetFront.y = 0.0f;
     mTargetFront.z = -1.0f;
@@ -329,21 +368,23 @@ void RPBsbFielder::Reset() {
     unk1AC.x = 0.0f;
     unk1AC.y = 1.0f;
     unk1AC.z = 0.0f;
-    unk1C4.x = unk1C4.y = unk1C4.z = 0.0f;
-    unk1D0.x = unk1D0.y = unk1D0.z = 0.0f;
+    mShadowPos.x = mShadowPos.y = mShadowPos.z = 0.0f;
+    mEffectOffset.x = mEffectOffset.y = mEffectOffset.z = 0.0f;
     RPUtlMath::Identity(&mHeadMtx);
 
+    // State of the play
     mIsBallPassed = false;
     mSpeed = 0.0f;
     mFrontRatio = 0.0f;
     mUpRatio = 0.0f;
-    unk3FE = false;
-    unk3FF = false;
+    mIsPitched = false;
+    mIsRunScored = false;
     mRank = -1;
     mGroupRank = -1;
     mIsRunEffect = false;
     mRunAttr = -1;
 
+    // Glove
     RPUtlMath::Identity(&mGloveMtx);
     RPUtlMath::Identity(&mFromMtx0);
     RPUtlMath::Identity(&mFromMtx1);
@@ -358,16 +399,19 @@ void RPBsbFielder::Reset() {
     mGloveOffset.x = mGloveOffset.y = mGloveOffset.z = 0.0f;
     unk218.x = unk218.y = unk218.z = 0.0f;
     mIsBallCaught = false;
-    unk408 = false;
-    unk409 = false;
+    mIsThrowToFirst = false;
+    mIsBallTaken = false;
     mGloveRatio = 0.0f;
     mGloveBallRatio = 0.0f;
+
+    // Look direction and runner
     mLookTimer = 0.0f;
-    mLookMode = LOOK_BALL;
-    mNextLookMode = LOOK_BALL;
+    mLookMode = ELookMode_Ball;
+    mNextLookMode = ELookMode_Ball;
     mBase = 0;
     mRunNum = 0;
 
+    // Models, effects and states
     if (mpGlove != NULL) {
         mpGlove->Reset();
     }
@@ -388,44 +432,77 @@ void RPBsbFielder::Reset() {
     }
 }
 
+/**
+ * @brief Sets the running speed and matches the animation to it
+ *
+ * @param speed Speed per frame
+ * @param anmRate Animation rate for a speed of 1
+ */
 void RPBsbFielder::SetSpeed(f32 speed, f32 anmRate) {
     mSpeed = speed;
     mpModelAnm->SetRate(sRunAnmRate * (speed * anmRate));
 }
 
+/**
+ * @brief Turns the gravity on
+ */
 void RPBsbFielder::SetGravity() {
-    unk170.y = sGravity;
-    unk170.x = 0.0f;
-    unk170.z = 0.0f;
+    mAccel.y = sGravity;
+    mAccel.x = 0.0f;
+    mAccel.z = 0.0f;
 }
 
+/**
+ * @brief Makes the current position the last one, and moves the shadow there
+ */
 void RPBsbFielder::ResetLastPos() {
     RPUtlVec3 pos = GetPos();
-    unk1C4 = unk17C = pos;
+    mShadowPos = mLastPos = pos;
 }
 
+/**
+ * @brief Runs to a position and waits there
+ *
+ * @param rPos Position
+ * @param turn Whether to face the position at once
+ */
 void RPBsbFielder::StartReturn(const RPUtlVec3& rPos, bool turn) {
     mpSequence->StartReturn(rPos, turn);
 }
 
-void RPBsbFielder::VF_0x44() {
+/**
+ * @brief Gets ready for the pitch
+ */
+void RPBsbFielder::StartReady() {
     mpSequence->StartReady();
 }
 
+/**
+ * @brief Ends the play: the fielder runs to his place
+ */
 void RPBsbFielder::ReturnHome() {
     mpSequence->ReturnHome();
 }
 
+/**
+ * @brief Puts the fielder on his place at once
+ */
 void RPBsbFielder::ResetToHome() {
     mpSequence->ResetToHome();
 }
 
+/**
+ * @brief Starts running to the next bases
+ * @details A runner who is not on a base starts from the home base.
+ *
+ * @param num Number of bases to run
+ */
 void RPBsbFielder::StartBaseRun(int num) {
     mRunNum = num;
 
     if (mBase == 0) {
         SetPos(mHomePlatePos);
-        unk3FF = false;
+        mIsRunScored = false;
     }
 
     mpSequence->StartBaseRun();
@@ -433,20 +510,29 @@ void RPBsbFielder::StartBaseRun(int num) {
 
 static inline f32 CalcMoveRatio(const RPUtlVec3& rMove);
 
+/**
+ * @brief Adds the acceleration to the velocity, and the velocity to the
+ * position
+ */
 inline void RPBsbFielder::CalcPos(f32 step) {
     RPUtlVec3 pos = GetPos();
-    unk164 += unk170 * step;
-    pos += unk164 * step;
+    mVel += mAccel * step;
+    pos += mVel * step;
     SetPos(pos);
 }
 
+/**
+ * @brief Runs the current state, then moves the body and the glove
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielder::Move(f32 step) {
     mTimeStep = step;
     RPBsbAvatar::Move(step);
     mpSequence->Calc();
     CalcLookRatio(step);
 
-    RPUtlVec3 move = GetPos() - unk17C;
+    RPUtlVec3 move = GetPos() - mLastPos;
     // The original does not use the result
     CalcMoveRatio(move);
 
@@ -462,6 +548,11 @@ void RPBsbFielder::Move(f32 step) {
     CalcHeldBall(1.0f);
 }
 
+/**
+ * @brief Move for a runner, who has no glove and does not turn the head
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielder::MoveRunner(f32 step) {
     mTimeStep = step;
     mpSequence->Calc();
@@ -475,6 +566,9 @@ void RPBsbFielder::MoveRunner(f32 step) {
     CalcAnm(step);
 }
 
+/**
+ * @brief Poses the head and the gear, draws the fielder and moves his effects
+ */
 void RPBsbFielder::CalcFace() {
     RPBsbAvatar::CalcFace();
     CalcLookPos();
@@ -482,6 +576,7 @@ void RPBsbFielder::CalcFace() {
     CalcGlove();
 
     if (mIsVisible) {
+        // Change the effects when he runs onto another ground
         if (mIsRunEffect && static_cast<int>(mpGround->attribute) != mRunAttr) {
             StopRunEffect();
             StartRunEffect(false);
@@ -497,9 +592,9 @@ void RPBsbFielder::CalcFace() {
         EntryBody();
     }
 
-    mpSmokeEffect->setPos(unk1C4 + unk1D0);
+    mpSmokeEffect->setPos(mShadowPos + mEffectOffset);
     mpSmokeEffect->update();
-    mpGrassEffect->setPos(unk1C4 + unk1D0);
+    mpGrassEffect->setPos(mShadowPos + mEffectOffset);
     mpGrassEffect->update();
     mpShockEffect->setMtx(mHeadMtx);
     mpShockEffect->update();
@@ -508,54 +603,83 @@ void RPBsbFielder::CalcFace() {
     mpSound3D->set3DPosition(pos);
 }
 
+/**
+ * @brief CalcFace for a runner
+ */
 void RPBsbFielder::CalcRunnerFace() {
     RPBsbAvatar::CalcFace();
     CalcParts();
     EntryBody();
 
-    mpSmokeEffect->setPos(unk1C4 + unk1D0);
+    mpSmokeEffect->setPos(mShadowPos + mEffectOffset);
     mpSmokeEffect->update();
 
     RPUtlVec3 pos = GetPos();
     mpSound3D->set3DPosition(pos);
 }
 
+/**
+ * @brief Tests whether the fielder is an infielder, the pitcher and the catcher
+ * included
+ */
 bool RPBsbFielder::IsInfielder() const {
-    if (mPosition >= POSITION_PITCHER && mPosition <= POSITION_INFIELD_END) {
+    if (mPosition >= EPosition_Pitcher && mPosition <= EPosition_Short) {
         return true;
     }
 
     return false;
 }
 
-bool RPBsbFielder::VF_0x50() {
-    return mpSequence->IsThrowing();
+/**
+ * @brief Tests whether the fielder has caught the ball
+ * @details TRUE from the end of the catch until he starts to return to his
+ * place, also after a throw to first base. A pitch in the mitt of the catcher
+ * does not count.
+ */
+bool RPBsbFielder::HasCaught() {
+    return mpSequence->HasCaught();
 }
 
-bool RPBsbFielder::VF_0x54() {
+bool RPBsbFielder::IsJumping() {
     return mpSequence->IsJumping();
 }
 
-bool RPBsbFielder::VF_0x58() {
+bool RPBsbFielder::IsDiving() {
     return mpSequence->IsDiving();
 }
 
-bool RPBsbFielder::VF_0x5C() {
-    return mpSequence->IsMissed();
+/**
+ * @brief Tests whether the fielder makes an error
+ * @details Only TRUE while the ball is in the glove, before it falls out.
+ */
+bool RPBsbFielder::IsDropping() {
+    return mpSequence->IsDropping();
 }
 
-bool RPBsbFielder::VF_0x60() {
-    return mpSequence->IsMissed2();
+/**
+ * @brief The same as IsDropping. Nothing calls it.
+ */
+bool RPBsbFielder::IsDropping2() {
+    return mpSequence->IsDropping2();
 }
 
+/**
+ * @brief Tests whether the catcher has the pitch in the mitt
+ */
 bool RPBsbFielder::IsCatcherCatch() {
     return mpSequence->IsCatcherCatch();
 }
 
-bool RPBsbFielder::VF_0x4C() {
+/**
+ * @brief Tests whether the fielder is on his place and does not go for the ball
+ */
+bool RPBsbFielder::IsWaiting() {
     return mpSequence->IsWaiting();
 }
 
+/**
+ * @brief Tests whether the player is a runner, on a base or between the bases
+ */
 bool RPBsbFielder::IsRunner() {
     if (mpSequence->IsBaseRun() || mpSequence->IsBaseStop() ||
         mpSequence->IsBaseWait()) {
@@ -565,6 +689,9 @@ bool RPBsbFielder::IsRunner() {
     return false;
 }
 
+/**
+ * @brief Tests whether the runner runs or has just stopped at a base
+ */
 bool RPBsbFielder::IsRunning() {
     if (mpSequence->IsBaseRun() || mpSequence->IsBaseStop()) {
         return true;
@@ -573,12 +700,16 @@ bool RPBsbFielder::IsRunning() {
     return false;
 }
 
-void RPBsbFielder::VF_0x48() {
+/**
+ * @brief Draws the shadow on the ground
+ * @details It works like RPBsbBall::DrawShadow.
+ */
+void RPBsbFielder::DrawShadow() {
     static GXColor sShadowColor = {255, 255, 255, 255};
 
     RPUtlShadowDrawer shadow;
     shadow.mLocalMtx = sShadowMtx;
-    SetColumn(&shadow.mLocalMtx, 3, unk1C4);
+    SetColumn(&shadow.mLocalMtx, 3, mShadowPos);
     shadow.mLocalMtx._13 = 0.0f;
     shadow.mColor = sShadowColor;
 
@@ -596,21 +727,32 @@ void RPBsbFielder::VF_0x48() {
     shadow.drawShadow();
 }
 
+/**
+ * @brief Tests whether the glove is close to the feet
+ */
 bool RPBsbFielder::IsGloveLow() const {
     return mGloveMtx._13 - mMtx._13 < 8.0f;
 }
 
+/**
+ * @brief Updates the model of the glove
+ */
 void RPBsbFielder::CalcGlove() {
     mpGlove->mMtx = mGloveMtx;
     mpGlove->Calc();
 }
 
+/**
+ * @brief Moves the glove toward the ball from now on
+ *
+ * @param isMitt Whether to use the arm position for the mitt
+ */
 void RPBsbFielder::StartGloveFollow(bool isMitt) {
     mIsGloveFollow = true;
     mGloveBallRatio = 0.0f;
     mGlovePush.x = mGlovePush.y = mGlovePush.z = 0.0f;
     mGlovePushVel.x = mGlovePushVel.y = mGlovePushVel.z = 0.0f;
-    unk1D0.x = unk1D0.y = unk1D0.z = 0.0f;
+    mEffectOffset.x = mEffectOffset.y = mEffectOffset.z = 0.0f;
 
     mFromMtx0 = mToMtx0;
     mFromMtx1 = mToMtx1;
@@ -624,6 +766,9 @@ void RPBsbFielder::StartGloveFollow(bool isMitt) {
     }
 }
 
+/**
+ * @brief Poses the head, the mask and the protector
+ */
 void RPBsbFielder::CalcParts() {
     EGG::Matrix34f head;
     GetHeadMtx(&head);
@@ -644,11 +789,23 @@ void RPBsbFielder::CalcParts() {
     }
 }
 
+/**
+ * @brief Turns the body to a direction
+ *
+ * @param rDir Direction of the front
+ * @param ratio Part of the way for each frame
+ */
 void RPBsbFielder::SetTargetFront(const RPUtlVec3& rDir, f32 ratio) {
     mTargetFront = rDir;
     mFrontRatio = ratio;
 }
 
+/**
+ * @brief Tilts the body to a direction
+ *
+ * @param rDir Direction of the head
+ * @param ratio Part of the way for each frame
+ */
 void RPBsbFielder::SetTargetUp(const RPUtlVec3& rDir, f32 ratio) {
     mTargetUp = rDir;
     mUpRatio = ratio;
@@ -682,15 +839,25 @@ void RPBsbFielder::StartCatcherWaitAnm() {
     mpModelAnm->StartBlend(ANM_CATCHER_WAIT, 5.0f, 0.0f);
 }
 
+/**
+ * @brief Gets the first vertical speed of a jump
+ */
 f32 RPBsbFielder::GetJumpSpeed() const {
-    if (mPosition == POSITION_PITCHER) {
+    if (mPosition == EPosition_Pitcher) {
         return sJumpSpeedPitcher;
     }
 
     return sJumpSpeed;
 }
 
-bool RPBsbFielder::CanCatch(bool isFly) {
+/**
+ * @brief Tests whether the ball is close enough to the glove
+ * @details On success it also marks the ball as caught, so it is TRUE once for
+ * a ball. A ball that falls out of a glove can be caught again.
+ *
+ * @param isBatted Whether to accept only a batted ball, not a pitch
+ */
+bool RPBsbFielder::CanCatch(bool isBatted) {
     static f32 sCatchRadius = 5.0f;
 
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
@@ -698,7 +865,7 @@ bool RPBsbFielder::CanCatch(bool isFly) {
     if (!mpBall->mIsVisible) {
         return false;
     }
-    if (isFly && !pPhysics->mIsFlying) {
+    if (isBatted && !pPhysics->mIsFlying) {
         return false;
     }
 
@@ -714,6 +881,10 @@ bool RPBsbFielder::CanCatch(bool isFly) {
     return false;
 }
 
+/**
+ * @brief Tests whether to jump for the ball
+ * @details Only for a fast and flat ball that comes above the head.
+ */
 bool RPBsbFielder::CanJump() {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 ballPos = pPhysics->GetPos();
@@ -739,6 +910,11 @@ bool RPBsbFielder::CanJump() {
     return false;
 }
 
+/**
+ * @brief Tests whether to dive for the ball
+ *
+ * @return 0 for no dive, 1 to the left of the fielder, 2 to the right
+ */
 int RPBsbFielder::GetDiveSide() {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     static RPUtlVec3 up(0.0f, 1.0f, 0.0f);
@@ -778,6 +954,12 @@ int RPBsbFielder::GetDiveSide() {
     return 0;
 }
 
+/**
+ * @brief Sets mIsBallPassed when the ball is not between the home base and the
+ * fielder
+ * @details Seen from above, the ball has passed when it is outside of a circle.
+ * The home base and the fielder are at opposite points of this circle.
+ */
 void RPBsbFielder::CheckBallPassed() {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = GetPos();
@@ -793,11 +975,19 @@ void RPBsbFielder::CheckBallPassed() {
     }
 }
 
+/**
+ * @brief Moves the ball in the glove
+ * @details For the ball that the fielder owns, or when mIsBallCaught is set. An
+ * error sets it again in each frame until the ball falls out. After he takes
+ * the ball out for a throw, the glove does not move it.
+ *
+ * @param ratio Has no effect
+ */
 void RPBsbFielder::CalcHeldBall(f32 ratio) {
     if (mpBall == NULL) {
         return;
     }
-    if (unk409) {
+    if (mIsBallTaken) {
         return;
     }
 
@@ -816,6 +1006,12 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
     }
 }
 
+/**
+ * @brief Chooses by chance whether the fielder drops the ball
+ * @details Nobody drops a ball that was dropped before.
+ *
+ * @param scale Scale of the chance
+ */
 bool RPBsbFielder::IsError(f32 scale) {
     if (mpBall->mIsDropped) {
         return false;
@@ -825,6 +1021,12 @@ bool RPBsbFielder::IsError(f32 scale) {
     return RPUtlMath::RandF(1.0f) < ratio;
 }
 
+/**
+ * @brief Gets the chance to drop the ball
+ * @details The controller of a player calculates it from the speed of the ball
+ * and from how far the arm is stretched, both from 0 to 1. The one of the CPU
+ * uses only its skill.
+ */
 f32 RPBsbFielder::GetErrorRatio() {
     static f32 sErrorBallSpeed = 3.0f;
 
@@ -834,6 +1036,11 @@ f32 RPBsbFielder::GetErrorRatio() {
     return mpCtrl->GetErrorChance(speed, dist);
 }
 
+/**
+ * @brief Bounces the ball off the glove after an error
+ * @details Mirrors the direction of the ball, as if the glove was tilted up and
+ * to its side of the body. The new speed is always the same.
+ */
 void RPBsbFielder::BounceBall() {
     //! Column of the glove matrix that points out of the glove
     static int sGloveNormal = 2;
@@ -846,6 +1053,7 @@ void RPBsbFielder::BounceBall() {
     }
     Normalize(&normal);
 
+    // Lean the normal to the side of the body where the glove is
     RPUtlVec3 side =
         RPUtlMath::GetColumn(mMtx, 0) + RPUtlMath::GetColumn(mMtx, 1);
     side.y = 0.0f;
@@ -869,6 +1077,7 @@ void RPBsbFielder::BounceBall() {
     }
 
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
+    // Mirror the velocity at the glove
     RPUtlVec3 vel = pPhysics->GetVel();
     RPUtlVec3 proj;
     proj = RPUtlMath::Project(vel, normal);
@@ -885,6 +1094,9 @@ void RPBsbFielder::BounceBall() {
     pPhysics->SetSpin(normal, 1.0f);
 }
 
+/**
+ * @brief Gets a ratio from 0 to 1 for the length of a move
+ */
 static inline f32 CalcMoveRatio(const RPUtlVec3& rMove) {
     static f32 sMoveScale = 0.5f;
 
@@ -892,6 +1104,11 @@ static inline f32 CalcMoveRatio(const RPUtlVec3& rMove) {
     return Clamp(ratio * sMoveScale, 0.0f, 1.0f);
 }
 
+/**
+ * @brief Turns and tilts the body toward the target directions
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielder::CalcTurn(f32 step) {
     RPUtlVec3 front = RPUtlMath::GetColumn(mMtx, 2);
     RPUtlVec3 up = RPUtlMath::GetColumn(mMtx, 1);
@@ -909,18 +1126,18 @@ void RPBsbFielder::CalcTurn(f32 step) {
             up.z = 0.0f;
         }
 
-        RPUtlVec3 right;
-        nw4r::math::VEC3Cross(&right, &up, &front);
-        if (!IsZero(right)) {
-            nw4r::math::VEC3Normalize(&right, &right);
+        RPUtlVec3 left;
+        nw4r::math::VEC3Cross(&left, &up, &front);
+        if (!IsZero(left)) {
+            nw4r::math::VEC3Normalize(&left, &left);
         } else {
-            right.x = -1.0f;
-            right.y = 0.0f;
-            right.z = 1.0f;
-            nw4r::math::VEC3Normalize(&right, &right);
+            left.x = -1.0f;
+            left.y = 0.0f;
+            left.z = 1.0f;
+            nw4r::math::VEC3Normalize(&left, &left);
         }
 
-        nw4r::math::VEC3Cross(&front, &right, &up);
+        nw4r::math::VEC3Cross(&front, &left, &up);
         if (!IsZero(front)) {
             nw4r::math::VEC3Normalize(&front, &front);
         } else {
@@ -930,12 +1147,16 @@ void RPBsbFielder::CalcTurn(f32 step) {
             nw4r::math::VEC3Normalize(&front, &front);
         }
 
-        SetColumn(&mMtx, 0, right);
+        SetColumn(&mMtx, 0, left);
         SetColumn(&mMtx, 1, up);
         SetColumn(&mMtx, 2, front);
     }
 }
 
+/**
+ * @brief Moves the point that the fielder looks at, once per frame
+ * @details Without a visible ball, ELookMode_Ball looks at the home base.
+ */
 void RPBsbFielder::CalcLookPos() {
     static f32 sLookRatio = 1.0f;
 
@@ -947,7 +1168,7 @@ void RPBsbFielder::CalcLookPos() {
     f32 ratio = sLookRatio;
 
     switch (mLookMode) {
-    case LOOK_BALL:
+    case ELookMode_Ball:
         if (mpBall != NULL) {
             RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
             if (mpBall->mIsVisible) {
@@ -955,19 +1176,19 @@ void RPBsbFielder::CalcLookPos() {
             }
         }
         break;
-    case LOOK_POS_SLOW:
+    case ELookMode_CameraSlow:
         target = mCameraPos;
         ratio = sLookRatioSlow;
         break;
-    case LOOK_POS:
+    case ELookMode_Camera:
         target = mCameraPos;
         ratio = sLookRatioPos;
         break;
-    case LOOK_AHEAD_START:
+    case ELookMode_AheadStart:
         mLookMode++;
         mLookTimer = 0.0f;
         // fallthrough
-    case LOOK_AHEAD:
+    case ELookMode_Ahead:
         target = pos + front * 20.0f;
         target.y = sLookHeight;
         ratio = sLookRatioAhead;
@@ -978,7 +1199,7 @@ void RPBsbFielder::CalcLookPos() {
             mLookTimer = 0.0f;
         }
         break;
-    case LOOK_DOWN: {
+    case ELookMode_Down: {
         RPUtlVec3 from;
         from = pos + front * 20.0f;
         from.y = sLookHeight;
@@ -992,7 +1213,7 @@ void RPBsbFielder::CalcLookPos() {
         ratio = 1.0f;
         break;
     }
-    case LOOK_BASE:
+    case ELookMode_First:
         target = GetBasePos(1);
         ratio = sLookRatioBase;
         break;
@@ -1002,6 +1223,13 @@ void RPBsbFielder::CalcLookPos() {
     mLookPos = target;
 }
 
+/**
+ * @brief Holds the glove in a fixed direction, it does not follow the ball
+ *
+ * @param dist Distance from the shoulder to the glove
+ * @param rDir Direction in the axes of the body
+ * @param isMitt Whether to use the arm position for the mitt (only the catcher)
+ */
 void RPBsbFielder::SetGloveTarget(f32 dist, const RPUtlVec3& rDir,
                                   bool isMitt) {
     mIsGloveFollow = false;
@@ -1010,7 +1238,7 @@ void RPBsbFielder::SetGloveTarget(f32 dist, const RPUtlVec3& rDir,
     mFromMtx2 = mToMtx2;
     mGloveRatio = 0.0f;
 
-    if (mPosition == POSITION_CATCHER && isMitt) {
+    if (mPosition == EPosition_Catcher && isMitt) {
         mGloveOffset = sMittOffset;
     } else {
         mGloveOffset = sGloveOffset;
@@ -1022,6 +1250,10 @@ void RPBsbFielder::SetGloveTarget(f32 dist, const RPUtlVec3& rDir,
     mGloveDist = dist;
 }
 
+/**
+ * @brief Gets the matrix where the glove arm starts
+ * @details The shoulder gives the position, the body gives the axes.
+ */
 void RPBsbFielder::GetGloveBaseMtx(nw4r::math::MTX34* pOut) {
     nw4r::math::MTX34 mtx;
     mpKokeshi->GetBodyModel()->GetWorldMtx(sShoulderJoint, &mtx);
@@ -1045,7 +1277,13 @@ void RPBsbFielder::GetGloveBaseMtx(nw4r::math::MTX34* pOut) {
     SetColumn(pOut, 3, pos);
 }
 
+/**
+ * @brief Moves the glove
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielder::CalcGloveMtx(f32 step) {
+    //! Part of the blend per frame
     static f32 sGloveSpeed = 0.1f;
 
     mGloveRatio += sGloveSpeed * step;
@@ -1061,6 +1299,7 @@ void RPBsbFielder::CalcGloveMtx(f32 step) {
     Slerp(&mtx0, mFromMtx0, mToMtx0, mGloveRatio);
     PSMTXConcat(base, mtx0, cur);
 
+    // This changes mToMtx1 and mGloveDist
     if (mIsGloveFollow && mpBall != NULL && mpBall->mIsVisible) {
         RPUtlVec3 offset;
         CopyColumn(mToMtx1, 3, &offset);
@@ -1084,6 +1323,9 @@ void RPBsbFielder::CalcGloveMtx(f32 step) {
     mGloveMtx._23 += mGlovePush.z;
 }
 
+/**
+ * @brief Gets the position of the ball in the glove
+ */
 RPUtlVec3 RPBsbFielder::GetBallOffset() {
     RPUtlVec3 offset;
     offset = sBallOffset;
@@ -1094,9 +1336,19 @@ RPUtlVec3 RPBsbFielder::GetBallOffset() {
     return offset;
 }
 
+/**
+ * @brief Builds the matrix that turns the X axis of the glove to a direction
+ * @details It also moves the glove along Z, more for a direction that points
+ * back.
+ *
+ * @param rDir Direction in the axes of the body, Z is the front
+ * @param pOut[out] Matrix
+ */
 void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
                                 nw4r::math::MTX34* pOut) {
-    static f32 sGloveSideMax = 0.8f;
+    //! Smallest part of the direction across Z, for a direction to the front
+    static f32 sGloveSideMin = 0.8f;
+    //! Z of the direction for the smallest and for the largest move along Z
     static f32 sGloveFrontMin = 0.3f;
     static f32 sGloveFrontMax = -0.2f;
     static f32 sGlovePushMin = 1.0f;
@@ -1119,10 +1371,11 @@ void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
     f32 sideLen = nw4r::math::VEC3Len(&side);
     f32 z = axisX.z;
 
-    if (sideLen < sGloveSideMax && z > 0.0f) {
+    // Do not point too far to the front
+    if (sideLen < sGloveSideMin && z > 0.0f) {
         nw4r::math::VEC3Normalize(&side, &side);
-        axisX = side * sGloveSideMax;
-        f32 len = nw4r::math::FSqrt(1.0f - sGloveSideMax * sGloveSideMax);
+        axisX = side * sGloveSideMin;
+        f32 len = nw4r::math::FSqrt(1.0f - sGloveSideMin * sGloveSideMin);
         f32 sign = z > 0.0f ? 1.0f : -1.0f;
         axisX.z = sign * len;
     }
@@ -1135,7 +1388,9 @@ void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
     SetColumn(pOut, 1, axisY);
     SetColumn(pOut, 2, axisZ);
 
-    f32 ratio = Clamp((axisX.z - sGloveFrontMin) / (sGloveFrontMax - sGloveFrontMin), 0.0f, 1.0f);
+    f32 ratio = Clamp((axisX.z - sGloveFrontMin) /
+                          (sGloveFrontMax - sGloveFrontMin),
+                      0.0f, 1.0f);
     RPUtlVec3 trans;
     trans.x = 0.0f;
     trans.y = 0.0f;
@@ -1143,9 +1398,19 @@ void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
     SetColumn(pOut, 3, trans);
 }
 
+/**
+ * @brief Points the glove at the ball and sets its distance
+ * @details The arm is not longer than mGloveDistMax. During a catch,
+ * mGloveBallRatio blends the distance to the one of the ball, without a limit.
+ *
+ * @param rBase Matrix where the glove arm starts
+ * @param rOffset Move of the glove by the last CalcGloveDir
+ */
 void RPBsbFielder::CalcGloveToBall(const nw4r::math::MTX34& rBase,
                                    const RPUtlVec3& rOffset) {
+    //! Distance from the glove to a ball in it
     static f32 sGloveSize = 2.7f;
+    //! Largest distance to the front
     static f32 sGloveFrontLimit = 2.0f;
 
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
@@ -1180,6 +1445,9 @@ void RPBsbFielder::CalcGloveToBall(const nw4r::math::MTX34& rBase,
     }
 }
 
+/**
+ * @brief Sets mShoulderPos to the shoulder of the throwing arm
+ */
 void RPBsbFielder::CalcShoulderPos() {
     nw4r::math::MTX34 mtx;
     mpKokeshi->GetBodyModel()->GetWorldMtx(sShoulderJoint, &mtx);
@@ -1200,6 +1468,11 @@ void RPBsbFielder::CalcShoulderPos() {
     mShoulderPos = pos;
 }
 
+/**
+ * @brief Starts the smoke or the grass at the running feet
+ *
+ * @param isSmoke Whether to show smoke on any ground
+ */
 void RPBsbFielder::StartRunEffect(bool isSmoke) {
     if (!mIsVisible) {
         return;
@@ -1211,16 +1484,16 @@ void RPBsbFielder::StartRunEffect(bool isSmoke) {
         mpSmokeEffect->create();
     } else {
         switch (mpGround->attribute) {
-        case 1:
-        case 2:
-        case 3:
-        case 4:
+        case RPBsbField::EAttribute_HomeBase:
+        case RPBsbField::EAttribute_Base:
+        case RPBsbField::EAttribute_Dirt:
+        case RPBsbField::EAttribute_FoulDirt:
             mpSmokeEffect->create();
             break;
-        case 5:
+        case RPBsbField::EAttribute_Wall:
             break;
-        case 6:
-        case 7:
+        case RPBsbField::EAttribute_Grass:
+        case RPBsbField::EAttribute_FoulGrass:
             mpGrassEffect->create();
             break;
         }
@@ -1235,15 +1508,24 @@ void RPBsbFielder::StopRunEffect() {
     mIsRunEffect = false;
 }
 
+/**
+ * @brief Shows the effect of an error after a few frames
+ */
 void RPBsbFielder::StartShock() {
     mpDelayedShock->Start(sShockDelay);
 }
 
-void RPBsbFielder::PlayCatchSound() {
+/**
+ * @brief Plays the sound of a throw, the one that a pitch has on the TV
+ */
+void RPBsbFielder::PlayThrowSound() {
     f32 volume = 1.0f;
     mpSound3D->StartPlayer(9, volume, 0);
 }
 
+/**
+ * @brief Gets the position of a base (RPBsbField::GetBasePos)
+ */
 RPUtlVec3 RPBsbFielder::GetBasePos(int base) {
     return mpField->GetBasePos(base);
 }
@@ -1253,6 +1535,11 @@ RPBsbDelayedEffect::RPBsbDelayedEffect(RPSysEffect* pEffect)
 
 RPBsbDelayedEffect::~RPBsbDelayedEffect() {}
 
+/**
+ * @brief Counts down and creates the effect, called once per frame
+ *
+ * @return Always FALSE. The meaning is unknown.
+ */
 BOOL RPBsbDelayedEffect::VF_0x18() {
     switch (mStep) {
     case 0:

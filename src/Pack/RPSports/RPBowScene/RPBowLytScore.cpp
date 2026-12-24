@@ -5,11 +5,12 @@
 
 #include <cwchar>
 
-// Set when every throw counts as a split (read from the scene)
+// If set, IsSplit is always true (owned by RPBowScene.cpp)
 extern u8 lbl_804BF998;
 
-// Score card position: [TV mode][all frames][player count - 1][type][x, y]
-f32 lbl_803CAA30[2][2][4][4] = {
+//! Position of the card by TV mode (standard, wide), by card (small, full), by
+//! number of players, and by hand (left, right): x, y pairs
+f32 gBowScorePos[2][2][4][4] = {
     {
         {
             {-10.0f, 222.0f, 360.0f, 222.0f},
@@ -40,31 +41,29 @@ f32 lbl_803CAA30[2][2][4][4] = {
     },
 };
 
-// Frame offset from the card, per TV mode
-f32 lbl_803CAB30[2][2] = {
+//! Position of the frames from the card by TV mode: x, y
+f32 gBowScoreFrameOffset[2][2] = {
     {-227.0f, -43.0f},
     {-311.0f, -43.0f},
 };
 
-// X shift of the three-frame card in the late frames, per TV mode
-f32 lbl_804BE968[2] = {-23.0f, -20.0f};
+//! X shift of the small card on the right side by TV mode, for the tenth frame,
+//! which is wider
+f32 gBowScoreLastFrameShiftX[2] = {-23.0f, -20.0f};
 
-// Card Y for four players in wide mode with showScorecard set
-f32 lbl_804BE970 = 36.0f;
+//! Y of the card with four players, on a wide screen at the end of the game
+f32 gBowScoreFourPlayersY = 36.0f;
 
-// Gets RPGrpRenderer's current screen (out-of-line, in RPSportsKokeshiLyt)
+// Gets the current screen of RPGrpRenderer
 extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen();
 
-/**
- * @brief Destructor
- */
 RPBowLytScore::~RPBowLytScore() {}
 
 /**
- * @brief Creates the player icons for the score layout
+ * @brief Creates the Mii icons of the players
  */
 void RPBowLytScore::Configure() {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
 
@@ -78,22 +77,23 @@ void RPBowLytScore::Configure() {
 
         mpIcons[i] = new RPSysKokeshiIcon(&info);
     }
-    unkBC0 = 50.0f;
-    unkBC4 = -50.0f;
+    mCaptureFrameY = 50.0f;
+    mCaptureShiftY = -50.0f;
 }
 
 /**
- * @brief Initializes the main scoring layout elements
+ * @brief Builds the layouts and finds their panes
  *
  * @param pAcc Layout resource accessor
- * @param pMessage Message resource
+ * @param pMessage Messages of the Bowling scene
  */
 void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
     mpMessage = pMessage;
     mpLayout = RPSysLayout::create(NULL, pAcc, "score_00.brlyt");
 
+    // Frame headers
     char buf[64];
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < FRAME_MAX; i++) {
         sprintf(buf, "P_frameBG%02d_00", i + 1);
         mpFrameBGP[i] = mpLayout->findPane(buf);
 
@@ -101,10 +101,11 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
         mpFrameT[i] = mpLayout->findTextBox(buf);
     }
 
-    mpFrameBGP[10] = mpLayout->findPane("P_frameBG10_01");
-    mpFrameT[10] = mpLayout->findTextBox("T_frame10_01");
+    mpFrameBGP[FRAME_SMALL_LAST] = mpLayout->findPane("P_frameBG10_01");
+    mpFrameT[FRAME_SMALL_LAST] = mpLayout->findTextBox("T_frame10_01");
 
-    for (int i = 0; i < 4; i++) {
+    // Player rows
+    for (int i = 0; i < PLAYER_MAX; i++) {
         sprintf(buf, "P_playerBG_%02d", i);
         mpPlayerBGP[i] = mpLayout->findPicture(buf);
     }
@@ -115,9 +116,10 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
     mScoreRoot.z = mpScoreRootP->GetTranslate().z;
     mpRootPane = mpLayout->findPane("RootPane");
 
-    for (int p = 0; p < 4; p++) {
-        for (int f = 0; f < 11; f++) {
-            if (f < 9) {
+    // Frames. The last two are a tenth frame, with three throws.
+    for (int p = 0; p < PLAYER_MAX; p++) {
+        for (int f = 0; f < FRAME_PANE_NUM; f++) {
+            if (f < FRAME_MAX - 1) {
                 mFrames[p][f].layout =
                     RPSysLayout::create(NULL, pAcc, "score_01.brlyt");
             } else {
@@ -150,44 +152,49 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
         }
     }
 
-    for (int p = 0; p < 4; p++) {
+    // Mii icons
+    for (int p = 0; p < PLAYER_MAX; p++) {
         sprintf(buf, "N_playerIcon_%02d", p);
         mpPlayerIconP[p] = mpLayout->findPane(buf);
         mpIcons[p]->LoadResource(NULL);
     }
 
-    unkBCC = 0;
+    mAnimationState = EState_Closed;
 }
 
 /**
- * @brief Resets the layout components and state tracking variables
+ * @brief Closes the card without an animation
+ *
+ * The tenth frames of the small card are not reset.
  */
 void RPBowLytScore::Reset() {
     mpLayout->reset();
 
-    for (int p = 0; p < 4; p++) {
-        for (int f = 0; f < 10; f++) {
+    for (int p = 0; p < PLAYER_MAX; p++) {
+        for (int f = 0; f < FRAME_MAX; f++) {
             mFrames[p][f].layout->reset();
         }
     }
 
-    unkBA4 = 0;
-    unkBA0 = 0;
-    unkBA8 = 0;
-    unkBCC = 0;
+    mFrameNum = 0;
+    mFirstFrame = 0;
+    mPlayerNum = 0;
+    mAnimationState = EState_Closed;
 }
 
 /**
- * @brief Gets a player's data for one round
+ * @brief Gets the score of one frame of a player
  */
-static inline const BowlingRoundData* GetRound(const SceneContext* pContext, int p, int r) {
+static inline const BowlingRoundData* GetRound(const SceneContext* pContext,
+                                               int p, int r) {
     return &pContext->mRounds[p][r];
 }
 
 /**
- * @brief Tells whether the pins left standing are a split
- * @details Each pin maps to a column. It is a split when a standing column
- * has an empty column right of it and another standing column further on.
+ * @brief Tests whether the pins left standing are a split
+ *
+ * The first pin must be down, and there must be an empty column between two
+ * columns with standing pins.
  */
 static inline bool IsSplit(const PinStatus* pPins) {
     if (lbl_804BF998) {
@@ -198,6 +205,7 @@ static inline bool IsSplit(const PinStatus* pPins) {
         return false;
     }
 
+    // Column of each pin, from left to right
     int columns[10] = {3, 2, 4, 1, 3, 5, 0, 2, 4, 6};
     u32 mask = 0;
     for (int i = 0; i < pPins->pinCount; i++) {
@@ -220,121 +228,128 @@ static inline bool IsSplit(const PinStatus* pPins) {
 }
 
 /**
- * @brief Updates the score card: animation state, visible frames, marks and
- * totals
+ * @brief Opens and closes the card as requested, and fills in the score
  *
- * @param pArg Bowling scene context
+ * @param pArg Really a SceneContext
  */
 void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
     int playerNum = pContext->playerNum;
-    int type = pContext->isRightHand;
-    unkBA8 = playerNum;
+    int hand = pContext->isRightHand;
+    mPlayerNum = playerNum;
     int allFrames = pContext->showAllFrames;
     int tvIdx = EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD;
 
-    f32* pPosTable = lbl_803CAA30[tvIdx][allFrames][playerNum - 1];
+    // Place the card. The small one is on the side of the player's hand.
+    f32* pPosTable = gBowScorePos[tvIdx][allFrames][playerNum - 1];
     nw4r::math::VEC2 pos;
-    pos.x = pPosTable[type * 2];
-    pos.y = pPosTable[type * 2 + 1];
+    pos.x = pPosTable[hand * 2];
+    pos.y = pPosTable[hand * 2 + 1];
 
     if (tvIdx && pContext->showScorecard) {
         if (playerNum == 4) {
-            pos.y = lbl_804BE970;
+            pos.y = gBowScoreFourPlayersY;
         }
         if (playerNum == 3) {
             pos.y = 0.0f;
         }
     }
 
-    if (allFrames == 0 && type != 0 && pContext->mCurrentRound - 2 >= 7) {
-        pos.x += lbl_804BE968[tvIdx];
+    if (allFrames == 0 && hand != 0 &&
+        pContext->mCurrentRound - 2 >= FRAME_MAX - SMALL_FRAME_NUM) {
+        pos.x += gBowScoreLastFrameShiftX[tvIdx];
     }
 
-    bool reverse = type != 0 && allFrames == 0;
+    // The small card slides the other way on the right side
+    bool reverse = hand != 0 && allFrames == 0;
 
-    int playerIdx = pContext->skipAnm ? -1 : 0;
+    // -1 starts at the last frame, so there is no animation
+    int startFrame = pContext->skipAnm ? -1 : 0;
     mpLayout->reverseDynAnmHDirection(reverse);
 
-    if (unkBCC == 0 || unkBCC == 3) {
+    if (mAnimationState == EState_Closed || mAnimationState == EState_Out) {
         if (mIsOpen) {
-            mpLayout->startDynAnmIn(playerIdx);
-            for (int p = 0; p < 4; p++) {
-                for (int f = 0; f < 11; f++) {
-                    mFrames[p][f].layout->startDynAnmIn(playerIdx);
+            mpLayout->startDynAnmIn(startFrame);
+            for (int p = 0; p < PLAYER_MAX; p++) {
+                for (int f = 0; f < FRAME_PANE_NUM; f++) {
+                    mFrames[p][f].layout->startDynAnmIn(startFrame);
                     mFrames[p][f].layout->reverseDynAnmHDirection(reverse);
                 }
             }
-            unkBCC = 1;
+            mAnimationState = EState_In;
         }
     }
 
-    if (unkBCC == 1 || unkBCC == 2) {
+    if (mAnimationState == EState_In || mAnimationState == EState_Wait) {
         if (!mIsOpen) {
-            mpLayout->startDynAnmOut(playerIdx);
-            for (int p = 0; p < 4; p++) {
-                for (int f = 0; f < 11; f++) {
-                    mFrames[p][f].layout->startDynAnmOut(playerIdx);
+            mpLayout->startDynAnmOut(startFrame);
+            for (int p = 0; p < PLAYER_MAX; p++) {
+                for (int f = 0; f < FRAME_PANE_NUM; f++) {
+                    mFrames[p][f].layout->startDynAnmOut(startFrame);
                     mFrames[p][f].layout->reverseDynAnmHDirection(reverse);
                 }
             }
-            unkBCC = 3;
+            mAnimationState = EState_Out;
         }
     }
 
-    if (unkBCC == 1) {
+    if (mAnimationState == EState_In) {
         if (mpLayout->isFinishedDynAnmIn()) {
-            unkBCC = 2;
+            mAnimationState = EState_Wait;
         }
     }
 
-    if (unkBCC == 3) {
+    if (mAnimationState == EState_Out) {
         if (mpLayout->isFinishedDynAnmOut()) {
-            unkBCC = 0;
+            mAnimationState = EState_Closed;
         }
     }
 
     const wchar_t* numbers[] = {L"0", L"1", L"2", L"3", L"4", L"5",
                                 L"6", L"7", L"8", L"9", L"10"};
+    // Circled digits, for a throw that leaves a split
     const wchar_t* splits[] = {L"\x2460", L"\x2461", L"\x2462",
                                L"\x2463", L"\x2464", L"\x2465",
                                L"\x2466", L"\x2467", L"\x2468"};
 
+    // Choose the frames, and number the headers. The small card shows the
+    // current frame and the two before it, or the first three.
     if (pContext->showAllFrames) {
-        unkBA0 = 0;
-        unkBA4 = 10;
-        for (int i = 0; i < 10; i++) {
+        mFirstFrame = 0;
+        mFrameNum = FRAME_MAX;
+        for (int i = 0; i < FRAME_MAX; i++) {
             mpFrameBGP[i]->SetVisible(true);
             mpFrameT[i]->setText(numbers[i + 1], 0);
         }
-        mpFrameBGP[10]->SetVisible(false);
+        mpFrameBGP[FRAME_SMALL_LAST]->SetVisible(false);
     } else {
-        unkBA0 = pContext->mCurrentRound - 2;
-        if (unkBA0 < 0) {
-            unkBA0 = 0;
+        mFirstFrame = pContext->mCurrentRound - 2;
+        if (mFirstFrame < 0) {
+            mFirstFrame = 0;
         }
-        if (unkBA0 >= 7) {
-            unkBA0 = 7;
+        if (mFirstFrame >= FRAME_MAX - SMALL_FRAME_NUM) {
+            mFirstFrame = FRAME_MAX - SMALL_FRAME_NUM;
         }
-        unkBA4 = 3;
+        mFrameNum = SMALL_FRAME_NUM;
 
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < FRAME_PANE_NUM; i++) {
             mpFrameBGP[i]->SetVisible(false);
         }
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < SMALL_FRAME_NUM; i++) {
             int idx = i;
-            if (unkBA0 + i == 9) {
-                idx = 10;
+            if (mFirstFrame + i == FRAME_MAX - 1) {
+                idx = FRAME_SMALL_LAST;
             }
             mpFrameBGP[idx]->SetVisible(true);
-            mpFrameT[idx]->setText(numbers[unkBA0 + i + 1], 0);
+            mpFrameT[idx]->setText(numbers[mFirstFrame + i + 1], 0);
         }
     }
 
-    for (int i = 0; i < 4; i++) {
-        if (i < unkBA8) {
+    // Show a row for each player
+    for (int i = 0; i < PLAYER_MAX; i++) {
+        if (i < mPlayerNum) {
             mpPlayerBGP[i]->SetVisible(true);
             mpPlayerBGP[i]->applyPlayerColor(i);
         } else {
@@ -345,37 +360,45 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
     mpRootPane->SetTranslate(pos);
     mpLayout->calc();
 
+    // Place and fill in the frames
     const BowlingRoundData* pRound;
-    for (int p = 0; p < unkBA8; p++) {
-        for (int f = 0; f < unkBA4; f++) {
+    for (int p = 0; p < mPlayerNum; p++) {
+        for (int f = 0; f < mFrameNum; f++) {
             int idx = f;
-            if (unkBA4 == 3 && unkBA0 + f == 9) {
-                idx = 10;
+            if (mFrameNum == SMALL_FRAME_NUM &&
+                mFirstFrame + f == FRAME_MAX - 1) {
+                idx = FRAME_SMALL_LAST;
             }
 
             PlayerFrame* pFrame = &mFrames[p][idx];
             if (pContext->showAllFrames == 0) {
                 pFrame->rootPane->SetTranslate(
-                    nw4r::math::VEC2(lbl_803CAB30[tvIdx][0] + mFrames[p][idx].rootX,
-                                     lbl_803CAB30[tvIdx][1] + mFrames[p][idx].rootY) +
+                    nw4r::math::VEC2(gBowScoreFrameOffset[tvIdx][0] +
+                                         mFrames[p][idx].rootX,
+                                     gBowScoreFrameOffset[tvIdx][1] +
+                                         mFrames[p][idx].rootY) +
                     pos);
             } else {
                 pFrame->rootPane->SetTranslate(
-                    nw4r::math::VEC2(lbl_803CAB30[tvIdx][0] + mFrames[p][idx].rootX,
-                                     unkBC0 + mFrames[p][idx].rootY) +
+                    nw4r::math::VEC2(gBowScoreFrameOffset[tvIdx][0] +
+                                         mFrames[p][idx].rootX,
+                                     mCaptureFrameY + mFrames[p][idx].rootY) +
                     pos);
-                mDepth = unkBC4 + lbl_803CAB30[tvIdx][1];
+                mCaptureY = mCaptureShiftY + gBowScoreFrameOffset[tvIdx][1];
             }
 
-            pRound = GetRound(pContext, p, unkBA0 + f);
+            pRound = GetRound(pContext, p, mFirstFrame + f);
             int throwNum = 2;
-            if (idx >= 9) {
+            if (idx >= FRAME_MAX - 1) {
                 throwNum = 3;
             }
 
+            // Whether the throw starts with all pins
             bool first = true;
             for (int t = 0; t < throwNum; t++) {
                 if (pRound->throws[t]) {
+                    // No pin is left: a strike or a spare. The next throw
+                    // starts with all pins.
                     if (pRound->pins[t].getStandingPinCount() == 0) {
                         if (first) {
                             if (pFrame->spareP[t] != NULL) {
@@ -396,13 +419,15 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
                         }
                         first = true;
                     } else {
+                        // Else show the number of pins hit
                         int knocked;
                         if (first) {
                             knocked = pRound->pins[t].pinCount -
                                       pRound->pins[t].getStandingPinCount();
                         } else {
-                            knocked = pRound->pins[t - 1].getStandingPinCount() -
-                                      pRound->pins[t].getStandingPinCount();
+                            knocked =
+                                pRound->pins[t - 1].getStandingPinCount() -
+                                pRound->pins[t].getStandingPinCount();
                         }
 
                         if (pFrame->spareP[t] != NULL) {
@@ -415,7 +440,8 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
 
                         if (knocked == 0) {
                             if (first) {
-                                pFrame->throwT[t]->setMessage(mpMessage, 0x65A6, 0, 0);
+                                pFrame->throwT[t]->setMessage(mpMessage, 0x65A6,
+                                                              0, 0);
                             } else {
                                 pFrame->throwT[t]->setText(L"-", 0);
                             }
@@ -428,6 +454,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
                         first = !first;
                     }
                 } else {
+                    // Not thrown yet
                     if (pFrame->spareP[t] != NULL) {
                         pFrame->spareP[t]->SetVisible(false);
                     }
@@ -438,6 +465,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
                 }
             }
 
+            // The total is empty until it is known
             if (pRound->field_0x44) {
                 wchar_t buf[32];
                 std::swprintf(buf, 32, L"%d", pRound->totalScore);
@@ -453,12 +481,12 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
 }
 
 /**
- * @brief Draws every player's Mii icon
+ * @brief Draws the card and the Mii icons of the players
  */
 void RPBowLytScore::Draw() {
     mpLayout->draw();
 
-    for (int i = 0; i < unkBA8; i++) {
+    for (int i = 0; i < mPlayerNum; i++) {
         GXColor color = {255, 255, 255, mpPlayerIconP[i]->GetGlbAlpha()};
         RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
                                      mpPlayerIconP[i], mpIcons[i], color);
@@ -466,15 +494,15 @@ void RPBowLytScore::Draw() {
 }
 
 /**
- * @brief Draws the visible frames for every player
- * @details With three frames shown, the tenth frame uses its own layout.
+ * @brief Draws the frames that are shown, for every player
  */
 void RPBowLytScore::DrawOver() {
-    for (int row = 0; row < unkBA8; row++) {
-        for (int col = 0; col < unkBA4; col++) {
+    for (int row = 0; row < mPlayerNum; row++) {
+        for (int col = 0; col < mFrameNum; col++) {
             int idx = col;
-            if (unkBA4 == 3 && unkBA0 + col == 9) {
-                idx = 10;
+            if (mFrameNum == SMALL_FRAME_NUM &&
+                mFirstFrame + col == FRAME_MAX - 1) {
+                idx = FRAME_SMALL_LAST;
             }
 
             mFrames[row][idx].layout->draw();
@@ -483,8 +511,8 @@ void RPBowLytScore::DrawOver() {
 }
 
 /**
- * @brief Tells whether the layout is idle
+ * @brief Tests whether the card is closed
  */
 bool RPBowLytScore::IsClosed() {
-    return unkBCC == 0;
+    return mAnimationState == EState_Closed;
 }

@@ -9,7 +9,7 @@
  */
 static inline int GetBallNum(const RPGolLayoutArg* pArg) {
     int num = 10;
-    if (pArg->GetMode() == RPGolLayoutArg::EMode_Target) {
+    if (pArg->GetMode() == RPGolLayoutArg::EMode_Onepat) {
         num = 5;
     }
 
@@ -162,7 +162,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObj(mpAnms[EAnm_In]);
 
-            if (pArg->mMode == RPGolLayoutArg::EMode_HoleInfo) {
+            if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
                 RPSysLayout::bindAnmObjToPane(mpAnms[EAnm_ChangeText],
                                               mpTextPanes[0]);
                 RPSysLayout::bindAnmObjToPane(mpAnms[EAnm_ChangeText],
@@ -238,7 +238,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     if (mState == EState_InShot) {
         if (mpAnms[EAnm_InShot]->isFinished()) {
             for (int i = 0; i < 2; i++) {
-                if (pArg->mMode == RPGolLayoutArg::EMode_HoleInfo) {
+                if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
                     RPSysLayout::unbindAnmObjToPane(mpAnms[EAnm_ChangeText],
                                                     mpTextPanes[i]);
                 } else {
@@ -251,7 +251,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
             mState = EState_Wait;
 
             for (int i = 0; i < 2; i++) {
-                if (pArg->mMode == RPGolLayoutArg::EMode_HoleInfo) {
+                if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
                     RPSysLayout::bindAnmObjToPane(mpAnms[EAnm_ChangeText],
                                                   mpTextPanes[i]);
                 } else {
@@ -268,7 +268,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
 
         bool isShow = IsShowSide(pArg, i);
 
-        if (pArg->mIsHideMap) {
+        if (pArg->mIsHideInfo) {
             isShow = false;
         }
 
@@ -284,28 +284,28 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
-    if (pArg->GetMode() == RPGolLayoutArg::EMode_Hole ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Green) {
+    if (pArg->GetMode() == RPGolLayoutArg::EMode_Target ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Nearpin) {
         mpBallsPane->SetVisible(true);
         mpBallsShortPane->SetVisible(false);
         mpBallsTotalPane->SetVisible(true);
     }
 
-    if (pArg->mMode == RPGolLayoutArg::EMode_Target) {
+    if (pArg->mMode == RPGolLayoutArg::EMode_Onepat) {
         mpBallsPane->SetVisible(false);
         mpBallsShortPane->SetVisible(true);
         mpBallsTotalPane->SetVisible(true);
     }
 
-    if (pArg->mMode == RPGolLayoutArg::EMode_HoleInfo) {
+    if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
         mpBallsPane->SetVisible(false);
         mpBallsShortPane->SetVisible(false);
         mpBallsTotalPane->SetVisible(false);
     }
 
-    if (pArg->GetMode() == RPGolLayoutArg::EMode_Hole ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Green ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Target) {
+    if (pArg->GetMode() == RPGolLayoutArg::EMode_Target ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Nearpin ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Onepat) {
         int num = GetBallNum(pArg);
 
         for (int i = 0; i < num; i++) {
@@ -360,25 +360,25 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     mpWindUnitTexts[0]->setMessage(mpMessage, 0x5A5C, 2);
     mpWindUnitTexts[1]->setMessage(mpMessage, 0x5A5C, 2);
 
-    if (pArg->mMode == RPGolLayoutArg::EMode_Hole) {
+    if (pArg->mMode == RPGolLayoutArg::EMode_Target) {
         RPSysStringUtility::GetStringHalfSizeNumber(
-            static_cast<s32>(pArg->mPinDistance), text, 64);
+            static_cast<s32>(pArg->mTrainingTotal), text, 64);
         mpTotalText->setMessage(mpMessage, 0x5B68,
                                 !RPSysStringUtility::IsSingular(
-                                    static_cast<s32>(pArg->mPinDistance)),
+                                    static_cast<s32>(pArg->mTrainingTotal)),
                                 1, text);
     }
 
-    if (pArg->mMode == RPGolLayoutArg::EMode_Green) {
+    if (pArg->mMode == RPGolLayoutArg::EMode_Nearpin) {
         RPSysStringUtility::GetStringHalfSizeNumber(
-            pArg->GetPinDistance(), 4, 1, text, 64, false,
+            pArg->GetTrainingTotal(), 4, 1, text, 64, false,
             RPSysStringUtility::cFillType_HalfWidth);
         mpTotalText->setMessage(
             mpMessage, 0x5B04,
-            !RPSysStringUtility::IsSingular(pArg->GetPinDistance()), 1, text);
+            !RPSysStringUtility::IsSingular(pArg->GetTrainingTotal()), 1, text);
     }
 
-    if (pArg->mMode == RPGolLayoutArg::EMode_HoleInfo) {
+    if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
         wchar_t par[64];
         RPSysStringUtility::GetStringHalfSizeNumber(pArg->mHoleNo, text, 64);
         RPSysStringUtility::GetStringHalfSizeNumber(pArg->mPar, par, 64);
@@ -386,17 +386,17 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         mpHoleTexts[1]->setMessage(mpMessage, 0x5A5A, 0, 2, text, par);
     }
 
-    int plural = !RPSysStringUtility::IsSingular(pArg->GetShotDistance());
+    int plural = !RPSysStringUtility::IsSingular(pArg->GetPinDistance());
     int message;
     if (pArg->mIsFeet) {
         message = 2;
         RPSysStringUtility::GetStringHalfSizeNumber(
-            pArg->GetShotDistance(), 2, 1, text, 64, false,
+            pArg->GetPinDistance(), 2, 1, text, 64, false,
             RPSysStringUtility::cFillType_HalfWidth);
     } else {
         message = 0;
         RPSysStringUtility::GetStringHalfSizeNumber(
-            static_cast<s32>(pArg->GetShotDistance()), text, 64);
+            static_cast<s32>(pArg->GetPinDistance()), text, 64);
     }
 
     mpPinTexts[0]->setMessage(mpMessage, 0x5A5B, message + plural, 1, text);
@@ -418,7 +418,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
             mpLayout->unbindAnmObj(mpAnms[EAnm_InAButton]);
             mpLayout->unbindAnmObj(mpAnms[EAnm_OutAButton]);
 
-            if (pArg->mIsHideMap) {
+            if (pArg->mIsHideInfo) {
                 mButtonState = EButtonState_Closed;
             } else {
                 RPSysLayout::bindAnmObjToPane(mpAnms[EAnm_OutAButton],
@@ -476,7 +476,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     mpLayout->calc();
 
     mSide = pArg->mSide;
-    mIsShowMap = !pArg->mIsHideMap;
+    mIsShowMap = !pArg->mIsHideInfo;
     mIsMapVisible = pArg->mIsMapVisible;
 }
 

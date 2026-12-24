@@ -23,8 +23,13 @@
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
+//! Message groups in common_message.bmg
+static const int MSG_PLAY = 620;   //!< "Play with this Mii." / "these Miis."
+static const int MSG_CHANGE = 650; //!< "Change"
+static const int MSG_OK = 651;     //!< "OK"
+
 /**
- * @brief Constructor
+ * @brief Sets up the state machines and creates a tag for each player
  */
 RPSportsLytPlayerNumSelect::RPSportsLytPlayerNumSelect() {
     mpStateMachine = new StateMachine(this, EState_Max);
@@ -113,8 +118,9 @@ void RPSportsLytPlayerNumSelect::Load(EGG::Archive* pArchive) {
 
     RPSysMessage* pMessage =
         RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetMessage();
-    mpLayout->findTextBox("T_button_00")->setMessage(pMessage, 0x28A, 0, 0);
-    mpLayout->findTextBox("T_button_01")->setMessage(pMessage, 0x28B, 0, 0);
+    mpLayout->findTextBox("T_button_00")
+        ->setMessage(pMessage, MSG_CHANGE, 0, 0);
+    mpLayout->findTextBox("T_button_01")->setMessage(pMessage, MSG_OK, 0, 0);
 
     for (int i = 0; i < PLAYER_MAX; i++) {
         mpTags[i]->Load(pArchive);
@@ -160,6 +166,7 @@ void RPSportsLytPlayerNumSelect::Reset() {
 
 /**
  * @brief Updates the states, the layout and the player tags
+ * @details Moves each tag to its place in the layout.
  */
 void RPSportsLytPlayerNumSelect::Calc() {
     mpStateMachine->Calc();
@@ -225,6 +232,9 @@ void RPSportsLytPlayerNumSelect::EnterButtonOn() {}
 
 void RPSportsLytPlayerNumSelect::CalcButtonOn() {}
 
+/**
+ * @brief Runs the highlight animation forwards from where it is
+ */
 void RPSportsLytPlayerNumSelect::EnterButtonTurnOn() {
     mpButtonPanes[mCurrentButton]->UnbindAllAnimation(true);
     RPSysLayout::forceBindAnmObjToPane(
@@ -247,6 +257,9 @@ void RPSportsLytPlayerNumSelect::EnterButtonOff() {}
 
 void RPSportsLytPlayerNumSelect::CalcButtonOff() {}
 
+/**
+ * @brief Runs the highlight animation backwards from where it is
+ */
 void RPSportsLytPlayerNumSelect::EnterButtonTurnOff() {
     mpButtonPanes[mCurrentButton]->UnbindAllAnimation(true);
     RPSysLayout::forceBindAnmObjToPane(
@@ -265,6 +278,11 @@ void RPSportsLytPlayerNumSelect::CalcButtonTurnOff() {
     }
 }
 
+/**
+ * @brief Starts the push animation and its sound
+ * @details By their names, one sound is for the remote speaker (CTSP) and one
+ * for the TV (TVSP).
+ */
 void RPSportsLytPlayerNumSelect::EnterButtonPush() {
     mpButtonPanes[mCurrentButton]->UnbindAllAnimation(true);
     RPSysLayout::forceBindAnmObjToPane(
@@ -312,7 +330,8 @@ void RPSportsLytPlayerNumSelect::Draw() {
 }
 
 /**
- * @brief Shows the layout for the current number of players
+ * @brief Shows the layout for the players in the arguments of the manager
+ * @details Does nothing while the layout is already shown.
  */
 void RPSportsLytPlayerNumSelect::Show() {
     if (!mpStateMachine->IsState(EState_Hidden) &&
@@ -320,6 +339,7 @@ void RPSportsLytPlayerNumSelect::Show() {
         return;
     }
 
+    // Places of the tags, by number of players
     const char* paneNames[PLAYER_MAX][PLAYER_MAX] = {
         {"N_1p_01", NULL, NULL, NULL},
         {"N_2p_01", "N_2p_02", NULL, NULL},
@@ -354,10 +374,10 @@ void RPSportsLytPlayerNumSelect::Show() {
         RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetMessage();
     if (mPlayerNum == 1) {
         mpLayout->findTextBox("T_playerAll_00")
-            ->setMessage(pMessage, 0x26C, 0, 0);
+            ->setMessage(pMessage, MSG_PLAY, 0, 0);
     } else {
         mpLayout->findTextBox("T_playerAll_00")
-            ->setMessage(pMessage, 0x26C, 1, 0);
+            ->setMessage(pMessage, MSG_PLAY, 1, 0);
     }
 }
 
@@ -382,7 +402,7 @@ int RPSportsLytPlayerNumSelect::GetPointedButton(const EGG::Vector2f& rPos) {
  * @brief Highlights one button and no other
  *
  * @param button Button index
- * @return Success
+ * @return Whether the layout accepts input
  */
 bool RPSportsLytPlayerNumSelect::Select(int button) {
     DeselectOthers(button);
@@ -413,7 +433,7 @@ void RPSportsLytPlayerNumSelect::DeselectAll() {
  *
  * @param button Button index
  * @param playerFlag Remotes that play the sound effect
- * @return Success
+ * @return Whether the layout accepts input
  */
 bool RPSportsLytPlayerNumSelect::Decide(int button, u32 playerFlag) {
     if (!mpStateMachine->IsState(EState_Wait)) {
@@ -422,6 +442,7 @@ bool RPSportsLytPlayerNumSelect::Decide(int button, u32 playerFlag) {
 
     DeselectOthers(button);
 
+    // Not possible here, because the machine is in the wait state
     if (mpStateMachine->IsInOrEntering(EState_Decide) ||
         mpStateMachine->IsInOrEntering(EState_End)) {
         return true;
@@ -435,7 +456,7 @@ bool RPSportsLytPlayerNumSelect::Decide(int button, u32 playerFlag) {
 }
 
 /**
- * @brief Hides the layout
+ * @brief Starts to fade out the layout
  */
 void RPSportsLytPlayerNumSelect::Hide() {
     if (mpStateMachine->IsState(EState_Out) ||
@@ -450,6 +471,7 @@ void RPSportsLytPlayerNumSelect::Hide() {
  * @brief Gets the pane that marks where a player's Mii is drawn
  *
  * @param player Player index
+ * @return Pane, or NULL when there is no such player
  */
 nw4r::lyt::Pane* RPSportsLytPlayerNumSelect::Get3DPane(int player) {
     if (player < RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetArg().num) {
@@ -460,13 +482,14 @@ nw4r::lyt::Pane* RPSportsLytPlayerNumSelect::Get3DPane(int player) {
 }
 
 /**
- * @brief Plays the cursor sound effect at a button's position
+ * @brief Plays the cursor sound effect, panned to a button's position
  *
  * @param button Button index
  */
 void RPSportsLytPlayerNumSelect::PlayCursorSe(int button) {
     const nw4r::math::MTX34& rMtx = mpBoundingPanes[button]->GetGlobalMtx();
     nw4r::math::VEC2 pos(rMtx._03, rMtx._13);
+    // -1 to 1 across the screen
     pos.x /= static_cast<u16>(EGG::Screen::GetSizeXMax() / 2);
     pos.y /= static_cast<u16>(EGG::Screen::GetSizeYMax() / 2);
 

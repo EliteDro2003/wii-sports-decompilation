@@ -4,18 +4,12 @@
 
 #include <nw4r/g3d.h>
 
-/**
- * @brief Allocator used for model-related allocations
- */
 RPGrpModelResManager* RPGrpModelResManager::spCurrent = NULL;
 
-/**
- * @brief Constructor
- */
 RPGrpModelResManager::RPGrpModelResManager() {}
 
 /**
- * @brief Initializes the manager state
+ * @brief Starts with no resource list
  */
 void RPGrpModelResManager::Configure() {
     mBufferMax = 0;
@@ -23,9 +17,9 @@ void RPGrpModelResManager::Configure() {
 }
 
 /**
- * @brief Allocates memory to hold the specified amount of resources
+ * @brief Creates the resource list. Does nothing when there is one already.
  *
- * @param num Resource list capacity
+ * @param num Number of resources that the list can hold
  */
 void RPGrpModelResManager::CreateResourceList(u16 num) {
     if (mBufferMax > 0) {
@@ -46,9 +40,10 @@ void RPGrpModelResManager::CreateResourceList(u16 num) {
 }
 
 /**
- * @brief Releases the specified resource
+ * @brief Takes a resource out of the list, so that its handle is free again
  *
- * @param handle Resource handle
+ * A resource file is unbound first. The memory of the raw data and of the NW4R
+ * object is not freed here.
  */
 void RPGrpModelResManager::Terminate(RPGrpHandle handle) {
     switch (mpData[handle].type) {
@@ -69,7 +64,7 @@ void RPGrpModelResManager::Terminate(RPGrpHandle handle) {
 }
 
 /**
- * @brief Releases all resources
+ * @brief Takes all resources out of the list
  */
 void RPGrpModelResManager::TerminateAll() {
     for (RPGrpHandle handle = 0; handle < mBufferMax; handle++) {
@@ -78,10 +73,9 @@ void RPGrpModelResManager::TerminateAll() {
 }
 
 /**
- * @brief Searches the resource list for the specified data
+ * @brief Finds the resource with the given raw data
  *
- * @param pBinary Binary resource data
- * @return Resource handle, or -1 if not found
+ * @return Resource handle, or -1 if the data is not in the list
  */
 int RPGrpModelResManager::SearchData(void* pBinary) const {
     for (int i = 0; i < mBufferMax; i++) {
@@ -94,12 +88,17 @@ int RPGrpModelResManager::SearchData(void* pBinary) const {
 }
 
 /**
- * @brief Creates a new resource from the specified data
+ * @brief Adds a resource to the list
+ *
+ * Data that is already in the list keeps its handle. New data goes into the
+ * free entry with the highest index. There is no check for a full list: the
+ * new resource then replaces the one with handle 0.
  *
  * @param type Resource type
- * @param pBinary Binary resource data
- * @param userData User-specific data
- * @return New resource handle
+ * @param pBinary Raw data of the resource. NULL also matches a free entry: its
+ * handle is returned and nothing is added.
+ * @param userData Value to store with the resource
+ * @return Resource handle
  */
 RPGrpHandle RPGrpModelResManager::CreateData(Type type, void* pBinary,
                                              u32 userData) {
@@ -119,11 +118,12 @@ RPGrpHandle RPGrpModelResManager::CreateData(Type type, void* pBinary,
 }
 
 /**
- * @brief Gets the raw data of the specified resource subfile
+ * @brief Gets the raw data of a part of a resource file by its name
  *
- * @param type Subfile type
- * @param handle File resource handle
- * @param pName Subfile name
+ * @param type Type of the part (Type_ResMdl to Type_ResAnmScn)
+ * @param handle Handle of the file (Type_ResFile)
+ * @param pName Name of the part
+ * @return Raw data, or NULL for any other type
  */
 void* RPGrpModelResManager::GetPtr(Type type, RPGrpHandle handle,
                                    const char* pName) const {
@@ -185,11 +185,12 @@ void* RPGrpModelResManager::GetPtr(Type type, RPGrpHandle handle,
 }
 
 /**
- * @brief Gets the raw data of the specified resource subfile
+ * @brief Gets the raw data of a part of a resource file by its index
  *
- * @param type Subfile type
- * @param handle File resource handle
- * @param index Subfile index
+ * @param type Type of the part (Type_ResMdl to Type_ResAnmScn)
+ * @param handle Handle of the file (Type_ResFile)
+ * @param index Index among the parts of this type
+ * @return Raw data, or NULL for any other type
  */
 void* RPGrpModelResManager::GetPtr(Type type, RPGrpHandle handle,
                                    int index) const {
@@ -240,15 +241,27 @@ void* RPGrpModelResManager::GetPtr(Type type, RPGrpHandle handle,
     }
 }
 
+/**
+ * @brief Fills an entry of the list and creates the NW4R object for its data
+ *
+ * @param handle Entry to fill
+ * @param type Resource type
+ * @param pBinary Raw data of the resource
+ * @param userData Value to store with the resource
+ */
 void RPGrpModelResManager::InternalCreateData(RPGrpHandle handle, Type type,
                                               void* pBinary, u32 userData) {
+    // Fill the entry
     Data& data = mpData[handle];
     data.pBinary = pBinary;
     data.type = type;
     data.userData = userData;
 
+    // Create the object that GetData returns. Its class depends on the type.
     switch (type) {
     case Type_ResFile: {
+        // Connect the parts of the file with each other: materials and texture
+        // patterns with their textures, light sets with their lights
         nw4r::g3d::ResFile* pResFile = new nw4r::g3d::ResFile(data.pBinary);
         pResFile->CheckRevision();
         pResFile->Init();
@@ -347,11 +360,12 @@ void RPGrpModelResManager::InternalCreateData(RPGrpHandle handle, Type type,
 }
 
 /**
- * @brief Tests whether the specified resource subfile exists
+ * @brief Tests whether a resource file has a part with a name
  *
- * @param type Subfile type
- * @param handle File resource handle
- * @param pName Subfile name
+ * @param type Type of the part (Type_ResMdl to Type_ResAnmScn)
+ * @param handle Handle of the file (Type_ResFile)
+ * @param pName Name of the part
+ * @return Always false for any other type
  */
 bool RPGrpModelResManager::HasFile(Type type, RPGrpHandle handle,
                                    const char* pName) const {
@@ -403,12 +417,15 @@ bool RPGrpModelResManager::HasFile(Type type, RPGrpHandle handle,
 }
 
 /**
- * @brief Gets an animation's transform result at the specified frame
+ * @brief Gets the transformation of a node at a frame of an animation
  *
- * @param handle Animation resource handle
- * @param idx Animation node index
+ * An output that is NULL is left out. When the handle is not a Type_ResAnmChr
+ * resource, all outputs keep their values.
+ *
+ * @param handle Handle of the animation
+ * @param idx Node index in the animation
  * @param frame Animation frame
- * @param[out] pRotTrans Transformation matrix
+ * @param[out] pRotTrans Matrix with the rotation and the translation only
  * @param[out] pTrans X/Y/Z translation
  * @param[out] pRotate X/Y/Z rotation (in degrees)
  * @param[out] pScale X/Y/Z scale
@@ -431,12 +448,14 @@ void RPGrpModelResManager::GetResultTransform(
 }
 
 /**
- * @brief Gets an animation's transform result at the specified frame
+ * @brief Gets the transformation of a node at a frame of an animation
+ *
+ * An output that is NULL is left out.
  *
  * @param chr Animation resource
- * @param idx Animation node index
+ * @param idx Node index in the animation
  * @param frame Animation frame
- * @param[out] pRotTrans Transformation matrix
+ * @param[out] pRotTrans Matrix with the rotation and the translation only
  * @param[out] pTrans X/Y/Z translation
  * @param[out] pRotate X/Y/Z rotation (in degrees)
  * @param[out] pScale X/Y/Z scale

@@ -17,9 +17,10 @@
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The other
+// names are guesses.
 
+//! Gets the flag that sends a sound to a remote (RPSportsLytAButton.cpp)
 extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
@@ -34,30 +35,35 @@ struct MsgId {
 
 } // namespace
 
-// Cursor position while the pointer is off the screen.
-// TODO: The type is a guess. The original loads one -5000.0f from
-// its own .sdata2 object, ahead of the literals. A scalar const gets folded
-// into the literal pool, and only element 0 is ever read.
+// Cursor position while the pointer is off the screen. Only the first element
+// is read, for x and for y.
+// MATCH: The type is a guess. The value has its own .sdata2 object, ahead of
+// the literals. A scalar const would be folded into the literal pool.
 static const f32 sCursorPosNone[2] = {-5000.0f, 0.0f};
 
-static const MsgId sTitleMsgs[15] = {
+// Tables of the games, with three for each sport: Tennis, Baseball, Bowling,
+// Golf and Boxing
+
+static const MsgId sTitleMsgs[RPSportsLytTrainingExplain::EVENT_MAX] = {
     {0x514, 0},  {0x51E, 0},  {0x528, 0},  {0x8FC, 0},  {0x906, 0},
     {0x910, 0},  {0x189C, 0}, {0x18B0, 0}, {0x18A6, 0}, {0xCE4, 0},
     {0xCEE, 0},  {0xCF8, 0},  {0x14C8, 0}, {0x14BE, 0}, {0x14B4, 0},
 };
 
-static const MsgId sCommentMsgs[15] = {
+static const MsgId sCommentMsgs[RPSportsLytTrainingExplain::EVENT_MAX] = {
     {0x515, 0},  {0x51F, 0},  {0x529, 0},  {0x8FD, 0},  {0x907, 0},
     {0x911, 0},  {0x189D, 0}, {0x18B1, 0}, {0x18A7, 0}, {0xCE5, 0},
     {0xCEF, 0},  {0xCF9, 0},  {0x14C9, 0}, {0x14BF, 0}, {0x14B5, 0},
 };
 
+//! "Training", "Main Menu" and "Back". Only the last entry is used
 static const MsgId sFrameMsgs[3] = {
     {0x7210, 0},
     {0x1C2, 1},
     {0x1C2, 0},
 };
 
+//! Panes and bounding panes. Only the last entry is used
 static const char* sPaneNames[3][2] = {
     {"P_ok_00", "B_ok_00"},
     {"??????", "??????"},
@@ -67,6 +73,7 @@ static const char* sPaneNames[3][2] = {
 static const char* sPushAnmName = "training_01_pushA_00.brlan";
 static const char* sGameScreenAnmName = "training_01_tpaGameScreen_00.brlan";
 
+//! Text boxes: title, comment, A button and number of the event (not used here)
 static const char* sTextNames[4] = {
     "T_gameTitle_00",
     "T_comment_00",
@@ -74,9 +81,6 @@ static const char* sTextNames[4] = {
     "T_tairyoku_00",
 };
 
-/**
- * @brief Creates the resource accessor
- */
 void RPSportsLytTrainingExplain::Create() {
     mpResAccessor = RPSysLytResAccessor::create();
 }
@@ -85,6 +89,7 @@ void RPSportsLytTrainingExplain::Create() {
  * @brief Loads the layout, animations and messages from training.arc
  *
  * @param pArchive Archive that holds training.arc
+ * @param pStaticArchive Not used
  */
 void RPSportsLytTrainingExplain::Load(EGG::Archive* pArchive,
                                       EGG::Archive* pStaticArchive) {
@@ -101,9 +106,9 @@ void RPSportsLytTrainingExplain::Load(EGG::Archive* pArchive,
     mpOkButton = new RPUtlLytButton();
 
     mpOkButton->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
+        EAnm_Push, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
     mpOkButton->SetAnmObj(
-        0, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
+        EAnm_None, pLayout->createAnmObj(NULL, mpResAccessor, sPushAnmName));
 
     mpGameScreenAnm =
         pLayout->createAnmObj(NULL, mpResAccessor, sGameScreenAnmName);
@@ -117,6 +122,9 @@ void RPSportsLytTrainingExplain::Load(EGG::Archive* pArchive,
     mpCommonMessage = new RPSysMessage(pCommonBinary);
 }
 
+/**
+ * @brief Sets up the panes and the button, and hides the layout
+ */
 void RPSportsLytTrainingExplain::Reset() {
     ResetPanes();
 
@@ -131,7 +139,7 @@ void RPSportsLytTrainingExplain::Reset() {
 }
 
 /**
- * @brief Moves the whole layout
+ * @brief Moves the whole layout, to slide it in and out
  *
  * @param pos New position of the root pane
  */
@@ -140,11 +148,14 @@ void RPSportsLytTrainingExplain::SetPosition(nw4r::math::VEC2 pos) {
 }
 
 /**
- * @brief Sets the title and comment for a training event
+ * @brief Shows the explanation of a training game and starts to wait for a
+ * button
  *
- * @param event Event index
+ * @param event Game: 3 times the sport, plus its number (0 to 2). The sports
+ * are in the order of the tables above
  */
 void RPSportsLytTrainingExplain::SetEvent(int event) {
+    // "(A): Start"
     static const MsgId sOkMsg = {0x7274, 0};
 
     mpRootPane->SetVisible(true);
@@ -163,26 +174,28 @@ void RPSportsLytTrainingExplain::SetEvent(int event) {
     StartWait();
     mpMenuFrame->ChangeBackText(0, true, mpCommonMessage, sFrameMsgs[2].group,
                                 sFrameMsgs[2].idx, 0);
-    mCursorState = 2;
+    mCursorState = ECursorState_None;
     SetGameScreen(event);
 }
 
 /**
- * @brief Tests whether the explanation has finished
+ * @brief Tests whether the player pressed the A button and its animation has
+ * finished
  */
 bool RPSportsLytTrainingExplain::IsEnd() const {
     return mState == EState_End;
 }
 
 /**
- * @brief Tests whether the player went back to the training menu
+ * @brief Tests whether the player went back and the animation of the back
+ * button has finished
  */
 bool RPSportsLytTrainingExplain::IsBack() const {
     return mState == EState_Back;
 }
 
 /**
- * @brief Hides the layout
+ * @brief Hides the layout and undoes the pressed animation
  */
 void RPSportsLytTrainingExplain::Hide() {
     mpRootPane->SetVisible(false);
@@ -190,7 +203,8 @@ void RPSportsLytTrainingExplain::Hide() {
 }
 
 /**
- * @brief Plays a sound effect at a button's position
+ * @brief Plays a sound effect at the position of a button
+ * @details The speaker flag is the one of the active controller.
  */
 static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
     nw4r::math::VEC2 pos =
@@ -204,6 +218,8 @@ static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
 
 /**
  * @brief Handles the back button and the A button
+ * @details The B and - Buttons go back, and so does the A button while the
+ * pointer is on the back button. Anywhere else the A button starts the game.
  */
 void RPSportsLytTrainingExplain::UpdateButton() {
     if (mState != EState_Wait) {
@@ -239,8 +255,8 @@ void RPSportsLytTrainingExplain::UpdateButton() {
             mpMenuFrame->PushBack(
                 RPSportsLytAButtonGetSpeakerFlag(
                     RPSysCoreController::getActiveController()->getPlayerNo()));
-        } else if (mCursorState == 2) {
-            mCursorState = 0;
+        } else if (mCursorState == ECursorState_None) {
+            mCursorState = ECursorState_Back;
             RPSysCoreController::getActiveController()->rumble(
                 RPSysCoreController::cRumblePattern_Cursor);
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -253,14 +269,18 @@ void RPSportsLytTrainingExplain::UpdateButton() {
         PlaySe("RP_COMMON_SE_KEY_A_01_TVSP", mpOkButton);
 
         mButtonState = EButtonState_Pushed;
-        mpButtonMgr->StartAnm(0, 3, mpLayout);
-        mTimer = mpButtonMgr->GetAnmFrameNum(0);
+        mpButtonMgr->StartAnm(BUTTON_OK, EAnm_Push, mpLayout);
+        mTimer = mpButtonMgr->GetAnmFrameNum(BUTTON_OK);
     } else {
-        mCursorState = 2;
+        mCursorState = ECursorState_None;
         mpMenuFrame->FocusBack(false, -1);
     }
 }
 
+/**
+ * @brief Updates the layout and the position of the pointer
+ * @details UpdateButton handles the input.
+ */
 void RPSportsLytTrainingExplain::Calc() {
     mpLayout->calc();
 
@@ -288,14 +308,19 @@ void RPSportsLytTrainingExplain::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Does nothing
+ * @details No call is known. RPSportsLytPhysicalExplain has the same function,
+ * and its scene calls it in Exit.
+ */
 void RPSportsLytTrainingExplain::VF_0x1C() {}
 
-// The original has these three inlined into their only callers. The linker drops
-// the out-of-line copies, but the string pool and .sdata2 order show that they
-// are defined after every other function.
+// MATCH: The next three functions are inlined into their only callers, and the
+// linker strips the copies below. They have to stay at the end of the file for
+// the order of the strings and the constants.
 
 /**
- * @brief Starts waiting for the A button
+ * @brief Starts waiting for a button
  */
 void RPSportsLytTrainingExplain::StartWait() {
     mButtonState = EButtonState_Delay;
@@ -307,9 +332,9 @@ void RPSportsLytTrainingExplain::StartWait() {
 }
 
 /**
- * @brief Sets the game screen picture for a training event
+ * @brief Sets the picture of the game
  *
- * @param event Event index
+ * @param event Game, which is also the frame of the animation
  */
 void RPSportsLytTrainingExplain::SetGameScreen(int event) {
     RPSysLytAnmObj* pAnm = mpGameScreenAnm;
@@ -323,16 +348,19 @@ void RPSportsLytTrainingExplain::SetGameScreen(int event) {
 }
 
 /**
- * @brief Sets up the OK button and the panes
+ * @brief Sets up the button and the picture of the game, and hides the number
+ * of the event
+ * @details The pressed animation runs on the whole screen. The button has no
+ * bounding pane, because the A button works everywhere but on the back button.
  */
 void RPSportsLytTrainingExplain::ResetPanes() {
     RPSysLayout* pLayout = mpLayout;
 
     mpOkButton->SetPane(pLayout->findPane("N_scene_00"));
-    mpOkButton->SetDefaultAnm(0);
+    mpOkButton->SetDefaultAnm(EAnm_None);
     mpOkButton->SetBringToFront(false);
     mpOkButton->SetForceBind(false);
-    mpButtonMgr->Add(0, mpOkButton);
+    mpButtonMgr->Add(BUTTON_OK, mpOkButton);
 
     mpGameScreenPane = pLayout->findPane(sPaneNames[2][0]);
     RPSysLayout::bindAnmObjToPane(mpGameScreenAnm, mpGameScreenPane, true);
