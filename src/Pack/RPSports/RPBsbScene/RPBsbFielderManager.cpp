@@ -9,15 +9,13 @@
 
 // NOTE: The names of the static variables are guesses.
 
+/**
+ * @brief Steps of the prediction (mStep)
+ */
 enum {
-    STEP_WAIT = 0,
-    STEP_ROLL = 10,
-    STEP_LANDING = 11
-};
-
-enum {
-    POSITION_PITCHER = 1,
-    POSITION_INFIELD_END = 6
+    STEP_WAIT = 0,    //!< Before the hit
+    STEP_ROLL = 10,   //!< Moves mpPredictBall and ranks the fielders
+    STEP_LANDING = 11 //!< Moves mpLandingBall for a few frames
 };
 
 // The original has an empty static initializer, so something like this was here
@@ -67,6 +65,9 @@ RPBsbFielderManager::RPBsbFielderManager()
 
 RPBsbFielderManager::~RPBsbFielderManager() {}
 
+/**
+ * @brief Sets the stadium and creates the balls for the prediction
+ */
 void RPBsbFielderManager::Configure(RPBsbField* pField) {
     mpField = pField;
     mpPredictBall = new RPBsbBall();
@@ -78,6 +79,9 @@ void RPBsbFielderManager::SetFielder(int /* team */, int no,
     mpFielders[no] = pFielder;
 }
 
+/**
+ * @brief Clears the prediction, not the fielders
+ */
 void RPBsbFielderManager::Reset() {
     mStep = STEP_WAIT;
     mpPredictBall->Reset();
@@ -94,6 +98,9 @@ void RPBsbFielderManager::Reset() {
     }
 }
 
+/**
+ * @brief Resets all fielders and turns their gravity on
+ */
 void RPBsbFielderManager::ResetFielders() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -102,6 +109,9 @@ void RPBsbFielderManager::ResetFielders() {
     }
 }
 
+/**
+ * @brief Puts all fielders on the bench of their team
+ */
 void RPBsbFielderManager::ResetPosition() {
     RPUtlVec3 pos = mpField->GetBenchPos(mTeam);
     EGG::Matrix34f mtx;
@@ -115,6 +125,9 @@ void RPBsbFielderManager::ResetPosition() {
     }
 }
 
+/**
+ * @brief Gives each fielder the place of his position
+ */
 void RPBsbFielderManager::SetHomePos() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -122,12 +135,18 @@ void RPBsbFielderManager::SetHomePos() {
     }
 }
 
+/**
+ * @brief Puts all fielders on their places at once
+ */
 void RPBsbFielderManager::ResetToHome() {
     for (int i = 0; i < cFielderNum; i++) {
         mpFielders[i]->ResetToHome();
     }
 }
 
+/**
+ * @brief Lets all fielders run to their places
+ */
 void RPBsbFielderManager::PlaceFielders() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -147,6 +166,11 @@ void RPBsbFielderManager::StartReady() {
     }
 }
 
+/**
+ * @brief Ends the play for all fielders but one
+ *
+ * @param position Position number of the fielder that goes on, or -1 for none
+ */
 void RPBsbFielderManager::ReturnOthers(int position) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -156,6 +180,11 @@ void RPBsbFielderManager::ReturnOthers(int position) {
     }
 }
 
+/**
+ * @brief Tests whether a fielder has caught the ball
+ *
+ * @param pPosition[out] Position number of this fielder, can be NULL
+ */
 bool RPBsbFielderManager::HasAnyCaught(int* pPosition) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -180,6 +209,11 @@ bool RPBsbFielderManager::IsAnyDropping() {
     return false;
 }
 
+/**
+ * @brief Tests whether a fielder jumps or dives for the ball
+ *
+ * @param pPosition[out] Position number of the first one, can be NULL
+ */
 bool RPBsbFielderManager::IsAnyJumpingOrDiving(int* pPosition) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -204,6 +238,9 @@ bool RPBsbFielderManager::IsAllWaiting() {
     return true;
 }
 
+/**
+ * @brief Gets where the ball will be in 60 frames
+ */
 RPUtlVec3 RPBsbFielderManager::GetPredictedPos() const {
     return mpPredictBall->mpPhysics->GetPos();
 }
@@ -212,31 +249,50 @@ bool RPBsbFielderManager::IsPredictedLanded() const {
     return mpPredictBall->mpPhysics->mIsLanded;
 }
 
+/**
+ * @brief Gets where the ball touches the stadium for the first time
+ */
 RPUtlVec3 RPBsbFielderManager::GetLandingPos() {
     RPUtlVec3 pos;
     pos = mLandingPos;
     return pos;
 }
 
+/**
+ * @brief Gets the last place where mpPredictBall touched the stadium
+ */
 RPUtlVec3 RPBsbFielderManager::GetRollPos() {
     RPUtlVec3 pos;
     pos = mRollPos;
     return pos;
 }
 
+/**
+ * @brief The same as RPBsbFielder::IsInfielder for a position number
+ */
 bool RPBsbFielderManager::IsInfield(int position) const {
-    if (position >= POSITION_PITCHER && position <= POSITION_INFIELD_END) {
+    if (position >= RPBsbFielder::EPosition_Pitcher &&
+        position <= RPBsbFielder::EPosition_Short) {
         return true;
     }
 
     return false;
 }
 
+/**
+ * @brief Gets a fielder by his number in the array, which is his position - 1
+ */
 RPBsbFielder* RPBsbFielderManager::GetFielder(int no) const {
     return mpFielders[no];
 }
 
+/**
+ * @brief Predicts the flight of the ball and moves the fielders
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielderManager::Calc(f32 step) {
+    //! The steps repeat after this time (frames)
     static f32 sPredictTime = 3.0f;
 
     RPBsbBall* pBall = mpBall;
@@ -252,8 +308,8 @@ void RPBsbFielderManager::Calc(f32 step) {
     case STEP_ROLL:
         mpPredictBall->Copy(*pBall);
         PredictBall(step);
-        CalcRanks(mpPredictBall->mpPhysics->GetPos());
 
+        CalcRanks(mpPredictBall->mpPhysics->GetPos());
         SetRanks();
 
         CalcInfieldRanks(mpPredictBall->mpPhysics->GetPos());
@@ -283,6 +339,9 @@ void RPBsbFielderManager::Calc(f32 step) {
     }
 }
 
+/**
+ * @brief Gives each fielder his rank among all
+ */
 inline void RPBsbFielderManager::SetRanks() {
     for (int i = 0; i < cFielderNum; i++) {
         int position = mRanks[i];
@@ -290,6 +349,9 @@ inline void RPBsbFielderManager::SetRanks() {
     }
 }
 
+/**
+ * @brief Draws the fielders
+ */
 void RPBsbFielderManager::CalcView() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -309,6 +371,9 @@ void RPBsbFielderManager::SetSide(int side) {
     }
 }
 
+/**
+ * @brief Moves mpPredictBall 60 frames ahead, with its bounces
+ */
 void RPBsbFielderManager::PredictBall(f32 /* step */) {
     RPBsbBall* pBall = mpPredictBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
@@ -326,6 +391,13 @@ void RPBsbFielderManager::PredictBall(f32 /* step */) {
     }
 }
 
+/**
+ * @brief Moves mpLandingBall until it touches the stadium
+ * @details One call moves it by 60 steps or less, so a long flight needs more
+ * than one.
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielderManager::PredictLanding(f32 step) {
     RPBsbBallPhysics* pPhysics = mpLandingBall->mpPhysics;
     RPBsbBall* pBall = mpLandingBall;
@@ -356,6 +428,10 @@ void RPBsbFielderManager::PredictLanding(f32 step) {
     }
 }
 
+/**
+ * @brief Chooses the nearest fielder when he is where the ball lands
+ * @details The choice stays until Reset.
+ */
 void RPBsbFielderManager::ChooseLandingFielder() {
     static f32 sCatchRange = 10.0f;
 
@@ -386,6 +462,11 @@ void RPBsbFielderManager::ChooseLandingFielder() {
     }
 }
 
+/**
+ * @brief Ranks all fielders by the distance to a position
+ *
+ * @param rPos Position
+ */
 void RPBsbFielderManager::CalcRanks(const RPUtlVec3& rPos) {
     RPBsbFielder* pFielder;
     f32 dists[cFielderNum];
@@ -406,7 +487,7 @@ void RPBsbFielderManager::CalcRanks(const RPUtlVec3& rPos) {
         }
 
         pFielder = mpFielders[i];
-        // The next ones are for fielders with the same distance
+        // With the same distance, the later fielder gets the next free rank
         for (int j = 0; j < cFielderNum; j++) {
             if (mRanks[rank] == 0) {
                 mRanks[rank] = pFielder->mPosition;
@@ -417,6 +498,13 @@ void RPBsbFielderManager::CalcRanks(const RPUtlVec3& rPos) {
     }
 }
 
+/**
+ * @brief Ranks the infielders by direction
+ * @details The first one is the closest to the line from the home base to the
+ * position.
+ *
+ * @param rPos Position
+ */
 void RPBsbFielderManager::CalcInfieldRanks(const nw4r::math::VEC3& rPos) {
     RPBsbFielder* pFielder;
     f32 dists[cFielderNum];
@@ -429,6 +517,7 @@ void RPBsbFielderManager::CalcInfieldRanks(const nw4r::math::VEC3& rPos) {
         Normalize(&pos);
         Normalize(&dir);
 
+        // From 0 for the same direction to 2 for the opposite one
         f32 dot = Clamp(nw4r::math::VEC3Dot(&pos, &dir), -1.0f, 1.0f);
         dists[i] = -1.0f * dot + 1.0f;
         mInfieldRanks[i] = 0;
@@ -455,6 +544,11 @@ void RPBsbFielderManager::CalcInfieldRanks(const nw4r::math::VEC3& rPos) {
     }
 }
 
+/**
+ * @brief CalcInfieldRanks for the outfielders
+ *
+ * @param rPos Position
+ */
 void RPBsbFielderManager::CalcOutfieldRanks(const nw4r::math::VEC3& rPos) {
     RPBsbFielder* pFielder;
     f32 dists[cFielderNum];
@@ -467,6 +561,7 @@ void RPBsbFielderManager::CalcOutfieldRanks(const nw4r::math::VEC3& rPos) {
         Normalize(&pos);
         Normalize(&dir);
 
+        // From 0 for the same direction to 2 for the opposite one
         f32 dot = Clamp(nw4r::math::VEC3Dot(&pos, &dir), -1.0f, 1.0f);
         dists[i] = -1.0f * dot + 1.0f;
         mOutfieldRanks[i] = 0;
@@ -493,6 +588,9 @@ void RPBsbFielderManager::CalcOutfieldRanks(const nw4r::math::VEC3& rPos) {
     }
 }
 
+/**
+ * @brief Finds the fielder with a position number
+ */
 RPBsbFielder* RPBsbFielderManager::FindFielder(int position) const {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
@@ -504,6 +602,9 @@ RPBsbFielder* RPBsbFielderManager::FindFielder(int position) const {
     return NULL;
 }
 
+/**
+ * @brief Gives the infielders and the outfielders their rank in the group
+ */
 void RPBsbFielderManager::SetGroupRanks() {
     for (int i = 0, no = cInfieldBegin; i < cInfieldNum; i++, no++) {
         int position = mInfieldRanks[no];
