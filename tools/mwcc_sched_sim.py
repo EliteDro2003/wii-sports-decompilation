@@ -19,7 +19,7 @@ block number that trace prints (B12 -> 12). Instructions are named by their
 "in" number of that trace, also after a reorder. With no option the block is
 replayed as it is, which must give the traced order.
 
---insert puts one instruction after #AFTER of the incoming order (-1: at the
+--insert puts one instruction after #AFTER of the incoming order (--insert=-1=mr: at the
 start). The deps are the instructions whose result it reads, and with ">" the
 ones that read its result instead of that of its inputs: "17=mr,17,>18" is a
 copy of #17's result that #18 then reads. "17=mr,17" is a dead copy: nobody
