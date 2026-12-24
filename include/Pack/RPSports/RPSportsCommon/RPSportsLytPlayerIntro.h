@@ -105,7 +105,8 @@ private:
     nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x1C
     RPSysEffect* mpEffects[EFFECT_MAX];  // at 0x50, for the platinum medal
     int mState;                          // at 0x5C, see EState
-    f32 mTimer;       // at 0x60, frames since the opening, -1 before it
+    //! Frames since the opening, -1 before it. Stops after the turn sound
+    f32 mTimer;       // at 0x60
     bool mIsVisible;  // at 0x64
     bool mIsSePlayed; // at 0x65, whether the turn sound has been played
 };

@@ -272,7 +272,7 @@ void RPSportsLytPlayerIntro::Calc() {
     }
     }
 
-    // Play the turn sound on the player's remote
+    // Play the turn sound on the player's remote and on the TV
     if (!mIsSePlayed) {
         if (mTimer > sTurnSeFrame) {
             RPSportsBaseScene::GetInstance()->StartTurnSe();

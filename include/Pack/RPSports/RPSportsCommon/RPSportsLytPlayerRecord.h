@@ -57,7 +57,7 @@ private:
      * @brief Layout state
      */
     enum EState {
-        EState_Closed, //!< Faded out
+        EState_Closed, //!< Not shown
         EState_In,     //!< Playing the in animation
         EState_Wait,   //!< Fully shown
         EState_Out,    //!< Playing the out animation
