@@ -1,12 +1,13 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytPerfect.h>
 
+//! Message "Perfect!"
+static const int MSG_PERFECT = 0x6784;
+
 /**
- * @brief Initializes the perfect game UI
- *
- * @param pAccessor Layout resource accessor
- * @param pMessage Message handler
+ * @brief Builds the layout, its animations and the effect that goes on
  */
-void RPBowLytPerfect::Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage) {
+void RPBowLytPerfect::Init(RPSysLytResAccessor* pAccessor,
+                           RPSysMessage* pMessage) {
     mpLayout = RPSysLayout::create(0, pAccessor, "bwgText_05.brlyt");
     mpAnmIn = mpLayout->createAnmObj(0, pAccessor, "bwgText_05_in_00.brlan");
     mpAnmOut = mpLayout->createAnmObj(0, pAccessor, "bwgText_05_out_00.brlan");
@@ -15,7 +16,7 @@ void RPBowLytPerfect::Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessag
         char buf[256];
         std::sprintf(buf, "T_perfect_%02d", i);
         RPSysLytTextBox* pTextBox = mpLayout->findTextBox(buf);
-        pTextBox->setMessage(pMessage, 0x6784, 0, 0);
+        pTextBox->setMessage(pMessage, MSG_PERFECT, 0, 0);
     }
 
     mpHubukiEffect = new RPSysEffect("Bow_perfect_hubuki", mEffectScene, 0);
@@ -23,60 +24,57 @@ void RPBowLytPerfect::Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessag
     mpRootPane = mpLayout->findPane("N_perfect_00");
 }
 
-/**
- * @brief Resets the UI state
- */
 void RPBowLytPerfect::Reset() {
-    mState = 0;
+    mState = EState_Closed;
 }
 
 /**
- * @brief Updates the UI state and animations
+ * @brief Opens and closes the banner as requested, with its effects
  */
 void RPBowLytPerfect::Calc(const RPSportsLayoutArg*) {
-    bool flag = false;
+    bool isOpened = false;
 
-    if (mState == 0) {
+    if (mState == EState_Closed) {
         if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObj(mpAnmIn);
 
             RPSysLytAnmObj* pIn = mpAnmIn;
-            s16 len = pIn->getStartFrame();
-            pIn->setFrame(len);
+            s16 frame = pIn->getStartFrame();
+            pIn->setFrame(frame);
             pIn->setFlags(0);
             pIn->setEnabled(1);
 
-            mState = 2;
-            flag = true;
+            mState = EState_In;
+            isOpened = true;
         }
     }
 
-    if (mState == 1) {
+    if (mState == EState_Wait) {
         if (!mIsOpen) {
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObj(mpAnmOut);
 
             RPSysLytAnmObj* pOut = mpAnmOut;
-            s16 len = pOut->getStartFrame();
-            pOut->setFrame(len);
+            s16 frame = pOut->getStartFrame();
+            pOut->setFrame(frame);
             pOut->setFlags(0);
             pOut->setEnabled(1);
 
             mpHubukiEffect->fade();
-            mState = 3;
+            mState = EState_Out;
         }
     }
 
-    if (mState == 2) {
+    if (mState == EState_In) {
         if (mpAnmIn->isFinished()) {
-            mState = 1;
+            mState = EState_Wait;
         }
     }
 
-    if (mState == 3) {
+    if (mState == EState_Out) {
         if (mpAnmOut->isFinished()) {
-            mState = 0;
+            mState = EState_Closed;
         }
     }
 
@@ -84,7 +82,8 @@ void RPBowLytPerfect::Calc(const RPSportsLayoutArg*) {
 
     nw4r::math::MTX34 mtx = mpRootPane->GetGlobalMtx();
 
-    if (flag) {
+    // Start the effects when the banner opens
+    if (isOpened) {
         RPSysEffect kiraEffect("Bow_perfect_kira", mEffectScene, 0);
         kiraEffect.create();
 
@@ -101,16 +100,10 @@ void RPBowLytPerfect::Calc(const RPSportsLayoutArg*) {
     mpHubukiEffect->update();
 }
 
-/**
- * @brief Draws the UI layout
- */
 void RPBowLytPerfect::Draw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Tests whether the banner is closed
- */
 bool RPBowLytPerfect::IsClosed() {
-    return mState == 0;
+    return mState == EState_Closed;
 }

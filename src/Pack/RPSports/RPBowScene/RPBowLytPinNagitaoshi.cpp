@@ -1,28 +1,20 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytPinNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-// Root pane position per TV mode (standard, wide) and layout type: x, y pairs
-f32 lbl_803CABF0[2][4] = {
+//! Two positions by TV mode, then by hand: x, y pairs. They have no effect
+f32 gBowPinNagitaoshiPos[2][4] = {
     {230.0f, 165.0f, -230.0f, 165.0f},
     {320.0f, 164.0f, -320.0f, 164.0f},
 };
 
-/**
- * @brief Gets the scene's pin state
- */
 static inline const PinStatus* GetPins(const SceneContext* pContext) {
     return &pContext->pinStatus;
 }
 
-/**
- * @brief Destructor
- */
 RPBowLytPinNagitaoshi::~RPBowLytPinNagitaoshi() {}
 
 /**
- * @brief Initializes the Power Throws pin layout
- *
- * @param pAcc Layout resource accessor
+ * @brief Builds the layout and finds the parts of the stages and the pins
  */
 void RPBowLytPinNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "pin_01.brlyt");
@@ -30,7 +22,7 @@ void RPBowLytPinNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
 
     char buf[256];
 
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < STAGE_NUM; i++) {
         StagePane* pCurrentStage = &mStages[i];
         pCurrentStage->line = NULL;
         pCurrentStage->lineBG = NULL;
@@ -47,35 +39,36 @@ void RPBowLytPinNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
         pCurrentStage->stageAnm = mpLayout->createAnmObj(NULL, pAcc, buf);
     }
 
-    for (int i = 0; i < 91; i++) {
+    for (int i = 0; i < PIN_NUM; i++) {
         sprintf(buf, "P_pin_%02d", i);
         mpPins[i] = mpLayout->findPane(buf);
     }
 
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
 }
 
 /**
- * @brief Resets the layout and animation objects
+ * @brief Closes the layout without an animation
  */
 void RPBowLytPinNagitaoshi::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
 }
 
 /**
- * @brief Updates the pin layout logic for the Power Throws mode
+ * @brief Opens and closes the layout as requested, and shows the rows of the
+ * stage and the standing pins
  *
- * @param pArg Bowling scene context
+ * @param pArg Really a SceneContext
  */
 void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
-    if (mAnimationState == 0 || mAnimationState == 3) {
+    if (mAnimationState == EState_Closed || mAnimationState == EState_Out) {
         if (mIsOpen) {
             mpLayout->startDynAnmIn(0);
-            mAnimationState = 1;
+            mAnimationState = EState_In;
             mpLayout->unbindAllAnmObj();
 
             mpLayout->bindAnmObj(mStages[pContext->stage].stageAnm);
@@ -88,26 +81,27 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    if (mAnimationState == 1 || mAnimationState == 2) {
+    if (mAnimationState == EState_In || mAnimationState == EState_Wait) {
         if (!mIsOpen) {
             mpLayout->startDynAnmOut(0);
-            mAnimationState = 3;
+            mAnimationState = EState_Out;
         }
     }
 
-    if (mAnimationState == 1) {
+    if (mAnimationState == EState_In) {
         if (mpLayout->isFinishedDynAnmIn()) {
-            mAnimationState = 2;
+            mAnimationState = EState_Wait;
         }
     }
 
-    if (mAnimationState == 3) {
+    if (mAnimationState == EState_Out) {
         if (mpLayout->isFinishedDynAnmOut()) {
-            mAnimationState = 0;
+            mAnimationState = EState_Closed;
         }
     }
 
-    for (int i = 0; i < 10; i++) {
+    // Show the rows that have come up to this stage
+    for (int i = 0; i < STAGE_NUM; i++) {
         if (mStages[i].lineBG != NULL) {
             mStages[i].lineBG->SetVisible(i <= pContext->stage);
         }
@@ -116,7 +110,7 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    for (int i = 0; i < 91; i++) {
+    for (int i = 0; i < PIN_NUM; i++) {
         if (GetPins(pContext)->isStanding(i)) {
             mpPins[i]->SetVisible(true);
         } else {
@@ -124,29 +118,22 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // Get a position from the table. Nothing uses it.
     int tvIdx = (EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD);
-    int typeIdx = pContext->isRightHand;
+    int hand = pContext->isRightHand;
 
-    f32* pFloats = (f32*)lbl_803CABF0[tvIdx];
+    f32* pFloats = (f32*)gBowPinNagitaoshiPos[tvIdx];
     nw4r::math::VEC2 pos;
-    pos.x = pFloats[typeIdx * 2];
-    pos.y = pFloats[typeIdx * 2 + 1];
+    pos.x = pFloats[hand * 2];
+    pos.y = pFloats[hand * 2 + 1];
 
     mpLayout->calc();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPBowLytPinNagitaoshi::Draw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Tests whether the layout animation has finished
- *
- * @return True if animation state is 0, false otherwise
- */
 bool RPBowLytPinNagitaoshi::IsClosed() {
-    return mAnimationState == 0;
+    return mAnimationState == EState_Closed;
 }

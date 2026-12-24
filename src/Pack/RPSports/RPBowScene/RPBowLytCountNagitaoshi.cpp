@@ -1,34 +1,35 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytCountNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
+//! Message "{0} pin", and its plural
+static const int MSG_PIN_NUM = 0x6720;
+
 /**
- * @brief Initializes the Power Throws rounds layout
- *
- * @param pAcc Layout resource accessor
- * @param pMsg System message configuration
+ * @brief Builds the layout and the animations of the balls
  */
-void RPBowLytCountNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
+void RPBowLytCountNagitaoshi::Init(RPSysLytResAccessor* pAcc,
+                                   RPSysMessage* pMsg) {
     mpMessage = pMsg;
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgCount_01.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    for (int i = 0; i < 10; i++) {
-        PowerThrowsRoundPane* pPane = &mAnmPanes[i];
+    for (int i = 0; i < BALL_NUM; i++) {
+        PowerThrowsRoundPane* pPane = &mBalls[i];
 
         sprintf(buf, "N_ball_%02d", i);
-        pPane->pane1 = mpLayout->findPane(buf);
+        pPane->ballPane = mpLayout->findPane(buf);
 
         sprintf(buf, "P_check_%02d", i);
-        pPane->pane2 = mpLayout->findPane(buf);
+        pPane->checkPane = mpLayout->findPane(buf);
 
-        for (int j = 0; j < 4; j++) {
+        for (int j = 0; j < PowerThrowsRoundPane::COLOR_NUM; j++) {
             sprintf(buf, "bwgCount_01_ballColor_%02d.brlan", j);
-            pPane->anmObjs[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
+            pPane->colorAnms[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
         }
     }
 
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
     mpTextBoxes[0][0] = mpLayout->findTextBox("T_text_00");
     mpTextBoxes[0][1] = mpLayout->findTextBox("T_text_01");
     mpTextBoxes[1][0] = mpLayout->findTextBox("T_textS_00");
@@ -36,124 +37,141 @@ void RPBowLytCountNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg
 }
 
 /**
- * @brief Resets the layout components and state tracking variables
+ * @brief Closes the layout without an animation
  */
 void RPBowLytCountNagitaoshi::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
 
-    PowerThrowsRoundPane* pPane = mAnmPanes;
-    for (int i = 0; i < 10; i++, pPane++) {
-        pPane->activeIdx = -1;
+    PowerThrowsRoundPane* pPane = mBalls;
+    for (int i = 0; i < BALL_NUM; i++, pPane++) {
+        pPane->activeColor = -1;
     }
 }
 
+/**
+ * @brief Opens and closes the layout as requested
+ */
 inline void RPBowLytCountNagitaoshi::CalcState(const SceneContext* pContext) {
-    int playerIdx = -pContext->skipAnm;
+    // -1 starts at the last frame, so there is no animation
+    int startFrame = -pContext->skipAnm;
 
-    if (mAnimationState == 0 || mAnimationState == 3) {
+    if (mAnimationState == EState_Closed || mAnimationState == EState_Out) {
         if (mIsOpen) {
-            mpLayout->startDynAnmIn(playerIdx);
-            mAnimationState = 1;
+            mpLayout->startDynAnmIn(startFrame);
+            mAnimationState = EState_In;
             mpLayout->unbindAllAnmObj();
-            mAnmPanes[0].activeIdx = -1;
-            mAnmPanes[1].activeIdx = -1;
-            mAnmPanes[2].activeIdx = -1;
-            mAnmPanes[3].activeIdx = -1;
-            mAnmPanes[4].activeIdx = -1;
-            mAnmPanes[5].activeIdx = -1;
-            mAnmPanes[6].activeIdx = -1;
-            mAnmPanes[7].activeIdx = -1;
-            mAnmPanes[8].activeIdx = -1;
-            mAnmPanes[9].activeIdx = -1;
+
+            // Make Calc start the animations of the balls again
+            mBalls[0].activeColor = -1;
+            mBalls[1].activeColor = -1;
+            mBalls[2].activeColor = -1;
+            mBalls[3].activeColor = -1;
+            mBalls[4].activeColor = -1;
+            mBalls[5].activeColor = -1;
+            mBalls[6].activeColor = -1;
+            mBalls[7].activeColor = -1;
+            mBalls[8].activeColor = -1;
+            mBalls[9].activeColor = -1;
         }
     }
 
-    if (mAnimationState == 1 || mAnimationState == 2) {
+    if (mAnimationState == EState_In || mAnimationState == EState_Wait) {
         if (!mIsOpen) {
-            mpLayout->startDynAnmOut(playerIdx);
-            mAnimationState = 3;
+            mpLayout->startDynAnmOut(startFrame);
+            mAnimationState = EState_Out;
         }
     }
 
-    if (mAnimationState == 1) {
+    if (mAnimationState == EState_In) {
         if (mpLayout->isFinishedDynAnmIn()) {
-            mAnimationState = 2;
+            mAnimationState = EState_Wait;
         }
     }
 
-    if (mAnimationState == 3) {
+    if (mAnimationState == EState_Out) {
         if (mpLayout->isFinishedDynAnmOut()) {
-            mAnimationState = 0;
+            mAnimationState = EState_Closed;
         }
     }
 }
 
+/**
+ * @brief Writes the score into the boxes for its singular or plural form
+ */
 inline void RPBowLytCountNagitaoshi::CalcText(const SceneContext* pContext) {
     s32 score = pContext->score;
-    u32 msgIdx = !RPSysStringUtility::IsSingular(score);
+    u32 isPlural = !RPSysStringUtility::IsSingular(score);
 
     wchar_t buffer[32];
     RPSysStringUtility::GetStringHalfSizeNumber(score, buffer, 32, false);
 
-    mpTextBoxes[msgIdx][0]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
-    mpTextBoxes[msgIdx][1]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
+    mpTextBoxes[isPlural][0]->setMessage(mpMessage, MSG_PIN_NUM, isPlural, 1,
+                                         buffer);
+    mpTextBoxes[isPlural][1]->setMessage(mpMessage, MSG_PIN_NUM, isPlural, 1,
+                                         buffer);
 
-    u32 otherIdx = 1 - msgIdx;
-    mpTextBoxes[msgIdx][0]->SetVisible(true);
-    mpTextBoxes[msgIdx][1]->SetVisible(true);
-    mpTextBoxes[otherIdx][0]->SetVisible(false);
-    mpTextBoxes[otherIdx][1]->SetVisible(false);
+    u32 other = 1 - isPlural;
+    mpTextBoxes[isPlural][0]->SetVisible(true);
+    mpTextBoxes[isPlural][1]->SetVisible(true);
+    mpTextBoxes[other][0]->SetVisible(false);
+    mpTextBoxes[other][1]->SetVisible(false);
 }
 
 /**
- * @brief Updates the scoring text boxes and active animations for current frame
+ * @brief Updates the balls, the marks of the strikes and the score
  *
- * @param pArg Bowling scene context
+ * @param pArg Really a SceneContext
  */
 void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
-    // Declared here, not in the loop: as a local of the loop body, or with the
-    // loop in an inline function, it takes a saved register too early.
-    s32 anmVal;
+    // MATCH: declared here. In the loop, or with the loop in an inline
+    // function, it takes a saved register too early
+    s32 color;
 
     CalcState(pContext);
 
-    for (int i = 0; i < 10; i++) {
-        PowerThrowsRoundPane* pPane = &mAnmPanes[i];
-        anmVal = pContext->ballType % 4;
-        if (pPane->activeIdx != anmVal) {
-            if (pPane->activeIdx >= 0) {
-                RPSysLayout::unbindAnmObjToPane(pPane->anmObjs[pPane->activeIdx], pPane->pane1, true);
+    // Set the color of the balls
+    for (int i = 0; i < BALL_NUM; i++) {
+        PowerThrowsRoundPane* pPane = &mBalls[i];
+        color = pContext->ballType % 4;
+        if (pPane->activeColor != color) {
+            if (pPane->activeColor >= 0) {
+                RPSysLayout::unbindAnmObjToPane(
+                    pPane->colorAnms[pPane->activeColor], pPane->ballPane,
+                    true);
             }
 
-            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
+            RPSysLayout::bindAnmObjToPane(pPane->colorAnms[color],
+                                          pPane->ballPane, true);
 
-            RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
+            RPSysLytAnmObj* pAnm = pPane->colorAnms[color];
             pAnm->setFrame(pAnm->getStartFrame());
             pAnm->setFlags(0);
             pAnm->setEnabled(1);
 
-            pPane->activeIdx = anmVal;
+            pPane->activeColor = color;
         }
     }
 
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+    // Hide the used balls, from the last to the first
+    for (int j = 0; j < BALL_NUM; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mBalls[BALL_NUM - 1 - j];
         if (j < pContext->usedBallNum) {
-            pPaneRev->pane1->SetVisible(false);
+            pPaneRev->ballPane->SetVisible(false);
         } else {
-            pPaneRev->pane1->SetVisible(true);
+            pPaneRev->ballPane->SetVisible(true);
         }
     }
 
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+    // Mark the throws that were strikes
+    for (int j = 0; j < BALL_NUM; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mBalls[BALL_NUM - 1 - j];
         if (j < pContext->usedBallNum && pContext->strikes[j] != 0) {
-            pPaneRev->pane2->SetVisible(true);
+            pPaneRev->checkPane->SetVisible(true);
         } else {
-            pPaneRev->pane2->SetVisible(false);
+            pPaneRev->checkPane->SetVisible(false);
         }
     }
 
@@ -162,18 +180,10 @@ void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     mpLayout->calc();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPBowLytCountNagitaoshi::Draw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Tests whether the layout animation has finished
- *
- * @return True if animation state is 0, false otherwise
- */
 bool RPBowLytCountNagitaoshi::IsClosed() {
-    return mAnimationState == 0;
+    return mAnimationState == EState_Closed;
 }
