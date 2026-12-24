@@ -17,15 +17,16 @@
 
 //! Height of the center of the swing above the feet
 static const f32 CENTER_HEIGHT = 5.0f;
-//! Distance from the center to the end of the racket, outside of a swing
+//! Distance from the center to the place on the racket that hits the ball,
+//! outside of a swing
 static const f32 REST_REACH = 12.5f;
 //! Turn of the racket in a swing, in radians per ball step
 static const f32 SWING_SPEED = 0.07f;
 //! Turn of the racket between two swings, in radians per ball step
 static const f32 REST_SPEED = 0.02f;
 
-//! Racket sounds of rp_Tns_sound.h: from the remote and the TV for a human, from
-//! the TV for a CPU
+//! Swing sounds (SE_TR_RACKET_FURU of rp_Tns_sound.h). A human's swing uses the
+//! first two, on the remote and on the TV
 static const u32 SOUND_SWING_REMOTE = 11;
 static const u32 SOUND_SWING_TV = 12;
 static const u32 SOUND_SWING_CPU = 13;
@@ -152,7 +153,7 @@ void RPTnsSwing::Calc() {
  * @details A swing goes from mStartAngle to mEndAngle, or mirrored for a
  * backhand and for the serve of a left-handed player. Between two swings the
  * racket goes back for the next one when it is the turn of the team, else to
- * the middle.
+ * the middle. A server also keeps it in the middle.
  *
  * @return Whether the swing ended. mState is then already EState_None
  */
@@ -372,7 +373,7 @@ static inline BOOL IsBehindNet(const RPTnsPlayer* pPlayer,
  *
  * @details It hits a ball 5 to 25 units from the center and up to 4 degrees
  * from the racket, while the racket is up to 70 degrees from the side of the
- * player.
+ * player. It never hits a ball behind the net or close to a side wall.
  *
  * MATCH: Not const. With const, mAngle is loaded before the call.
  */
@@ -456,8 +457,9 @@ void RPTnsSwing::RestoreState() {
  * @bug Start also sets mSoundTime, and that is not put back. When a CPU
  * simulated a swing in one frame and does not in the next, Calc plays the sound
  * of a swing in that next frame. The game reaches this when a point ends or the
- * partner hits the ball while a CPU waits for the right moment, and when a CPU
- * reacts late to a fast ball. In the second case the sound plays twice.
+ * partner hits the ball while a CPU waits for the right moment. It also does
+ * when a CPU reacts to a fast ball two or more frames late: the sound then plays
+ * twice.
  *
  * @param type Swing to test, EState
  * @param[out] pAngle Angle of the racket at the hit, in degrees (optional)
@@ -554,7 +556,7 @@ RPTnsBall* RPTnsSwing::FindHit() {
 
         // A miss: reach out in the middle of the swing. Step has already set
         // EState_None, so the angle of a backhand keeps the wrong sign. This
-        // cannot be seen, as the avatar ignores mRacketPos during a miss
+        // hardly shows, as the avatar fades mRacketPos out during a miss
         if (Step()) {
             mHitAngle = 0.5f * (mStartAngle + mEndAngle);
             if (mState == EState_Backhand) {
@@ -682,7 +684,7 @@ void RPTnsSwing::CalcRacket() {
         }
     }
 
-    // Orientation: Y goes from the center to the end of the racket
+    // Orientation: Y goes from the hand to the head of the racket
     nw4r::math::VEC3 dir;
     dir.x = nw4r::math::SinRad(mAngle);
     dir.z = -nw4r::math::CosRad(mAngle);
