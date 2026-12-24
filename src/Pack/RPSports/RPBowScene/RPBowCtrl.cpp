@@ -832,8 +832,6 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 5 of 1028 instructions differ, only in one integer register number
- * (10 lines by match.py diff, 0 with the registers masked).
  * The float registers match since the launch angle of the first loop is no
  * named local: both angles are computed inside the call, the sine through
  * sinf, and CalcLaunchAngle keeps its steps in named locals. A named local
@@ -848,17 +846,15 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * its range (a constant color that needs one instruction, as a test) or the
  * index of one rate as a local of this function gives r28. Forms of the
  * inline alone never did.
- * Left: the swing pointer of the last section (the test of isReleased down
- * to the two areas) is r5 in the original and r4 in ours, with r4 free.
- * The pointer of the two maxima after it is r5 in both. Without effect: the
- * pointer or the track in a local (also const, also set again for the two
- * maxima, also assigned inside the test), a reference to the track, getters
- * for the swing or the track, the frame or the limit in a local, the areas
- * through a helper with pointers, references or values, a pointer to the
- * areas. Other code: the areas as one VEC2 assignment, stores without the
- * two locals.
- * match.py permute still stops with "the preprocessed unit gives other code
- * than the real one".
+ * The swing pointer of the last section (the test of isReleased down to the
+ * two areas) is in r5, with r4 free. A trace of the register allocator
+ * shows why no form of the pointer alone gave that: with r3 taken by the
+ * frame, r4 is the lowest free register, and no other value is live there.
+ * It is in r5 because it is the third integer argument of the sprintf that
+ * follows: the text of the two areas gets the swing as an argument that the
+ * format does not use (REVIEW: a guess at a leftover of the debug text; the
+ * code needs the pointer in a local that is passed to that sprintf, its
+ * place among the arguments and the place of the local do not change it).
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
@@ -1063,17 +1059,19 @@ void fn_80320EFC(RPBowAimState* pState) {
     }
 
     // Swing areas and the judgement
-    if (pState->pSwing->track.isReleased) {
-        if (pState->pSwing->track.releaseFrame < pState->param.areaFrames) {
-            f32 a1 = pState->pSwing->track.areaNegative;
-            f32 a2 = pState->pSwing->track.areaPositive;
+    RPBowAccAnalyzer* pSwing = pState->pSwing;
+    if (pSwing->track.isReleased) {
+        if (pSwing->track.releaseFrame < pState->param.areaFrames) {
+            f32 a1 = pSwing->track.areaNegative;
+            f32 a2 = pSwing->track.areaPositive;
             lbl_804BF9B0[0] = a1;
             lbl_804BF9B0[1] = a2;
         }
 
+        // The swing is an argument the format does not use (see above)
         std::sprintf(buf0,
                      "\x96\xCA\x90\xCF\x31:%3.2f  \x96\xCA\x90\xCF\x32:%3.2f",
-                     lbl_804BF9B0[0], lbl_804BF9B0[1]);
+                     lbl_804BF9B0[0], lbl_804BF9B0[1], pSwing);
         fn_801C38B8(570.0f, 400.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
         f32 b = pState->pSwing->track.maxPositiveX;
         f32 a = pState->pSwing->track.maxNegativeX;
