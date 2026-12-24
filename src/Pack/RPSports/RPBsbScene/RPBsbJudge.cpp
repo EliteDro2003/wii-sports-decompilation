@@ -235,7 +235,7 @@ void RPBsbJudge::Update() {
     Calc();
 
     if (pInput->pRunnerManager != NULL &&
-        pInput->pRunnerManager->IsMarkedRunning()) {
+        pInput->pRunnerManager->IsRunScored()) {
         mpSequence->VF_0x54();
     }
 
