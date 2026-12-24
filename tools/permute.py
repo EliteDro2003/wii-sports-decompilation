@@ -49,6 +49,7 @@ MIN_FREE_GB = 6.0
 MAX_CHAINS = 8         # searches that share the compiler calls of one job
 STEP_SECONDS = 1.5     # what one compiler call should take at most, about
 MASKED_WEIGHT = 4      # a line that differs even without its registers
+LENGTH_WEIGHT = 10     # an instruction too many or too few: a shorter form can hide a wrong one
 SIZE_WEIGHT = 0.02     # per changed line of source, so plain forms win
 # Stands for "some inline function returns this": a hint, not a form to keep.
 WRAP = "template <typename T> inline T perm_inline(T x) { return x; }\n"
@@ -1715,7 +1716,8 @@ class Search:
             known = self.known[tokens] = (ppc_object.distance(self.goal.tokens, code.tokens),
                                           ppc_object.distance(self.goal.masked, code.masked))
         raw, masked = known
-        cost = raw + MASKED_WEIGHT * masked + SIZE_WEIGHT * self.size(state)
+        length = abs(len(self.goal.tokens) - len(code.tokens))
+        cost = raw + MASKED_WEIGHT * masked + LENGTH_WEIGHT * length + SIZE_WEIGHT * self.size(state)
         return Result(state, raw, masked, cost, tokens)
 
     def score(self, states: List[State]) -> copies.Compile:
