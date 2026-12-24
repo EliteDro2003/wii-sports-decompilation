@@ -27,13 +27,6 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Resets the icon and attaches it to a player
-     *
-     * @param pPlayer Player to follow
-     * @param viewNo View number
-     * @param mark Index of the text in the icon
-     */
     inline void Setup(RPTnsPlayer* pPlayer, int viewNo, int mark);
 
     void Show() {
@@ -70,7 +63,10 @@ private:
 };
 
 /**
- * @brief Icons that mark the serving player
+ * @brief Icons that mark the player who serves
+ *
+ * @details RPTnsLayoutManager owns it. The sequences of the match and of the
+ * wall training show the icons before a serve and hide them after the toss.
  */
 class RPTnsServerIcon2D : public RPTnsLytBase {
 public:
@@ -81,16 +77,7 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Shows an icon above a player in every view
-     *
-     * @param pPlayer Player to follow
-     * @param mark Index of the text in the icon
-     */
     void Show(RPTnsPlayer* pPlayer, int mark);
-    /**
-     * @brief Hides every icon
-     */
     void Hide();
 
 private:
