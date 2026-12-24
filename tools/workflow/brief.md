@@ -24,7 +24,7 @@ Goal: C++ that compiles to exactly the original bytes. Functions matched is the 
 - No fakematches: no raw pointer offsets where a struct belongs, no inline asm, no `#pragma inline_max_size` to claim a match (diagnostic only, the owner has not approved it). Guessed names get a comment saying so.
 - Every new `extern` should come from a real header where one exists.
 - Flip a unit to `Matching` in `configure.py` only when `match.py unit <unit>` says SAFE. Commit each flip on its own.
-- Commit early and often on your branch, with short plain messages. No Co-Authored-By and no AI attribution of any kind. Do not change the git config. Do not push, merge, rebase or switch branches, unless your task says so.
+- Commit early and often on your branch, with short plain messages. Do not change the git config. Do not push, merge, rebase or switch branches, unless your task says so.
 - Never use a bare `git stash`: all worktrees share one stash. Commit instead.
 - Do not edit `HANDOFF.md`, `ROADMAP.md`, `README.md` or `docs/matching.md`. Put those facts in your report.
 - Do not edit the search tool (`tools/permute.py`, `cpp_tree.py`, `ppc_object.py`). Report problems.

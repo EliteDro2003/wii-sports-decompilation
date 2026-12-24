@@ -57,7 +57,6 @@ The locks belong to the running process. They are free again when it ends, also 
 - **Commit after every function.** A power loss left commits intact but filled uncommitted files with zeros.
 - **Shared headers are committed on their own**, small and with a check of the linked units.
 - **Look before you remove a worktree.** Run `git worktree list` and `git status` in it first. Another session may still use it.
-- **No attribution lines.** `integrate.sh` prints commit messages that have one.
 
 ## Set up a fresh checkout
 

@@ -38,6 +38,4 @@ python tools/compare_reports.py "$BASELINE" "build/$WF_VERSION/report.json" --al
 GATE=$?; echo "gate exit $GATE"
 grep -v GAINED "$WF_SYNC/compare.log" | tail -15
 grep -c GAINED "$WF_SYNC/compare.log"
-# Commit messages must not carry tool attribution. Any line printed here needs a look.
-git log master..HEAD --format=%B | grep -n "${WF_FORBIDDEN:-Co-Authored\|Claude\|Anthropic}"
 [ $HASH = 0 ] && [ $GATE = 0 ]   # the exit code: 0 only when the hash and the report gate passed

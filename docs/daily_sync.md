@@ -37,6 +37,5 @@ gh api "repos/doldecomp/ogws/compare/master...<owner>:<repo>:<branch>" --jq '.ah
 ## Rules
 
 - Never push. The owner pushes.
-- Never add a `Co-Authored-By` or any AI attribution line to commits.
 - Never commit game files or anything from `orig/`.
 - Don't delete the `.sync/` worktrees; they keep builds incremental. To remove one, delete its `orig/RSPE01_01/sys` junction first with `cmd /c rmdir`, then run `git worktree remove`.
