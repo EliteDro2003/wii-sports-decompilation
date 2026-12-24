@@ -8,6 +8,13 @@ bool RPBoxStamina::IsEmpty() const {
     return mValue <= 0.01f;
 }
 
+/**
+ * @brief Adds the cost of an action to the change of this frame
+ *
+ * @param action Action
+ * @param rate Strength of the punch, 10 or more is the full cost. 0 or less is
+ * the full cost too
+ */
 void RPBoxStamina::Consume(EAction action, f32 rate) {
     f32 cost;
     f32 strength;
@@ -50,6 +57,7 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
     }
 
     case EAction_PunchBlocked: {
+        // Only this action can tire the boxer out
         if (IsEmpty()) {
             mFlags |= EFlag_Empty;
             mDelta = -mValue;
@@ -78,6 +86,12 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
     mDelta += cost * strength;
 }
 
+/**
+ * @brief Applies the change of this frame and updates the state
+ *
+ * @param enable Whether the value can change, also needs EFlag_Stamina
+ * @param refill Whether to make it full and end the tiredness
+ */
 void RPBoxStamina::Calc(bool enable, bool refill) {
     enable &= RPBoxScene::GetInstance()->GetDirector()->IsFlag(
         RPBoxDirector::EFlag_Stamina);
@@ -122,6 +136,9 @@ void RPBoxStamina::Calc(bool enable, bool refill) {
     mFlags = 0;
 }
 
+/**
+ * @brief Makes the stamina full
+ */
 void RPBoxStamina::Reset() {
     mState = EState_Normal;
     mValue = 1.0f;

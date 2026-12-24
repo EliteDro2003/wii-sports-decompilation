@@ -10,8 +10,12 @@
 
 /**
  * @brief Stamina of a boxer
- * @details Actions take from it and it refills over time. An empty one leaves
- * the boxer tired until it is full again.
+ * @details Owned by RPBoxBoxer, which reports what the boxer does. Punches that
+ * miss or hit a glove take from it, the guard and rest give some back. A boxer
+ * with nothing left gets tired until it is full again.
+ *
+ * The final game never sets RPBoxDirector::EFlag_Stamina. So the stamina stays
+ * full and nobody gets tired.
  */
 class RPBoxStamina {
 public:
@@ -27,28 +31,29 @@ public:
      * @brief Actions that change the stamina
      */
     enum EAction {
-        EAction_PunchStart,
-        EAction_PunchBusy,
-        EAction_PunchMiss,
-        EAction_PunchDodged,
-        EAction_PunchHit,
-        EAction_PunchBlocked, //!< Tires the boxer out when nothing is left (guess)
-        EAction_6,
-        EAction_Guard,
-        EAction_Tired, //!< Refills it slowly (guess)
+        EAction_PunchStart,   //!< No cost
+        EAction_PunchBusy,    //!< Asked while the arm still punches, no cost
+        EAction_PunchMiss,    //!< Touched nothing
+        EAction_PunchDodged,  //!< No cost
+        EAction_PunchHit,     //!< Hit the head or the body, no cost
+        EAction_PunchBlocked, //!< Hit a glove, can tire the boxer out
+        EAction_6,            //!< Never used, no cost
+        EAction_Guard,        //!< Both arms guard, refills it
+        EAction_Tired,        //!< Both arms are tired, refills it slowly
     };
 
 private:
     enum {
-        EFlag_Empty = 1 << 0,
+        EFlag_Empty = 1 << 0, //!< A blocked punch took the rest
     };
 
-    EState mState;       // at 0x0
-    f32 mDelta;          // at 0x4
-    f32 mValue;          // at 0x8
-    f32 mSmooth;         // at 0xC
-    f32 mSmoothSq;       // at 0x10
-    u16 mFlags;          // at 0x14
+    EState mState; // at 0x0
+    f32 mDelta;    // at 0x4, change in this frame
+    f32 mValue;    // at 0x8, 0 to 1
+    //! Follows mValue, or 0 while the boxer is tired
+    f32 mSmooth;   // at 0xC
+    f32 mSmoothSq; // at 0x10, square of mSmooth
+    u16 mFlags;    // at 0x14, cleared in every frame
 
 public:
     RPBoxStamina();
@@ -56,18 +61,7 @@ public:
 
     void Reset();
     void Calc(bool enable, bool refill);
-
-    /**
-     * @brief Applies the cost of an action
-     *
-     * @param action Action
-     * @param rate Strength of the action
-     */
     void Consume(EAction action, f32 rate);
-
-    /**
-     * @brief Tests whether nothing is left
-     */
     bool IsEmpty() const;
 
     EState GetState() const {
