@@ -101,13 +101,13 @@ struct RPBowDirectorFlags {
     bool showReplay;            // at 0x27
     //! Frames since showStartCaption was set
     int timer;                  // at 0x28
-    //! The aim camera is close to the lane (guess)
-    bool isCameraNear;          // at 0x2C
+    //! The player looks at the pins from close up while aiming
+    bool isAimZoomed;           // at 0x2C
     //! The spare picked up a split
     bool isSplit;               // at 0x2D
     //! Unknown, not read here
     bool field_0x2E;            // at 0x2E
-    //! The swing speed is ready to be judged
+    //! The player holds the remote still in the pose before the swing
     bool isSwingReady;          // at 0x2F
     //! Counts up every frame. The use is unknown
     int counter;                // at 0x30

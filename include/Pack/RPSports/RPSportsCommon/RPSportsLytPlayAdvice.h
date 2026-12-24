@@ -18,11 +18,16 @@ class RPSysLytAnmObj;
 /**
  * @brief Advice window shown after choosing the number of players
  * (playAdvice_00.brlyt)
- * @details RPSportsPlayerNumSelectMgr creates it (0x28 bytes). It tells the
- * players to take a break or to keep enough room, then waits for the A button.
+ * @details RPSportsPlayerNumSelectMgr owns it. The window tells the players to
+ * take a break, or to use the Wii Remote Jacket and keep enough room. Then it
+ * waits for the A button. The owner opens it (Open), passes the button on
+ * (Decide) and waits for EState_End.
  */
 class RPSportsLytPlayAdvice : public RPUtlLytFrameBase {
 public:
+    /**
+     * @brief Window state
+     */
     enum EState {
         EState_Hidden,    //!< Not drawn
         EState_In,        //!< Playing the in animation
@@ -35,11 +40,17 @@ public:
         EState_Max
     };
 
+    /**
+     * @brief Advice that the window can show
+     */
     enum EAdvice {
         EAdvice_Break, //!< Take a break
-        EAdvice_Range, //!< Keep enough room to play
+        EAdvice_Range, //!< Use the remote jacket and keep enough room
     };
 
+    /**
+     * @brief Layout animation
+     */
     enum EAnm {
         EAnm_In,
         EAnm_InAButton,
@@ -50,9 +61,6 @@ public:
     };
 
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsLytPlayAdvice();
 
     virtual void Load(EGG::Archive* pArchive); // at 0x8
@@ -60,20 +68,8 @@ public:
     virtual void Calc();                        // at 0x10
     virtual void Draw();                        // at 0x14
 
-    /**
-     * @brief Opens the window if it is hidden
-     *
-     * @param advice Advice to show (see EAdvice)
-     * @param isOut Whether to play the out animation at the end
-     */
     void Open(int advice, bool isOut);
 
-    /**
-     * @brief Reacts to the A button if the window is waiting for it
-     *
-     * @param playerFlag Remotes that play the sound effect
-     * @return Whether the window was waiting
-     */
     bool Decide(u32 playerFlag);
 
     /**

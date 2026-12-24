@@ -340,7 +340,7 @@ void RPBsbSequenceBase::CalcGuide() {
     }
 
     case 1: {
-        if (pCtrl->mIsReleased) {
+        if (pCtrl->mIsPitchStarted) {
             ResetBallTime(pBall);
             mTimer = 0.0f;
             mStep++;

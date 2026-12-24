@@ -133,7 +133,7 @@ void RPGolMain::LoadResource() {
     RPGolConfig::GetInstance()->LoadResource();
 
     LoadEffectResource();
-    RPGolDrawManager::GetInstance()->LoadBloom();
+    RPGolDrawManager::GetInstance()->LoadModelMisc();
 }
 
 void RPGolMain::Reset() {
@@ -157,7 +157,7 @@ void RPGolMain::SetupFirst() {
 void RPGolMain::SetupShot(int player) {
     if (RPGolConfig::GetInstance()->IsNearpin() ||
         RPGolConfig::GetInstance()->IsOnepat()) {
-        RPGolFieldManager::GetInstance()->SetupTraining();
+        RPGolFieldManager::GetInstance()->SetupPin();
     }
 
     RPGolPlayerManager::GetInstance()->SetupShot(player);

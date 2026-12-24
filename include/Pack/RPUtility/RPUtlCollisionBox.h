@@ -67,7 +67,7 @@ public:
 };
 
 //! The twelve edges of a box
-extern "C" const RPUtlBoxShape::Edge lbl_80383990[12];
+extern "C" const RPUtlBoxShape::Edge BOX_EDGES[12];
 
 //! @}
 

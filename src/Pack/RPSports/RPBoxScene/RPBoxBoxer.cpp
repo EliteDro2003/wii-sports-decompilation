@@ -726,7 +726,7 @@ void RPBoxBoxer::VF_0x20() {
 
     mpStamina->Calc(IsAction(EBoxerIs_UseStamina),
                     !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                      RPBoxDirector::EStatus_0));
+                      RPBoxDirector::EStatus_Fight));
     mpCamera->SetFollow(mpBody->mCameraFollow);
     mpCamera->Calc();
     mpGlove->Calc();
@@ -1515,8 +1515,8 @@ bool RPBoxBoxer::IsAction(int action) const {
                RPBoxScene::GetInstance()->GetDirector()->GetEvent() ==
                    RPBoxDirector::EEvent_None &&
                (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                RPBoxDirector::EStatus_0) &&
-               RPBoxScene::GetInstance()->GetDirector()->mActions.action30 ==
+                RPBoxDirector::EStatus_Fight) &&
+               RPBoxScene::GetInstance()->GetDirector()->mActions.armTired ==
                    0 &&
                (mModeFlags & EFlag_CanDodge);
     }
@@ -1701,21 +1701,21 @@ bool RPBoxBoxer::IsAction(int action) const {
     case EBoxerIs_UseStamina: {
         return (mModeFlags & EFlag_UseStamina) && !IsAction(EBoxerIs_Dodge) &&
                RPBoxScene::GetInstance()->GetDirector()->mStateMgr.mState !=
-                   RPBoxDirector::EEvent_5 &&
+                   RPBoxDirector::EEvent_Dodge &&
                (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                RPBoxDirector::EStatus_0);
+                RPBoxDirector::EStatus_Fight);
     }
 
     // What the mode and the director allow
     case EBoxerIs_CanDamage: {
         return (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                RPBoxDirector::EStatus_0) &&
+                RPBoxDirector::EStatus_Fight) &&
                (mModeFlags & EFlag_CanDamage);
     }
 
     case EBoxerIs_CanPunch: {
         return !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                 RPBoxDirector::EStatus_Event1) &&
+                 RPBoxDirector::EStatus_DodgeCamera) &&
                (mModeFlags & EFlag_CanPunch);
     }
 
@@ -1922,7 +1922,7 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
 
             if (IsAction(EBoxerIs_CanDamage) &&
                 (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-                 RPBoxDirector::EStatus_0)) {
+                 RPBoxDirector::EStatus_Fight)) {
                 // The targets see the punch as an RPBoxPunchHit
                 const RPBoxPunch* pOwner =
                     reinterpret_cast<const RPBoxPunch*>(pPunch);
@@ -3884,7 +3884,7 @@ void RPBoxArm::PrepareFrame() {
             RPBoxBoxer* pOwner = mpBoxer;
             const RPBoxDirector::Actions& rActions =
                 RPBoxScene::GetInstance()->GetDirector()->GetActions();
-            if (rActions.action2 & 1 << pOwner->mSlot) {
+            if (rActions.dodge & 1 << pOwner->mSlot) {
                 if (pOwner->mpOpponent->IsAction(EBoxerIs_DodgeCounterOpen)) {
                     RPBoxBoxer* pOpponent = mpBoxer->mpOpponent;
                     f32 power = pOpponent->GetPunchArm()->mPunch.GetPower();

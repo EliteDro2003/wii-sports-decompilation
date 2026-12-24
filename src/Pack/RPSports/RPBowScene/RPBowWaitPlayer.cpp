@@ -6,8 +6,8 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <cmath>
 
-void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
-NpcIdleStateSub* fn_8034C95C(NpcIdleState* pIdleState);
+void RPBowIdleAnmReset(NpcIdleState* pIdleState, int param_2, int param_3);
+NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState);
 extern nw4r::math::VEC3 lbl_804BD270[4];
 
 // Set when a waiting bowler is hidden (read elsewhere)
@@ -54,7 +54,7 @@ void RPBowWaitPlayer::hideActiveBowler() {
     }
 
     isVisible = false;
-    fn_8034CFC4(&npcIdleState, 0, index);
+    RPBowIdleAnmReset(&npcIdleState, 0, index);
     lbl_804BF9E0 = true;
 }
 
@@ -63,7 +63,7 @@ void RPBowWaitPlayer::hideActiveBowler() {
  * mirrored models
  */
 void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
-    NpcIdleStateSub* pSub = fn_8034C95C(&npcIdleState);
+    NpcIdleStateSub* pSub = RPBowIdleAnmUpdate(&npcIdleState);
 
     pos = lbl_804BD270[index] + pSub->pos;
 

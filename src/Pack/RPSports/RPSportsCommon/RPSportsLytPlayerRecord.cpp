@@ -11,7 +11,7 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 
 void RPSportsLytPlayerRecord::Init(RPSysLytResAccessor* pAccessor,
@@ -104,7 +104,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     bool ranked;
-    if (lbl_804BF6E8 == 0 || pArg->noRanking) {
+    if (gLayoutSport == 0 || pArg->noRanking) {
         ranked = false;
     } else {
         ranked = true;
@@ -117,7 +117,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
             bool swapped = false;
 
             for (int j = 0; j < pArg->playerNum - 1; j++) {
-                if (lbl_804BF6E8 == 1 &&
+                if (gLayoutSport == 1 &&
                     pArg->scores[order[j]] > pArg->scores[order[j + 1]]) {
                     s32 tmp = order[j];
                     order[j] = order[j + 1];
@@ -140,7 +140,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         wchar_t best[32];
         wchar_t skill[32];
 
-        if (lbl_804BF6E8 == 0) {
+        if (gLayoutSport == 0) {
             RPSysStringUtility::GetStringHalfSizeNumber(pRecord->GetBowStandardBest(),
                                                         best, 32, false);
             RPSysStringUtility::GetStringHalfSizeNumber(
@@ -158,10 +158,10 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         }
 
         bool noRecord = false;
-        if (lbl_804BF6E8 == 0 && pRecord->GetStandardPlayCount() == 0) {
+        if (gLayoutSport == 0 && pRecord->GetStandardPlayCount() == 0) {
             noRecord = true;
         }
-        if (lbl_804BF6E8 == 1 &&
+        if (gLayoutSport == 1 &&
             pRecord->GetGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())) ==
                 99) {
             noRecord = true;

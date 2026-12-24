@@ -387,7 +387,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
         }
 
         // Solve the contacts, and add the result to the ball
-        ballHistory->addThrowPosStateA(contacts, num);
+        ballHistory->addContacts(contacts, num);
 
         EGG::Vector3f response[3];
         pBall->Collide(

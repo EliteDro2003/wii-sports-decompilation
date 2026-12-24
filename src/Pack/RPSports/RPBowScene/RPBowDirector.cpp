@@ -21,13 +21,13 @@ static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３�
 
 extern "C" {
 
-// Draws a debug text (in RPUtility)
+// Draws a debug text (in RPUtlDraw). The color is packed ARGB
 void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
 // Shows or hides a layout
-void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show);
+void RPBowLayoutManagerShow(RPBowLayoutManager* pSet, int idx, bool show);
 // Hides a finished layout and tells whether the layout is over (-1: current)
-bool fn_8034F570(RPBowLayoutManager* pSet, int idx);
+bool RPBowLayoutManagerIsFinished(RPBowLayoutManager* pSet, int idx);
 // Gets VF_0x2C of the current layout
 bool fn_8034F53C(RPBowLayoutManager* pSet);
 
@@ -137,39 +137,49 @@ void RPBowDirectorUpdate(RPBowGameModeState* pState) {
     }
 
     sContext.skipAnm = pState->current.skipAnm;
-    sContext.isCameraNear = pState->current.isCameraNear;
-    lbl_804BFA00->pContext = &sContext;
+    sContext.isCameraNear = pState->current.isAimZoomed;
+    gBowLayoutManager->pContext = &sContext;
 
     // Show the layouts. The numbers are the order in which RPBowLayoutManager
     // creates them.
     if (pState->current.showFullScore) {
         sContext.showAllFrames = true;
-        fn_8034F6A0(lbl_804BFA00, 0, true);
+        RPBowLayoutManagerShow(gBowLayoutManager, 0, true);
     } else if (pState->current.showShortScore) {
         sContext.showAllFrames = false;
-        fn_8034F6A0(lbl_804BFA00, 0, true);
+        RPBowLayoutManagerShow(gBowLayoutManager, 0, true);
     } else {
-        fn_8034F6A0(lbl_804BFA00, 0, false);
+        RPBowLayoutManagerShow(gBowLayoutManager, 0, false);
     }
 
-    fn_8034F6A0(lbl_804BFA00, 1, pState->current.showPins);
-    fn_8034F6A0(lbl_804BFA00, 2, pState->current.showPlayerChange);
-    fn_8034F6A0(lbl_804BFA00, 3, pState->current.showPlayerRecord);
-    fn_8034F6A0(lbl_804BFA00, 4, pState->current.showNagitaoshi);
-    fn_8034F6A0(lbl_804BFA00, 5, pState->current.showGuidance);
-    fn_8034F6A0(lbl_804BFA00, 6,
-                pState->current.showDownNum || pState->current.showMiss);
-    fn_8034F6A0(lbl_804BFA00, 7, pState->current.showCount);
-    fn_8034F6A0(lbl_804BFA00, 8, pState->current.showNagitaoshi);
-    fn_8034F6A0(lbl_804BFA00, 9, pState->current.showMoveExplain);
-    fn_8034F6A0(lbl_804BFA00, 10, pState->current.showChallengeStage);
-    fn_8034F6A0(lbl_804BFA00, 11, pState->current.showNagitaoshiStage);
-    fn_8034F6A0(lbl_804BFA00, 12, pState->current.showChallengeClear);
-    fn_8034F6A0(lbl_804BFA00, 13, pState->current.showScorecard);
-    fn_8034F6A0(lbl_804BFA00, 14, pState->current.showGameOver);
-    fn_8034F6A0(lbl_804BFA00, 15, pState->current.showStrike);
-    fn_8034F6A0(lbl_804BFA00, 16, pState->current.showPerfect);
-    fn_8034F6A0(lbl_804BFA00, 17, pState->current.showTutorial);
+    RPBowLayoutManagerShow(gBowLayoutManager, 1, pState->current.showPins);
+    RPBowLayoutManagerShow(gBowLayoutManager, 2,
+                           pState->current.showPlayerChange);
+    RPBowLayoutManagerShow(gBowLayoutManager, 3,
+                           pState->current.showPlayerRecord);
+    RPBowLayoutManagerShow(gBowLayoutManager, 4,
+                           pState->current.showNagitaoshi);
+    RPBowLayoutManagerShow(gBowLayoutManager, 5, pState->current.showGuidance);
+    RPBowLayoutManagerShow(gBowLayoutManager, 6,
+                           pState->current.showDownNum ||
+                               pState->current.showMiss);
+    RPBowLayoutManagerShow(gBowLayoutManager, 7, pState->current.showCount);
+    RPBowLayoutManagerShow(gBowLayoutManager, 8,
+                           pState->current.showNagitaoshi);
+    RPBowLayoutManagerShow(gBowLayoutManager, 9,
+                           pState->current.showMoveExplain);
+    RPBowLayoutManagerShow(gBowLayoutManager, 10,
+                           pState->current.showChallengeStage);
+    RPBowLayoutManagerShow(gBowLayoutManager, 11,
+                           pState->current.showNagitaoshiStage);
+    RPBowLayoutManagerShow(gBowLayoutManager, 12,
+                           pState->current.showChallengeClear);
+    RPBowLayoutManagerShow(gBowLayoutManager, 13,
+                           pState->current.showScorecard);
+    RPBowLayoutManagerShow(gBowLayoutManager, 14, pState->current.showGameOver);
+    RPBowLayoutManagerShow(gBowLayoutManager, 15, pState->current.showStrike);
+    RPBowLayoutManagerShow(gBowLayoutManager, 16, pState->current.showPerfect);
+    RPBowLayoutManagerShow(gBowLayoutManager, 17, pState->current.showTutorial);
     sContext.showScorecard = pState->current.showScorecard;
 
     if (pState->current.showReplay) {
@@ -179,9 +189,9 @@ void RPBowDirectorUpdate(RPBowGameModeState* pState) {
     }
 
     // Tell the game mode when the current layout is over
-    pState->current.field_0x24 = fn_8034F53C(lbl_804BFA00);
+    pState->current.field_0x24 = fn_8034F53C(gBowLayoutManager);
     pState->current.done = false;
-    if (fn_8034F570(lbl_804BFA00, -1)) {
+    if (RPBowLayoutManagerIsFinished(gBowLayoutManager, -1)) {
         pState->current.done = true;
     }
 
@@ -377,7 +387,7 @@ void RPBowDirectorDrawDebug(RPBowGameModeState* pState) {
     }
 
     if (pState->current.showCount) {
-        // The original keeps this test; its text was probably removed
+        // Only the position is left. A text was probably removed here
         f32 y = 150.0f;
         y += 100.0f;
     }

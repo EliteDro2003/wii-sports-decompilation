@@ -8,7 +8,7 @@
  *
  ******************************************************************************/
 
-//! Animation object type conversion table
+//! NW4R type of each animation type
 // clang-format off
 template <>
 const nw4r::g3d::ScnMdlSimple::AnmObjType RPGrpModelAnmG3D::TO_G3D_TYPE[] = {
@@ -21,19 +21,25 @@ const nw4r::g3d::ScnMdlSimple::AnmObjType RPGrpModelAnmG3D::TO_G3D_TYPE[] = {
 };
 // clang-format on
 
-//! Animation play policy conversion table
+//! Play policy of each NW4R policy
 template <>
 const RPGrpModelAnm::AnmPlayPolicy RPGrpModelAnmG3D::FROM_G3D_POLICY[] = {
     AnmPlayPolicy_OneTime, // nw4r::g3d::ANM_POLICY_ONETIME
     AnmPlayPolicy_Loop,    // nw4r::g3d::ANM_POLICY_LOOP
-    AnmPlayPolicy_2,       // ???
-    AnmPlayPolicy_3,       // ???
-    AnmPlayPolicy_4,       // ???
+    AnmPlayPolicy_2,       // NW4R has no policy for these three
+    AnmPlayPolicy_3,
+    AnmPlayPolicy_4,
 };
 
+/**
+ * @brief Does nothing. The purpose is unknown.
+ */
 template <>
 void RPGrpModelAnmG3D::VF_0x74(UNKTYPE) {}
 
+/**
+ * @brief Clears the animation state and the animation lists
+ */
 template <>
 void RPGrpModelAnmG3D::Configure() {
     RPGrpModelAnm::Configure();
@@ -52,6 +58,8 @@ void RPGrpModelAnmG3D::Configure() {
     unk8C = NULL;
 
     mpChrBlendInfo = NULL;
+    // mpShpBlendInfo is missing here, but the constructor has already cleared
+    // it.
 #if defined(BUG_FIX)
     mpShpBlendInfo = NULL;
 #endif
@@ -67,6 +75,16 @@ RPGrpModelAnmG3D::RPGrpModelAnmImplement(RPGrpModel* pModel) {
     }
 }
 
+/**
+ * @brief Creates the object that combines the animations of a type
+ *
+ * The blenders are always created, the other objects only for two or more
+ * animations. All but the joint blender go to the model right away. The joint
+ * blender is not bound before it holds an animation, and the model refuses it
+ * until then, so SetBlendAnm hands it over.
+ *
+ * @param anm Animation type
+ */
 template <>
 void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
     mpToIndexG3D[anm] = new s8[GetAnmNum(anm)];
@@ -81,9 +99,10 @@ void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
         mpChrBlendInfo = new ChrBlendInfo[1];
 
         mpChrBlendInfo[0].pAnmObj = nw4r::g3d::AnmObjChrBlend::Construct(
-            RPGrpModel::GetAllocator(), NULL, mpScnMdlSimple->GetResMdl(), 8);
+            RPGrpModel::GetAllocator(), NULL, mpScnMdlSimple->GetResMdl(),
+            BLEND_SLOT_NUM);
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < BLEND_SLOT_NUM; i++) {
             mpChrBlendInfo[0].toAnmIdx[i] = -1;
         }
         break;
@@ -153,12 +172,13 @@ void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
         mpShpBlendInfo = new ShpBlendInfo[1];
 
         mpShpBlendInfo[0].pAnmObj = nw4r::g3d::AnmObjShpBlend::Construct(
-            RPGrpModel::GetAllocator(), NULL, mpScnMdlSimple->GetResMdl(), 8);
+            RPGrpModel::GetAllocator(), NULL, mpScnMdlSimple->GetResMdl(),
+            BLEND_SLOT_NUM);
 
         mpShpBlendInfo[0].pAnmObj->Bind(mpScnMdlSimple->GetResMdl());
         mpScnMdlSimple->SetAnmObj(mpShpBlendInfo[0].pAnmObj);
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < BLEND_SLOT_NUM; i++) {
             mpShpBlendInfo[0].toAnmIdx[i] = -1;
         }
         break;
@@ -170,11 +190,24 @@ void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
     }
 }
 
+/**
+ * @brief Registers an animation from its own resource
+ *
+ * @bug Anm_6 and Anm_7 write to the list of Anm_Vis. Their own lists stay
+ * empty, so starting such an animation would crash. The game does not use these
+ * types.
+ *
+ * @param anm Animation type
+ * @param idx Index that the animation gets
+ * @param handle Handle of an animation resource of the same type
+ */
 template <>
 void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle,
                               u32 /* arg3 */) {
     InternalRegist(anm, idx);
 
+    // Look up the resource, create its animation object and bind it to the
+    // model
     switch (anm) {
     case Anm_Chr: {
         const nw4r::g3d::ResAnmChr chr =
@@ -254,12 +287,32 @@ void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle,
     }
 }
 
+/**
+ * @brief Makes an animation the current one of its type, and attaches it to the
+ * NW4R model
+ *
+ * Other material, texture or visibility animations of the type go on playing.
+ * The base class puts a joint or shape animation into the blender.
+ *
+ * @param anm Animation type
+ * @param idx Animation index
+ * @param frame First frame
+ * @return Always true
+ */
 template <>
 bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
     if (anm != Anm_Chr && anm != Anm_Shp) {
         mpAnmFlags[anm][idx] |= AnmFlag_PlayingG3D;
 
         if (GetAnmNum(anm) >= 2) {
+            // Attach all playing animations again, in the order of their index
+            //
+            // @bug The slots all go to the entry of idx, and not to the entry
+            // of i. The entry ends up with the slot of the last playing
+            // animation, and the other entries can be out of date. Cancel then
+            // detaches the wrong animation, for example when 1 was started
+            // before 0. The game does not run into this: it only cancels an
+            // animation that plays alone or has the highest index.
             switch (anm) {
             case Anm_Clr: {
                 u8 g3dIdx = 0;
@@ -330,6 +383,8 @@ bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
             }
 
         } else if (anm != Anm_Chr && anm != Anm_Shp) {
+            // It is the only animation of the type, so the model takes it
+            // directly
             nw4r::g3d::AnmObj* pAnmObj = InternalGetAnmObj(anm, idx);
 
             if (pAnmObj != mpScnMdlSimple->GetAnmObj(TO_G3D_TYPE[anm])) {
@@ -342,6 +397,13 @@ bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
     return RPGrpModelAnm::Start(anm, idx, frame);
 }
 
+/**
+ * @brief Stops an animation and detaches it from the NW4R model
+ *
+ * @param anm Animation type
+ * @param idx Animation index
+ * @return Whether the animation was playing
+ */
 template <>
 bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
     bool success = RPGrpModelAnm::Cancel(anm, idx);
@@ -390,7 +452,8 @@ bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
             mpToIndexG3D[anm][idx] = -1;
 
         } else {
-            // @bug Messed up the expression somehow?
+            // The result of RemoveAnmObj is not used. success stays true,
+            // because the animation was playing.
 #if defined(BUG_FIX)
             success = mpScnMdlSimple->RemoveAnmObj(TO_G3D_TYPE[anm]) != NULL;
 #else
@@ -406,16 +469,26 @@ bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
     return success;
 }
 
+/**
+ * @brief Puts an animation into a slot of the blender. The weight of the slot
+ * stays as it is.
+ *
+ * @param anm Animation type (Anm_Chr or Anm_Shp)
+ * @param slot Slot of the blender
+ * @param idx Animation index
+ * @return Animation that was in the slot (-1 if none)
+ */
 template <>
-s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 arg1, AnmIdx idx) {
-    s16 uVar1 = RPGrpModelAnm::SetBlendAnm(anm, arg1, idx);
+s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 slot, AnmIdx idx) {
+    s16 prevIdx = RPGrpModelAnm::SetBlendAnm(anm, slot, idx);
 
-    if (uVar1 != idx) {
+    if (prevIdx != idx) {
         switch (anm) {
         case Anm_Chr: {
-            mpChrBlendInfo[0].pAnmObj->Attach(arg1, mppAnmObjChrRes[idx]);
-            mpChrBlendInfo[0].toAnmIdx[arg1] = idx;
+            mpChrBlendInfo[0].pAnmObj->Attach(slot, mppAnmObjChrRes[idx]);
+            mpChrBlendInfo[0].toAnmIdx[slot] = idx;
 
+            // The model takes the blender only once it holds an animation
             if (IsEnableChrAnm() &&
                 mpChrBlendInfo[0].pAnmObj->GetParent() == NULL) {
 
@@ -425,8 +498,8 @@ s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 arg1, AnmIdx idx) {
         }
 
         case Anm_Shp: {
-            mpShpBlendInfo[0].pAnmObj->Attach(arg1, mppAnmObjShpRes[idx]);
-            mpShpBlendInfo[0].toAnmIdx[arg1] = idx;
+            mpShpBlendInfo[0].pAnmObj->Attach(slot, mppAnmObjShpRes[idx]);
+            mpShpBlendInfo[0].toAnmIdx[slot] = idx;
             break;
         }
 
@@ -436,20 +509,29 @@ s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 arg1, AnmIdx idx) {
         }
     }
 
-    return uVar1;
+    return prevIdx;
 }
 
+/**
+ * @brief Sets how much the animation in a slot counts. The blender divides by
+ * the sum of the weights of the slots in use.
+ *
+ * @param anm Animation type (Anm_Chr or Anm_Shp)
+ * @param slot Slot of the blender
+ * @param weight Weight, where 0 leaves the animation out
+ * @param blender Index of the blender, has to be 0
+ */
 template <>
-void RPGrpModelAnmG3D::SetBlendWeight(Anm anm, u8 g3dIndex, f32 weight,
-                                      u8 blendIdx) {
+void RPGrpModelAnmG3D::SetBlendWeight(Anm anm, u8 slot, f32 weight,
+                                      u8 blender) {
     switch (anm) {
     case Anm_Chr: {
-        mpChrBlendInfo[blendIdx].pAnmObj->SetWeight(g3dIndex, weight);
+        mpChrBlendInfo[blender].pAnmObj->SetWeight(slot, weight);
         break;
     }
 
     case Anm_Shp: {
-        mpShpBlendInfo[blendIdx].pAnmObj->SetWeight(g3dIndex, weight);
+        mpShpBlendInfo[blender].pAnmObj->SetWeight(slot, weight);
         break;
     }
 
@@ -459,23 +541,31 @@ void RPGrpModelAnmG3D::SetBlendWeight(Anm anm, u8 g3dIndex, f32 weight,
     }
 }
 
+/**
+ * @brief Empties a slot of the blender
+ *
+ * @param anm Animation type (Anm_Chr or Anm_Shp)
+ * @param slot Slot of the blender
+ * @param blender Index of the blender, has to be 0
+ * @return Animation that was in the slot (-1 if none)
+ */
 template <>
-s16 RPGrpModelAnmG3D::RemoveBlendAnm(Anm anm, u8 arg1, u8 arg2) {
-    s16 idx = GetBlendAnm(anm, arg1, arg2);
+s16 RPGrpModelAnmG3D::RemoveBlendAnm(Anm anm, u8 slot, u8 blender) {
+    s16 idx = GetBlendAnm(anm, slot, blender);
 
     if (idx != -1) {
         mpAnmFlags[anm][static_cast<AnmIdx>(idx)] &= ~AnmFlag_PlayingG3D;
 
         switch (anm) {
         case Anm_Chr: {
-            mpChrBlendInfo[arg2].pAnmObj->Detach(arg1);
-            mpChrBlendInfo[arg2].toAnmIdx[arg1] = -1;
+            mpChrBlendInfo[blender].pAnmObj->Detach(slot);
+            mpChrBlendInfo[blender].toAnmIdx[slot] = -1;
             break;
         }
 
         case Anm_Shp: {
-            mpShpBlendInfo[arg2].pAnmObj->Detach(arg1);
-            mpShpBlendInfo[arg2].toAnmIdx[arg1] = -1;
+            mpShpBlendInfo[blender].pAnmObj->Detach(slot);
+            mpShpBlendInfo[blender].toAnmIdx[slot] = -1;
             break;
         }
 
@@ -488,15 +578,23 @@ s16 RPGrpModelAnmG3D::RemoveBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     return idx;
 }
 
+/**
+ * @brief Gets the animation in a slot of the blender
+ *
+ * @param anm Animation type
+ * @param slot Slot of the blender
+ * @param blender Index of the blender, has to be 0
+ * @return Animation index (-1 if the slot is empty or the type has no blender)
+ */
 template <>
-s16 RPGrpModelAnmG3D::GetBlendAnm(Anm anm, u8 arg1, u8 arg2) {
+s16 RPGrpModelAnmG3D::GetBlendAnm(Anm anm, u8 slot, u8 blender) {
     switch (anm) {
     case Anm_Chr: {
-        return mpChrBlendInfo[arg2].toAnmIdx[arg1];
+        return mpChrBlendInfo[blender].toAnmIdx[slot];
     }
 
     case Anm_Shp: {
-        return mpShpBlendInfo[arg2].toAnmIdx[arg1];
+        return mpShpBlendInfo[blender].toAnmIdx[slot];
     }
 
     default: {
@@ -505,15 +603,23 @@ s16 RPGrpModelAnmG3D::GetBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     }
 }
 
+/**
+ * @brief Gets the weight of a slot of the blender
+ *
+ * @param anm Animation type
+ * @param slot Slot of the blender
+ * @param blender Index of the blender, has to be 0
+ * @return Weight (0 if the type has no blender)
+ */
 template <>
-f32 RPGrpModelAnmG3D::GetBlendWeight(Anm anm, u8 arg1, u8 arg2) {
+f32 RPGrpModelAnmG3D::GetBlendWeight(Anm anm, u8 slot, u8 blender) {
     switch (anm) {
     case Anm_Chr: {
-        return mpChrBlendInfo[arg2].pAnmObj->GetWeight(arg1);
+        return mpChrBlendInfo[blender].pAnmObj->GetWeight(slot);
     }
 
     case Anm_Shp: {
-        return mpShpBlendInfo[arg2].pAnmObj->GetWeight(arg1);
+        return mpShpBlendInfo[blender].pAnmObj->GetWeight(slot);
     }
 
     default: {
@@ -522,44 +628,60 @@ f32 RPGrpModelAnmG3D::GetBlendWeight(Anm anm, u8 arg1, u8 arg2) {
     }
 }
 
+//! NW4R option of each bind type
 // clang-format off
-static const nw4r::g3d::AnmObjChr::BindOption TO_BIND_OPTION[RPGrpModelAnm::BindType_Max] = {
+static const nw4r::g3d::AnmObjChr::BindOption
+    TO_BIND_OPTION[RPGrpModelAnm::BindType_Max] = {
     nw4r::g3d::AnmObjChr::BIND_ONE,     // BindType_One
     nw4r::g3d::AnmObjChr::BIND_PARTIAL, // BindType_Partial
 };
 // clang-format on
 
 template <>
-void RPGrpModelAnmG3D::ReBindChrAnmNode(u16 arg0, u16 arg1, BindType type) {
-    mppAnmObjChrRes[arg0]->Release();
-    mppAnmObjChrRes[arg0]->Bind(mpScnMdlSimple->GetResMdl(), arg1,
-                                TO_BIND_OPTION[type]);
+void RPGrpModelAnmG3D::ReBindChrAnmNode(u16 idx, u16 nodeIdx,
+                                        BindType type) {
+    mppAnmObjChrRes[idx]->Release();
+    mppAnmObjChrRes[idx]->Bind(mpScnMdlSimple->GetResMdl(), nodeIdx,
+                               TO_BIND_OPTION[type]);
 }
 
 template <>
-void RPGrpModelAnmG3D::ReleaseChrAnmNode(u16 arg0, u16 arg1, BindType type) {
-    mppAnmObjChrRes[arg0]->Release(mpScnMdlSimple->GetResMdl(), arg1,
-                                   TO_BIND_OPTION[type]);
+void RPGrpModelAnmG3D::ReleaseChrAnmNode(u16 idx, u16 nodeIdx,
+                                         BindType type) {
+    mppAnmObjChrRes[idx]->Release(mpScnMdlSimple->GetResMdl(), nodeIdx,
+                                  TO_BIND_OPTION[type]);
 }
 
+/**
+ * @brief Advances the blend from the previous joint animation
+ *
+ * StartBlend put the new animation into slot 0, and the previous one into slot
+ * 1. The blend runs at the speed of the new animation.
+ *
+ * @bug When the new animation is cancelled during the blend, slot 0 is empty.
+ * The index -1 then reads far outside the animation list. The game does not run
+ * into this: it never cancels an animation of a model that uses StartBlend.
+ */
 template <>
 void RPGrpModelAnmG3D::UpdateFrame() {
     for (int i = 0; i < Anm_Max; i++) {
+        // Only joint animations have a blend
         if (i == Anm_Chr && IsBlending(Anm_Chr) && IsEnableChrAnm()) {
             s16 idx = GetBlendAnm(Anm_Chr, 0, 0);
             f32 rate = GetUpdateRate(Anm_Chr, idx);
 
-            rate = unk60 - nw4r::math::FAbs(rate);
-            unk60 = rate;
+            // From here on, rate holds the frames that are left
+            rate = mBlendFrameRemain - nw4r::math::FAbs(rate);
+            mBlendFrameRemain = rate;
 
             if (rate <= 0.0f) {
-                unk64 = 0.0f;
-                unk60 = 0.0f;
+                mBlendFrameMax = 0.0f;
+                mBlendFrameRemain = 0.0f;
 
                 SetBlendWeight(Anm_Chr, 0, 1.0f, 0);
                 RemoveBlendAnm(Anm_Chr, 1, 0);
             } else {
-                f32 weight = rate / unk64;
+                f32 weight = rate / mBlendFrameMax;
                 SetBlendWeight(Anm_Chr, 0, 1.0f - weight, 0);
                 SetBlendWeight(Anm_Chr, 1, weight, 0);
             }
@@ -570,6 +692,11 @@ void RPGrpModelAnmG3D::UpdateFrame() {
 template <>
 void RPGrpModelAnmG3D::InternalCalc() {}
 
+/**
+ * @brief Sets whether joint rotations are blended as quaternions
+ *
+ * CreateBuffer has to be called for Anm_Chr before.
+ */
 template <>
 void RPGrpModelAnmG3D::SetEnableQuaternionBlend(bool enable) {
     RPGrpModelAnm::SetEnableQuaternionBlend(enable);
@@ -579,6 +706,12 @@ void RPGrpModelAnmG3D::SetEnableQuaternionBlend(bool enable) {
         IsEnableQuaternionBlend());
 }
 
+/**
+ * @brief Sets whether the joint animations move the model. Without them, the
+ * joints stand as in the model resource.
+ *
+ * CreateBuffer has to be called for Anm_Chr before.
+ */
 template <>
 void RPGrpModelAnmG3D::SetEnableChrAnm(bool enable) {
     RPGrpModelAnm::SetEnableChrAnm(enable);
@@ -595,19 +728,31 @@ void RPGrpModelAnmG3D::SetEnableChrAnm(bool enable) {
     }
 }
 
+/**
+ * @brief Does nothing. The purpose is unknown.
+ */
 template <>
 void RPGrpModelAnmG3D::VF_0x70(UNKTYPE) {}
 
+/**
+ * @brief Always returns 0. The purpose is unknown.
+ */
 template <>
 f32 RPGrpModelAnmG3D::VF_0x44(UNKTYPE) {
     return 0.0f;
 }
 
+/**
+ * @brief Always returns 0. The purpose is unknown.
+ */
 template <>
 f32 RPGrpModelAnmG3D::VF_0x48(UNKTYPE) {
     return 0.0f;
 }
 
+/**
+ * @brief Gets the length of an animation (in frames)
+ */
 template <>
 int RPGrpModelAnmG3D::GetNumFrame(Anm anm, AnmIdx idx) const {
     switch (anm) {
@@ -649,6 +794,9 @@ int RPGrpModelAnmG3D::GetNumFrame(Anm anm, AnmIdx idx) const {
     }
 }
 
+/**
+ * @brief Gets what an animation does after its last frame
+ */
 template <>
 RPGrpModelAnmG3D::AnmPlayPolicy
 RPGrpModelAnmG3D::GetAnmPlayPolicy(Anm anm, AnmIdx idx) const {
@@ -696,7 +844,8 @@ RPGrpModelAnmG3D::GetAnmPlayPolicy(Anm anm, AnmIdx idx) const {
     }
 
     default: {
-        // @bug Policy variable is possibly uninitialized
+        // Not reached, because all types are handled above. The policy would
+        // have no value here.
 #if defined(BUG_FIX)
         policy = nw4r::g3d::ANM_POLICY_ONETIME;
 #endif

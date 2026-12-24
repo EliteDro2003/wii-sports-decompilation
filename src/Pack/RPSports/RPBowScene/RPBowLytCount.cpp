@@ -1,170 +1,169 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytCount.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-// Layout positions by TV mode, then by type
-f32 lbl_803CADA8[2][4] = {
+//! Two positions by TV mode, then by hand: x, y pairs. They have no effect
+f32 gBowCountPos[2][4] = {
     {230.0f, 165.0f, -230.0f, 165.0f},
     {320.0f, 164.0f, -320.0f, 164.0f},
 };
 
-/**
- * @brief Destructor
- */
 RPBowLytCount::~RPBowLytCount() {}
 
 /**
- * @brief Initializes the training lives layout
- *
- * @param pAcc Layout resource accessor
+ * @brief Builds the layout and the animations of the balls
  */
 void RPBowLytCount::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgCount_00.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    for (int i = 0; i < 5; i++) {
-        TrainingLifePane* pPane = &mAnmPanes[i];
-        pPane->ballObjs[0] = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
-        pPane->ballObjs[1] = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
+    for (int i = 0; i < BALL_NUM; i++) {
+        TrainingLifePane* pPane = &mBalls[i];
+        pPane->sizeAnms[TrainingLifePane::ESize_Big] = mpLayout->createAnmObj(
+            NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
+        pPane->sizeAnms[TrainingLifePane::ESize_Small] = mpLayout->createAnmObj(
+            NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
 
         sprintf(buf, "N_ball_%02d", i);
         pPane->pane = mpLayout->findPane(buf);
 
-        for (int j = 0; j < 5; j++) {
+        for (int j = 0; j < TrainingLifePane::COLOR_NUM; j++) {
             sprintf(buf, "bwgCount_00_ballColor_%02d.brlan", j);
-            pPane->colors[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
+            pPane->colorAnms[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
         }
     }
 
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
 }
 
 /**
- * @brief Resets the layout and animation objects
+ * @brief Closes the layout without an animation
  */
 void RPBowLytCount::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    mAnimationState = 0;
+    mAnimationState = EState_Closed;
 
-    mAnmPanes[0].activeIdx2 = -1;
-    mAnmPanes[0].activeIdx1 = -1;
-    mAnmPanes[1].activeIdx2 = -1;
-    mAnmPanes[1].activeIdx1 = -1;
-    mAnmPanes[2].activeIdx2 = -1;
-    mAnmPanes[2].activeIdx1 = -1;
-    mAnmPanes[3].activeIdx2 = -1;
-    mAnmPanes[3].activeIdx1 = -1;
-    mAnmPanes[4].activeIdx2 = -1;
-    mAnmPanes[4].activeIdx1 = -1;
+    mBalls[0].activeColor = -1;
+    mBalls[0].activeSize = -1;
+    mBalls[1].activeColor = -1;
+    mBalls[1].activeSize = -1;
+    mBalls[2].activeColor = -1;
+    mBalls[2].activeSize = -1;
+    mBalls[3].activeColor = -1;
+    mBalls[3].activeSize = -1;
+    mBalls[4].activeColor = -1;
+    mBalls[4].activeSize = -1;
 }
 
+/**
+ * @brief Opens and closes the layout as requested
+ */
 inline void RPBowLytCount::CalcState(const SceneContext* pContext) {
-    int playerIdx = -pContext->skipAnm;
+    // -1 starts at the last frame, so there is no animation
+    int startFrame = -pContext->skipAnm;
 
-    if (mAnimationState == 0 || mAnimationState == 3) {
+    if (mAnimationState == EState_Closed || mAnimationState == EState_Out) {
         if (mIsOpen) {
-            mpLayout->startDynAnmIn((short)playerIdx);
-            mAnimationState = 1;
+            mpLayout->startDynAnmIn((short)startFrame);
+            mAnimationState = EState_In;
             mpLayout->unbindAllAnmObj();
 
-            mAnmPanes[0].activeIdx2 = -1;
-            mAnmPanes[0].activeIdx1 = -1;
-            mAnmPanes[1].activeIdx2 = -1;
-            mAnmPanes[1].activeIdx1 = -1;
-            mAnmPanes[2].activeIdx2 = -1;
-            mAnmPanes[2].activeIdx1 = -1;
-            mAnmPanes[3].activeIdx2 = -1;
-            mAnmPanes[3].activeIdx1 = -1;
-            mAnmPanes[4].activeIdx2 = -1;
-            mAnmPanes[4].activeIdx1 = -1;
+            // Make Calc start the animations of the balls again
+            mBalls[0].activeColor = -1;
+            mBalls[0].activeSize = -1;
+            mBalls[1].activeColor = -1;
+            mBalls[1].activeSize = -1;
+            mBalls[2].activeColor = -1;
+            mBalls[2].activeSize = -1;
+            mBalls[3].activeColor = -1;
+            mBalls[3].activeSize = -1;
+            mBalls[4].activeColor = -1;
+            mBalls[4].activeSize = -1;
         }
     }
 
-    if (mAnimationState == 1 || mAnimationState == 2) {
+    if (mAnimationState == EState_In || mAnimationState == EState_Wait) {
         if (!mIsOpen) {
-            mpLayout->startDynAnmOut((short)playerIdx);
-            mAnimationState = 3;
+            mpLayout->startDynAnmOut((short)startFrame);
+            mAnimationState = EState_Out;
         }
     }
 
-    if (mAnimationState == 1) {
+    if (mAnimationState == EState_In) {
         if (mpLayout->isFinishedDynAnmIn()) {
-            mAnimationState = 2;
+            mAnimationState = EState_Wait;
         }
     }
-    if (mAnimationState == 3) {
+    if (mAnimationState == EState_Out) {
         if (mpLayout->isFinishedDynAnmOut()) {
-            mAnimationState = 0;
+            mAnimationState = EState_Closed;
         }
     }
 }
 
 /**
- * @brief Updates the training lives logic and pane states
+ * @brief Updates the size and the color of the balls
  *
- * @param pArg Bowling scene context
+ * @param pArg Really a SceneContext
  */
 void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
     CalcState(pContext);
 
-    for (int i = 0; i < 5; i++) {
-        TrainingLifePane* pPane = &mAnmPanes[i];
-        s32 anmVal = 1;
+    for (int i = 0; i < BALL_NUM; i++) {
+        TrainingLifePane* pPane = &mBalls[i];
+        s32 size = TrainingLifePane::ESize_Small;
         if (i == pContext->usedBallNum) {
-            anmVal = 0;
+            size = TrainingLifePane::ESize_Big;
         }
 
-        if (pPane->activeIdx1 != anmVal) {
-            if (pPane->activeIdx1 >= 0) {
-                RPSysLayout::unbindAnmObjToPane(pPane->ballObjs[pPane->activeIdx1], pPane->pane, true);
+        if (pPane->activeSize != size) {
+            if (pPane->activeSize >= 0) {
+                RPSysLayout::unbindAnmObjToPane(
+                    pPane->sizeAnms[pPane->activeSize], pPane->pane, true);
             }
-            RPSysLayout::bindAnmObjToPane(pPane->ballObjs[anmVal], pPane->pane, true);
-            RPSysLytAnmObj* pAnm = pPane->ballObjs[anmVal];
+            RPSysLayout::bindAnmObjToPane(pPane->sizeAnms[size], pPane->pane,
+                                          true);
+            RPSysLytAnmObj* pAnm = pPane->sizeAnms[size];
             pAnm->play();
-            pPane->activeIdx1 = anmVal;
+            pPane->activeSize = size;
         }
     }
 
-    for (int j = 0; j < 5; j++) {
-        TrainingLifePane* pPane = &mAnmPanes[j];
-        s32 anmVal2 =
+    for (int j = 0; j < BALL_NUM; j++) {
+        TrainingLifePane* pPane = &mBalls[j];
+        s32 color =
             (j < pContext->usedBallNum) ? 0 : (pContext->ballType % 4) + 1;
 
-        if (pPane->activeIdx2 != anmVal2) {
-            if (pPane->activeIdx2 >= 0) {
-                RPSysLayout::unbindAnmObjToPane(pPane->colors[pPane->activeIdx2], pPane->pane, true);
+        if (pPane->activeColor != color) {
+            if (pPane->activeColor >= 0) {
+                RPSysLayout::unbindAnmObjToPane(
+                    pPane->colorAnms[pPane->activeColor], pPane->pane, true);
             }
-            RPSysLayout::bindAnmObjToPane(pPane->colors[anmVal2], pPane->pane, true);
-            RPSysLytAnmObj* pAnm = pPane->colors[anmVal2];
+            RPSysLayout::bindAnmObjToPane(pPane->colorAnms[color], pPane->pane,
+                                          true);
+            RPSysLytAnmObj* pAnm = pPane->colorAnms[color];
             pAnm->play();
-            pPane->activeIdx2 = anmVal2;
+            pPane->activeColor = color;
         }
     }
 
-    // The original reads a scale for the TV mode and never uses it.
-    const f32* p = (const f32*)lbl_803CADA8[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD];
-    int type = pContext->isRightHand;
-    nw4r::math::VEC2 v;
-    v.x = p[type * 2];
-    v.y = p[type * 2 + 1];
+    // Get a position from the table. Nothing uses it.
+    const f32* pFloats = (const f32*)gBowCountPos[EGG::Screen::GetTVMode() !=
+                                                  EGG::Screen::TV_MODE_STD];
+    int hand = pContext->isRightHand;
+    nw4r::math::VEC2 pos;
+    pos.x = pFloats[hand * 2];
+    pos.y = pFloats[hand * 2 + 1];
     mpLayout->calc();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPBowLytCount::Draw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Tests whether the layout animation has finished
- *
- * @return True if animation state is 0, false otherwise
- */
 bool RPBowLytCount::IsClosed() {
-    return mAnimationState == 0;
+    return mAnimationState == EState_Closed;
 }

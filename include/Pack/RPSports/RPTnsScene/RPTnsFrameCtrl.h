@@ -9,36 +9,29 @@
 // guesses.
 
 /**
- * @brief Frame counter for an animation
+ * @brief Frame counter of an animation
+ *
+ * @details RPTnsAvatar has one for each motion that it blends.
  */
 class RPTnsFrameCtrl {
 public:
     enum EMode {
-        EMode_Once,
-        EMode_Loop,
+        EMode_Once, //!< Stops at the end
+        EMode_Loop, //!< Goes back to the start after the end
     };
 
 public:
     RPTnsFrameCtrl();
 
-    /**
-     * @brief Sets every value
-     */
     void Set(f32 frame, f32 end, f32 rate, int mode);
-    /**
-     * @brief Advances the frame
-     */
     void Calc();
-    /**
-     * @brief Tests whether the last frame was reached
-     */
     BOOL IsEnd() const;
 
 public:
     f32 mFrame; // at 0x0
-    f32 mEnd;   // at 0x4
-    f32 mRate;  // at 0x8
-    int mMode;  // at 0xC
+    f32 mEnd;   // at 0x4, length, and last frame of EMode_Once
+    f32 mRate;  // at 0x8, change of mFrame in each Calc
+    int mMode;  // at 0xC, see EMode
 };
 
 //! @}

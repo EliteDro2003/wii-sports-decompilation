@@ -16,23 +16,31 @@ class CoreController;
 // guesses.
 
 /**
- * @brief Lets the players move the camera during demos and replays
+ * @brief Lets the players move the camera in a match of four CPU characters
  *
- * @details A or B turns the control on and off, and the D-pad moves
- * RPTnsCameraDemo on its arc around the court.
+ * @details RPTnsObjManager has one in a match. Two flags decide whether it does
+ * something: EFlag_Demo marks a match without players, and EFlag_Control is set
+ * from before the serve to the end of each point.
+ *
+ * While both are set, any controller can turn on RPTnsCameraDemo with the
+ * D-pad, A or B. The D-pad moves it on its arc around the court. A or B goes
+ * back to the normal camera.
+ *
+ * EFlag_Active stays set at the end of a point, so the demo camera comes back
+ * after the replay.
  */
 class RPTnsDemoCameraCtrl : public RPTnsObjBase {
 public:
     enum { cChannelNum = 4 };
 
     enum EFlag {
-        EFlag_Demo = 1 << 0,    //!< A demo is playing
-        EFlag_Control = 1 << 1, //!< The players may move the camera
-        EFlag_Active = 1 << 2,  //!< The demo camera is the current one
+        EFlag_Demo = 1 << 0,    //!< Only CPUs play in this match
+        EFlag_Control = 1 << 1, //!< The camera may be moved now
+        EFlag_Active = 1 << 2,  //!< The demo camera is turned on
     };
 
     /**
-     * @brief Input from one controller
+     * @brief One of the controllers that can move the camera
      */
     class Channel {
     public:
@@ -53,27 +61,18 @@ public:
     virtual void OnReset(); // at 0xC
     virtual void Calc();    // at 0x1C
 
-    /**
-     * @brief Sets whether a demo is playing
-     */
     void SetDemo(BOOL isDemo);
-    /**
-     * @brief Sets whether the players may move the camera
-     */
     void SetControl(BOOL isEnable);
 
-    /**
-     * @brief Moves the demo camera with the D-pad
-     */
     void Move(const EGG::CoreController* pController);
 
 private:
     Channel* mpChannels[cChannelNum]; // at 0x8
     u32 mFlags;                       // at 0x18, see EFlag
-    f32 mYaw;                         // at 0x1C, in degrees
-    f32 mPitch;                       // at 0x20, in degrees
-    f32 mYawSpeed;                    // at 0x24
-    f32 mPitchSpeed;                  // at 0x28
+    f32 mYaw;                         // at 0x1C, RPTnsCameraDemo::mArcYaw
+    f32 mPitch;                       // at 0x20, RPTnsCameraDemo::mArcPitch
+    f32 mYawSpeed;                    // at 0x24, see SPEED_MAX
+    f32 mPitchSpeed;                  // at 0x28, see SPEED_MAX
 };
 
 //! @}

@@ -17,12 +17,19 @@
 
 #include <cstdio>
 
+//! Frames at the start without an effect of the A, B and minus buttons
+#define INPUT_WAIT_FRAME 10
+
 // Mounts an archive by name (in RPUtility, no header yet)
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
 RPGolCourseSelectScene::~RPGolCourseSelectScene() {}
 
+/**
+ * @brief Makes the 2D view, the frame around the selected button and the back
+ * button
+ */
 void RPGolCourseSelectScene::Configure() {
     mpResAccessor = RPSysLytResAccessor::create(NULL);
 
@@ -38,6 +45,9 @@ void RPGolCourseSelectScene::Configure() {
     RP_GET_INSTANCE(RPSndAudioMgr)->configureMiniGame(1);
 }
 
+/**
+ * @brief Loads the layout, its text and the sounds
+ */
 void RPGolCourseSelectScene::LoadResource() {
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
     fn_801C4034(pLocal, "golf.arc", mpResAccessor);
@@ -59,6 +69,7 @@ void RPGolCourseSelectScene::LoadResource() {
         pButton->pPushAnm = mpLayout->createAnmObj(
             NULL, mpResAccessor, "glfSelectCourse_00_push_00.brlan");
 
+        // Pane for the pointer test, and pane that the animations move
         std::sprintf(name, "B_coButton_%02d", i);
         pButton->pBounding = mpLayout->findBounding(name);
         std::sprintf(name, "P_coButton_%02d", i);
@@ -85,6 +96,10 @@ void RPGolCourseSelectScene::LoadResource() {
     RP_GET_INSTANCE(RPSndAudioMgr)->loadGroup(0u);
 }
 
+/**
+ * @brief Selects the beginner course, and starts the screen
+ * @details The data that the scenes share starts again for a normal game.
+ */
 void RPGolCourseSelectScene::Reset() {
     unk44 = 0;
 
@@ -114,6 +129,11 @@ void RPGolCourseSelectScene::Reset() {
         ->startStreamOnce(static_cast<unsigned int>(BGM_CourseSelect));
 }
 
+/**
+ * @brief Handles the input, and updates the buttons
+ * @details The player selects a course with the pointer or with the direction
+ * buttons. mCursor is -1 while the pointer selects.
+ */
 void RPGolCourseSelectScene::Calculate() {
     // Remote speaker of the player that holds the pointer
     u32 remote = 0;
@@ -134,6 +154,7 @@ void RPGolCourseSelectScene::Calculate() {
         return;
     }
 
+    // Play the animation of the screen
     if (mState == EState_Start) {
         mpLayout->unbindAllAnmObj();
         mpLayout->bindAnmObj(mpInAnm);
@@ -155,9 +176,10 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
+    // Go back with the B or the minus button
     bool isBackKey = false;
     if ((mBackState == EBackState_Wait || mBackState == EBackState_Focus) &&
-        !mIsDecided && mTimer > 10 &&
+        !mIsDecided && mTimer > INPUT_WAIT_FRAME &&
         RPSysCoreController::getActiveController()->downTrigger(
             EGG::cCORE_BUTTON_B | EGG::cCORE_BUTTON_MINUS)) {
         isBackKey = true;
@@ -174,6 +196,7 @@ void RPGolCourseSelectScene::Calculate() {
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->finishDpdCheck();
     }
 
+    // Back button on the screen
     switch (mBackState) {
     case EBackState_Start: {
         mpBackButton->Open();
@@ -223,6 +246,8 @@ void RPGolCourseSelectScene::Calculate() {
     }
 
     case EBackState_Push: {
+        // The back button starts its animation in Calc below, so it is still at
+        // rest in the frame of the key
         if (mpBackButton->IsActive() && !isBackKey) {
             mBackState = EBackState_End;
         }
@@ -234,6 +259,7 @@ void RPGolCourseSelectScene::Calculate() {
     }
     }
 
+    // Select a course with the pointer. Without it, mCursor stays selected
     bool isPointed = false;
     if (!mIsDecided) {
         for (int i = 0; i < COURSE_MAX; i++) {
@@ -263,7 +289,8 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
-    if (!mIsDecided && mTimer > 10 &&
+    // Decide with the A button
+    if (!mIsDecided && mTimer > INPUT_WAIT_FRAME &&
         RPSysCoreController::getActiveController()->downTrigger(
             EGG::cCORE_BUTTON_A)) {
         for (int i = 0; i < COURSE_MAX; i++) {
@@ -280,6 +307,8 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
+    // Move the selection with the direction buttons. After the pointer, the
+    // first press only shows the last selection again
     if (!mIsDecided) {
         if (RPSysCoreController::getActiveController()->getCursorTrig() &
                 (EGG::cCORE_BUTTON_UP | EGG::cCORE_FSSTICK_UP) ||
@@ -323,6 +352,7 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
+    // Animations and sounds of the buttons that changed
     for (int i = 0; i < COURSE_MAX; i++) {
         Button* pButton = &mButtons[i];
         if (pButton->prevState != pButton->state) {
@@ -342,6 +372,7 @@ void RPGolCourseSelectScene::Calculate() {
                             remote);
                 }
 
+                // Only the pointer rumbles
                 if (mCursor == -1) {
                     RPSysCoreController::getActiveController()->rumble(
                         RPSysCoreController::cRumblePattern_Cursor);
@@ -376,6 +407,7 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
+    // Change the scene after the animation of the button
     if (mIsDecided) {
         if (mIsBack) {
             if (mBackState == EBackState_End) {
@@ -388,6 +420,7 @@ void RPGolCourseSelectScene::Calculate() {
                 Button* pButton = &mButtons[i];
                 if (pButton->state == EButtonState_Push &&
                     pButton->pPushAnm->isFinished()) {
+                    // Nine holes, beginner, intermediate or expert
                     if (i == 0) {
                         RPSportsStaticMem::instance()->SetUnkAC(0);
                     }
@@ -411,6 +444,7 @@ void RPGolCourseSelectScene::Calculate() {
         }
     }
 
+    // Frame around the course that the direction buttons selected
     if (mCursor >= 0 && !mIsDecided) {
         mpFrameCursor->SetTarget(mButtons[mCursor].pBounding);
 
@@ -429,6 +463,9 @@ void RPGolCourseSelectScene::Calculate() {
     mTimer++;
 }
 
+/**
+ * @brief Draws the layouts, in the 2D pass of the first view
+ */
 void RPGolCourseSelectScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 0 &&
         RPSportsRenderUtility::GetDrawPass() ==

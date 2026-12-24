@@ -1,32 +1,35 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytMoveExplain.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-// Root pane position per layout type, one row per TV mode
-f32 lbl_803CAE40[2][4] = {
+//! Messages: "Move" and "Turn", "Switch", and "Back"
+static const int MSG_MODE = 0x65B8;
+static const int MSG_SWITCH = 0x65B9;
+static const int MSG_BACK = 0x65BA;
+
+//! The text changes in this frame of a new mode, counted from 1
+static const int TEXT_DELAY = 4;
+
+//! Position by TV mode, then by hand: x, y pairs
+f32 gBowMoveExplainPos[2][4] = {
     {-278.0f, -64.0f, -278.0f, -64.0f},
     {-376.0f, -64.0f, -376.0f, -64.0f},
 };
 
-// Vertical step per player, one entry per TV mode
-f32 lbl_804BFA08[2];
+//! Offset in Y for each player after the first, by TV mode. Always 0
+f32 gBowMoveExplainPlayerStepY[2];
 
-/**
- * @brief Destructor
- */
 RPBowLytMoveExplain::~RPBowLytMoveExplain() {}
 
 /**
- * @brief Initializes the aim guide layout
- *
- * @param pHeap Memory heap
- * @param pMsg System message configuration
+ * @brief Builds the layout, its texts and its animations
  */
 void RPBowLytMoveExplain::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
-    mpLayout = RPSysLayout::create((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00.brlyt");
+    mpLayout = RPSysLayout::create(NULL, pAcc, "bwgMoveExp_00.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
-    mpBlinkAnm = mpLayout->createAnmObj((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00_blink_00.brlan");
+    mpBlinkAnm = mpLayout->createAnmObj(
+        NULL, pAcc, "bwgMoveExp_00_blink_00.brlan");
     mpPlusButton00 = mpLayout->findPane("N_plusButton_00");
 
     mpPlusText00 = mpLayout->findTextBox("T_plusText_00");
@@ -34,61 +37,66 @@ void RPBowLytMoveExplain::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpAText00 = mpLayout->findTextBox("T_aText_00");
     mpAText01 = mpLayout->findTextBox("T_aText_01");
 
-    mpAText00->setMessage(mpMessage, 0x65B9, 0, 0);
-    mpAText01->setMessage(mpMessage, 0x65B9, 0, 0);
+    mpAText00->setMessage(mpMessage, MSG_SWITCH, 0, 0);
+    mpAText01->setMessage(mpMessage, MSG_SWITCH, 0, 0);
 
-    mpChangeAnm[0] = mpLayout->createAnmObj((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00_change_00.brlan");
-    mpChangeAnm[1] = mpLayout->createAnmObj((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00_change_00.brlan");
+    mpChangeAnm[0] = mpLayout->createAnmObj(
+        NULL, pAcc, "bwgMoveExp_00_change_00.brlan");
+    mpChangeAnm[1] = mpLayout->createAnmObj(
+        NULL, pAcc, "bwgMoveExp_00_change_00.brlan");
 
     mpChangePanes[0] = mpLayout->findPane("N_aButton_00");
     mpChangePanes[1] = mpLayout->findPane("N_plusText_00");
 
     for (int i = 0; i < 2; i++) {
-        mpOnOffAnm[0][i] = mpLayout->createAnmObj((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00_on_00.brlan");
-        mpOnOffAnm[1][i] = mpLayout->createAnmObj((EGG::Heap*)NULL, pAcc, "bwgMoveExp_00_off_00.brlan");
+        mpBackAnm[EBackAnm_On][i] = mpLayout->createAnmObj(
+            NULL, pAcc, "bwgMoveExp_00_on_00.brlan");
+        mpBackAnm[EBackAnm_Off][i] = mpLayout->createAnmObj(
+            NULL, pAcc, "bwgMoveExp_00_off_00.brlan");
     }
 
-    mpOnOffPanes[0] = mpLayout->findPane("N_plusButton_01");
-    mpOnOffPanes[1] = mpLayout->findPane("N_plusText_01");
+    mpBackPanes[0] = mpLayout->findPane("N_plusButton_01");
+    mpBackPanes[1] = mpLayout->findPane("N_plusText_01");
 
     RPSysLytTextBox* pPlusText02 = mpLayout->findTextBox("T_plusText_02");
-    pPlusText02->setMessage(pMsg, 0x65ba, 0, 0);
+    pPlusText02->setMessage(pMsg, MSG_BACK, 0, 0);
 
     RPSysLytTextBox* pPlusText03 = mpLayout->findTextBox("T_plusText_03");
-    pPlusText03->setMessage(pMsg, 0x65ba, 0, 0);
+    pPlusText03->setMessage(pMsg, MSG_BACK, 0, 0);
 
-    mState = 0;
+    mState = EState_Closed;
 }
 
 /**
- * @brief Resets the layout and unbinds objects
+ * @brief Closes the layout without an animation
  */
 void RPBowLytMoveExplain::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    mState = 0;
-    mUnk44 = 0;
-    mUnk3C = 0;
-    mUnk40 = 0;
+    mState = EState_Closed;
+    mTextTimer = 0;
+    mTextMode = EMode_Move;
+    mAnmMode = EMode_Move;
 }
 
 /**
- * @brief Calculates transformations and pane statuses based on current context
+ * @brief Opens and closes the layout as requested, and updates its hints
  *
- * @param pArg Bowling scene context
+ * @param pArg Really a SceneContext
  */
 void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
     if (pContext->isMoveMode != 0) {
-        mUnk38 = 0;
+        mMode = EMode_Move;
     } else {
-        mUnk38 = 1;
+        mMode = EMode_Turn;
     }
 
-    int animSpeed = pContext->skipAnm ? -1 : 0;
+    // -1 starts at the last frame, so there is no animation
+    int startFrame = pContext->skipAnm ? -1 : 0;
 
-    if (mState == 0 || mState == 3) {
+    if (mState == EState_Closed || mState == EState_Out) {
         if (mIsOpen != 0) {
             mpLayout->unbindAllAnmObj();
             RPSysLayout::bindAnmObjToPane(mpBlinkAnm, mpPlusButton00, true);
@@ -96,88 +104,102 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
             RPSysLytAnmObj* pBlink = mpBlinkAnm;
             pBlink->play();
 
-            mUnk70 = 1;
+            // Start with the end of the off animation
+            mBackAnmIdx = EBackAnm_Off;
 
             for (int i = 0; i < 2; i++) {
-                RPSysLayout::bindAnmObjToPane(mpOnOffAnm[mUnk70][i], mpOnOffPanes[i], true);
-                RPSysLytAnmObj* pAnm = mpOnOffAnm[mUnk70][i];
+                RPSysLayout::bindAnmObjToPane(mpBackAnm[mBackAnmIdx][i],
+                                              mpBackPanes[i], true);
+                RPSysLytAnmObj* pAnm = mpBackAnm[mBackAnmIdx][i];
                 pAnm->playFromEnd();
             }
 
-            mpLayout->startDynAnmIn(animSpeed);
-            mState = 1;
-            mUnk38 = 0;
-            mUnk44 = 99999;
-            mUnk3C = -1;
-            mUnk40 = 0;
+            mpLayout->startDynAnmIn(startFrame);
+            mState = EState_In;
+
+            // Set the text for moving at once
+            mMode = EMode_Move;
+            mTextTimer = 99999;
+            mTextMode = -1;
+            mAnmMode = EMode_Move;
         }
     }
 
-    if (mState == 1 || mState == 2) {
+    if (mState == EState_In || mState == EState_Wait) {
         if (mIsOpen == 0) {
             mpLayout->startDynAnmOut(0);
-            mState = 3;
+            mState = EState_Out;
         }
     }
 
-    if (mState == 1) {
+    if (mState == EState_In) {
         if (mpLayout->isFinishedDynAnmIn()) {
-            mState = 2;
+            mState = EState_Wait;
         }
     }
 
-    if (mState == 3) {
+    if (mState == EState_Out) {
         if (mpLayout->isFinishedDynAnmOut()) {
-            mState = 0;
+            mState = EState_Closed;
         }
     }
 
-    if (mUnk40 != mUnk38) {
+    // Update the mode
+    if (mAnmMode != mMode) {
         for (int i = 0; i < 2; i++) {
-            RPSysLayout::unbindAnmObjToPane(mpChangeAnm[i], mpChangePanes[i], true);
-            RPSysLayout::bindAnmObjToPane(mpChangeAnm[i], mpChangePanes[i], true);
+            RPSysLayout::unbindAnmObjToPane(mpChangeAnm[i], mpChangePanes[i],
+                                            true);
+            RPSysLayout::bindAnmObjToPane(mpChangeAnm[i], mpChangePanes[i],
+                                          true);
 
             RPSysLytAnmObj* pTempAnm = mpChangeAnm[i];
             pTempAnm->play();
         }
-        mUnk40 = mUnk38;
+        mAnmMode = mMode;
     }
 
-    if (mUnk38 != mUnk3C) {
-        mUnk44++;
-        if (mUnk44 >= 4) {
-            mpPlusText00->setMessage(mpMessage, 0x65B8, mUnk38, 0);
-            mpPlusText01->setMessage(mpMessage, 0x65B8, mUnk38, 0);
-            mUnk3C = mUnk38;
-            mUnk44 = 0;
+    if (mMode != mTextMode) {
+        mTextTimer++;
+        if (mTextTimer >= TEXT_DELAY) {
+            mpPlusText00->setMessage(mpMessage, MSG_MODE, mMode, 0);
+            mpPlusText01->setMessage(mpMessage, MSG_MODE, mMode, 0);
+            mTextMode = mMode;
+            mTextTimer = 0;
         }
     }
 
-    s32 cond = (pContext->isCameraNear == 0) ? 1 : 0;
-    if (mUnk70 != cond) {
-        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][0], mpOnOffPanes[0], true);
-        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][1], mpOnOffPanes[1], true);
-        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][0], mpOnOffPanes[0], true);
-        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][1], mpOnOffPanes[1], true);
+    // Update the "Back" hint
+    // MATCH: numbers, because the EBackAnm names change the registers
+    s32 backAnmIdx = (pContext->isCameraNear == 0) ? 1 : 0;
+    if (mBackAnmIdx != backAnmIdx) {
+        RPSysLayout::unbindAnmObjToPane(mpBackAnm[EBackAnm_On][0],
+                                        mpBackPanes[0], true);
+        RPSysLayout::unbindAnmObjToPane(mpBackAnm[EBackAnm_On][1],
+                                        mpBackPanes[1], true);
+        RPSysLayout::unbindAnmObjToPane(mpBackAnm[EBackAnm_Off][0],
+                                        mpBackPanes[0], true);
+        RPSysLayout::unbindAnmObjToPane(mpBackAnm[EBackAnm_Off][1],
+                                        mpBackPanes[1], true);
 
         int j = 0;
         for (int i = 0; i < 2; i++, j++) {
-            RPSysLytAnmObj* pAnm = mpOnOffAnm[cond][j];
-            RPSysLayout::bindAnmObjToPane(pAnm, mpOnOffPanes[i], true);
-            pAnm = mpOnOffAnm[cond][j];
+            RPSysLytAnmObj* pAnm = mpBackAnm[backAnmIdx][j];
+            RPSysLayout::bindAnmObjToPane(pAnm, mpBackPanes[i], true);
+            pAnm = mpBackAnm[backAnmIdx][j];
             pAnm->play();
         }
 
-        mUnk70 = cond;
+        mBackAnmIdx = backAnmIdx;
     }
 
-    int typeIdx = pContext->isRightHand;
+    // Set the position
+    int hand = pContext->isRightHand;
     bool tvIdx = EGG::Screen::GetTVMode();
-    const f32* pFloats = (const f32*)lbl_803CAE40[tvIdx];
+    const f32* pFloats = (const f32*)gBowMoveExplainPos[tvIdx];
 
-    f32 x = pFloats[typeIdx * 2];
-    const f32* pScale = &lbl_804BFA08[tvIdx];
-    f32 y = *pScale * (s32)(pContext->playerNum - 1) + pFloats[typeIdx * 2 + 1];
+    f32 x = pFloats[hand * 2];
+    const f32* pStep = &gBowMoveExplainPlayerStepY[tvIdx];
+    f32 y = *pStep * (s32)(pContext->playerNum - 1) + pFloats[hand * 2 + 1];
     nw4r::math::VEC2 pos(x, y);
 
     mpRootPane->SetTranslate(nw4r::math::VEC3(pos.x, pos.y, 0.0f));
@@ -185,18 +207,10 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
     mpLayout->calc();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPBowLytMoveExplain::Draw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Tests whether the layout animation has finished
- *
- * @return True if state is 0, false otherwise
- */
 bool RPBowLytMoveExplain::IsClosed() {
-    return mState == 0;
+    return mState == EState_Closed;
 }

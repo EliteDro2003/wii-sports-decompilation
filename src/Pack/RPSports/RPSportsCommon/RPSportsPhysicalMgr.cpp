@@ -98,33 +98,33 @@ static inline RPSportsPlayerData* GetPlayerData() {
  *
  * @param[out] pSports Sport of each event
  * @param[out] pGames Training game of each event
- * @param allowBowling Whether bowling events can be chosen
+ * @param allowBoxing Whether boxing events can be chosen
  */
 void RPSportsPhysicalMgr::SelectEvents(s32* pSports, s32* pGames,
-                                       BOOL allowBowling) {
+                                       BOOL allowBoxing) {
     u16 order = RPUtlRandom::getU32(ARRAY_SIZE(sEventOrders));
     Event event = SelectEvent(sEventNums[0], sDefaultEvents[0], sEventLists[0],
-                        allowBowling);
+                        allowBoxing);
     pSports[GetOrder(order)[0]] = event.sport;
     pGames[GetOrder(order)[0]] = event.game;
     event = SelectEvent(sEventNums[1], sDefaultEvents[1], sEventLists[1],
-                        allowBowling);
+                        allowBoxing);
     pSports[GetOrder(order)[1]] = event.sport;
     pGames[GetOrder(order)[1]] = event.game;
     event = SelectEvent(sEventNums[2], sDefaultEvents[2], sEventLists[2],
-                        allowBowling);
+                        allowBoxing);
     pSports[GetOrder(order)[2]] = event.sport;
     pGames[GetOrder(order)[2]] = event.game;
 }
 
 /**
- * @brief Tests whether any of the three events is a bowling event
+ * @brief Tests whether any of the three events is a boxing event
  *
  * @param pSports Sport of each event
  */
-BOOL RPSportsPhysicalMgr::HasBowling(s32* pSports) {
+BOOL RPSportsPhysicalMgr::HasBoxing(s32* pSports) {
     for (int i = 0; i < STAT_NUM; i++) {
-        if (pSports[i] == RPSportsPlayerData::ESport_Bow) {
+        if (pSports[i] == RPSportsPlayerData::ESport_Box) {
             return TRUE;
         }
     }
@@ -516,11 +516,11 @@ void RPSportsPhysicalMgr::FormatDate(u32 year, u32 month, u32 mday,
  * @param num Number of events
  * @param defaultIdx Event to use when no other event fits
  * @param pEvents Events of the statistic
- * @param allowBowling Whether bowling events can be chosen
+ * @param allowBoxing Whether boxing events can be chosen
  */
 RPSportsPhysicalMgr::Event
 RPSportsPhysicalMgr::SelectEvent(u32 num, u16 defaultIdx, const Event* pEvents,
-                                 BOOL allowBowling) {
+                                 BOOL allowBoxing) {
     RPSportsPlayerData* pData = GetPlayerData();
     RPSportsStaticMem* pStaticMem = static_cast<RPSportsStaticMem*>(
         static_cast<void*>(RPSportsStaticMem::instance()));
@@ -550,8 +550,8 @@ RPSportsPhysicalMgr::SelectEvent(u32 num, u16 defaultIdx, const Event* pEvents,
                 }
 
                 if (!same &&
-                    (allowBowling ||
-                     pEvents[idx].sport != RPSportsPlayerData::ESport_Bow)) {
+                    (allowBoxing ||
+                     pEvents[idx].sport != RPSportsPlayerData::ESport_Box)) {
                     found = TRUE;
                     break;
                 }

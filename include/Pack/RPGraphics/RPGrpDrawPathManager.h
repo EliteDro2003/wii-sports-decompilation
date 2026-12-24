@@ -18,7 +18,12 @@ class RPGrpDrawPathXluSnap;
 class RPGrpModelScene;
 
 /**
- * @brief Draw path manager
+ * @brief Creates the draw paths of a model scene and gives access to them
+ *
+ * A draw path is an extra step in the rendering of a scene, such as shadow
+ * volumes or bloom. RPGrpModelScene owns the manager. The manager also puts
+ * itself into the draw order of the scene, once per timing, so that the
+ * renderer can draw objects without a model in between (see ICallback).
  */
 class RPGrpDrawPathManager : public EGG::IScnProc {
 public:
@@ -38,9 +43,14 @@ public:
     // NOTE: Names are guesses.
     /**
      * @brief Timings at which the callback draws
+     *
+     * They are indices into the table of the constructor, which gives the place
+     * of each timing in the draw order.
      */
     enum {
-        ETiming_AfterSV = 4, // only used when the shadow volumes are enabled
+        //! Objects draw their shadow volumes here. The shadow volume path has
+        //! one step just before and one after. Skipped when it is off.
+        ETiming_SV = 4,
 
         ETiming_Max = 6
     };
@@ -48,7 +58,7 @@ public:
 public:
     // NOTE: Names are guesses (RPGrpRenderer).
     /**
-     * @brief Interface called for each draw path timing
+     * @brief Interface called for each timing, implemented by RPGrpRenderer
      */
     class ICallback {
     public:
@@ -64,6 +74,7 @@ public:
          */
         virtual void DrawProc(u16 idx) = 0; // at 0xC
 
+        //! Empty in RPGrpRenderer and not called. Its purpose is unknown.
         virtual void VF_0x10() = 0; // at 0x10
     };
 
@@ -83,9 +94,6 @@ public:
         mpCallback = pCallback;
     }
 
-    /**
-     * @brief Gets the shadow texture draw path
-     */
     RPGrpDrawPathShadowTexture* GetDrawPathShadowTexture() const {
         return mpDrawPathShadowTexture;
     }
@@ -108,13 +116,13 @@ public:
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 
-// NOTE: Not private, RPBoxGlove::UserDraw only matches when it reads the member
-// without a getter.
+// MATCH: Not private, because RPBoxGlove::UserDraw has to read
+// mpDrawPathXluSnap without a getter.
 public:
-    u16 unkA;
-    u16 unkC;
-    RPGrpModelScene* mpModelScene; // at 0x10
-    ICallback* mpCallback;         // at 0x14
+    u16 unkA;                                            // not used
+    u16 unkC;                                            // set to 1, not read
+    RPGrpModelScene* mpModelScene;                       // at 0x10
+    ICallback* mpCallback;                               // at 0x14
     RPGrpDrawPathLightMap* mpDrawPathLightMap;           // at 0x18
     RPGrpDrawPathShadowTexture* mpDrawPathShadowTexture; // at 0x1C
     RPGrpDrawPathXluSnap* mpDrawPathXluSnap;             // at 0x20

@@ -1092,8 +1092,8 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
     BALL_VIEW->spin =
         BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
 
-    ballHistory->setVectors(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
-                            GetPtr(spinMin + spinMax));
+    ballHistory->setPinContact(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
+                               GetPtr(spinMin + spinMax));
 }
 
 /**
@@ -1229,7 +1229,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
         }
 
         // Solve the contacts and change the ball
-        ballHistory->addThrowPosStateA(contacts, num);
+        ballHistory->addContacts(contacts, num);
 
         EGG::Vector3f response[3];
         LANE_BALL->Collide(

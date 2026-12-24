@@ -202,10 +202,10 @@ extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
 extern "C" void RPBowLaneBuildBackSlope();
 extern "C" void fn_8032A81C(PhysicsBody* pBody);
 
-// RPBowDebugRecord::addThrowPosStateB. The call in ThrowBall passes a
+// RPBowDebugRecord::addEvent. The call in ThrowBall passes a
 // temporary, so the last parameter has to be a reference there.
 extern "C" void
-addThrowPosStateB__16RPBowDebugRecordFUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(
+addEvent__16RPBowDebugRecordFUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(
     RPBowDebugRecord* pRecord, u8 flag, nw4r::math::VEC3* pPos,
     const nw4r::math::VEC3& rVel);
 
@@ -223,7 +223,7 @@ extern "C" bool RPBowLaneIsPathLeftOfPins(RPBowLane* pLane,
 #define THROW_VEC(pLane, member)                                               \
     static_cast<nw4r::math::VEC3&>((pLane)->throwContext.member)
 
-void UpdateControllerState(u32* pRecord);
+void PollDebugRecordButton(u32* pRecord);
 
 // ThrowContext with the member types that its copy assignment shows. It copies
 // the ball's parameters as integers, but they are floats.
@@ -746,7 +746,7 @@ extern "C" inline void RPBowLaneSetWorldSpin(u8* pBall,
 extern "C" inline void RPBowLaneRecordPoint(RPBowDebugRecord* pRecord, u8 flag,
                                             nw4r::math::VEC3* pVec) {
     nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
-    pRecord->addThrowPosStateB(flag, pVec, &zero);
+    pRecord->addEvent(flag, pVec, &zero);
 }
 
 /**
@@ -1065,7 +1065,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                 pLane->pBall->ApplyContact(EGG::Vector3f(point),
                                            EGG::Vector3f(push), 0.0f, 1.0f,
                                            0.0f);
-                pLane->ballHistory->addThrowPosStateB(1, &point, &push);
+                pLane->ballHistory->addEvent(1, &point, &push);
             }
 
             if (pThrow->stepCount == pInput->flipStep) {
@@ -1494,7 +1494,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
         }
     }
 
-    UpdateControllerState(reinterpret_cast<u32*>(pLane->ballHistory));
+    PollDebugRecordButton(reinterpret_cast<u32*>(pLane->ballHistory));
 }
 
 /**
@@ -1600,7 +1600,7 @@ void RPBowLane::ThrowBall(nw4r::math::VEC3* pVel, u8 isDropped) {
     pBall->ApplyContact(EGG::Vector3f(point), EGG::Vector3f(*pVel * 0.25f),
                         1.0f, 0.0f, 0.0f);
 
-    addThrowPosStateB__16RPBowDebugRecordFUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(
+    addEvent__16RPBowDebugRecordFUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(
         ballHistory, 0, &point, *pVel * 0.25f);
 
     throwContext.throwState = ThrowContext::EState_Rolling;

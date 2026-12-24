@@ -258,7 +258,7 @@ void RPBsbSequenceHomerun::EnterPitchWait() {
     pCtrl->mpBall = pBall;
 
     if (mMode == EMode_Short) {
-        pCtrl->SelectPitch(mpBatter->mIsLeftHanded, 0);
+        pCtrl->SelectPitchHomerun(mpBatter->mIsLeftHanded, 0);
     } else {
         int level = 0;
 
@@ -272,7 +272,7 @@ void RPBsbSequenceHomerun::EnterPitchWait() {
             level = 5;
         }
 
-        pCtrl->SelectPitch(mpBatter->mIsLeftHanded, level);
+        pCtrl->SelectPitchHomerun(mpBatter->mIsLeftHanded, level);
     }
 
     mpJudge->Start();
@@ -377,7 +377,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
         }
 
         pField->unk58 = 1.0f;
-        mpCameras[0]->unk20D = true;
+        mpCameras[0]->mIsBallOutside = true;
         mHomerunCount++;
         AddDistance(mpJudge->GetLandingPos(), TRUE);
         mTimer = 80.0f;
