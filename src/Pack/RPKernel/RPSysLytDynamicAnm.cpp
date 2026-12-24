@@ -9,10 +9,10 @@
 namespace {
 
 /**
- * @brief Gets the distance a pane moves when animating out
+ * @brief Gets the way that a pane moves when it leaves the screen
  *
- * @param direction Animation direction
- * @param[out] delta Distance from the initial position
+ * @param direction Direction of the movement
+ * @param[out] delta Way from the inner position, one screen width or height
  */
 void getDelta(RPSysLytDynamicAnm::EDirection direction, EGG::Vector3f& delta) {
     delta.set(0.0f, 0.0f, 0.0f);
@@ -49,21 +49,22 @@ void getDelta(RPSysLytDynamicAnm::EDirection direction, EGG::Vector3f& delta) {
 
 } // namespace
 
-// TODO(kiwi) What is this???
-const u32* RPSysLytDynamicAnm::lbl_804BF588 = NULL;
-const u32 RPSysLytDynamicAnm::lbl_804C1750[] = {FOURCC('F', 'E', 'E', 'L'),
-                                                FOURCC(' ', 'M', 'I', 'E')};
+// The text "FEEL MIE". The constructor sets the pointer, but nothing reads it.
+// Its purpose is unknown.
+const u32* RPSysLytDynamicAnm::spFeelMie = NULL;
+const u32 RPSysLytDynamicAnm::cFeelMie[] = {FOURCC('F', 'E', 'E', 'L'),
+                                            FOURCC(' ', 'M', 'I', 'E')};
 
 /**
  * @brief Constructor
  *
- * @param pPane Pane to animate
- * @param direction Animation direction
- * @param frameNum Number of frames in the animation
+ * @param pPane Pane to animate, at its inner position
+ * @param direction Direction in which the pane leaves the screen
+ * @param frameNum Number of frames of a movement
  */
-RPSysLytDynamicAnm::RPSysLytDynamicAnm(nw4r::lyt::Pane* pParent,
+RPSysLytDynamicAnm::RPSysLytDynamicAnm(nw4r::lyt::Pane* pPane,
                                        EDirection direction, s16 frameNum) {
-    mpPane = pParent;
+    mpPane = pPane;
     mBaseAlpha = mpPane->GetAlpha();
 
     const nw4r::math::VEC3& trans = mpPane->GetTranslate();
@@ -85,11 +86,11 @@ RPSysLytDynamicAnm::RPSysLytDynamicAnm(nw4r::lyt::Pane* pParent,
 
     reset();
 
-    lbl_804BF588 = lbl_804C1750;
+    spFeelMie = cFeelMie;
 }
 
 /**
- * @brief Resets this animation's state
+ * @brief Puts the pane outside at once, and makes it invisible
  */
 void RPSysLytDynamicAnm::reset() {
     mState = cState_FinishOut;
@@ -102,9 +103,12 @@ void RPSysLytDynamicAnm::reset() {
 }
 
 /**
- * @brief Flips the horizontal direction of this animation
+ * @brief Makes a pane that leaves to the left leave to the right, and the
+ * other way round
  *
- * @param reverse Whether to reverse the direction
+ * The pane itself moves at the next movement or reset.
+ *
+ * @param reverse Whether to swap the sides (false for the original side)
  */
 void RPSysLytDynamicAnm::reverseDynAnmHDirection(bool reverse) {
     EDirection reverseDir = mDirection;
@@ -134,9 +138,10 @@ void RPSysLytDynamicAnm::reverseDynAnmHDirection(bool reverse) {
 }
 
 /**
- * @brief Starts playing this animation inwards
+ * @brief Moves the pane in, from the next calc on
  *
- * @param frame Starting frame (-1 to play from the ending frame)
+ * @param frame Frame to start from (negative to skip the movement: the pane is
+ * inside after the next calc)
  */
 void RPSysLytDynamicAnm::startAnmIn(s16 frame) {
     mNextState = cState_StartIn;
@@ -149,9 +154,10 @@ void RPSysLytDynamicAnm::startAnmIn(s16 frame) {
 }
 
 /**
- * @brief Starts playing this animation outwards
+ * @brief Moves the pane out, from the next calc on
  *
- * @param frame Starting frame (-1 to play from the ending frame)
+ * @param frame Frame to start from (negative to skip the movement: the pane is
+ * outside after the next calc)
  */
 void RPSysLytDynamicAnm::startAnmOut(s16 frame) {
     mNextState = cState_StartOut;
@@ -164,11 +170,12 @@ void RPSysLytDynamicAnm::startAnmOut(s16 frame) {
 }
 
 /**
- * @brief Updates this animation's state
+ * @brief Takes up a request and moves the pane
  */
 void RPSysLytDynamicAnm::calc() {
     s16 next = mNextState;
 
+    // Take up a requested state
     if (next != cState_None) {
         mState = next;
         mNextState = cState_None;
@@ -189,6 +196,8 @@ void RPSysLytDynamicAnm::calc() {
         mNextFrame = 0;
     }
 
+    // Move the pane. Its position follows a sine curve, so it starts and stops
+    // softly. Its alpha changes evenly.
     switch (mState) {
     case cState_StartIn: {
         mFrame++;
