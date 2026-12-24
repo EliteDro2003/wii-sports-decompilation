@@ -17,8 +17,8 @@
  *
  * @details RPTnsLayoutManager owns it. RPTnsRuleMatch gives it the points, and
  * RPTnsSequenceVs shows it between the points. SetScore only stores a score.
- * The change runs in two steps after StartChange: the old text goes away, then
- * UpdateScore writes the new one, which appears.
+ * The change runs in two steps after StartChange: the old text blinks, then
+ * UpdateScore writes the new one, which fades in.
  */
 class RPTnsLytVsScore : public RPTnsLytBase {
 public:
@@ -45,7 +45,7 @@ public:
         EScore_Game, //!< The game is over. Both sides get this one
     };
 
-    //! Number of players on the court. Players 0 and 2 are on the left
+    //! Number of players. The icons of players 0 and 2 are on the left
     static const int PLAYER_MAX = 4;
 
 public:
@@ -73,7 +73,7 @@ public:
 
 private:
     enum EAnm {
-        EAnm_ScoreOut,
+        EAnm_ScoreBlink, //!< The old score blinks three times
         EAnm_ScoreIn,
 
         EAnm_Max
@@ -104,12 +104,12 @@ private:
     };
 
     enum {
-        EFlag_Show = 1 << 0,     //!< The layout should be visible
-        EFlag_Open = 1 << 1,     //!< The in animation has started
-        EFlag_Finished = 1 << 2, //!< The in/out animation has finished
-        EFlag_ScoreOut = 1 << 3, //!< The old score is disappearing
-        EFlag_ScoreIn = 1 << 4,  //!< The new score is appearing
-        EFlag_ScoreEnd = 1 << 5, //!< The new score has appeared
+        EFlag_Show = 1 << 0,       //!< The layout should be visible
+        EFlag_Open = 1 << 1,       //!< The in animation has started
+        EFlag_Finished = 1 << 2,   //!< The in/out animation has finished
+        EFlag_ScoreBlink = 1 << 3, //!< The old score is blinking
+        EFlag_ScoreIn = 1 << 4,    //!< The new score is appearing
+        EFlag_ScoreEnd = 1 << 5,   //!< The new score has appeared
     };
 
 private:

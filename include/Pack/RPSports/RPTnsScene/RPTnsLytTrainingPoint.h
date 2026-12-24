@@ -16,7 +16,7 @@
  *
  * @details RPTnsLayoutManager owns it, only in a training game. The fitness
  * test has RPTnsLytTrainingRemains instead. The sequence of the game gives it
- * the number of hits in every frame.
+ * the number of hits in every frame until the game ends.
  */
 class RPTnsLytTrainingPoint : public RPTnsLytBase {
 public:

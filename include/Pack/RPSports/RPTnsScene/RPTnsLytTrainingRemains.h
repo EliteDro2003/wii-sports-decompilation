@@ -16,7 +16,7 @@
  *
  * @details RPTnsLayoutManager owns it, only in the fitness test. A training
  * game has RPTnsLytTrainingPoint instead. The sequence of the game gives it the
- * number in every frame.
+ * number in every frame of play.
  */
 class RPTnsLytTrainingRemains : public RPTnsLytBase {
 public:

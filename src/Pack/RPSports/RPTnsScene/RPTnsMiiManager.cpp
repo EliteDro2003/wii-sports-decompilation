@@ -622,8 +622,9 @@ void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) {
 
 /**
  * @brief Gets an avatar of a player
- * @details In a training game, only the avatars for player 0 exist. For every
- * other player, the result is the avatar that looks like player 0.
+ * @details In a training game, only the avatars for player 0 exist, and no
+ * shades. In place of a missing one, the result is the avatar that looks like
+ * player 0.
  *
  * @param group Player that the avatar looks like, or 4 for a shade
  * @param player Player that uses the avatar

@@ -56,7 +56,7 @@ private:
     int mViewNo;                           // at 0x24
     u32 mFlags;                            // at 0x28
     RPTnsObjPool<RPTnsMiss2DItem>* mpPool; // at 0x2C
-    int mTime; // at 0x30, frames left, or 0 or less to stay until Hide
+    int mTime; // at 0x30, updates left, or 0 or less to stay until Hide
     const nw4r::math::VEC3* mpTarget; // at 0x34, position to follow, or NULL
 };
 

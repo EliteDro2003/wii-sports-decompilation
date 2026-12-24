@@ -94,7 +94,9 @@ private:
     virtual ~RPTnsMain(); // at 0x8
 
 public:
-    f32 mStepTime; // at 0x4, time that passes in one ball step
+    //! Time that passes in one ball step. The ball velocity is the distance per
+    //! unit of this time
+    f32 mStepTime; // at 0x4
     int mStopTime; // at 0x8, frames that the court still stands still
     //! Number of frames to stop the court from the next PreCalc on. The game
     //! only ever writes 0, so the court never stops this way

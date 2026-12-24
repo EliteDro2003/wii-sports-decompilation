@@ -12,11 +12,11 @@
 // are guesses.
 
 /**
- * @brief Caption between two points of a Tennis match, such as "Match Point"
+ * @brief Caption before a serve in a Tennis match, such as "Match Point"
  *
- * @details RPTnsLayoutManager owns it. RPTnsSequenceVs shows a caption when the
- * next point starts. It closes by itself after a while, or as soon as the
- * server tosses the ball.
+ * @details RPTnsLayoutManager owns it. RPTnsSequenceVs shows the caption after
+ * a point, and again after a fault. It closes by itself after a while, or as
+ * soon as the server tosses the ball.
  */
 class RPTnsLytText : public RPTnsLytBase {
 public:

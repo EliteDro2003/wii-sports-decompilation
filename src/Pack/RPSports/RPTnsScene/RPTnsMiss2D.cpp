@@ -87,7 +87,8 @@ void RPTnsMiss2DItem::OnDraw() {
  * @param rPos Position to point at
  * @param pTarget Position to follow, or NULL to stay at rPos
  * @param message Text, see RPTnsMiss2D::EMessage
- * @param time Frames to show the text for, or a negative number to keep it
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
  */
 inline void RPTnsMiss2DItem::Setup(int viewNo, const nw4r::math::VEC3& rPos,
                                    const nw4r::math::VEC3* pTarget, int message,
@@ -175,7 +176,8 @@ inline void RPTnsMiss2D::Hide() {
  *
  * @param rPos Position to point at
  * @param message Text, see EMessage
- * @param time Frames to show the text for, or a negative number to keep it
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
  */
 void RPTnsMiss2D::Show(const nw4r::math::VEC3& rPos, int message, int time) {
     Hide();
@@ -198,7 +200,8 @@ void RPTnsMiss2D::Show(const nw4r::math::VEC3& rPos, int message, int time) {
  *
  * @param pTarget Position to follow. The text points a little above it
  * @param message Text, see EMessage
- * @param time Frames to show the text for, or a negative number to keep it
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
  */
 void RPTnsMiss2D::Show(const nw4r::math::VEC3* pTarget, int message, int time) {
     Hide();

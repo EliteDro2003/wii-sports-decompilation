@@ -102,10 +102,10 @@ void RPTnsLytVsScore::OnUpdate() {
         }
     }
 
-    // The old score has gone away: write the new one
-    if ((mFlags & EFlag_ScoreOut) && mpAnms[EAnm_ScoreOut]->isFinished()) {
+    // The old score has stopped blinking: write the new one
+    if ((mFlags & EFlag_ScoreBlink) && mpAnms[EAnm_ScoreBlink]->isFinished()) {
         UpdateScore();
-        mFlags &= ~EFlag_ScoreOut;
+        mFlags &= ~EFlag_ScoreBlink;
         RPSndAudioMgr::GetInstance()->startSystemSe(0x27);
     }
 
@@ -238,34 +238,35 @@ void RPTnsLytVsScore::SetScore(int side, s32 score) {
 
 /**
  * @brief Starts the change from the old score to the one of SetScore
- * @details It hides the part of the old text that will change: all of it before
- * a deuce, after a deuce and at the end of a game, otherwise the score of the
- * team that got the point.
+ * @details The part of the old text that will change blinks: all of it before a
+ * deuce, after a deuce and at the end of a game, otherwise the score of the
+ * team that got the point. After a fault no score has changed, and the right
+ * one blinks, or in a deuce only panes that are not visible.
  */
 void RPTnsLytVsScore::StartChange() {
-    mpAnms[EAnm_ScoreOut]->play();
+    mpAnms[EAnm_ScoreBlink]->play();
 
-    mFlags |= EFlag_ScoreOut;
+    mFlags |= EFlag_ScoreBlink;
     mFlags &= ~(EFlag_ScoreIn | EFlag_ScoreEnd);
 
     mpLayout->unbindAllAnmObj();
 
     if (mScores[ESide_Left] == EScore_40 && mScores[ESide_Right] == EScore_40) {
-        BindAnm(EAnm_ScoreOut, EPane_ScoreL);
-        BindAnm(EAnm_ScoreOut, EPane_ScoreR);
-        BindAnm(EAnm_ScoreOut, EPane_ScoreBar);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreL);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreR);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreBar);
     } else if ((mScores[ESide_Left] == EScore_Game) |
                (mScores[ESide_Right] == EScore_Game)) {
-        BindAnm(EAnm_ScoreOut, EPane_ScoreL);
-        BindAnm(EAnm_ScoreOut, EPane_ScoreR);
-        BindAnm(EAnm_ScoreOut, EPane_ScoreBar);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreL);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreR);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreBar);
     } else if (mLastScores[ESide_Left] == EScore_40 &&
                mLastScores[ESide_Right] == EScore_40) {
-        BindAnm(EAnm_ScoreOut, EPane_ScoreBoth);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreBoth);
     } else if (mLastScores[ESide_Left] != mScores[ESide_Left]) {
-        BindAnm(EAnm_ScoreOut, EPane_ScoreL);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreL);
     } else {
-        BindAnm(EAnm_ScoreOut, EPane_ScoreR);
+        BindAnm(EAnm_ScoreBlink, EPane_ScoreR);
     }
 }
 
