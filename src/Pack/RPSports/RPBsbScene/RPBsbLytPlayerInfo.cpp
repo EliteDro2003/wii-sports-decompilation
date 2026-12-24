@@ -179,7 +179,7 @@ void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
 
     mPlayer = pBatter->mTeam;
 
-    if (pBatter->unkF6) {
+    if (pBatter->mIsCpuTeam) {
         mIsCpu = true;
         mpLayout->findPicture("P_playerColor_00")->applyCpuColor();
     } else {
