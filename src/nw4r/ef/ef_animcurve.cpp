@@ -53,7 +53,8 @@ namespace ef {
 // - F32 only, exact and lo of FindKeySection in swapped registers: `const
 //   bool`, the call inside the if, an int, the place of the declaration of
 //   exact in the function: all the same code. The helper with lo declared
-//   first fixes F32 and breaks U8 and Rotate (Wii Play's notes).
+//   first fixes F32 and breaks U8 and Rotate (Wii Play's notes), so F32 has
+//   its own copy, FindKeySectionF32 (56 lines less in F32).
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
@@ -874,6 +875,82 @@ static inline f32 InterpolateF32(u8 interp, f32 t, f32 v0, f32 v1) {
     }
 }
 
+// FindKeySection with lo declared before exact.
+// REVIEW: a guess. AnimCurveExecuteF32 keeps exact in r22 and lo in r28, the
+// other two functions the other way round. Only the order of these two
+// declarations gives that, so the original most likely wrote the search out
+// in each function, with the locals in another order here.
+static inline bool FindKeySectionF32(AnimCurveKey* pKeyTbl, u8* pKeys, int keySize,
+                                   int frame,
+                             f32 time, int& rIdx, u16& rPrevFrame,
+                             u16& rNextFrame) {
+    int lo;
+    bool exact;
+    int hi;
+    int mid;
+
+    lo = 0;
+    hi = pKeyTbl->count - 1;
+    mid = hi / 2;
+
+    exact =
+        std::fabs(static_cast<f32>(frame) - time) < NW4R_MATH_FLT_EPSILON;
+
+    rPrevFrame = GetKeyFrame(pKeys, 0, keySize);
+
+    if (frame < GetKeyFrame(pKeys, 0, keySize)) {
+        rIdx = 0;
+        return true;
+    }
+
+    if (frame == GetKeyFrame(pKeys, 0, keySize)) {
+        rIdx = 0;
+
+        if (hi == 0) {
+            return true;
+        }
+
+        if (!exact) {
+            rNextFrame = GetKeyFrame(pKeys, 1, keySize);
+        }
+        return exact;
+    }
+
+    rNextFrame = GetKeyFrame(pKeys, hi, keySize);
+    if (rNextFrame <= frame) {
+        rIdx = hi;
+        return true;
+    }
+
+    int midFrame = GetKeyFrame(pKeys, mid, keySize);
+
+    while (lo < mid) {
+        if (frame == midFrame) {
+            rIdx = mid;
+
+            if (!exact) {
+                rPrevFrame = midFrame;
+                rNextFrame = GetKeyFrame(pKeys, mid + 1, keySize);
+            }
+            return exact;
+        }
+
+        if (midFrame < frame) {
+            lo = mid;
+            rPrevFrame = midFrame;
+        } else {
+            hi = mid;
+            rNextFrame = midFrame;
+        }
+
+        mid = (lo + hi) / 2;
+        midFrame = GetKeyFrame(pKeys, mid, keySize);
+    }
+
+    rIdx = lo;
+    return false;
+}
+
 // The values of a key of floats.
 // REVIEW: a guess. With it AnimCurveExecuteF32 gets the registers of the
 // original for pKey0 and pInterp. AnimCurveExecuteRotate is closer without it.
@@ -948,8 +1025,8 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     int rangeSize = num * 8;
 
     pKeys = pKeyTbl->datas;
-    exact = FindKeySection(pKeyTbl, pKeys, keySize, frame, time, idx,
-                                 prevFrame, nextFrame);
+    exact = FindKeySectionF32(pKeyTbl, pKeys, keySize, frame, time, idx,
+                              prevFrame, nextFrame);
 
     if (exact) {
         u8* pKey = pKeys + idx * keySize;
