@@ -65,7 +65,7 @@ public:
 
     private:
         enum {
-            Anm_BlinkIcon, //!< Blinks the rank of the winner
+            Anm_BlinkIcon, //!< Icon with blinking dots behind rank 1
             Anm_Max
         };
         enum {

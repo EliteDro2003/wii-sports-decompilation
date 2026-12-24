@@ -323,7 +323,8 @@ void RPSportsLytTrainingRanking::Calc() {
                 RPSysFrameCtrl::cPlayMode_OneTime);
             mpAnms[Anm_InOutScene]->setRate(1.0f);
         } else if (mpAnms[Anm_InOutScene]->isFinished()) {
-            // The rows have arrived: move the winner's effect to its place
+            // The fade-in is over: place the winner's effect again. The rows
+            // had no position yet when UpdateScores created it
             if (!(mFlags & EFlag_Finished)) {
                 int i = mPlayerNum - 1;
                 do {
@@ -461,7 +462,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
 
     CalcEffect();
 
-    // The rank of the winner blinks. Players with equal scores share a rank
+    // The best rank gets an icon. Players with equal scores share a rank
     RPSysLayout::unbindAnmObjToPane(mpAnms[Anm_BlinkIcon], mpPanes[Pane_Rank]);
     if (mScore.mRank == 0) {
         RPSysLayout::bindAnmObjToPane(mpAnms[Anm_BlinkIcon],

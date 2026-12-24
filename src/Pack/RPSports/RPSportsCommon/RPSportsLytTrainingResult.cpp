@@ -237,7 +237,7 @@ static int sTextInfoNum;
 
 // Frames to wait before each step
 static f32 sSkipWait = 60.0f;        //!< Leaving the screen with the A button
-static f32 sOutWait = 15.0f;         //!< Sliding the screen out
+static f32 sOutWait = 15.0f;         //!< Fading the screen out
 static f32 sOutEffectWait = 3.0f;    //!< Then, hiding the medal
 static f32 sRecordWait = 20.0f;      //!< The "Record!" mark
 static f32 sButtonWait = 20.0f;      //!< The buttons or the "A button" prompt
@@ -519,7 +519,7 @@ bool RPSportsLytTrainingResult::IsFinished() {
 void RPSportsLytTrainingResult::CalcInit() {}
 
 /**
- * @brief Prepares the layout and its texts, and slides the screen in
+ * @brief Prepares the layout and its texts, and fades the screen in
  */
 void RPSportsLytTrainingResult::EnterStart() {
     mpLayout->unbindAllAnmObj();
@@ -832,7 +832,7 @@ void RPSportsLytTrainingResult::EnterSkip() {
 /**
  * @brief Waits for the A button, and at least one second
  * @details A press during that second counts too, once the prompt has appeared.
- * The screen slides out only after the last player. After the others the scene
+ * The screen fades out only after the last player. After the others the scene
  * changes to the next player's game.
  */
 void RPSportsLytTrainingResult::CalcSkip() {
@@ -868,7 +868,7 @@ void RPSportsLytTrainingResult::EnterOut() {
  */
 void RPSportsLytTrainingResult::CalcOut() {
     switch (mStep) {
-    // Slide the screen out
+    // Fade the screen out
     case 0:
         if (mTimer > sOutWait) {
             mpAnms[Anm_InOutScene]->setRate(-1.0f);

@@ -40,7 +40,7 @@ class Pane;
  * baseball, bowling, golf, boxing. A game number is sport * GAME_NUM + game,
  * also in the save data. The first game of a sport is always open. A cover
  * hides the others until the game before was played. When a game has just
- * opened, the screen first plays the animation that removes its cover.
+ * opened, its cover first pulses twice and then disappears.
  *
  * The player chooses with the pointer or the D-pad. The D-pad works while the
  * pointer is on nothing, and then the frame cursor marks the game.
@@ -70,8 +70,8 @@ public:
         EButtonState_None = 0,       //!< Before Start
         EButtonState_Select = 1,     //!< Waiting for input
         EButtonState_Back = 2,       //!< The back button plays its animation
-        EButtonState_WaitOpen = 3,   //!< Waiting to remove a cover
-        EButtonState_Open = 4,       //!< Removing the cover of a new game
+        EButtonState_WaitOpen = 3,   //!< Waiting to open a new game
+        EButtonState_Open = 4,       //!< The cover of a new game pulses
         EButtonState_WaitSelect = 5, //!< Waiting to accept input
         EButtonState_Decide = 6,     //!< Playing the button push animation
     };
@@ -129,7 +129,7 @@ private:
         EButtonAnm_UnfocusClosed = 6,
         EButtonAnm_PushClosed = 7,
 
-        //! The only animation of mpOpenButton: it removes the cover
+        //! The only animation of mpOpenButton: the cover pulses twice
         EButtonAnm_Open = 1,
     };
 
@@ -182,7 +182,7 @@ private:
     //! Games
     RPSportsLayoutButtonMgr* mpButtonMgr;  // at 0x24
     RPUtlLytButton* mpButtons[BUTTON_NUM]; // at 0x28
-    //! Sport titles. They only light up, nobody can press them
+    //! Sport columns. The one in use grows upward, nobody can press them
     RPSportsLayoutButtonMgr* mpSportButtonMgr; // at 0x64
     RPUtlLytButton* mpSportButtons[SPORT_NUM]; // at 0x68
     //! Cover of the game that has just opened

@@ -427,7 +427,7 @@ int RPSportsLytTrainingMenu::CalcKey(int idx) {
 }
 
 /**
- * @brief Shows the screen for the first time and slides it in
+ * @brief Shows the screen for the first time and fades it in
  */
 void RPSportsLytTrainingMenu::Start() {
     SetupCovers();
@@ -566,8 +566,8 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mState = EState_Back;
         }
     } else if (mButtonState == EButtonState_WaitOpen) {
-        // A game has just opened: wait for the slide-in and the save, then
-        // start to remove its cover
+        // A game has just opened: wait for the fade-in and the save, then
+        // start the animation of its cover
         if (mTimer < 0) {
             mpSaveDataMgr->isAsyncFinish();
             if (mpSaveDataMgr == NULL || mpSaveDataMgr->isAsyncFinish()) {
@@ -587,7 +587,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_Open) {
-        // Wait until the cover is gone
+        // Wait for the end of the animation, then hide the cover
         if (mTimer < 0) {
             if (mNewGame != -1) {
                 mpOpenButton->SetVisible(false);
@@ -599,8 +599,8 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_WaitSelect) {
-        // Wait, then select the game under the pointer, or else the last
-        // selected one
+        // Wait, then select the game under the pointer, or the last selected
+        // one if the pointer is on nothing. On the back button: no game
         if (mTimer < 0) {
             if (mpSaveDataMgr == NULL || mpSaveDataMgr->isAsyncFinish()) {
                 mButtonState = EButtonState_Select;
@@ -899,8 +899,8 @@ void RPSportsLytTrainingMenu::SetupButtons(RPSysLayout* pLayout) {
 
 /**
  * @brief Shows the covers of the games that are not open
- * @details The game that has just opened still has its cover, for the animation
- * that removes it.
+ * @details The game that has just opened still has its cover. CalcInput hides
+ * it after its animation.
  */
 void RPSportsLytTrainingMenu::SetupCovers() {
     RPSysLayout* pLayout = mpLayout;
