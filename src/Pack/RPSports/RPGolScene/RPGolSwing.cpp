@@ -552,7 +552,7 @@ void RPGolSwing::CheckShot(u16 attr) {
         mPhase = EPhase_Down;
         mStartSpeed = mSpeed;
         mGauge = 0.0f;
-        RPGolClubManager::GetInstance()->StartPracticeSound(mPower, attr);
+        RPGolClubManager::GetInstance()->StartSwingSound(mPower, attr);
     }
 }
 
@@ -615,7 +615,7 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
             const RPGolVec3& rPin =
                 RPGolFieldManager::GetInstance()->GetPinPos();
             if (rPos.y < rPin.y &&
-                IsNearXZ(rPos, rPin, RPGolCup::fn_802B7448())) {
+                IsNearXZ(rPos, rPin, RPGolCup::GetRadius())) {
                 finish = TRUE;
             }
         }

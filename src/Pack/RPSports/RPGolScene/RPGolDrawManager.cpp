@@ -235,7 +235,7 @@ void RPGolDrawManager::SetSmallFovy(RPGolCameraBase* pCamera) {
  */
 static inline BOOL IsHideMapView() {
     BOOL hide;
-    if (RPGolConfig::IsDebugMode()) {
+    if (RPGolConfig::IsHideInfo()) {
         hide = TRUE;
     } else {
         hide = FALSE;
@@ -327,7 +327,7 @@ void RPGolDrawManager::SetMapScale(f32 scale) {
 }
 
 BOOL RPGolDrawManager::IsHideMap() const {
-    if (RPGolConfig::IsDebugMode()) {
+    if (RPGolConfig::IsHideInfo()) {
         return TRUE;
     }
     return (RPGolConfig::GetInstance()->GetMode() == RPGolConfig::EMode_1 && RPGolCameraManager::GetInstance()->IsDemo()) ? true : false;

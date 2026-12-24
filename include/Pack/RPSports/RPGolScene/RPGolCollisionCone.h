@@ -11,18 +11,10 @@
 // guesses.
 
 /**
- * @brief Collision test with an upright cone
+ * @brief Collision test with an upright cone, for the leaves of pointed trees
  */
 class RPGolCollisionCone {
 public:
-    /**
-     * @brief Tests whether a point is inside a cone
-     *
-     * @param rPos Point
-     * @param rBase Center of the base
-     * @param radius Radius of the base
-     * @param height Height of the tip above the base
-     */
     static BOOL Test(const RPGolVec3& rPos, const RPGolVec3& rBase, f32 radius,
                      f32 height);
 };
