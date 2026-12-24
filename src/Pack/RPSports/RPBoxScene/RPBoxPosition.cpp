@@ -70,6 +70,18 @@ static inline void AddScaled(f32* pSum, f32 scale, const f32& rValue) {
 // order of the sums and of the locals, getters by value and by reference, inline
 // functions for the product, the sum, the blend and the whole loop body, and own
 // locals for the factors and for the goals of the blends.
+//
+// Round 6: every form compiles to one of two register layouts. With the
+// condition read directly and last (this form), each converted side shares the
+// register of its integer double (f6 and f2) and the condition gets f1. With
+// GetCondition(), a local for unk118, or the condition first, the condition goes
+// high (f9) and unk118 gets f1 as in the original, but the first double gets f0
+// and the lean side f8. The original keeps both sides in f4, apart from their
+// doubles (f6 and f2): no form does that. All four conversions are always
+// there. What plain sums (`lean += ...`) lose is the second store of 0x4330 to
+// each of the two scratch slots. Also tried without gain: three loops, casts of
+// the side to other types, const locals for all five values, the side set
+// through a reference or a pointer, pointers to the sums set before the loop.
 void RPBoxPosition::CalcMove() {
     f32 lean = 0.0f;
     f32 push = 0.0f;
