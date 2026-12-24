@@ -49,7 +49,7 @@ f32 lbl_803CAB30[2][2] = {
 // X shift of the three-frame card in the late frames, per TV mode
 f32 lbl_804BE968[2] = {-23.0f, -20.0f};
 
-// Card Y for four players in wide mode with mUnkC5C set
+// Card Y for four players in wide mode with showScorecard set
 f32 lbl_804BE970 = 36.0f;
 
 // Gets RPGrpRenderer's current screen (out-of-line, in RPSportsKokeshiLyt)
@@ -228,10 +228,10 @@ static inline bool IsSplit(const PinStatus* pPins) {
 void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
-    int playerNum = pContext->mUnk4;
-    int type = pContext->mUnkC1C;
+    int playerNum = pContext->playerNum;
+    int type = pContext->isRightHand;
     unkBA8 = playerNum;
-    int allFrames = pContext->mUnk34;
+    int allFrames = pContext->showAllFrames;
     int tvIdx = EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD;
 
     f32* pPosTable = lbl_803CAA30[tvIdx][allFrames][playerNum - 1];
@@ -239,7 +239,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
     pos.x = pPosTable[type * 2];
     pos.y = pPosTable[type * 2 + 1];
 
-    if (tvIdx && pContext->mUnkC5C) {
+    if (tvIdx && pContext->showScorecard) {
         if (playerNum == 4) {
             pos.y = lbl_804BE970;
         }
@@ -254,7 +254,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
 
     bool reverse = type != 0 && allFrames == 0;
 
-    int playerIdx = pContext->mUnkC34 ? -1 : 0;
+    int playerIdx = pContext->skipAnm ? -1 : 0;
     mpLayout->reverseDynAnmHDirection(reverse);
 
     if (unkBCC == 0 || unkBCC == 3) {
@@ -301,7 +301,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
                                L"\x2463", L"\x2464", L"\x2465",
                                L"\x2466", L"\x2467", L"\x2468"};
 
-    if (pContext->mUnk34) {
+    if (pContext->showAllFrames) {
         unkBA0 = 0;
         unkBA4 = 10;
         for (int i = 0; i < 10; i++) {
@@ -354,7 +354,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
             }
 
             PlayerFrame* pFrame = &mFrames[p][idx];
-            if (pContext->mUnk34 == 0) {
+            if (pContext->showAllFrames == 0) {
                 pFrame->rootPane->SetTranslate(
                     nw4r::math::VEC2(lbl_803CAB30[tvIdx][0] + mFrames[p][idx].rootX,
                                      lbl_803CAB30[tvIdx][1] + mFrames[p][idx].rootY) +

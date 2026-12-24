@@ -29,7 +29,7 @@ struct RPBowAngleMaps {
 };
 
 extern "C" void fn_8031EB18(RPBowAccAnalyzer* pSwing);
-extern "C" void fn_80347A2C(void* pController);
+extern "C" void RPBowRemoteResetHoldB(void* pController);
 
 // The second sound object at 0x530 of the aim state. Its vtable pointer
 // sits at 0x78, after the data of its first base.
@@ -153,7 +153,7 @@ struct RPBowAimState {
     f32 field_0x534;               // at 0x534
 };
 
-extern "C" u32 fn_80347B0C(void* pController);
+extern "C" u32 RPBowRemoteGetChannelFlag(void* pController);
 
 // Plays a system sound through the remote speakers. This uses the
 // "unsigned int" startSound overload (at 0xB8), which the shared
@@ -168,23 +168,24 @@ static inline void StartAimSe(unsigned int id, u32 playerFlag) {
         pMgr->setRemote(playerFlag);
     }
 }
-extern "C" bool fn_80347A38(void* pController);
-extern "C" bool fn_803477C0(void* pController);
-extern "C" bool fn_80347778(void* pController);
-extern "C" bool fn_80347850(void* pController);
-extern "C" bool fn_80347960(void* pController);
-extern "C" bool fn_803479A8(void* pController);
+extern "C" bool RPBowRemoteIsTriggerAimMode(void* pController);
+extern "C" bool RPBowRemoteIsHoldLeft(void* pController);
+extern "C" bool RPBowRemoteIsHoldRight(void* pController);
+extern "C" bool RPBowRemoteIsTriggerUp(void* pController);
+extern "C" bool RPBowRemoteIsTriggerB(void* pController);
+extern "C" bool RPBowRemoteIsHoldB(void* pController);
 
 extern "C" int fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
                            const nw4r::math::VEC3* pDir, f32 offset);
-extern "C" void fn_8034771C(void* pController, f32 radius, f32 sensitivity);
-extern "C" s32 fn_803476EC(void* pController);
-extern "C" nw4r::math::VEC3 fn_80347638(void* pController, int index);
+extern "C" void RPBowRemoteSetAccParam(void* pController, f32 radius,
+                                       f32 sensitivity);
+extern "C" s32 RPBowRemoteGetReadLength(void* pController);
+extern "C" nw4r::math::VEC3 RPBowRemoteGetAcc(void* pController, int index);
 extern "C" bool fn_8031C3C0(RPBowAccAnalyzer* pSwing);
 extern "C" void* fn_8031C3F8(RPBowAccAnalyzer* pSwing, nw4r::math::VEC3* pPoints,
                               int count, bool held, f32 scale, bool leftHanded);
 extern "C" bool fn_8031C388(RPBowAccAnalyzer* pSwing, f32* pPower, int* pFrame);
-extern "C" void fn_803475E4(void* pController, f32 power, int frame);
+extern "C" void RPBowRemoteStartRumble(void* pController, f32 power, int frame);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowAimHolder* pHolder);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(RPBowAimHolder* pHolder);
 extern "C" f32 fn_80321F0C(const RPBowAimState* pState, f32 rad);
@@ -418,7 +419,7 @@ void fn_803231A4(RPBowAimState* pState, void* pController,
     pState->work.center = center;
     pState->work.position = center;
     pState->work.idleFrames = 1000;
-    fn_80347A2C(pState->pController);
+    RPBowRemoteResetHoldB(pState->pController);
 }
 
 /**
@@ -426,8 +427,10 @@ void fn_803231A4(RPBowAimState* pState, void* pController,
  */
 void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
                  f32 turnLimit) {
-    pState->pSePlayer->mRemoteFlag = fn_80347B0C(pState->pController);
-    pState->pSeObject->playerFlag = fn_80347B0C(pState->pController);
+    pState->pSePlayer->mRemoteFlag =
+        RPBowRemoteGetChannelFlag(pState->pController);
+    pState->pSeObject->playerFlag =
+        RPBowRemoteGetChannelFlag(pState->pController);
 
     if (moveLimit < 0.0f) {
         moveLimit = pState->param.moveLimit;
@@ -440,12 +443,12 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
         return;
     }
 
-    if (fn_80347A38(pState->pController)) {
+    if (RPBowRemoteIsTriggerAimMode(pState->pController)) {
         pState->work.turnMode = 1 - pState->work.turnMode;
         StartAimSe(
-            0xB, fn_80347B0C(pState->pController));
+            0xB, RPBowRemoteGetChannelFlag(pState->pController));
         StartAimSe(
-            0xC, fn_80347B0C(pState->pController));
+            0xC, RPBowRemoteGetChannelFlag(pState->pController));
     }
 
     BOOL canLeft = TRUE;
@@ -470,7 +473,7 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
     BOOL hitLimit = FALSE;
     if (pState->work.turnMode == 0) {
         f32 step = pState->work.fast ? pState->param.fastMoveStep : pState->param.moveStep;
-        if (fn_803477C0(pState->pController)) {
+        if (RPBowRemoteIsHoldLeft(pState->pController)) {
             if (canLeft) {
                 moved = TRUE;
                 pState->work.position -= step;
@@ -478,7 +481,7 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
                 hitLimit = TRUE;
             }
         }
-        if (fn_80347778(pState->pController)) {
+        if (RPBowRemoteIsHoldRight(pState->pController)) {
             if (canRight) {
                 moved = TRUE;
                 pState->work.position += step;
@@ -488,7 +491,7 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
         }
     } else {
         f32 step = pState->work.fast ? pState->param.fastTurnStep : pState->param.turnStep;
-        if (fn_803477C0(pState->pController)) {
+        if (RPBowRemoteIsHoldLeft(pState->pController)) {
             if (canLeft) {
                 moved = TRUE;
                 pState->work.rotation -= step;
@@ -496,7 +499,7 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
                 hitLimit = TRUE;
             }
         }
-        if (fn_80347778(pState->pController) && canRight) {
+        if (RPBowRemoteIsHoldRight(pState->pController) && canRight) {
             moved = TRUE;
             pState->work.rotation += step;
         }
@@ -524,30 +527,34 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
     if (hitLimit) {
         if (!wasBlocked) {
             StartAimSe(
-                0x29, fn_80347B0C(pState->pController));
+                0x29, RPBowRemoteGetChannelFlag(pState->pController));
             StartAimSe(
-                0x2A, fn_80347B0C(pState->pController));
+                0x2A, RPBowRemoteGetChannelFlag(pState->pController));
         }
         pState->work.blocked = TRUE;
     } else if (moved) {
         if (pState->work.turnMode == 0) {
-            pState->pSePlayer->holdSound(5UL, fn_80347B0C(pState->pController));
-            pState->pSePlayer->holdSound(6UL, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(
+                5UL, RPBowRemoteGetChannelFlag(pState->pController));
+            pState->pSePlayer->holdSound(
+                6UL, RPBowRemoteGetChannelFlag(pState->pController));
         } else {
-            pState->pSePlayer->holdSound(7UL, fn_80347B0C(pState->pController));
-            pState->pSePlayer->holdSound(8UL, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(
+                7UL, RPBowRemoteGetChannelFlag(pState->pController));
+            pState->pSePlayer->holdSound(
+                8UL, RPBowRemoteGetChannelFlag(pState->pController));
         }
     }
 
     BOOL toggle = FALSE;
-    if (pState->work.fast && (fn_80347850(pState->pController) ||
-                         fn_80347960(pState->pController))) {
+    if (pState->work.fast && (RPBowRemoteIsTriggerUp(pState->pController) ||
+                         RPBowRemoteIsTriggerB(pState->pController))) {
         toggle = TRUE;
-        if (fn_80347960(pState->pController)) {
+        if (RPBowRemoteIsTriggerB(pState->pController)) {
             pState->work.idleFrames = 0;
         }
     }
-    if (!pState->work.fast && fn_80347850(pState->pController)) {
+    if (!pState->work.fast && RPBowRemoteIsTriggerUp(pState->pController)) {
         toggle = TRUE;
     }
 
@@ -556,14 +563,14 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
         pState->work.idleFrames = 0;
         if (pState->work.fast) {
             StartAimSe(
-                0xD, fn_80347B0C(pState->pController));
+                0xD, RPBowRemoteGetChannelFlag(pState->pController));
             StartAimSe(
-                0xE, fn_80347B0C(pState->pController));
+                0xE, RPBowRemoteGetChannelFlag(pState->pController));
         } else {
             StartAimSe(
-                0xF, fn_80347B0C(pState->pController));
+                0xF, RPBowRemoteGetChannelFlag(pState->pController));
             StartAimSe(
-                0x10, fn_80347B0C(pState->pController));
+                0x10, RPBowRemoteGetChannelFlag(pState->pController));
         }
     }
 
@@ -593,20 +600,21 @@ void fn_8032212C(RPBowAimState* pState) {
                                     : pState->param.aimOffset);
     }
 
-    fn_8034771C(pState->pController, 0.0f, pState->param.sensitivity);
-    int count = fn_803476EC(pState->pController);
+    RPBowRemoteSetAccParam(pState->pController, 0.0f,
+                           pState->param.sensitivity);
+    int count = RPBowRemoteGetReadLength(pState->pController);
     if (count > 16) {
         count = 16;
     }
 
     nw4r::math::VEC3 points[16];
     for (int i = 0; i < count; i++) {
-        points[i] = fn_80347638(pState->pController, count - i - 1);
+        points[i] = RPBowRemoteGetAcc(pState->pController, count - i - 1);
     }
 
     fn_8031C3C0(pState->pSwing);
     bool held = false;
-    if (fn_803479A8(pState->pController) &&
+    if (RPBowRemoteIsHoldB(pState->pController) &&
         pState->work.idleFrames > pState->param.holdFrames) {
         held = true;
     }
@@ -616,15 +624,15 @@ void fn_8032212C(RPBowAimState* pState) {
     f32 power;
     int frame;
     if (fn_8031C388(pState->pSwing, &power, &frame)) {
-        fn_803475E4(pState->pController, power, frame);
+        RPBowRemoteStartRumble(pState->pController, power, frame);
     }
 
     if (CheckStarted(pState->pSwing)) {
         // The holder is the lane NPC (RPBowPlayer); see RPBowAimHolder
         reinterpret_cast<RPBowPlayer*>(pState->pHolder)->startThrow();
         pState->work.locked = 1;
-        StartAimSe(9, fn_80347B0C(pState->pController));
-        StartAimSe(10, fn_80347B0C(pState->pController));
+        StartAimSe(9, RPBowRemoteGetChannelFlag(pState->pController));
+        StartAimSe(10, RPBowRemoteGetChannelFlag(pState->pController));
     }
 
     RPBowAimHolder* pHolder = pState->pHolder;

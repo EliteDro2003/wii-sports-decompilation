@@ -78,9 +78,9 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
             mAnimationState = 1;
             mpLayout->unbindAllAnmObj();
 
-            mpLayout->bindAnmObj(mStages[pContext->field_0xC38].stageAnm);
+            mpLayout->bindAnmObj(mStages[pContext->stage].stageAnm);
 
-            RPSysLytAnmObj* pTempAnm = mStages[pContext->field_0xC38].stageAnm;
+            RPSysLytAnmObj* pTempAnm = mStages[pContext->stage].stageAnm;
             s16 startFrame = pTempAnm->getStartFrame();
             pTempAnm->setFrame((float)startFrame);
             pTempAnm->setFlags(0);
@@ -109,10 +109,10 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int i = 0; i < 10; i++) {
         if (mStages[i].lineBG != NULL) {
-            mStages[i].lineBG->SetVisible(i <= pContext->field_0xC38);
+            mStages[i].lineBG->SetVisible(i <= pContext->stage);
         }
         if (mStages[i].line != NULL) {
-            mStages[i].line->SetVisible(i <= pContext->field_0xC38);
+            mStages[i].line->SetVisible(i <= pContext->stage);
         }
     }
 
@@ -125,7 +125,7 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     int tvIdx = (EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD);
-    int typeIdx = pContext->mUnkC1C;
+    int typeIdx = pContext->isRightHand;
 
     f32* pFloats = (f32*)lbl_803CABF0[tvIdx];
     nw4r::math::VEC2 pos;

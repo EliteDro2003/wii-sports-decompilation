@@ -54,15 +54,15 @@ void RPBowLytPin::Reset() {
 void RPBowLytPin::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
-    int typeIdx = pContext->mUnkC1C;
+    int typeIdx = pContext->isRightHand;
 
-    if (pContext->mUnkC44 != 0) {
+    if (pContext->isChallenge != 0) {
         typeIdx = 0;
     }
 
-    bool revAnm = typeIdx == 0 || pContext->mUnk34 != 0;
+    bool revAnm = typeIdx == 0 || pContext->showAllFrames != 0;
 
-    int playerIdx = -pContext->mUnkC34;
+    int playerIdx = -pContext->skipAnm;
     mpLayout->reverseDynAnmHDirection(revAnm);
 
     if (mAnimationState == 0 || mAnimationState == 3) {

@@ -264,8 +264,8 @@ void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowGameScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneManager* pLanes, RPBowAccAnalyzer* pSwing,
                  RPBowNPCManager* pNpcs);
-void fn_803305D8(RPBowSequenceUi* pUi);
-void fn_80330824(RPBowSequenceUi* pUi, RPSysMessage* pMessage);
+void RPBowDirectorReset(RPBowSequenceUi* pUi);
+void RPBowDirectorSetMessage(RPBowSequenceUi* pUi, RPSysMessage* pMessage);
 void fn_8033082C();
 void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
@@ -284,8 +284,8 @@ void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowChallengeScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneChallenge* pLane, RPBowAccAnalyzer* pSwing,
                  RPBowObstacleMgr* pObstacleMgr, bool special);
-void fn_80347B58(RPBowSequenceControllers* pControllers);
-void fn_80347CF8(RPBowSequenceControllers* pControllers);
+void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
+void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
 void fn_8034D094();
 void fn_8034F710(RPBowLayoutManager* pMgr, u32 scene, int pass);
 void fn_8034F984(RPBowLayoutManager* pMgr);
@@ -481,7 +481,7 @@ void RPBowScene::OnConfigure() {
     mIsAllSplit = false;
 
     mpControllers = new RPBowSequenceControllers();
-    fn_80347CF8(mpControllers);
+    RPBowRemoteInit(mpControllers);
 
     RPSndAudioMgr::GetInstance()->configureMiniGame(2);
 
@@ -584,7 +584,7 @@ void RPBowScene::OnLoadResource() {
     fn_8034FAF4(lbl_804BFA00, RPBowResourceManager::sInstance->pLocalArc,
                 RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
                 mpBowMessage);
-    fn_80330824(mpUi, mpBowMessage);
+    RPBowDirectorSetMessage(mpUi, mpBowMessage);
 }
 
 /**
@@ -660,7 +660,7 @@ void RPBowScene::ResetParts() {
     fn_8031EB70(mpAccAnalyzer);
     mpCamera->resetCameraTransform();
     mpObjManager->resetAllEntities();
-    fn_803305D8(mpUi);
+    RPBowDirectorReset(mpUi);
 
     if (mpLaneNagitaoshi != NULL) {
         RPBowLane* pLane = mpLaneNagitaoshi;
@@ -752,7 +752,7 @@ static inline bool IsTrigger(u32 button) {
  * @brief Runs the debug menu or the current game flow
  */
 void RPBowScene::OnCalculate() {
-    fn_80347B58(mpControllers);
+    RPBowRemoteUpdateChannel(mpControllers);
 
     switch (mSequence) {
     case ESequence_None: {

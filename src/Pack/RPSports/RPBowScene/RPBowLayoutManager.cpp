@@ -231,7 +231,7 @@ void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show) {
             pSet->field_0x100 = 1;
         }
 
-        if (!show || !pSet->pContext->mUnk34) {
+        if (!show || !pSet->pContext->showAllFrames) {
             pSet->field_0x100 = 0;
         }
     }

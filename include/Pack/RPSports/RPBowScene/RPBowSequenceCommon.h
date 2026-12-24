@@ -246,14 +246,14 @@ void fn_80322B68(RPBowSequenceAim* pAim, BOOL checkLane, f32 moveLimit,
                  f32 turnLimit);
 void fn_8032212C(RPBowSequenceAim* pAim);
 bool fn_80322114(RPBowSequenceAim* pAim);
-f32 fn_80347A80(RPBowSequenceControllers* pCtrl);
-bool fn_803479A8(RPBowSequenceControllers* pCtrl);
-bool fn_80347898(RPBowSequenceControllers* pCtrl);
-bool fn_80347808(RPBowSequenceControllers* pCtrl);
-bool fn_803477C0(RPBowSequenceControllers* pCtrl);
-bool fn_80347778(RPBowSequenceControllers* pCtrl);
-bool fn_803478E0(RPBowSequenceControllers* pCtrl);
-bool fn_80347A38(RPBowSequenceControllers* pCtrl);
+f32 RPBowRemoteGetSkillLevel(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsHoldB(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsHoldUp(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsHoldDown(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsHoldLeft(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsHoldRight(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsTrigger1Or2(RPBowSequenceControllers* pCtrl);
+bool RPBowRemoteIsTriggerAimMode(RPBowSequenceControllers* pCtrl);
 }
 
 /**
@@ -312,12 +312,13 @@ static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
  * @brief Tells whether the player touched the controller
  */
 static inline bool HasInput(RPBowSequenceControllers* pCtrl) {
-    if (fn_80347A80(pCtrl) > 250.0f) {
+    if (RPBowRemoteGetSkillLevel(pCtrl) > 250.0f) {
         return true;
     }
-    return fn_803479A8(pCtrl) || fn_80347898(pCtrl) || fn_80347808(pCtrl) ||
-           fn_803477C0(pCtrl) || fn_80347778(pCtrl) || fn_803478E0(pCtrl) ||
-           fn_80347A38(pCtrl);
+    return RPBowRemoteIsHoldB(pCtrl) || RPBowRemoteIsHoldUp(pCtrl) ||
+           RPBowRemoteIsHoldDown(pCtrl) || RPBowRemoteIsHoldLeft(pCtrl) ||
+           RPBowRemoteIsHoldRight(pCtrl) || RPBowRemoteIsTrigger1Or2(pCtrl) ||
+           RPBowRemoteIsTriggerAimMode(pCtrl);
 }
 
 //! @}

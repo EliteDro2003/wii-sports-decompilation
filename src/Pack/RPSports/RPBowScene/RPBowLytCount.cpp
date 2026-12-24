@@ -60,7 +60,7 @@ void RPBowLytCount::Reset() {
 }
 
 inline void RPBowLytCount::CalcState(const SceneContext* pContext) {
-    int playerIdx = -pContext->mUnkC34;
+    int playerIdx = -pContext->skipAnm;
 
     if (mAnimationState == 0 || mAnimationState == 3) {
         if (mIsOpen) {
@@ -113,7 +113,7 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < 5; i++) {
         TrainingLifePane* pPane = &mAnmPanes[i];
         s32 anmVal = 1;
-        if (i == pContext->field_0xC40) {
+        if (i == pContext->usedBallNum) {
             anmVal = 0;
         }
 
@@ -130,7 +130,8 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int j = 0; j < 5; j++) {
         TrainingLifePane* pPane = &mAnmPanes[j];
-        s32 anmVal2 = (j < pContext->field_0xC40) ? 0 : (pContext->unkC60 % 4) + 1;
+        s32 anmVal2 =
+            (j < pContext->usedBallNum) ? 0 : (pContext->ballType % 4) + 1;
 
         if (pPane->activeIdx2 != anmVal2) {
             if (pPane->activeIdx2 >= 0) {
@@ -145,7 +146,7 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
 
     // The original reads a scale for the TV mode and never uses it.
     const f32* p = (const f32*)lbl_803CADA8[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD];
-    int type = pContext->mUnkC1C;
+    int type = pContext->isRightHand;
     nw4r::math::VEC2 v;
     v.x = p[type * 2];
     v.y = p[type * 2 + 1];
