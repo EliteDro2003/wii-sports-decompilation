@@ -43,7 +43,7 @@ public:
     enum EState {
         EState_Reset = 3, //!< After Reset
         EState_Back = 4,  //!< The animation of the back button has finished
-        EState_Wait = 5,  //!< Waiting for a button
+        EState_Wait = 5,  //!< Waiting for a button, or playing its animation
         EState_End = 6,   //!< The A button animation has finished
     };
 

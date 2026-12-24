@@ -463,7 +463,8 @@ void RPSportsLytSkillGraph::Draw() {
     if (!IsHidden()) {
         mpLayout->draw();
 
-        // Area for the lines. The reason for the small offsets is unknown
+        // Area for the lines. With the small offsets, level 1000 is on the PRO
+        // line of the layout (P_proLine_00)
         u8 alpha = mpScenePane->GetGlbAlpha();
         nw4r::lyt::Pane* pLeftBottom = mpLeftBottomPane;
         nw4r::lyt::Pane* pRightBottom = mpRightBottomPane;
@@ -547,7 +548,7 @@ void RPSportsLytSkillGraph::Draw() {
 
 /**
  * @brief Starts the timers for the pro marks that change
- * @details The marks change one after the other, from the best player down.
+ * @details The marks change one after the other, in the order of the ranks.
  */
 inline void RPSportsLytSkillGraph::StartProChange() {
     int delay = PRO_CHANGE_DELAY;
@@ -726,8 +727,8 @@ void RPSportsLytSkillGraph::OnDecide(RPSportsLytButton* /* pButton */) {}
 
 /**
  * @brief Sorts the ranks of the players by skill level
- * @details One call does not always finish the order with 3 or 4 players. Calc
- * repeats it in each frame.
+ * @details With 4 players, the first call does not always finish the order.
+ * Calc repeats it in each frame.
  */
 void RPSportsLytSkillGraph::SortRank() {
     int i = mPlayerNum - 1;

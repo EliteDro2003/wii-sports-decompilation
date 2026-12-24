@@ -96,7 +96,7 @@ public:
     };
 
     enum EPane {
-        EPane_Root,    //!< "T_titleRoot_00", the whole prompt
+        EPane_Root,    //!< "T_titleRoot_00", the whole layout
         EPane_PushAB,  //!< "N_pushAB_00", the text
         EPane_AButton, //!< "N_AButton_00"
         EPane_BButton, //!< "N_BButton_00"

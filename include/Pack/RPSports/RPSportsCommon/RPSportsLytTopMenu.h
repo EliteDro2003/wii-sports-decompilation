@@ -58,7 +58,7 @@ public:
 
     enum EState {
         EState_In,     //!< The menu appears
-        EState_Active, //!< The player can select a button
+        EState_Active, //!< Selecting a button, or playing its animation
         EState_End,    //!< A button was pressed and its animation has ended
     };
 
@@ -149,7 +149,7 @@ private:
     int mSelect;                          // at 0xD0, selected button, or -1
     bool mIsPointerValid;                 // at 0xD4, never read
     bool mIsKeyMode;                      // at 0xD5, D-pad in use
-    bool mIsCursorSe;                     // at 0xD6, off for the first button
+    bool mIsCursorSe;                     // at 0xD6, off until PlayCursorSe
     int mFrameDelay;                      // at 0xD8, until the frame opens
     nw4r::lyt::Pane* mpTargetPane;        // at 0xDC, for mFrameCursor
     EGG::Vector2f mPointerPos;            // at 0xE0

@@ -172,7 +172,8 @@ private:
 
     //! Frames before the first pro mark changes, and between two of them
     static const int PRO_CHANGE_DELAY = 60;
-    //! Frames before the buttons appear, after the last change
+    //! Frames before the buttons appear, after the window has opened and the
+    //! last mark has changed
     static const int BUTTON_DELAY = 60;
 
 private:
