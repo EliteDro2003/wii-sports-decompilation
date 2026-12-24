@@ -19,10 +19,10 @@ Worktrees are kept between runs so builds stay incremental. Each one gets the
 disc through a junction (sys) and a hard link (ISO), like setup_worktree.ps1.
 """
 
-import glob
 import argparse
 import csv
 import datetime
+import glob
 import json
 import os
 import shutil
