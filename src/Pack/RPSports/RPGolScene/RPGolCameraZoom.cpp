@@ -89,7 +89,7 @@ void RPGolCameraZoom::Calc() {
     // How far the highest point of the shot is above the screen
     mpViewClipper->SetFrustum(RPGolDrawManager::GetInstance()->GetMainScreen(),
                               0.95f);
-    f32 topDist = mpViewClipper->TestPlane1(
+    f32 topDist = mpViewClipper->GetTopDistance(
         mpCamera->GetViewMtx(), pBall->mHighestPos, RPGolBall::GetRadius());
 
     // Sink slowly

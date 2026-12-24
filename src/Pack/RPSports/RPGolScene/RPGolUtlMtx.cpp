@@ -5,6 +5,11 @@
 
 const RPGolDir RPGolUtlMtx::IDENTITY(RPGolVec3(1.0f, 1.0f, 1.0f));
 
+/**
+ * @brief Makes the X and Y axes from the Z axis
+ * @details X is level, and Y points up. If Z rises or falls by 45 degrees or
+ * more, Y has no X component instead.
+ */
 void RPGolUtlMtx::MakeFromZ(RPGolDir* pDir) {
     f32 y = pDir->z.y > 0.0f ? pDir->z.y : -pDir->z.y;
     if (1.4142135f * y < 1.0f) {
@@ -18,12 +23,20 @@ void RPGolUtlMtx::MakeFromZ(RPGolDir* pDir) {
     }
 }
 
+/**
+ * @brief Makes the axes unit length and normal to each other again
+ * @details Y keeps its direction and its length, so it must have unit length.
+ */
 void RPGolUtlMtx::Normalize(RPGolDir* pDir) {
     nw4r::math::VEC3Cross(&pDir->x, &pDir->y, &pDir->z);
     RPGolUtlVec::Normalize(pDir->x, &pDir->x);
     nw4r::math::VEC3Cross(&pDir->z, &pDir->x, &pDir->y);
 }
 
+/**
+ * @brief Gets the rotation that turns orientation B into orientation A
+ * @details This is A times the transpose of B.
+ */
 void RPGolUtlMtx::MultTranspose(RPGolDir* pOut, const RPGolDir& rA,
                                 const RPGolDir& rB) {
     pOut->x.Set(rB.x.x * rA.x.x + rB.y.x * rA.y.x + rB.z.x * rA.z.x,
@@ -37,6 +50,9 @@ void RPGolUtlMtx::MultTranspose(RPGolDir* pOut, const RPGolDir& rA,
                 rB.x.z * rA.x.z + rB.y.z * rA.y.z + rB.z.z * rA.z.z);
 }
 
+/**
+ * @brief Makes an upright orientation that faces a direction on the ground
+ */
 void RPGolUtlMtx::FromDirXZ(RPGolDir* pOut, const RPGolVec2& rDir) {
     f32 nx, x, y;
     x = rDir.x;
@@ -47,6 +63,9 @@ void RPGolUtlMtx::FromDirXZ(RPGolDir* pOut, const RPGolVec2& rDir) {
     pOut->y.Set(0.0f, 1.0f, 0.0f);
 }
 
+/**
+ * @brief Makes an orientation that faces a direction
+ */
 void RPGolUtlMtx::FromDir(RPGolDir* pOut, const RPGolVec3& rDir) {
     pOut->z.x = rDir.x;
     pOut->z.y = rDir.y;
@@ -54,11 +73,22 @@ void RPGolUtlMtx::FromDir(RPGolDir* pOut, const RPGolVec3& rDir) {
     MakeFromZ(pOut);
 }
 
+/**
+ * @brief Makes an orientation that faces a direction on the ground, raised
+ * by an angle
+ *
+ * @param rad Angle, in radians
+ */
 void RPGolUtlMtx::FromDirXZ(RPGolDir* pOut, const RPGolVec2& rDir, f32 rad) {
     RPGolMath::MakeDir(rDir, &pOut->z, rad);
     MakeFromZ(pOut);
 }
 
+/**
+ * @brief Makes a rotation around the X axis
+ *
+ * @param rad Angle, in radians
+ */
 void RPGolUtlMtx::FromRotX(RPGolDir* pOut, f32 rad) {
     f32 sin, cos;
     nw4r::math::SinCosRad(&sin, &cos, rad);
@@ -67,6 +97,11 @@ void RPGolUtlMtx::FromRotX(RPGolDir* pOut, f32 rad) {
     pOut->z.Set(0.0f, -sin, cos);
 }
 
+/**
+ * @brief Makes a rotation around the Y axis
+ *
+ * @param rad Angle, in radians
+ */
 void RPGolUtlMtx::FromRotY(RPGolDir* pOut, f32 rad) {
     f32 sin, cos;
     nw4r::math::SinCosRad(&sin, &cos, rad);
@@ -75,6 +110,10 @@ void RPGolUtlMtx::FromRotY(RPGolDir* pOut, f32 rad) {
     pOut->z.Set(sin, 0.0f, cos);
 }
 
+/**
+ * @brief Makes an orientation that faces a direction and keeps close to an
+ * up vector
+ */
 void RPGolUtlMtx::FromDirUp(RPGolDir* pOut, const RPGolVec3& rDir,
                             const RPGolVec3& rUp) {
     pOut->z.x = rDir.x;
@@ -85,6 +124,10 @@ void RPGolUtlMtx::FromDirUp(RPGolDir* pOut, const RPGolVec3& rDir,
     nw4r::math::VEC3Cross(&pOut->y, &pOut->z, &pOut->x);
 }
 
+/**
+ * @brief Makes an orientation that keeps its up vector and faces a
+ * direction as closely as it can
+ */
 void RPGolUtlMtx::FromUpDir(RPGolDir* pOut, const RPGolVec3& rUp,
                             const RPGolVec3& rDir) {
     pOut->y.x = rUp.x;
@@ -97,6 +140,10 @@ void RPGolUtlMtx::FromUpDir(RPGolDir* pOut, const RPGolVec3& rUp,
     nw4r::math::VEC3Cross(&pOut->x, &pOut->y, &pOut->z);
 }
 
+/**
+ * @brief Makes the matrix that turns world space into the space of an
+ * orientation at a position
+ */
 void RPGolUtlMtx::MakeInvMtx(RPGolDir& rDir, const RPGolVec3& rPos,
                              nw4r::math::MTX34* pOut) {
     pOut->_00 = rDir.x.x;
@@ -122,6 +169,11 @@ static inline f32 MultRow(const RPGolVec3& rRow, const nw4r::math::MTX34& rMtx,
            rRow.z * rMtx.m[2][col];
 }
 
+/**
+ * @brief Applies a rotation in the local space of an orientation (dir * mtx)
+ *
+ * @param rMtx Rotation. Its translation is not used
+ */
 void RPGolUtlMtx::Rotate(RPGolDir* pDir, const nw4r::math::MTX34& rMtx) {
     RPGolDir dir;
     dir.x.Set(pDir->x.x, pDir->y.x, pDir->z.x);
@@ -135,6 +187,9 @@ void RPGolUtlMtx::Rotate(RPGolDir* pDir, const nw4r::math::MTX34& rMtx) {
                 MultRow(dir.z, rMtx, 2));
 }
 
+/**
+ * @brief Converts an orientation to a quaternion
+ */
 void RPGolUtlMtx::ToQuat(const RPGolDir& rDir, nw4r::math::QUAT* pOut) {
     nw4r::math::MTX34 mtx(rDir.x.x, rDir.y.x, rDir.z.x, 0.0f,
                           rDir.x.y, rDir.y.y, rDir.z.y, 0.0f,
@@ -142,6 +197,9 @@ void RPGolUtlMtx::ToQuat(const RPGolDir& rDir, nw4r::math::QUAT* pOut) {
     nw4r::math::MTX34ToQUAT(pOut, &mtx);
 }
 
+/**
+ * @brief Converts a quaternion to an orientation
+ */
 void RPGolUtlMtx::FromQuat(RPGolDir* pOut, const nw4r::math::QUAT& rQuat) {
     nw4r::math::MTX34 mtx;
     nw4r::math::QUATToMTX34(&mtx, &rQuat);
