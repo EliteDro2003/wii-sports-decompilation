@@ -19,10 +19,19 @@ class RPSysMessage;
 // guesses.
 
 /**
- * @brief Owner of every golf layout
+ * @brief Owner of the layouts that are shown during a game of Golf
+ * @details A singleton of RPGolMain. The sequences open and close the layouts
+ * with Show, and write the values to show into the shared RPGolLayoutArg
+ * (GetArg). Each entry has two flags:
+ * - isOpen: the wish of the game. The layout plays its in or out animation.
+ * - isActive: the layout is updated and drawn. It stays set after isOpen is
+ *   cleared, until the layout has closed.
+ *
+ * RPGolDrawManager also asks for the panes that hold the map and the wind.
  */
 class RPGolLayoutManager {
 public:
+    //! Layouts, in the order in which they are updated and drawn
     enum ELayout {
         ELayout_PlayerChange,
         ELayout_PlayerRecord,
@@ -50,32 +59,13 @@ public:
 
     void LoadResource(EGG::Archive* pLocalArchive, EGG::Archive* pStaticArchive,
                       RPSysMessage* pMessage);
-    /**
-     * @brief Creates the layouts
-     *
-     * @param view View that draws the layouts
-     * @param unk5 Not used
-     * @param unkC4 Not used
-     * @param unkC8 Not used
-     * @param frontView View that draws the parts over the map
-     * @param effectView View that draws the effects of the layouts
-     */
     void Create(u8 view, u8 unk5, int unkC4, int unkC8, u8 frontView,
-                int effectView);
+                int effectScene);
     void Reset();
     void Calc();
     void UserDraw(u8 view, int pass);
 
-    /**
-     * @brief Shows or hides a layout
-     */
     void Show(int layout, bool show);
-    /**
-     * @brief Tests whether a layout has finished, and closes the pop-ups that
-     * have
-     *
-     * @param layout Layout, or -1 for the last one shown
-     */
     bool IsFinished(int layout);
 
     RPGolLayoutArg* GetArg() {
@@ -83,7 +73,7 @@ public:
     }
 
     /**
-     * @name Panes that hold the map and the small view
+     * @name Panes that hold the map and the small view with the wind
      */
     /**@{*/
     int GetSmallWidth() const;
@@ -96,11 +86,12 @@ private:
     //! Layout and its state
     struct Entry {
         RPSportsLayoutBase* pLayout; // at 0x0
-        bool isOpen;                 // at 0x4
-        bool isActive;               // at 0x5
-        int timer;                   // at 0x8
+        bool isOpen;                 // at 0x4, whether it should be open
+        bool isActive;               // at 0x5, whether it is updated and drawn
+        int timer;                   // at 0x8, updates since it became active
     };
 
+    //! Archives of the layouts
     enum EAccessor {
         EAccessor_Golf,
         EAccessor_PlayerIntro,
@@ -112,15 +103,15 @@ private:
     RPGolLayoutManager();
     virtual ~RPGolLayoutManager(); // at 0x8
 
-    u8 mView;                                     // at 0x4
-    u8 unk5;                                      // at 0x5
-    u8 mFrontView;                                // at 0x6
-    Entry mEntries[ELayout_Max];                  // at 0x8
+    u8 mView;                                        // at 0x4
+    u8 unk5;                                         // at 0x5, never read
+    u8 mFrontView;                                   // at 0x6
+    Entry mEntries[ELayout_Max];                     // at 0x8
     RPSysLytResAccessor* mpAccessors[EAccessor_Max]; // at 0xB0
-    RPGolLayoutArg* mpArg;                        // at 0xBC
-    int mCurrent;                                 // at 0xC0
-    int unkC4;                                    // at 0xC4
-    int unkC8;                                    // at 0xC8
+    RPGolLayoutArg* mpArg;                           // at 0xBC
+    int mCurrent; // at 0xC0, layout that was opened last, or -1
+    int unkC4;    // at 0xC4, never read
+    int unkC8;    // at 0xC8, never read
 
     static RPGolLayoutManager* spInstance;
 };

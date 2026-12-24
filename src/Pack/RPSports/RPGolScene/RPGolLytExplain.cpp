@@ -2,6 +2,9 @@
 
 #include <Pack/RPSports/RPGolScene/RPGolLayoutArg.h>
 
+/**
+ * @brief Creates the layout, and the animations for both hands
+ */
 void RPGolLytExplain::Init(RPSysLytResAccessor* pAccessor,
                            RPSysMessage* /* pMessage */) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "glfExplanation_00.brlyt");
@@ -31,6 +34,9 @@ void RPGolLytExplain::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Hides the layout at once
+ */
 void RPGolLytExplain::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
@@ -41,9 +47,15 @@ void RPGolLytExplain::Reset() {
     }
 }
 
+/**
+ * @brief Opens, closes and updates the pictures
+ *
+ * @param pBaseArg The RPGolLayoutArg of the layout manager
+ */
 void RPGolLytExplain::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = static_cast<const RPGolLayoutArg*>(pBaseArg);
 
+    // Open
     if (mState == EState_Closed || mState == EState_Out) {
         if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
@@ -62,11 +74,14 @@ void RPGolLytExplain::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Close
     if (mState == EState_In || mState == EState_Wait) {
         if (!mIsOpen) {
             for (int i = 0; i < ITEM_MAX; i++) {
                 Item* pItem = &mItems[i];
 
+                // Binding also reaches the child panes. So the out animation is
+                // taken off the picture, which keeps its own animation
                 if (pItem->anm != -1) {
                     RPSysLayout::unbindAnmObjToPane(
                         pItem->pAnms[EAnm_ExpSwing + pItem->anm],
@@ -90,6 +105,7 @@ void RPGolLytExplain::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Wait for the end of the in or out animation
     if (mState == EState_In) {
         if (mItems[0].pAnms[EAnm_In]->isFinished()) {
             mState = EState_Wait;
@@ -105,6 +121,7 @@ void RPGolLytExplain::Calc(const RPSportsLayoutArg* pBaseArg) {
     for (int i = 0; i < ITEM_MAX; i++) {
         Item* pItem = &mItems[i];
 
+        // Change the animation of the picture
         if (pItem->anm != pArg->mExplainAnm) {
             for (int j = EAnm_ExpSwing; j < EAnm_Max; j++) {
                 RPSysLayout::unbindAnmObjToPane(pItem->pAnms[j],
@@ -117,6 +134,7 @@ void RPGolLytExplain::Calc(const RPSportsLayoutArg* pBaseArg) {
             pItem->anm = pArg->mExplainAnm;
         }
 
+        // Show the picture for the hand of the player
         if (i == pArg->mSide) {
             pItem->pRoot->SetVisible(true);
         } else {

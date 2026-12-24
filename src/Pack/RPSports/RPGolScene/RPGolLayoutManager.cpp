@@ -12,20 +12,25 @@
 
 #include <cstring>
 
-// Mounts an archive by name (in RPUtility, no header yet)
+// Mounts an archive that lies inside another archive (in RPUtility, no header
+// yet)
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
-// Whether the shared scorecard is for Golf (1) or Bowling (0). It belongs to
-// RPSportsLytBwgGlfScorecard.
+// Sport for the layouts that Golf and Bowling share: 0 is Bowling, 1 is Golf.
+// It is defined in RPSportsLytPlayerChange.cpp.
 extern "C" s32 lbl_804BF6E8;
+
+//! Size of the pane of the small view at a scale of 1
+static const f32 SMALL_WIDTH = 80.0f;
+static const f32 SMALL_HEIGHT = 64.0f;
 
 RPGolLayoutManager* RPGolLayoutManager::spInstance;
 
 /**
- * @brief Scales the size of a pane (guessed: the load order of the operands
- * needs an inline function)
+ * @brief Scales the size of a pane
  */
+// MATCH: The order in which the two values are loaded needs an inline function.
 static inline f32 ScaleSize(f32 scale, f32 size) {
     return scale * size;
 }
@@ -46,8 +51,18 @@ RPGolLayoutManager::RPGolLayoutManager() {
 
 RPGolLayoutManager::~RPGolLayoutManager() {}
 
+/**
+ * @brief Creates the layouts and the accessors for their archives
+ *
+ * @param view View that draws the layouts
+ * @param a5 Not used
+ * @param aC4 Not used
+ * @param aC8 Not used
+ * @param frontView View that draws the parts over the map and the wind arrow
+ * @param effectScene Draw scene for the effects of the layouts
+ */
 void RPGolLayoutManager::Create(u8 view, u8 a5, int aC4, int aC8, u8 frontView,
-                                int effectView) {
+                                int effectScene) {
     unkC4 = aC4;
     unkC8 = aC8;
     mView = view;
@@ -78,10 +93,17 @@ void RPGolLayoutManager::Create(u8 view, u8 a5, int aC4, int aC8, u8 frontView,
 
     for (int i = 0; i < ELayout_Max; i++) {
         mEntries[i].pLayout->Configure();
-        mEntries[i].pLayout->SetEffectScene(effectView);
+        mEntries[i].pLayout->SetEffectScene(effectScene);
     }
 }
 
+/**
+ * @brief Mounts the layout archives and builds each layout from its archive
+ *
+ * @param pLocalArchive Archive with the layouts of Golf and the scorecard
+ * @param pStaticArchive Archive with the player introduction
+ * @param pMessage Texts of the sports
+ */
 void RPGolLayoutManager::LoadResource(EGG::Archive* pLocalArchive,
                                       EGG::Archive* pStaticArchive,
                                       RPSysMessage* pMessage) {
@@ -104,6 +126,9 @@ void RPGolLayoutManager::LoadResource(EGG::Archive* pLocalArchive,
     }
 }
 
+/**
+ * @brief Hides all layouts at once
+ */
 void RPGolLayoutManager::Reset() {
     for (int i = 0; i < ELayout_Max; i++) {
         mEntries[i].pLayout->Reset();
@@ -115,6 +140,11 @@ void RPGolLayoutManager::Reset() {
     mCurrent = -1;
 }
 
+/**
+ * @brief Updates the active layouts, and drops those that have closed
+ * @details It also opens and closes the two layouts that follow another one:
+ * the shot number and the scorecard of the holes.
+ */
 void RPGolLayoutManager::Calc() {
     if (mpArg == NULL) {
         return;
@@ -137,7 +167,7 @@ void RPGolLayoutManager::Calc() {
         }
     }
 
-    // The shot number goes with the player change
+    // The shot number goes with the player change, and closes at the same time
     Show(ELayout_ShotNumber, mEntries[ELayout_PlayerChange].isActive);
     if (mEntries[ELayout_PlayerChange].isActive &&
         static_cast<RPSportsLytPlayerChange*>(
@@ -156,8 +186,16 @@ void RPGolLayoutManager::Calc() {
     }
 }
 
+/**
+ * @brief Draws the active layouts
+ * @details A layout that has not been updated yet is left out. The front view
+ * gets the parts that have to be over the map and the wind arrow.
+ *
+ * @param view View that is drawn now
+ * @param pass Draw pass of the view (RPGrpRenderer)
+ */
 void RPGolLayoutManager::UserDraw(u8 view, int pass) {
-    if (view == mView && pass == 5) {
+    if (view == mView && pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
         for (int i = 0; i < ELayout_Max; i++) {
             Entry* pEntry = &mEntries[i];
 
@@ -168,7 +206,7 @@ void RPGolLayoutManager::UserDraw(u8 view, int pass) {
         }
     }
 
-    if (view == mFrontView && pass == 5) {
+    if (view == mFrontView && pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
         for (int i = 0; i < ELayout_Max; i++) {
             Entry* pEntry = &mEntries[i];
 
@@ -178,7 +216,8 @@ void RPGolLayoutManager::UserDraw(u8 view, int pass) {
         }
     }
 
-    if (view == mFrontView && pass == 5) {
+    if (view == mFrontView && pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
+        // Frame of the map and texts of the wind
         RPGolLytShotInfo* pShotInfo =
             static_cast<RPGolLytShotInfo*>(mEntries[ELayout_ShotInfo].pLayout);
         if (mEntries[ELayout_ShotInfo].isActive &&
@@ -188,6 +227,9 @@ void RPGolLayoutManager::UserDraw(u8 view, int pass) {
     }
 }
 
+/**
+ * @brief Opens or closes a layout
+ */
 void RPGolLayoutManager::Show(int layout, bool show) {
     mEntries[layout].isOpen = show;
 
@@ -197,6 +239,15 @@ void RPGolLayoutManager::Show(int layout, bool show) {
     }
 }
 
+/**
+ * @brief Tests whether a layout has finished
+ * @details Some layouts close by themselves. This also drops such a layout as
+ * soon as it has closed. It has to be called each frame for that, because the
+ * next Calc would open the layout again.
+ *
+ * @param layout Layout, or -1 for the one that was opened last
+ * @return Whether the layout is not active, or this call dropped any layout
+ */
 bool RPGolLayoutManager::IsFinished(int layout) {
     // Layouts that close by themselves
     const int popups[6] = {ELayout_PlayerChange, ELayout_HoleOutText,
@@ -222,6 +273,10 @@ bool RPGolLayoutManager::IsFinished(int layout) {
     return !mEntries[mCurrent].isActive;
 }
 
+/**
+ * @brief Gets the position of the map on the screen
+ * @details The place depends on the side of the player's hand.
+ */
 nw4r::math::VEC2 RPGolLayoutManager::GetMapPos() const {
     if (mEntries[ELayout_ShotInfo].timer == 0) {
         // Off the screen
@@ -234,6 +289,9 @@ nw4r::math::VEC2 RPGolLayoutManager::GetMapPos() const {
     return nw4r::math::VEC2(mtx._03, mtx._13);
 }
 
+/**
+ * @brief Gets the position of the small view on the screen
+ */
 nw4r::math::VEC2 RPGolLayoutManager::GetSmallPos() const {
     if (mEntries[ELayout_ShotInfo].timer == 0) {
         // Off the screen
@@ -246,12 +304,15 @@ nw4r::math::VEC2 RPGolLayoutManager::GetSmallPos() const {
     return nw4r::math::VEC2(mtx._03, mtx._13);
 }
 
+/**
+ * @brief Gets the width of the small view, at least 1
+ */
 int RPGolLayoutManager::GetSmallWidth() const {
     nw4r::math::MTX34 mtx = nw4r::math::MTX34(
         static_cast<RPGolLytShotInfo*>(mEntries[ELayout_ShotInfo].pLayout)
             ->GetWindMtx());
 
-    int width = ScaleSize(mtx._00, 80.0f);
+    int width = ScaleSize(mtx._00, SMALL_WIDTH);
     if (width <= 0) {
         width = 1;
     }
@@ -264,5 +325,5 @@ int RPGolLayoutManager::GetSmallHeight() const {
         static_cast<RPGolLytShotInfo*>(mEntries[ELayout_ShotInfo].pLayout)
             ->GetWindMtx());
 
-    return ScaleSize(mtx._11, 64.0f);
+    return ScaleSize(mtx._11, SMALL_HEIGHT);
 }
