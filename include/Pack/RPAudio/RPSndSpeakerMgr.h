@@ -12,100 +12,36 @@
 //! @{
 
 /**
- * @brief Remote speaker manager
+ * @brief Turns the speakers of the Wii Remotes on and off, and sends sounds to
+ * them
+ *
+ * RPSysSystem creates the instance. RPSndAudioMgr updates it, connects the
+ * speakers for each scene and disconnects them for the home button menu.
+ * Remotes that connect or disconnect in between go through a task queue: calc
+ * runs one task at a time.
  */
 class RPSndSpeakerMgr : public EGG::Disposer {
     RP_SINGLETON_DECL_EX(RPSndSpeakerMgr);
 
 public:
-    /**
-     * @brief Resets the state of each remote speaker
-     */
     void reset();
-
-    /**
-     * @brief Updates the state of each remote speaker
-     */
     void calc();
-
-    /**
-     * @brief Finalizes the state of each remote speaker
-     */
     void exit();
 
-    /**
-     * @brief Fetches the latest WPAD master volume
-     */
     void updateMasterVolume();
 
-    /**
-     * @brief Toggles enabling output of the specified remote speaker
-     *
-     * @param chan Remote speaker channel
-     * @param enable Whether to enable the speaker output
-     * @return Previous enable status
-     */
     bool setEnableSw(s32 chan, bool enable);
 
-    /**
-     * @brief Configures the main and remote output volumes of the specified
-     * sound handle
-     *
-     * @param pHandle Sound handle
-     * @param playerFlag Player output line flags
-     * @param mainOut Main output volume
-     * @param remoteOut Remote output volume
-     * @param muteOut Main output volume when the remote speaker is muted
-     */
     void setRemoteSend(nw4r::snd::SoundHandle* pHandle, u32 playerFlag,
                        f32 mainOut, f32 remoteOut, f32 muteOut);
 
-    /**
-     * @brief Callback for new remote connections
-     *
-     * @param chan Remote channel
-     * @param result WPAD library result
-     */
     static void setSpeakerOnCallback(s32 chan, s32 result);
-
-    /**
-     * @brief Callback for remote disconnections
-     *
-     * @param chan Remote channel
-     * @param result WPAD library result
-     */
     static void setSpeakerOffCallback(s32 chan, s32 result);
-
-    /**
-     * @brief Callback for initializing remote speaker connections
-     *
-     * @param chan Remote channel
-     * @param result WPAD library result
-     */
     static void setSpeakerSetupCallback(s32 chan, s32 result);
-
-    /**
-     * @brief Callback for finalizing remote speaker connections
-     *
-     * @param chan Remote channel
-     * @param result WPAD library result
-     */
     static void setSpeakerShutdownCallback(s32 chan, s32 result);
 
-    /**
-     * @brief Attempts to connect to all remote speakers
-     */
     void connectAll();
-
-    /**
-     * @brief Attempts to disconnect from all remote speakers
-     */
     void disconnectAll();
-
-    /**
-     * @brief Tests whether the manager has no connections and is in an idle
-     * state
-     */
     bool isDisconnectAllFinished();
 
 private:
@@ -113,11 +49,12 @@ private:
      * @brief Speaker connection task
      */
     struct ConnectTask {
-        //! Whether to turn the speakers on
+        //! Whether to turn the speaker on or off
         bool on; // at 0x0
-        //! Whether this command has finished
+        //! Whether the speaker has answered. The callbacks and isTaskFinished
+        //! index the queue by remote channel for this member, not by task.
         bool finish; // at 0x1
-        //! Time-out threshold
+        //! Frames left until the manager gives up on this task
         u16 timeOut; // at 0x2
         //! Remote channel index
         s32 chan; // at 0x4
@@ -125,75 +62,58 @@ private:
 
     //! Task queue size
     static const int QUEUE_SIZE = 20;
-    //! Task time-out threshold
+    //! Time that a task may take (in frames)
     static const int TIMEOUT = 180;
 
 private:
-    /**
-     * @brief Converts player-indexed bitflags to remote channel output flags
-     *
-     * @param playerFlag Player flags
-     * @return Remote channel output line flags
-     */
     u32 changeBitPlayerToChannel(u32 playerFlag);
 
-    /**
-     * @brief Requests a change in the specified remote speaker's state
-     *
-     * @param chan Remote speaker channel
-     * @param on Whether to turn the speaker on
-     */
     static void setSpeakerSw(s32 chan, bool on);
-
-    /**
-     * @brief Processes the specified remote speaker connection
-     *
-     * @param chan Remote speaker channel
-     * @param on Whether to turn the speaker on
-     */
     void taskSpeakerSw(s32 chan, bool on);
-
-    /**
-     * @brief Tests whether the specified connection task has completed
-     *
-     * @param chan Remote speaker channel
-     */
     static bool isTaskFinished(s32 chan);
 
 private:
-    s32 unk14;
-    u8 unk18;
+    //! 1 mutes the remote speakers in setRemoteSend. Nothing sets it. The name
+    //! is a guess.
+    s32 mMuteRemote; // at 0x14
+    u8 unk18;        // not used
 
-    //! Whether a connect task is currently ongoing
+    //! Whether the current task is in progress
     bool mIsBusy; // at 0x19
-    //! Whether all speakers have been disconnected
+    //! Whether the speakers are disconnected on purpose (disconnectAll)
     bool mIsDisconnected; // at 0x1A
 
-    //! Master speaker volume
+    //! Speaker volume of the console settings (0: speakers off)
     u8 mMasterVolume; // at 0x1B
 
+    //! Cleared when the output of the speaker stops. Nothing raises it, so its
+    //! meaning is unknown.
     u32 unk1C[RP_MAX_CONTROLLERS];
+    //! The output cannot be enabled while this is not zero. Nothing raises it.
     u32 unk2C[RP_MAX_CONTROLLERS];
+    //! Highest value of unk1C so far
     u32 unk3C[RP_MAX_CONTROLLERS];
+    //! Cleared with unk1C, but not read
     u32 unk4C[RP_MAX_CONTROLLERS];
 
     //! Whether each speaker has been initialized
     bool mIsSpeakerSetUp[RP_MAX_CONTROLLERS]; // at 0x5C
-    //! Whether each speaker is currently turned on
+    //! Whether each remote is connected, noted while the speakers are
+    //! disconnected on purpose. disconnectAll sets all of them. Not read.
     bool mIsSpeakerOn[RP_MAX_CONTROLLERS]; // at 0x60
-    //! Whether each speaker has audio output enabled
+    //! Whether the output of each speaker was enabled at the last calc
     bool mIsEnabledOutput[RP_MAX_CONTROLLERS]; // at 0x64
 
-    u8 unk68[RP_MAX_CONTROLLERS];
+    u8 unk68[RP_MAX_CONTROLLERS]; // not used
 
-    //! Speaker connection task queue
+    //! Speaker connection tasks (ring buffer)
     ConnectTask mTaskQueue[QUEUE_SIZE]; // at 0x6C
-    //! Number of finished tasks
+    //! Index of the current task, or of the next one when idle
     u32 mTaskFinishCount; // at 0x10C
-    //! Number of requested tasks
+    //! Index at which the next request goes into the queue
     u32 mTaskRequestCount; // at 0x110
 
-    u32 unk114; // at 0x114
+    u32 unk114; // not used
 };
 
 //! @}
