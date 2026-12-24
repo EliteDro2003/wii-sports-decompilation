@@ -122,7 +122,7 @@ int RPTnsRuleBase::GetOpponent(int player) const {
 }
 
 /**
- * @brief Shows below a ball why it was lost
+ * @brief Points at the bottom of a ball and shows why it was lost
  *
  * @param pBall Ball
  * @param message Message, see RPTnsMiss2D::EMessage

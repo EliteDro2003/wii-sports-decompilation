@@ -45,8 +45,10 @@ public:
      */
     struct Target {
         nw4r::math::VEC3 pos; // at 0x0, the height is the one of the ball
-        f32 time;             // at 0xC, RPTnsBall::mStep when the ball is here
-        int side;             // at 0x10, RPTnsPlayer::ESide or cNoSide
+        // Ball steps from the calculation of the path until the ball is here.
+        // It is compared with RPTnsBall::mStep, which counts from the hit
+        f32 time; // at 0xC
+        int side; // at 0x10, RPTnsPlayer::ESide or cNoSide
     };
 
 public:

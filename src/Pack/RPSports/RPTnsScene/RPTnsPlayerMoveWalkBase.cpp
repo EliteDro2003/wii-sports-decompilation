@@ -182,8 +182,9 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
 /**
  * @brief Tests whether the player takes a ball on the left side of the body
  *
- * @details Close to a side line the player stays on the side of the middle.
- * Everywhere else the side is the one that the ball is on.
+ * @details When the ball is 30 units or more from the middle of the court, the
+ * player stands between it and the middle. Everywhere else the side is the one
+ * that the ball is on.
  *
  * @param pPos Position of the ball, in the player's own half
  */
@@ -329,8 +330,10 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int isReal) {
         if (mWalkPos.z > limit) {
             mWalkPos.z = limit;
         }
-        // @bug This should limit mPos, like the test for the net above. mPos
-        // stays behind the limit until it follows mWalkPos there
+        // @bug This should limit mPos, like the test for the net above. When
+        // the partner runs to the net, mPos stays behind the limit for a while.
+        // Until it gets there, mWalkPos can't go closer to the net than the
+        // limit
         if (mPos.z > limit) {
             mWalkPos.z = limit;
         }
@@ -381,9 +384,12 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int isReal) {
  * @brief Reacts to a surface that a part of the player touches
  *
  * @details The changes go into the ranges of this ball step, which
- * CalcCollision applies. The normal is on the court, but mStepVelocity is in
- * the player's own half. For a player at the far end, only their heights fit
- * together.
+ * CalcCollision applies.
+ *
+ * @bug The normal is on the court, but mStepVelocity is in the player's own
+ * half. For a player at the far end, X and Z have the wrong sign, so friction
+ * on the ground makes a step faster, not slower. It is too weak to notice: at
+ * most 1% of the speed into the ground.
  *
  * @param pNormal Normal of the surface, on the court
  * @param part What touches the surface, see EPart
@@ -737,7 +743,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
     }
 
     // A player without stamina steps at half the speed. If there was no new
-    // step, this slows down what is left of the last one
+    // step, this scales what is left of the last one
     f32 speed = (0.5f + 0.5f * unk48) * mpPlayer->mAbility.dashSpeed;
     mStepVelocity.x *= speed;
     mStepVelocity.z *= speed;

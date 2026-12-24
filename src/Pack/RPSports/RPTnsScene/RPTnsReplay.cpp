@@ -6,7 +6,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSystem.h>
 
-// 300 frames of up to 12 keys
+// 300 frames of up to 12 keys. One frame of the ring always stays free
 RPTnsReplay::RPTnsReplay()
     : RPUtlMotionRecorder(300, 12), mEndFrame(0.0f), mRemainFrame(0.0f) {}
 
@@ -97,7 +97,7 @@ void RPTnsReplay::ApplyKey(u16 id, Mtx mtx, u32 data) {
  * @brief Plays the end of the recording at half the speed
  *
  * @param hitNum Number of shots to go back. The replay starts 30 frames before
- * the last one of them
+ * the earliest one of them
  */
 void RPTnsReplay::Start(int hitNum) {
     SeekLast();

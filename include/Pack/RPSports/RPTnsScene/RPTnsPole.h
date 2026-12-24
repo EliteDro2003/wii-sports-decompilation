@@ -47,7 +47,7 @@ public:
      * @brief Result of CheckGoal
      */
     enum EGoal {
-        EGoal_None, //!< In front of the goal, or next to it
+        EGoal_None, //!< In front of the goal, next to it or above it
         EGoal_Hit,  //!< In the goal
         EGoal_Pass, //!< Too far behind the goal
     };

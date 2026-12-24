@@ -13,7 +13,7 @@
 /**
  * @brief Recorder for the replay of a point in a match
  *
- * @details RPTnsMain owns it. It keeps the last 300 frames, with up to 12
+ * @details RPTnsMain owns it. It keeps the last 299 frames, with up to 12
  * things that happened in each. The models keep their own poses for the same
  * frames (RPGrpModel::GetRecord). RPTnsRuleMatch starts the recording at the
  * toss, and RPTnsSequenceVs plays it.

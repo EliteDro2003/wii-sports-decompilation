@@ -97,7 +97,8 @@ public:
 public:
     int mState;          // at 0x4, see EState
     int mServerPosition; // at 0x8, 0 or 1, so it is also the team
-    // Half of the court that the server stands in: 0 right, 1 left
+    // Half of the court that the server stands in: 0 right, 1 left. Only a
+    // match changes it, the trainings keep 0
     int mServeSide;      // at 0xC
     int unk10;           // at 0x10, team that has to hit next
     int mIsCourtChanged; // at 0x14, the teams changed ends. Always 0

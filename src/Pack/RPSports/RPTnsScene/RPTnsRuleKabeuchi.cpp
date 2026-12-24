@@ -98,7 +98,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_In: {
-        // A bounce at the far end: the ball flew through a hole in the wall
+        // A bounce at the far end: the ball got past the wall
         if (mState == EState_Play && pBall->GetPos().z < 0.0f) {
             NotifyBallEvent(pBall, EEvent_End);
         }
@@ -110,8 +110,8 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             break;
         }
 
-        // Put the next targets closer to the middle again, and let the wall
-        // move the player back
+        // Put the next targets closer to the middle again. The wall sends a
+        // player who is close to it to a place 20 units away
         mState = EState_End;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
         RPTnsMain::GetInstance()->GetObjManager()->mpTarget->ReduceRange();
