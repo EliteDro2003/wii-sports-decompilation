@@ -46,7 +46,8 @@ static const u32 SE_REPLAY = 0x32;
 static const unsigned int BGM_RESULT = 0x41;
 //! Music of the last replay of a match
 static const unsigned int BGM_LAST_REPLAY = 0x43;
-//! Voice for "Deuce", from the second one of a game on
+//! Voice for "Deuce", from the second one of a match on. The first one is
+//! called "Forty all, deuce"
 static const unsigned int VOICE_DEUCE = 0x57;
 
 // MATCH: The functions are in reverse address order (-inline deferred).
@@ -152,8 +153,8 @@ void RPTnsSequenceVs::Serve::Calc() {
         }
     }
 
-    // The D-pad ends the wait of the name icons. The game never sets a wait
-    // time, so this changes nothing
+    // The D-pad and the stick of the Nunchuk end the wait of the name icons.
+    // The game never sets a wait time, so this changes nothing
     int i = RPTnsConfig::GetInstance()->GetPlayerNum();
     while (--i >= 0) {
         if (EGG::CoreControllerMgr::instance()
@@ -655,7 +656,7 @@ void RPTnsSequenceVs::Result::Calc() {
                 continue;
             }
 
-            // With two humans in a team, the skill of each can only rise: the
+            // With two humans in a team, the skill of each cannot fall: the
             // graph still has the old skill of this player
             f32 skill = pPlayer->mpData->mSkill;
             if (pPlayer->GetPartner()->mCtrlKind ==

@@ -40,9 +40,9 @@ void RPTnsBallPredict::Reset() {
  * @bug The steps of the points count from this call, but the receivers compare
  * them with RPTnsBall::mStep, which counts from the hit. That only fits when
  * this is called at the hit. RPTnsPlayer::UpdateBallPath also calls it for a
- * ball in flight, when the end of a human's swing changes the spin. The
- * receivers then expect the ball too early, by the steps since the hit. This
- * happens in normal play.
+ * ball in flight, when a human's swing ends after the hit and sets the spin.
+ * The receivers then expect the ball too early, by the steps since the hit.
+ * This happens in normal play.
  *
  * @param pBall Ball. It is back in its old state at the end
  * @param isFarEnd Whether the receiver is at the far end of the court. With the

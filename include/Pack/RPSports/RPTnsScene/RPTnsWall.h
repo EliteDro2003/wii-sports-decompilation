@@ -149,7 +149,7 @@ public:
     void* mpDisplayList;                  // at 0xC
     u32 mDisplayListSize;                 // at 0x10
     EGG::ResTIMG* mpTexture;              // at 0x14
-    BOOL mIsMovePlayer; // at 0x18, send a player who is close to a set place
+    BOOL mIsMovePlayer; // at 0x18, send a player near the wall to 20 units
 };
 
 //! @}

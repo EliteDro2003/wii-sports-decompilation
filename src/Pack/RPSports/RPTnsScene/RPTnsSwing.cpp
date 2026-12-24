@@ -276,8 +276,8 @@ void RPTnsSwing::Start(int type) {
  * @param min Smallest distance
  * @param max Largest distance
  * @param pitchRange Largest angle of the ball from the side of the racket, seen
- * from behind the player. With more than 90 degrees the area goes over to the
- * other side, above and below the center
+ * from behind the player. It must be 90 degrees or more. Above 90 the area goes
+ * over to the other side, above and below the center
  * @param angleRange Largest difference from the angle of the racket
  */
 BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
@@ -643,8 +643,8 @@ void RPTnsSwing::CalcReach(const nw4r::math::VEC3* pPos, f32* pPitch,
 /**
  * @brief Updates the position and the orientation of the racket
  *
- * @details In a swing, the pitch and the reach go to the values of the hit and
- * back again.
+ * @details In a swing, the reach goes to that of the hit and back again. The
+ * pitch normally stays, because FindHit also sets mPitch to that of the hit.
  */
 void RPTnsSwing::CalcRacket() {
     f32 pitch;
