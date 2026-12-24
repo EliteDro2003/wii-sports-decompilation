@@ -19,10 +19,9 @@
 
 #include <nw4r/ut.h>
 
-// NOTE: GetScore, GetTotal and ShowShotInfo are inlined everywhere and stripped.
-// The order of the constants shows where they were.
-//
-// The functions are written in reverse address order (-inline deferred).
+// NOTE: The functions are written in reverse address order (-inline deferred).
+// GetScore, GetTotal and ShowShotInfo are only inlined. The order of the
+// constants shows their places.
 
 static inline RPGolSequenceTarget* GetSequence() {
     return RPGolSequenceManager::GetInstance()->GetTarget();
@@ -44,7 +43,9 @@ static inline bool IsLayoutFinished(int layout) {
 }
 
 /**
- * @brief Tests whether the ball still moves, or has just left the course
+ * @brief Tests whether the ball still moves
+ * @details A lost ball (water, out of bounds) no longer counts as moving after
+ * one second.
  */
 static inline bool IsBallMoving() {
     RPGolBall* pBall = GetBall();
@@ -69,6 +70,9 @@ static inline int GetBallIcon(int score) {
                         : RPGolLayoutArg::EBall_Hit;
 }
 
+/**
+ * @brief Prepares the first shot, clears the results and selects the winds
+ */
 void RPGolSequenceTarget::Start::Calc() {
     BeginStep();
 
@@ -99,6 +103,10 @@ void RPGolSequenceTarget::Start::Calc() {
     }
 }
 
+/**
+ * @brief Shows the course with the demo camera, and then introduces the player
+ * @details The A Button skips the demo.
+ */
 void RPGolSequenceTarget::Intro::Calc() {
     BeginStep();
 
@@ -156,6 +164,9 @@ void RPGolSequenceTarget::FitnessStart::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mGameStart);
 }
 
+/**
+ * @brief Shows the "Start" caption
+ */
 void RPGolSequenceTarget::GameStart::Calc() {
     BeginStep();
 
@@ -173,6 +184,9 @@ void RPGolSequenceTarget::GameStart::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Lets the player shoot, and waits until the shot has its points
+ */
 void RPGolSequenceTarget::Shot::Calc() {
     BeginStep();
 
@@ -182,7 +196,7 @@ void RPGolSequenceTarget::Shot::Calc() {
         RPGolFieldManager::GetInstance()->SetWind(
             pSequence->mWindDirs[pSequence->mShotIndex],
             pSequence->mWindSpeeds[pSequence->mShotIndex]);
-        pSequence->mIsHit = false;
+        pSequence->mHasScored = false;
         GetSequence()->ShowShotInfo();
 
         RPGolFieldManager::GetInstance()->SetWindVisible(true);
@@ -197,6 +211,7 @@ void RPGolSequenceTarget::Shot::Calc() {
         RPGolSequenceManager::CalcGuide();
         GetSequence()->CalcWind();
     }
+    // Wait for the shot
     if (StepWhile(!GetBall()->IsMoving() || RPGolSequenceManager::IsGuideEnd(),
                   false)) {
         return;
@@ -206,6 +221,8 @@ void RPGolSequenceTarget::Shot::Calc() {
         RPGolSequenceManager::StartGuide(false);
         RPSndAudioMgr::GetInstance()->stopStream(5);
     }
+    // The first contact with a target or the ground gives the points, or the
+    // loss of the ball
     if (StepWhile(!GetSequence()->IsScored(), false)) {
         return;
     }
@@ -221,7 +238,8 @@ void RPGolSequenceTarget::Shot::Calc() {
 }
 
 /**
- * @brief Tests whether the pin of the last shot still falls on the target
+ * @brief Tests whether the pin that marks the shot still plays its animation
+ * @details A shot without points has no pin.
  */
 static inline bool IsTargetPinMoving() {
     RPGolSequenceTarget* pSequence = GetSequence();
@@ -232,6 +250,9 @@ static inline bool IsTargetPinMoving() {
                pSequence->mShotIndex) < 270;
 }
 
+/**
+ * @brief Shows the points of the shot, and waits for the pin and the ball
+ */
 void RPGolSequenceTarget::Result::Calc() {
     BeginStep();
 
@@ -245,6 +266,7 @@ void RPGolSequenceTarget::Result::Calc() {
         pLayout->Show(RPGolLayoutManager::ELayout_TargetPoint, true);
     }
 
+    // Sound of the pin that marks the shot
     if (IsStep()) {
         if (RPGolFieldManager::GetInstance()->GetTargetPinFrame(
                 GetSequence()->mShotIndex) == 100) {
@@ -272,6 +294,9 @@ void RPGolSequenceTarget::Result::Calc() {
     }
 }
 
+/**
+ * @brief Fades to the next shot
+ */
 void RPGolSequenceTarget::NextShot::Calc() {
     BeginStep();
 
@@ -301,6 +326,9 @@ void RPGolSequenceTarget::NextShot::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Shows the "Finish" caption, and ends the game with the total points
+ */
 void RPGolSequenceTarget::End::Calc() {
     BeginStep();
 
@@ -329,16 +357,21 @@ void RPGolSequenceTarget::End::Calc() {
     }
 }
 
+/**
+ * @brief Selects random winds for all shots
+ * @details The wind gets stronger: none for two shots, 1 to 5 for three, 6 to
+ * 10 for three and 11 to 15 for the last two.
+ */
 void RPGolSequenceTarget::SetupWinds() {
     bool used[8];
     for (int i = 0; i < 8; i++) {
         used[i] = false;
     }
 
-    // The first two shots have no wind
+    // Without wind, the direction does not matter
     mWindDirs[0] = mWindDirs[1] = 0;
 
-    // The others have all directions in a random order
+    // The other shots have all eight directions in a random order
     int usedNum = 0;
     for (int i = 0; i < 8; i++) {
         int n = RPUtlRandom::getU32(8 - usedNum);
@@ -366,6 +399,11 @@ void RPGolSequenceTarget::SetupWinds() {
     mWindSpeeds[9] = RPGolWind::GetRandomHigh();
 }
 
+/**
+ * @brief Gets the score for the fitness test, from 0 to 1000
+ * @details The points give up to 900. The other 100 are for few practice
+ * swings: each one costs 4.
+ */
 int RPGolSequenceTarget::GetScore() const {
     f32 total = GetTotal();
     int base = static_cast<int>(0.9f * total);
@@ -390,6 +428,10 @@ int RPGolSequenceTarget::GetTotal() const {
     return total;
 }
 
+/**
+ * @brief Shows the shot information with the results so far, and restarts the
+ * announcement of the wind (CalcWind)
+ */
 void RPGolSequenceTarget::ShowShotInfo() {
     RPGolLayoutManager::GetInstance()->Show(
         RPGolLayoutManager::ELayout_ShotInfo, true);
@@ -404,17 +446,25 @@ void RPGolSequenceTarget::ShowShotInfo() {
     }
 
     pArg->mIsWindChanged = false;
-    mWindTimer = 110;
-    unk12C = false;
+    mWindTimer = WIND_FRAME;
+    mHasShownWind = false;
 }
 
+/**
+ * @brief Sets the points of the shot, and marks its place on the target
+ * @details Only the first call in a shot counts.
+ *
+ * @param score Points. With 0 no pin marks the place
+ * @param rPos Position of the ball
+ * @param target Index of the target
+ */
 void RPGolSequenceTarget::SetScore(int score, const RPGolVec3& rPos,
                                    int target) {
-    if (mIsHit) {
+    if (mHasScored) {
         return;
     }
 
-    mIsHit = true;
+    mHasScored = true;
     mScores[mShotIndex] = score;
     if (score != 0) {
         RPGolFieldManager::GetInstance()->StartTargetPin(mShotIndex, rPos,
@@ -426,6 +476,11 @@ BOOL RPGolSequenceTarget::IsScored() const {
     return mScores[mShotIndex] != SCORE_NONE;
 }
 
+/**
+ * @brief Plays the sound of the first contact, by the points
+ * @details The sounds for 10 points have a 5 in their names, here and in
+ * PlayScoreFanfare.
+ */
 void RPGolSequenceTarget::PlayHitSe() {
     switch (mScores[mShotIndex]) {
     case 0:
@@ -455,6 +510,9 @@ void RPGolSequenceTarget::PlayHitSe() {
     }
 }
 
+/**
+ * @brief Plays the fanfare for the points
+ */
 void RPGolSequenceTarget::PlayScoreFanfare() {
     switch (mScores[mShotIndex]) {
     case 0:
@@ -484,22 +542,29 @@ void RPGolSequenceTarget::PlayScoreFanfare() {
     }
 }
 
+/**
+ * @brief Announces the wind at the start of a shot
+ * @details After 20 frames, the text of the wind pulses and a sound plays, for
+ * about 90 frames. If the player steps up to the ball before that, the 20
+ * frames start again. If the player does so later, only the sound stops. The
+ * timer does not run while the message of the guide is open.
+ */
 void RPGolSequenceTarget::CalcWind() {
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
 
     if (RPGolSequenceManager::IsGuideIdle() && mWindTimer > 0) {
         if (!GetPlayer()->IsUnk74()) {
             if (mWindTimer-- == 90) {
-                unk12C = true;
+                mHasShownWind = true;
                 pArg->mIsWindChanged = true;
             }
             if (mWindTimer <= 90) {
                 RPGolFieldManager::GetInstance()->PlayWindSound();
             }
-        } else if (unk12C) {
+        } else if (mHasShownWind) {
             mWindTimer--;
         } else {
-            mWindTimer = 110;
+            mWindTimer = WIND_FRAME;
         }
     } else {
         pArg->mIsWindChanged = false;
