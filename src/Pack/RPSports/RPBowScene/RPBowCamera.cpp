@@ -6,52 +6,71 @@
 #include <cstring>
 #include <egg/gfxe/eggFrustum.h>
 
+// NOTE: No official symbols exist for this unit. Names are guesses.
+
+// What RPBowCameraCalcPlay shows
+enum {
+    PLAY_MODE_AIM,
+    PLAY_MODE_THROW,
+    PLAY_MODE_FAIL,
+    PLAY_MODE_COAST
+};
+
 extern "C" {
-void fn_80319C98(RPBowCamera* pCamera, int preset);
-void fn_80319E94(RPBowCamera* pCamera);
-void fn_8031A0E0(RPBowCamera* pCamera, int mode);
+void RPBowCameraSetReplayView(RPBowCamera* pCamera, int preset);
+void RPBowCameraCalcSpinControlReplay(RPBowCamera* pCamera);
+void RPBowCameraCalcPlay(RPBowCamera* pCamera, int mode);
 }
 
-// The curves in the Bowling Excel file that move the camera
+/**
+ * @brief The curves in the Bowling Excel file that move the camera
+ * @details Most have one point per frame. The replay and follow curves run
+ * along the lane instead, and the behind curve along the way of a ball that
+ * rolls backwards.
+ */
 struct RPBowCameraCurves {
-    struct Swing {
-        f32 unk_0x0;
-        f32 unk_0x4;
-        f32 unk_0x8;
-        f32 unk_0xC;
+    // The pose that shows a ball behind the bowler
+    struct Behind {
+        f32 targetY;
+        f32 posX; // from the ball, mirrored on one side of the lane
+        f32 posY;
+        f32 posZ;
     };
+    // The change between the normal view and the zoomed view. A blend of less
+    // than -0.5 marks the end of a curve.
     struct Zoom {
-        f32 unk_0x0;
-        f32 unk_0x4;
-        f32 unk_0x8;
-        f32 unk_0xC;
+        f32 alphaOut;
+        f32 alphaIn;
+        f32 blendOut; // 0: normal view, 1: zoomed view
+        f32 blendIn;
     };
 
     u8 _0000[0x2C4];
-    f32 distanceA[300];          // at 0x2C4
-    f32 distanceB[300];          // at 0x774
-    nw4r::math::VEC3 fail[60];   // at 0xC24
-    Swing swing[30];             // at 0xEF4
-    Zoom zoom[60];               // at 0x10D4
-    f32 replayFov[200];          // at 0x1494
+    f32 swingDistance[300];     // at 0x2C4
+    f32 rollDistance[300];      // at 0x774
+    nw4r::math::VEC3 fail[60];  // at 0xC24, x: up, y: back, z: turn to the ball
+    Behind behind[30];          // at 0xEF4
+    Zoom zoom[60];              // at 0x10D4
+    f32 replayFov[200];         // at 0x1494
     u8 _17B4[0x1C6C - 0x17B4];
-    f32 followX[300];            // at 0x1C6C
-    nw4r::math::VEC3 shake[30];  // at 0x211C
-    f32 followFov[300];          // at 0x2284
-    f32 followY[300];            // at 0x2734
+    f32 followX[300];           // at 0x1C6C
+    nw4r::math::VEC3 shake[30]; // at 0x211C
+    f32 followFov[300];         // at 0x2284
+    f32 followY[300];           // at 0x2734
 };
 
 #define CURVES                                                                 \
-    static_cast<RPBowCameraCurves*>(RPBowResourceManager::sInstance->pGlobalFile)
+    static_cast<RPBowCameraCurves*>(                                           \
+        RPBowResourceManager::sInstance->pGlobalFile)
 
-// The number of points on each curve. These are read from memory, not folded.
-
-// The number of points on each curve. They are arrays of one because the
-// original reads them from memory: MWCC folds a plain constant.
-extern const s32 lbl_804C5B80[] = {30};
+// The number of points on each curve.
+// MATCH: They are arrays of one because the original reads them from memory.
+// MWCC folds a plain constant.
+extern const s32 CAMERA_SHAKE_NUM[] = {30};
 
 /**
- * @brief Steps the camera animation and copies its pose to the camera
+ * @brief Steps the animation of RPBowCameraData and copies its pose to the
+ * camera
  */
 void RPBowCamera::applyCameraAnimation() {
     cameraController->updateCameraAnimation();
@@ -66,43 +85,45 @@ void RPBowCamera::applyCameraAnimation() {
     reinterpret_cast<EGG::Frustum*>(projection)->SetFovy(pData->state.fov);
 
     animFinished = cameraController->isCameraAnimFinished();
-    ctSub.unk_0xD8 = !(pData->state.target.z > pData->state.pos.z);
+    ctSub.isFacingPins = !(pData->state.target.z > pData->state.pos.z);
 }
 
 /**
- * @brief Steps the camera shake, which follows a curve in the Bowling Excel
- * file
+ * @brief Gets the offset of the camera shake and steps it
+ * @details A game mode starts the shake with a shakeFrame of 1. The curve
+ * begins after shakeDelay frames. Past its end the offset is zero.
  */
 nw4r::math::VEC3 RPBowCamera::calcShake() {
     nw4r::math::VEC3 shake(0.0f, 0.0f, 0.0f);
 
-    if (ctSub.curveInterpolationFrame != 0) {
-        f32 pos = params.unk_0x30C *
-                  (ctSub.curveInterpolationFrame - params.unk_0x314);
+    if (ctSub.shakeFrame != 0) {
+        f32 pos = params.shakeSpeed *
+                  (ctSub.shakeFrame - params.shakeDelay);
         int i = pos;
         f32 t = pos - i;
 
-        if (i >= 0 && i < lbl_804C5B80[0] - 1) {
+        if (i >= 0 && i < CAMERA_SHAKE_NUM[0] - 1) {
             shake.x = t * (CURVES->shake[i + 1].x - CURVES->shake[i].x) +
                       CURVES->shake[i].x;
             shake.y = t * (CURVES->shake[i + 1].y - CURVES->shake[i].y) +
                       CURVES->shake[i].y;
             shake.z = t * (CURVES->shake[i + 1].z - CURVES->shake[i].z) +
                       CURVES->shake[i].z;
-            shake *= params.unk_0x310;
+            shake *= params.shakeScale;
         }
 
-        ctSub.curveInterpolationFrame++;
+        ctSub.shakeFrame++;
     }
 
     return shake;
 }
 
 /**
- * @brief Moves the camera to one of three preset views of the lane and sets a
- * 45-degree field of view
+ * @brief Places the camera for a replay near the pins
+ *
+ * @param preset 0: from the side, 1: from behind the pins, 2: from the front
  */
-extern "C" void fn_80319C98(RPBowCamera* pCamera, int preset) {
+extern "C" void RPBowCameraSetReplayView(RPBowCamera* pCamera, int preset) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 target;
 
@@ -132,24 +153,25 @@ extern "C" void fn_80319C98(RPBowCamera* pCamera, int preset) {
     reinterpret_cast<EGG::Frustum*>(pCamera->projection)->SetFovy(45.0f);
 }
 
-extern const s32 lbl_804C5BDC[] = {200};
+extern const s32 CAMERA_REPLAY_FOV_NUM[] = {200};
 
 /**
- * @brief Follows the ball down the lane. The field of view comes from the
- * Excel curve at the ball's progress, scaled between params.fovStart and params.fovEnd.
+ * @brief Looks at the ball from a fixed place during the Spin Control replay
+ * @details The replayFov curve blends the field of view from fovStart to
+ * fovEnd by the place of the ball on the lane.
  */
-extern "C" void fn_80319E94(RPBowCamera* pCamera) {
+extern "C" void RPBowCameraCalcSpinControlReplay(RPBowCamera* pCamera) {
     if (pCamera->counter == 0) {
         pCamera->ctSub.unk_0xD4 = 10.0f;
         pCamera->ctSub.unk_0xC0 =
-            pCamera->ctSub.target.z + pCamera->ctSub.unk_0xD4;
+            pCamera->ctSub.ballPos.z + pCamera->ctSub.unk_0xD4;
     }
 
     f32 length = 182.6f;
     nw4r::math::VEC3 pos(0.0f, pCamera->params.posY, pCamera->params.posZ);
     nw4r::math::VEC3 target(0.0f, pCamera->params.targetY,
-                            pCamera->ctSub.target.z);
-    f32 t = -pCamera->ctSub.target.z / length;
+                            pCamera->ctSub.ballPos.z);
+    f32 t = -pCamera->ctSub.ballPos.z / length;
 
     if (t < 0.0f) {
         t = 0.0f;
@@ -158,7 +180,8 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
         t = 1.0f;
     }
 
-    t *= lbl_804C5BDC[0] - 3;
+    // Read the curve at the place of the ball on the lane
+    t *= CAMERA_REPLAY_FOV_NUM[0] - 3;
     int i = t;
     f32 frac = t - i;
     f32 curve =
@@ -177,33 +200,40 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
         pCamera->params.fovStart);
 }
 
-extern const s32 lbl_804C5BE8[] = {60};
-extern const s32 lbl_804C5BEC[] = {300};
-extern const s32 lbl_804C5BF0[] = {300};
-extern const s32 lbl_804C5BF4[] = {60};
-extern const s32 lbl_804C5BF8[] = {300};
-extern const s32 lbl_804C5BFC[] = {300};
-extern const s32 lbl_804C5C00[] = {30};
+extern const s32 CAMERA_ZOOM_NUM[] = {60};
+extern const s32 CAMERA_SWING_DISTANCE_NUM[] = {300};
+extern const s32 CAMERA_ROLL_DISTANCE_NUM[] = {300};
+extern const s32 CAMERA_FAIL_NUM[] = {60};
+extern const s32 CAMERA_FOLLOW_FOV_NUM[] = {300};
+extern const s32 CAMERA_FOLLOW_NUM[] = {300};
+extern const s32 CAMERA_BEHIND_NUM[] = {30};
 
-// The swing curves are read through a getter with a local and a const cast.
-// They need both to get the original registers. The other curves do not match
-// with the getter.
+// MATCH: The behind curve is read through a getter with a local and a const
+// cast. It needs both to get the original registers. The other curves do not
+// match with the getter.
 static inline RPBowCameraCurves* GetCurves() {
     RPBowCameraCurves* pCurves = CURVES;
     return pCurves;
 }
 
-#define SWING(i) (static_cast<const RPBowCameraCurves*>(GetCurves())->swing[i])
+#define BEHIND(i)                                                              \
+    (static_cast<const RPBowCameraCurves*>(GetCurves())->behind[i])
 
 static inline f32 Lerp(f32 from, f32 to, f32 t) {
     return t * (to - from) + from;
 }
 
 /**
- * @brief Runs the gameplay camera: aiming (0), throwing (1), the failed throw
- * (2), and the camera's drift after it stops following (3)
+ * @brief Places the camera while the player bowls
+ * @details The normal view looks down the lane from behind the bowler. It
+ * moves forward during the swing and the roll, and its target and field of
+ * view follow the ball. After a failed throw the camera looks at the ball
+ * where it fell, or turns around when the ball went to the players behind.
+ *
+ * @param mode PLAY_MODE_AIM, PLAY_MODE_THROW, PLAY_MODE_FAIL or
+ * PLAY_MODE_COAST
  */
-extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
+extern "C" void RPBowCameraCalcPlay(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
     CameraParams* pParams = &pCamera->params;
     nw4r::math::VEC3 lastPos = pCamera->GetPosition();
@@ -217,46 +247,50 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     f32 blend;
     lastFov = pCamera->projection->fov;
 
+    // Blend between the normal and the zoomed view
     if (pCamera->counter == 0) {
-        pCamera->ctSub.unk_0x90 = 50;
-        pCamera->ctSub.unk_0x94 = 50;
-        pCamera->ctSub.unk_0x2C = false;
-        pCamera->ctSub.unk_0x98 = 1.0f;
-        pCamera->ctSub.curveInterpolationFrame = 0;
+        pCamera->ctSub.zoomInFrame = 50;
+        pCamera->ctSub.zoomOutFrame = 50;
+        pCamera->ctSub.isZoomed = false;
+        pCamera->ctSub.zoomAlpha = 1.0f;
+        pCamera->ctSub.shakeFrame = 0;
     }
 
-    if (pCamera->ctSub.unk_0x2C) {
-        pCamera->ctSub.unk_0x94 = 0;
-        pCamera->ctSub.unk_0x90++;
+    if (pCamera->ctSub.isZoomed) {
+        pCamera->ctSub.zoomOutFrame = 0;
+        pCamera->ctSub.zoomInFrame++;
     }
-    if (!pCamera->ctSub.unk_0x2C) {
-        pCamera->ctSub.unk_0x90 = 0;
-        pCamera->ctSub.unk_0x94++;
+    if (!pCamera->ctSub.isZoomed) {
+        pCamera->ctSub.zoomInFrame = 0;
+        pCamera->ctSub.zoomOutFrame++;
     }
 
-    if (pCamera->ctSub.unk_0x2C) {
-        if (CURVES->zoom[pCamera->ctSub.unk_0x90].unk_0xC < -0.5f ||
-            pCamera->ctSub.unk_0x90 >= lbl_804C5BE8[0]) {
-            pCamera->ctSub.unk_0x90--;
+    if (pCamera->ctSub.isZoomed) {
+        // At the end of the curve, stay on its last point
+        if (CURVES->zoom[pCamera->ctSub.zoomInFrame].blendIn < -0.5f ||
+            pCamera->ctSub.zoomInFrame >= CAMERA_ZOOM_NUM[0]) {
+            pCamera->ctSub.zoomInFrame--;
         }
 
-        blend = CURVES->zoom[pCamera->ctSub.unk_0x90].unk_0xC;
-        pCamera->ctSub.unk_0x98 = CURVES->zoom[pCamera->ctSub.unk_0x90].unk_0x4;
+        blend = CURVES->zoom[pCamera->ctSub.zoomInFrame].blendIn;
+        pCamera->ctSub.zoomAlpha =
+            CURVES->zoom[pCamera->ctSub.zoomInFrame].alphaIn;
     } else {
-        if (CURVES->zoom[pCamera->ctSub.unk_0x94].unk_0x8 < -0.5f ||
-            pCamera->ctSub.unk_0x94 >= lbl_804C5BE8[0]) {
-            pCamera->ctSub.unk_0x94--;
+        if (CURVES->zoom[pCamera->ctSub.zoomOutFrame].blendOut < -0.5f ||
+            pCamera->ctSub.zoomOutFrame >= CAMERA_ZOOM_NUM[0]) {
+            pCamera->ctSub.zoomOutFrame--;
         }
 
-        blend = CURVES->zoom[pCamera->ctSub.unk_0x94].unk_0x8;
-        pCamera->ctSub.unk_0x98 = CURVES->zoom[pCamera->ctSub.unk_0x94].unk_0x0;
+        blend = CURVES->zoom[pCamera->ctSub.zoomOutFrame].blendOut;
+        pCamera->ctSub.zoomAlpha =
+            CURVES->zoom[pCamera->ctSub.zoomOutFrame].alphaOut;
     }
 
-    if (pCamera->ctSub.unk_0x98 > 1.0f) {
-        pCamera->ctSub.unk_0x98 = 1.0f;
+    if (pCamera->ctSub.zoomAlpha > 1.0f) {
+        pCamera->ctSub.zoomAlpha = 1.0f;
     }
-    if (pCamera->ctSub.unk_0x98 < 0.0f) {
-        pCamera->ctSub.unk_0x98 = 0.0f;
+    if (pCamera->ctSub.zoomAlpha < 0.0f) {
+        pCamera->ctSub.zoomAlpha = 0.0f;
     }
     if (blend > 0.99f) {
         blend = 1.0f;
@@ -265,29 +299,30 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
         blend = 0.0f;
     }
 
-    distance = Lerp(pParams->unk_0x274, pParams->unk_0x25C, blend);
-    height = Lerp(pParams->unk_0x26C, pParams->unk_0x258, blend);
-    pitch = blend * (pParams->unk_0x260 - pParams->unk_0x270) +
-            pParams->unk_0x270;
-    fov = blend * (pParams->unk_0x264 - pParams->unk_0x288) +
-          pParams->unk_0x288;
+    distance = Lerp(pParams->aimDistance, pParams->zoomDistance, blend);
+    height = Lerp(pParams->aimTargetY, pParams->zoomTargetY, blend);
+    pitch = blend * (pParams->zoomPitch - pParams->aimPitch) +
+            pParams->aimPitch;
+    fov = blend * (pParams->zoomFov - pParams->aimFov) +
+          pParams->aimFov;
 
     switch (mode) {
-    case 0:
-        pCamera->ctSub.unk_0x30 = 0;
-        pCamera->ctSub.unk_0x34 = 0;
-        pCamera->ctSub.unk_0x18 = 0.0f;
-        pCamera->ctSub.unk_0x38 = 0.0f;
-        pCamera->ctSub.unk_0x3C = 0;
-        pCamera->ctSub.unk_0x64 = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-        pCamera->ctSub.unk_0x88 = 0.0f;
-        pCamera->ctSub.unk_0x8C = 0.0f;
-        pCamera->ctSub.unk_0x24 = -1;
+    case PLAY_MODE_AIM:
+        pCamera->ctSub.swingFrame = 0;
+        pCamera->ctSub.rollFrame = 0;
+        pCamera->ctSub.thrown = 0.0f;
+        pCamera->ctSub.throwFade = 0.0f;
+        pCamera->ctSub.failFrame = 0;
+        pCamera->ctSub.failTarget = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        pCamera->ctSub.followDistance = 0.0f;
+        pCamera->ctSub.followSpeed = 0.0f;
+        pCamera->ctSub.followFovStage = -1;
         break;
 
-    case 1: {
-        f32 a = CURVES->distanceA[pCamera->ctSub.unk_0x30];
-        f32 b = CURVES->distanceB[pCamera->ctSub.unk_0x34];
+    case PLAY_MODE_THROW: {
+        // Move forward, first with the swing and then with the ball
+        f32 a = CURVES->swingDistance[pCamera->ctSub.swingFrame];
+        f32 b = CURVES->rollDistance[pCamera->ctSub.rollFrame];
 
         if (a < 0.0f) {
             a = 0.0f;
@@ -302,26 +337,26 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             b = 1.0f;
         }
 
-        distance = pParams->unk_0x274 - a * pParams->unk_0x280 -
-                   b * pParams->unk_0x284;
+        distance = pParams->aimDistance - a * pParams->swingApproach -
+                   b * pParams->rollApproach;
 
-        if (pCamera->ctSub.unk_0x30 < lbl_804C5BEC[0] - 1) {
-            pCamera->ctSub.unk_0x30++;
+        if (pCamera->ctSub.swingFrame < CAMERA_SWING_DISTANCE_NUM[0] - 1) {
+            pCamera->ctSub.swingFrame++;
         }
-        if (pCamera->ctSub.unk_0x34 < lbl_804C5BF0[0] - 1 &&
-            pCamera->ctSub.unk_0x18) {
-            pCamera->ctSub.unk_0x34++;
+        if (pCamera->ctSub.rollFrame < CAMERA_ROLL_DISTANCE_NUM[0] - 1 &&
+            pCamera->ctSub.thrown) {
+            pCamera->ctSub.rollFrame++;
         }
         break;
     }
 
-    case 2:
-        if (pCamera->ctSub.unk_0x3C < lbl_804C5BF4[0] - 1) {
-            pCamera->ctSub.unk_0x3C++;
+    case PLAY_MODE_FAIL:
+        if (pCamera->ctSub.failFrame < CAMERA_FAIL_NUM[0] - 1) {
+            pCamera->ctSub.failFrame++;
         }
         break;
 
-    case 3:
+    case PLAY_MODE_COAST:
         break;
     }
 
@@ -331,22 +366,23 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     nw4r::math::VEC3 offset;
     nw4r::math::VEC3 pivot;
 
-    eye.x = pCamera->ctSub.unk_0x1C + pParams->unk_0x27C;
-    eye.y = distance * static_cast<f32>(std::sin(pitch)) + pParams->unk_0x278;
+    eye.x = pCamera->ctSub.aimPosition + pParams->playOffsetX;
+    eye.y = distance * static_cast<f32>(std::sin(pitch)) + pParams->playPosY;
     f32 cosPitch = std::cos(pitch);
-    f32 baseZ = pParams->unk_0x268;
-    at.x = pCamera->ctSub.unk_0x1C + pParams->unk_0x27C;
+    f32 baseZ = pParams->playTargetZ;
+    at.x = pCamera->ctSub.aimPosition + pParams->playOffsetX;
     at.y = height;
     at.z = baseZ;
     eye.z = distance * cosPitch + baseZ;
 
-    // Turn the view around a point between the player and the ball
-    nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pCamera->ctSub.unk_0x20, 0.0f);
+    // Turn the view with the aim, around a point between the start of the lane
+    // and the bowler
+    nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pCamera->ctSub.aimRotation, 0.0f);
 
-    pivot.x = pCamera->ctSub.unk_0x1C;
+    pivot.x = pCamera->ctSub.aimPosition;
     pivot.y = 0.0f;
     pivot.z = 20.0f;
-    pivot += (pCamera->ctSub.vec0 - pivot) * pParams->unk_0x324;
+    pivot += (pCamera->ctSub.playerPos - pivot) * pParams->pivotRate;
 
     offset = eye - pivot;
     nw4r::math::VEC3TransformNormal(&offset, &rot, &offset);
@@ -356,24 +392,26 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     nw4r::math::VEC3TransformNormal(&offset, &rot, &offset);
     at = pivot + offset;
 
-    if (mode != 3) {
-        if (pCamera->ctSub.unk_0x18) {
-            pCamera->ctSub.unk_0x38 += pParams->unk_0x298;
-            if (pCamera->ctSub.unk_0x38 > 1.0f) {
-                pCamera->ctSub.unk_0x38 = 1.0f;
+    if (mode != PLAY_MODE_COAST) {
+        if (pCamera->ctSub.thrown) {
+            // Follow the ball. When it stops, go on with less and less speed.
+            pCamera->ctSub.throwFade += pParams->throwFadeStep;
+            if (pCamera->ctSub.throwFade > 1.0f) {
+                pCamera->ctSub.throwFade = 1.0f;
             }
 
-            if (pCamera->ctSub.unk_0x88 < -pCamera->ctSub.target.z) {
-                f32 diff = -pCamera->ctSub.target.z - pCamera->ctSub.unk_0x88;
-                pCamera->ctSub.unk_0x88 = -pCamera->ctSub.target.z;
-                pCamera->ctSub.unk_0x8C = diff;
+            if (pCamera->ctSub.followDistance < -pCamera->ctSub.ballPos.z) {
+                f32 diff = -pCamera->ctSub.ballPos.z -
+                           pCamera->ctSub.followDistance;
+                pCamera->ctSub.followDistance = -pCamera->ctSub.ballPos.z;
+                pCamera->ctSub.followSpeed = diff;
             } else {
-                pCamera->ctSub.unk_0x88 += pCamera->ctSub.unk_0x8C;
-                pCamera->ctSub.unk_0x8C *= pParams->unk_0x2A8;
+                pCamera->ctSub.followDistance += pCamera->ctSub.followSpeed;
+                pCamera->ctSub.followSpeed *= pParams->followDamping;
             }
 
             f32 length = 182.6f;
-            f32 t = pCamera->ctSub.unk_0x88 / length;
+            f32 t = pCamera->ctSub.followDistance / length;
 
             if (t < 0.0f) {
                 t = 0.0f;
@@ -382,14 +420,15 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
                 t = 1.0f;
             }
 
-            f32 fovFrame = t * (lbl_804C5BF8[0] - 3);
-            f32 frame = t * (lbl_804C5BFC[0] - 3);
+            f32 fovFrame = t * (CAMERA_FOLLOW_FOV_NUM[0] - 3);
+            f32 frame = t * (CAMERA_FOLLOW_NUM[0] - 3);
             int j = fovFrame;
             f32 fovFrac = fovFrame - j;
             int i = frame;
             f32 frac = frame - i;
-            f32 zoom = fovFrac * (CURVES->followFov[j + 1] - CURVES->followFov[j]) +
-                CURVES->followFov[j];
+            f32 zoom = fovFrac * (CURVES->followFov[j + 1] -
+                                  CURVES->followFov[j]) +
+                       CURVES->followFov[j];
             f32 followY = frac * (CURVES->followY[i + 1] - CURVES->followY[i]) +
                 CURVES->followY[i];
             f32 followX = frac * (CURVES->followX[i + 1] - CURVES->followX[i]) +
@@ -397,14 +436,15 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             at.x *= 1.0f - followX;
             at.y *= 1.0f - followY;
 
-            if (pCamera->ctSub.unk_0x24 >= 0) {
+            if (pCamera->ctSub.followFovStage >= 0) {
                 reinterpret_cast<EGG::Frustum*>(pCamera->projection)
-                    ->SetFovy(zoom * (pParams->unk_0x2AC[pCamera->ctSub.unk_0x24] -
-                                      pParams->unk_0x288) +
+                    ->SetFovy(zoom * (pParams->stageFollowFov
+                                          [pCamera->ctSub.followFovStage] -
+                                      pParams->aimFov) +
                               fov);
             } else {
                 reinterpret_cast<EGG::Frustum*>(pCamera->projection)
-                    ->SetFovy(zoom * (pParams->unk_0x28C - pParams->unk_0x288) +
+                    ->SetFovy(zoom * (pParams->followFov - pParams->aimFov) +
                               fov);
             }
         } else {
@@ -413,55 +453,61 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     }
 
     rate = 1.0f;
-    pCamera->projection->field_0x18 = rate;
+    pCamera->projection->nearZ = rate;
 
-    if (mode == 2) {
-        if (pCamera->unk_0x348) {
-            pCamera->projection->field_0x18 = 0.5f;
+    // A failed throw replaces the view. The other modes keep it.
+    if (mode == PLAY_MODE_FAIL) {
+        if (pCamera->followBallBehind) {
+            // Turn around and look at the ball that rolls to the players
+            pCamera->projection->nearZ = 0.5f;
 
-            f32 step = pCamera->ctSub.target.z - pCamera->ctSub.unk_0x58.z;
+            // The camera goes on even if the ball stops far behind the lane
+            f32 step = pCamera->ctSub.ballPos.z - pCamera->ctSub.pacedBallPos.z;
 
-            if (step < 0.03f && pCamera->ctSub.target.z > 30.0f) {
+            if (step < 0.03f && pCamera->ctSub.ballPos.z > 30.0f) {
                 step = 0.03f;
             }
 
-            pCamera->ctSub.unk_0x58.x = pCamera->ctSub.target.x;
-            pCamera->ctSub.unk_0x58.y = pCamera->ctSub.target.y;
-            pCamera->ctSub.unk_0x58.z += step;
+            pCamera->ctSub.pacedBallPos.x = pCamera->ctSub.ballPos.x;
+            pCamera->ctSub.pacedBallPos.y = pCamera->ctSub.ballPos.y;
+            pCamera->ctSub.pacedBallPos.z += step;
 
-            pCamera->ctSub.unk_0x40 +=
-                (pCamera->ctSub.target - pCamera->ctSub.unk_0x40) *
-                pParams->unk_0x31C;
-            pCamera->ctSub.unk_0x4C +=
-                (pCamera->ctSub.unk_0x58 - pCamera->ctSub.unk_0x4C) *
-                pParams->unk_0x31C;
+            pCamera->ctSub.smoothBallPos +=
+                (pCamera->ctSub.ballPos - pCamera->ctSub.smoothBallPos) *
+                pParams->smoothRate;
+            pCamera->ctSub.smoothPacedPos +=
+                (pCamera->ctSub.pacedBallPos - pCamera->ctSub.smoothPacedPos) *
+                pParams->smoothRate;
 
-            f32 angle = pCamera->ctSub.unk_0x20;
+            // Mirror the view by the side on which the line of the throw
+            // passes a point 30 behind the foul line
+            f32 angle = pCamera->ctSub.aimRotation;
             nw4r::math::VEC3 dir(
-                static_cast<f32>(std::sin(pCamera->ctSub.unk_0x20)), 0.0f,
+                static_cast<f32>(std::sin(pCamera->ctSub.aimRotation)), 0.0f,
                 -static_cast<f32>(std::cos(angle)));
             f32 depth = 30.0f;
             f32 slope = dir.x / dir.z;
-            BOOL right = slope * depth + pCamera->ctSub.unk_0x1C > 0.0f;
+            BOOL right = slope * depth + pCamera->ctSub.aimPosition > 0.0f;
 
-            f32 frameA = 0.6f * pCamera->ctSub.unk_0x40.z;
+            // Read the curve at the z of the ball, 0.6 points per unit
+            f32 frameA = 0.6f * pCamera->ctSub.smoothBallPos.z;
 
             if (frameA < 0.0f) {
                 frameA = 0.0f;
             }
-            if (frameA > lbl_804C5C00[0] - 1) {
-                frameA = lbl_804C5C00[0] - 1 - 0.001f;
+            if (frameA > CAMERA_BEHIND_NUM[0] - 1) {
+                frameA = CAMERA_BEHIND_NUM[0] - 1 - 0.001f;
             }
 
             int a = frameA;
             f32 fracA = frameA - a;
-            f32 frameB = 0.6f * pCamera->ctSub.unk_0x4C.z;
+            f32 frameB = 0.6f * pCamera->ctSub.smoothPacedPos.z;
 
             if (frameB < 0.0f) {
                 frameB = 0.0f;
             }
-            if (frameB > lbl_804C5C00[0] - 1) {
-                frameB = lbl_804C5C00[0] - 1 - 0.001f;
+            if (frameB > CAMERA_BEHIND_NUM[0] - 1) {
+                frameB = CAMERA_BEHIND_NUM[0] - 1 - 0.001f;
             }
 
             int b = frameB;
@@ -470,82 +516,86 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             nw4r::math::VEC3 nextEye;
             nw4r::math::VEC3 nextAt;
 
-            nextEye.x = fracA * (SWING(a + 1).unk_0x4 -
-                                 SWING(a).unk_0x4) +
-                        SWING(a).unk_0x4;
+            nextEye.x = fracA * (BEHIND(a + 1).posX - BEHIND(a).posX) +
+                        BEHIND(a).posX;
             if (right) {
                 nextEye.x *= -1.0f;
             }
-            nextEye.x += pCamera->ctSub.unk_0x40.x;
-            nextEye.y = fracB * (SWING(b + 1).unk_0x8 -
-                                 SWING(b).unk_0x8) +
-                        SWING(b).unk_0x8;
-            nextEye.z = fracA * (SWING(a + 1).unk_0xC -
-                                 SWING(a).unk_0xC) +
-                        SWING(a).unk_0xC;
-            nextAt = pCamera->ctSub.unk_0x40;
-            nextAt.y = fracB * (SWING(b + 1).unk_0x0 -
-                                SWING(b).unk_0x0) +
-                       SWING(b).unk_0x0;
+            nextEye.x += pCamera->ctSub.smoothBallPos.x;
+            nextEye.y = fracB * (BEHIND(b + 1).posY - BEHIND(b).posY) +
+                        BEHIND(b).posY;
+            nextEye.z = fracA * (BEHIND(a + 1).posZ - BEHIND(a).posZ) +
+                        BEHIND(a).posZ;
+            nextAt = pCamera->ctSub.smoothBallPos;
+            nextAt.y = fracB * (BEHIND(b + 1).targetY - BEHIND(b).targetY) +
+                       BEHIND(b).targetY;
 
-            eye = pCamera->ctSub.unk_0x70 +
-                  (nextEye - pCamera->ctSub.unk_0x70) * rate;
+            // The rate is 1, so the old pose has no effect
+            eye = pCamera->ctSub.playPos +
+                  (nextEye - pCamera->ctSub.playPos) * rate;
             CameraTransformSub* pSub = &pCamera->ctSub;
-            at = pSub->unk_0x7C + (nextAt - pSub->unk_0x7C) * rate;
+            at = pSub->playTarget + (nextAt - pSub->playTarget) * rate;
 
             nw4r::math::VEC3 view = at - eye;
             nw4r::math::VEC3Normalize(&view, &view);
 
-            if (view.z > pParams->unk_0x320) {
-                pCamera->ctSub.unk_0xD8 = false;
+            if (view.z > pParams->pinViewMaxZ) {
+                pCamera->ctSub.isFacingPins = false;
             } else {
-                pCamera->ctSub.unk_0xD8 = true;
+                pCamera->ctSub.isFacingPins = true;
             }
         } else {
-            eye = pCamera->ctSub.unk_0x70;
-            eye.y += pParams->unk_0x29C *
-                     CURVES->fail[pCamera->ctSub.unk_0x3C].x;
-            eye.z += pParams->unk_0x2A0 *
-                     CURVES->fail[pCamera->ctSub.unk_0x3C].y;
+            // Stay behind the bowler, move up and back, turn to the ball
+            eye = pCamera->ctSub.playPos;
+            eye.y += pParams->failRise *
+                     CURVES->fail[pCamera->ctSub.failFrame].x;
+            eye.z += pParams->failBack *
+                     CURVES->fail[pCamera->ctSub.failFrame].y;
 
             nw4r::math::VEC3 view = at - eye;
-            nw4r::math::VEC3 ball = pCamera->ctSub.target - eye;
+            nw4r::math::VEC3 ball = pCamera->ctSub.ballPos - eye;
 
             ball.x -= pCamera->ctSub.offsetX;
             nw4r::math::VEC3Normalize(&ball, &ball);
 
-            if (ball.z >= pParams->unk_0x2A4) {
-                at = pCamera->ctSub.unk_0x64;
+            // The direction has a length of 1, so its z is never over the
+            // default limit of 3 and the target follows the ball
+            if (ball.z >= pParams->failMaxBallZ) {
+                at = pCamera->ctSub.failTarget;
             } else {
                 nw4r::math::VEC3Normalize(&view, &view);
                 at = view + (ball - view) *
-                                CURVES->fail[pCamera->ctSub.unk_0x3C].z;
+                                CURVES->fail[pCamera->ctSub.failFrame].z;
                 nw4r::math::VEC3Normalize(&at, &at);
                 at += eye;
-                pCamera->ctSub.unk_0x64 = at;
+                pCamera->ctSub.failTarget = at;
             }
 
-            pCamera->ctSub.unk_0x40 = eye;
-            pCamera->ctSub.unk_0xD8 = true;
+            pCamera->ctSub.smoothBallPos = eye;
+            pCamera->ctSub.isFacingPins = true;
         }
     } else {
-        pCamera->ctSub.unk_0x40 = pCamera->ctSub.target;
-        pCamera->ctSub.unk_0x4C = pCamera->ctSub.target;
-        pCamera->ctSub.unk_0x40.y = CURVES->swing[0].unk_0x0;
-        pCamera->ctSub.unk_0x70 = eye;
-        pCamera->ctSub.unk_0x7C = at;
-        pCamera->ctSub.unk_0x58 = pCamera->ctSub.target;
+        // Keep the pose from which a failed throw starts
+        pCamera->ctSub.smoothBallPos = pCamera->ctSub.ballPos;
+        pCamera->ctSub.smoothPacedPos = pCamera->ctSub.ballPos;
+        pCamera->ctSub.smoothBallPos.y = CURVES->behind[0].targetY;
+        pCamera->ctSub.playPos = eye;
+        pCamera->ctSub.playTarget = at;
+        pCamera->ctSub.pacedBallPos = pCamera->ctSub.ballPos;
     }
 
-    if (mode == 3) {
-        pCamera->ctSub.unk_0x9C *= pParams->unk_0x308;
-        pCamera->ctSub.unk_0xA8 *= pParams->unk_0x308;
-        pCamera->ctSub.unk_0xB4 *= pParams->unk_0x308;
+    if (mode == PLAY_MODE_COAST) {
+        // Repeat the last move, a little smaller each frame
+        pCamera->ctSub.lastPosMove *= pParams->coastDamping;
+        pCamera->ctSub.lastTargetMove *= pParams->coastDamping;
+        pCamera->ctSub.lastFovMove *= pParams->coastDamping;
 
-        pCamera->SetPosition(pConst->GetPosition() + pCamera->ctSub.unk_0x9C);
-        pCamera->SetTarget(pCamera->GetTarget() + pCamera->ctSub.unk_0xA8);
+        pCamera->SetPosition(pConst->GetPosition() +
+                             pCamera->ctSub.lastPosMove);
+        pCamera->SetTarget(pCamera->GetTarget() +
+                           pCamera->ctSub.lastTargetMove);
         reinterpret_cast<EGG::Frustum*>(pCamera->projection)
-            ->SetFovy(pCamera->ctSub.unk_0xB4 +
+            ->SetFovy(pCamera->ctSub.lastFovMove +
                       reinterpret_cast<EGG::Frustum*>(pCamera->projection)
                           ->GetFovy());
     } else {
@@ -556,42 +606,45 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             pCamera->calcShake());
         pCamera->SetUp(nw4r::math::VEC3(0.0f, 1.0f, 0.0f));
 
-        pCamera->ctSub.unk_0x9C = pConst->GetPosition() - lastPos;
-        pCamera->ctSub.unk_0xA8 = pCamera->GetTarget() - lastTarget;
-        pCamera->ctSub.unk_0xB4 = pCamera->projection->fov - lastFov;
+        pCamera->ctSub.lastPosMove = pConst->GetPosition() - lastPos;
+        pCamera->ctSub.lastTargetMove = pCamera->GetTarget() - lastTarget;
+        pCamera->ctSub.lastFovMove = pCamera->projection->fov - lastFov;
     }
 }
 
 /**
- * @brief Gets the first blend scale while the player is bowling
+ * @brief Gets the opacity of the ball. It is translucent before the throw and
+ * turns solid after it. The zoom fades it too.
  */
-float RPBowCamera::fn_8031B388() {
+float RPBowCamera::GetBallAlpha() {
     if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
         state == BOWLING_CAMERA_STATE_THROWING) {
-        return ctSub.unk_0x98 *
-               ((1.0f - params.unk_0x294) * ctSub.unk_0x38 + params.unk_0x294);
+        return ctSub.zoomAlpha *
+               ((1.0f - params.ballAlpha) * ctSub.throwFade + params.ballAlpha);
     }
 
     return 1.0f;
 }
 
 /**
- * @brief Gets the second blend scale while the player is bowling
+ * @brief Gets the opacity of the bowler, who is translucent before the throw
+ * and fades out after it. The zoom fades the bowler too.
  */
-float RPBowCamera::fn_8031B3C0() {
+float RPBowCamera::GetPlayerAlpha() {
     if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
         state == BOWLING_CAMERA_STATE_THROWING) {
-        return ctSub.unk_0x98 *
-               (-params.unk_0x290 * ctSub.unk_0x38 + params.unk_0x290);
+        return ctSub.zoomAlpha *
+               (-params.playerAlpha * ctSub.throwFade + params.playerAlpha);
     }
 
     return 1.0f;
 }
 
 /**
- * @brief Updates the camera for the current state
+ * @brief Moves the camera for its current state. The game modes call it every
+ * frame.
  */
-extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
+extern "C" void RPBowCameraUpdate(RPBowCamera* pCamera) {
     if (pCamera->state < 0) {
         return;
     }
@@ -601,8 +654,11 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
     }
 
     switch (pCamera->state) {
+    // The demos and stage views play an animation (see
+    // RPBowCameraData::setupCameraNodes)
     case BOWLING_CAMERA_STATE_NORMAL_INITIAL_DEMO:
         if (pCamera->counter == 0) {
+            // One of the three openings
             RPBowCameraData* pData = pCamera->cameraController;
             int node;
 
@@ -651,22 +707,24 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
         break;
     }
 
+    // The player bowls
     case BOWLING_CAMERA_STATE_ADJUSTING_SHOT:
-        fn_8031A0E0(pCamera, 0);
+        RPBowCameraCalcPlay(pCamera, PLAY_MODE_AIM);
         break;
     case BOWLING_CAMERA_STATE_THROWING:
-        fn_8031A0E0(pCamera, 1);
+        RPBowCameraCalcPlay(pCamera, PLAY_MODE_THROW);
         break;
     case BOWLING_CAMERA_STATE_FAILED_TO_BOWL_ERROR:
-        fn_8031A0E0(pCamera, 2);
+        RPBowCameraCalcPlay(pCamera, PLAY_MODE_FAIL);
         break;
-    case BOWLING_CAMERA_STATE_UNKNOWN_6:
-        fn_8031A0E0(pCamera, 3);
+    case BOWLING_CAMERA_STATE_COASTING:
+        RPBowCameraCalcPlay(pCamera, PLAY_MODE_COAST);
         break;
 
     case BOWLING_CAMERA_STATE_LANE_TRANSITION:
         if (pCamera->counter == 0) {
-            if (!pCamera->transitionStyle) {
+            // The later stages move in from the side
+            if (!pCamera->isSpinControl) {
                 pCamera->cameraController->setCameraAnimationNode(
                     (pCamera->trainingLaneIndex != 0) + 5);
             } else {
@@ -695,10 +753,12 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
         pCamera->applyCameraAnimation();
         break;
 
+    // The replays
     case BOWLING_CAMERA_STATE_NORMAL_REPLAY:
     case BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_1:
     case BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_2:
-        fn_80319C98(pCamera, pCamera->state - BOWLING_CAMERA_STATE_NORMAL_REPLAY);
+        RPBowCameraSetReplayView(
+            pCamera, pCamera->state - BOWLING_CAMERA_STATE_NORMAL_REPLAY);
         break;
 
     case BOWLING_CAMERA_STATE_POWER_THROWS_REPLAY:
@@ -718,22 +778,22 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
                     pCamera->powerThrowStage + 32);
             }
 
-            pCamera->ctSub.curveInterpolationFrame = 0;
+            pCamera->ctSub.shakeFrame = 0;
         }
 
         pCamera->applyCameraAnimation();
 
         nw4r::math::VEC3 shake = pCamera->calcShake();
-        nw4r::math::VEC3 offset = shake * pCamera->params.unk_0x318;
+        nw4r::math::VEC3 offset = shake * pCamera->params.replayShakeScale;
         pCamera->SetTarget(pCamera->GetTarget() + offset);
         break;
     }
 
     case BOWLING_CAMERA_STATE_SPIN_CONTROL_REPLAY:
-        fn_80319E94(pCamera);
+        RPBowCameraCalcSpinControlReplay(pCamera);
         break;
     case BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY:
-        fn_80319C98(pCamera, 2);
+        RPBowCameraSetReplayView(pCamera, 2);
         break;
     }
 
@@ -742,10 +802,10 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
 }
 
 /**
- * @brief Resets the camera to its idle state
+ * @brief Clears the state and the values of the last game
  */
 void RPBowCamera::resetCameraTransform() {
-    projection->field_0x18 = 1.0f;
+    projection->nearZ = 1.0f;
     cameraController->resetCameraController();
     std::memset(&ctSub, 0, sizeof(CameraTransformSub));
     state = BOWLING_CAMERA_STATE_NULL;
@@ -760,37 +820,37 @@ void RPBowCamera::initCameraTransformConstants(
     CameraProjection* proj, RPBowCameraData* ctrl) {
     projection = proj;
     cameraController = ctrl;
-    params.unk_0x258 = -1.0f;
-    params.unk_0x25C = 160.0f;
-    params.unk_0x260 = 0.01f;
-    params.unk_0x264 = 10.0f;
-    params.unk_0x268 = -150.0f;
-    params.unk_0x26C = -15.0f;
-    params.unk_0x270 = 0.035f;
-    params.unk_0x274 = 191.0f;
-    params.unk_0x278 = 2.0f;
-    params.unk_0x27C = 0.0f;
-    params.unk_0x280 = 20.0f;
-    params.unk_0x284 = 20.0f;
-    params.unk_0x288 = 35.0f;
-    params.unk_0x28C = 6.0f;
-    params.unk_0x290 = 0.3f;
-    params.unk_0x294 = 0.25f;
-    params.unk_0x298 = 0.02f;
-    params.unk_0x29C = 5.0f;
-    params.unk_0x2A0 = 5.0f;
-    params.unk_0x2A4 = 3.0f;
-    params.unk_0x2A8 = 0.98f;
-    params.unk_0x2AC[0] = 6.0f;
-    params.unk_0x2AC[1] = 6.0f;
-    params.unk_0x2AC[2] = 6.0f;
-    params.unk_0x2AC[3] = 6.0f;
-    params.unk_0x2AC[4] = 6.0f;
-    params.unk_0x2AC[5] = 6.0f;
-    params.unk_0x2AC[6] = 7.0f;
-    params.unk_0x2AC[7] = 8.0f;
-    params.unk_0x2AC[8] = 9.0f;
-    params.unk_0x2AC[9] = 10.0f;
+    params.zoomTargetY = -1.0f;
+    params.zoomDistance = 160.0f;
+    params.zoomPitch = 0.01f;
+    params.zoomFov = 10.0f;
+    params.playTargetZ = -150.0f;
+    params.aimTargetY = -15.0f;
+    params.aimPitch = 0.035f;
+    params.aimDistance = 191.0f;
+    params.playPosY = 2.0f;
+    params.playOffsetX = 0.0f;
+    params.swingApproach = 20.0f;
+    params.rollApproach = 20.0f;
+    params.aimFov = 35.0f;
+    params.followFov = 6.0f;
+    params.playerAlpha = 0.3f;
+    params.ballAlpha = 0.25f;
+    params.throwFadeStep = 0.02f;
+    params.failRise = 5.0f;
+    params.failBack = 5.0f;
+    params.failMaxBallZ = 3.0f;
+    params.followDamping = 0.98f;
+    params.stageFollowFov[0] = 6.0f;
+    params.stageFollowFov[1] = 6.0f;
+    params.stageFollowFov[2] = 6.0f;
+    params.stageFollowFov[3] = 6.0f;
+    params.stageFollowFov[4] = 6.0f;
+    params.stageFollowFov[5] = 6.0f;
+    params.stageFollowFov[6] = 7.0f;
+    params.stageFollowFov[7] = 8.0f;
+    params.stageFollowFov[8] = 9.0f;
+    params.stageFollowFov[9] = 10.0f;
     params.fovStart = 20.0f;
     params.unk_0x2E0 = 0.5f;
     params.unk_0x2D8 = -170.0f;
@@ -804,12 +864,12 @@ void RPBowCamera::initCameraTransformConstants(
     params.unk_0x2FC = 10.0f;
     params.posZ = 40.0f;
     params.fovEnd = 4.0f;
-    params.unk_0x308 = 0.96f;
-    params.unk_0x320 = -0.6f;
-    params.unk_0x324 = 0.4f;
-    params.unk_0x31C = 0.03f;
-    params.unk_0x30C = 0.8f;
-    params.unk_0x310 = 3.0f;
-    params.unk_0x314 = 20;
-    params.unk_0x318 = 0.03f;
+    params.coastDamping = 0.96f;
+    params.pinViewMaxZ = -0.6f;
+    params.pivotRate = 0.4f;
+    params.smoothRate = 0.03f;
+    params.shakeSpeed = 0.8f;
+    params.shakeScale = 3.0f;
+    params.shakeDelay = 20;
+    params.replayShakeScale = 0.03f;
 }

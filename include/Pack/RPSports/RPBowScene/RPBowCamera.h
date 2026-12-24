@@ -9,173 +9,208 @@ class RPBowCameraData;
 //! @addtogroup rp_bow
 //! @{
 
+// NOTE: No official symbols exist for the types and functions of this unit.
+// Names are guesses.
+
+/**
+ * @brief The projection of the scene's 3D screen
+ * @details The start of EGG::Frustum. RPBowScene casts its screen to this.
+ */
 struct CameraProjection {
-    // total size: 0x1C
-    int field_0x00;    // offset 0x0, size 0x4
-    int field_0x04;    // offset 0x4, size 0x4
-    float resWidth;    // offset 0x8, size 0x4 - Camera resolution width: 832.0
-    float resHeight;   // offset 0xC, size 0x4 - Camera resolution height: 456.0
-    float fov;         // offset 0x10, size 0x4
-    float tanFov;      // offset 0x14, size 0x4
-    float field_0x18;  // offset 0x18, size 0x4
+    int projType;    // at 0x0
+    int canvasMode;  // at 0x4
+    float resWidth;  // at 0x8
+    float resHeight; // at 0xC
+    float fov;       // at 0x10, vertical, in degrees
+    float tanFov;    // at 0x14, tangent of half the field of view
+    float nearZ;     // at 0x18, distance of the near plane
 };
 
+/**
+ * @brief The changing values of the camera, cleared before every game
+ * @details The game modes write the aim, the ball and the bowler. The rest is
+ * the camera's own. The foul line is at z = 0, the pins are at about -183 and
+ * beyond, and the players wait on the side with a positive z.
+ */
 struct CameraTransformSub {
-    // total size: 0xDC. Confirmed by fn_8031C078 in tu4.
-    nw4r::math::VEC3 vec0;        // offset 0x0, size 0xC
-    nw4r::math::VEC3 target;      // offset 0xC, size 0xC - Ball position
-    float unk_0x18;               // offset 0x18, size 0x4 - Not zero after the throw
-    float unk_0x1C;               // offset 0x1C, size 0x4 - Sideways position
-    float unk_0x20;               // offset 0x20, size 0x4 - Aiming angle
-    int unk_0x24;                 // offset 0x24, size 0x4 - Selects a field of view
-    float offsetX;                // offset 0x28, size 0x4
-    bool unk_0x2C;                // offset 0x2C, size 0x1
-    int unk_0x30;                 // offset 0x30, size 0x4 - Curve frame
-    int unk_0x34;                 // offset 0x34, size 0x4 - Curve frame
-    float unk_0x38;               // offset 0x38, size 0x4
-    int unk_0x3C;                 // offset 0x3C, size 0x4 - Curve frame
-    nw4r::math::VEC3 unk_0x40;    // offset 0x40, size 0xC
-    nw4r::math::VEC3 unk_0x4C;    // offset 0x4C, size 0xC
-    nw4r::math::VEC3 unk_0x58;    // offset 0x58, size 0xC
-    nw4r::math::VEC3 unk_0x64;    // offset 0x64, size 0xC
-    nw4r::math::VEC3 unk_0x70;    // offset 0x70, size 0xC
-    nw4r::math::VEC3 unk_0x7C;    // offset 0x7C, size 0xC
-    float unk_0x88;               // offset 0x88, size 0x4
-    float unk_0x8C;               // offset 0x8C, size 0x4
-    int unk_0x90;                 // offset 0x90, size 0x4 - Curve frame
-    int unk_0x94;                 // offset 0x94, size 0x4 - Curve frame
-    float unk_0x98;               // offset 0x98, size 0x4
-    nw4r::math::VEC3 unk_0x9C;    // offset 0x9C, size 0xC - Last move of the camera
-    nw4r::math::VEC3 unk_0xA8;    // offset 0xA8, size 0xC - Last move of its target
-    float unk_0xB4;               // offset 0xB4, size 0x4 - Last field of view change
-    int curveInterpolationFrame;  // offset 0xB8, size 0x4
-    u8 pad_0xBC[0x4];             // offset 0xBC, size 0x4
-    float unk_0xC0;               // offset 0xC0, size 0x4
-    u8 pad_0xC4[0x10];            // offset 0xC4, size 0x10
-    float unk_0xD4;               // offset 0xD4, size 0x4
-    bool unk_0xD8;                // offset 0xD8, size 0x1
-    u8 pad_0xD9[0x3];             // offset 0xD9, size 0x3
+    nw4r::math::VEC3 playerPos; // at 0x0, position of the bowler
+    nw4r::math::VEC3 ballPos;   // at 0xC, position of the ball
+    float thrown;               // at 0x18, 1.0 once the ball rolls, else 0.0
+    float aimPosition;          // at 0x1C, sideways position of the bowler
+    float aimRotation;          // at 0x20, direction of the throw, in radians
+    // Index into CameraParams::stageFollowFov, or -1 for followFov
+    int followFovStage;         // at 0x24
+    float offsetX;              // at 0x28, x of the lane in use
+    bool isZoomed;              // at 0x2C, the player looks at the pins
+
+    int swingFrame;                  // at 0x30, frames since the swing began
+    int rollFrame;                   // at 0x34, frames since the throw
+    float throwFade;                 // at 0x38, goes from 0 to 1 after a throw
+    int failFrame;                   // at 0x3C, frames since a failed throw
+    nw4r::math::VEC3 smoothBallPos;  // at 0x40, ballPos, with a delay
+    nw4r::math::VEC3 smoothPacedPos; // at 0x4C, pacedBallPos, with a delay
+    // ballPos, but its z keeps growing behind the bowler if the ball stops
+    nw4r::math::VEC3 pacedBallPos;   // at 0x58
+    nw4r::math::VEC3 failTarget;     // at 0x64, last target after a failure
+    nw4r::math::VEC3 playPos;        // at 0x70, last pose before a failure
+    nw4r::math::VEC3 playTarget;     // at 0x7C
+    float followDistance;            // at 0x88, how far the view followed
+    float followSpeed;               // at 0x8C, its last step
+
+    int zoomInFrame;                 // at 0x90, frames since the zoom went on
+    int zoomOutFrame;                // at 0x94, frames since it went off
+    float zoomAlpha;                 // at 0x98, opacity during the zoom
+    nw4r::math::VEC3 lastPosMove;    // at 0x9C, last change of the position
+    nw4r::math::VEC3 lastTargetMove; // at 0xA8, last change of the target
+    float lastFovMove;               // at 0xB4, last change of the fov
+    int shakeFrame;                  // at 0xB8, 0 while there is no shake
+    u8 pad_0xBC[0x4];
+    // The Spin Control replay sets these two. Nothing reads the first one.
+    float unk_0xC0;                  // at 0xC0, z of the ball plus unk_0xD4
+    u8 pad_0xC4[0x10];
+    float unk_0xD4;                  // at 0xD4
+    // Off while the view shows the players and the audience behind the lane
+    bool isFacingPins;               // at 0xD8
 };
 
-// The members are named after their offsets in RPBowCamera
+/**
+ * @brief The tuning values of the camera
+ * @details initCameraTransformConstants() sets them, nothing changes them.
+ * Angles are in radians, fields of view in degrees.
+ */
 struct CameraParams {
-    // total size: 0xD0
-    float unk_0x258;                          // offset 0x0, size 0x4
-    float unk_0x25C;                          // offset 0x4, size 0x4
-    float unk_0x260;                          // offset 0x8, size 0x4
-    float unk_0x264;                          // offset 0xC, size 0x4
-    float unk_0x268;                          // offset 0x10, size 0x4
-    float unk_0x26C;                          // offset 0x14, size 0x4
-    float unk_0x270;                          // offset 0x18, size 0x4
-    float unk_0x274;                          // offset 0x1C, size 0x4
-    float unk_0x278;                          // offset 0x20, size 0x4
-    float unk_0x27C;                          // offset 0x24, size 0x4
-    float unk_0x280;                          // offset 0x28, size 0x4
-    float unk_0x284;                          // offset 0x2C, size 0x4
-    float unk_0x288;                          // offset 0x30, size 0x4
-    float unk_0x28C;                          // offset 0x34, size 0x4
-    float unk_0x290;                          // offset 0x38, size 0x4
-    float unk_0x294;                          // offset 0x3C, size 0x4
-    float unk_0x298;                          // offset 0x40, size 0x4
-    float unk_0x29C;                          // offset 0x44, size 0x4
-    float unk_0x2A0;                          // offset 0x48, size 0x4
-    float unk_0x2A4;                          // offset 0x4C, size 0x4
-    float unk_0x2A8;                          // offset 0x50, size 0x4
-    float unk_0x2AC[10];                      // offset 0x54, size 0x28
-    float fovStart;                           // offset 0x7C, size 0x4
-    float unk_0x2D8;                          // offset 0x80, size 0x4
-    float unk_0x2DC;                          // offset 0x84, size 0x4
-    float unk_0x2E0;                          // offset 0x88, size 0x4
-    float unk_0x2E4;                          // offset 0x8C, size 0x4
-    float unk_0x2E8;                          // offset 0x90, size 0x4
-    float targetY;                            // offset 0x94, size 0x4
-    float unk_0x2F0;                          // offset 0x98, size 0x4
-    float unk_0x2F4;                          // offset 0x9C, size 0x4
-    float posY;                               // offset 0xA0, size 0x4
-    float unk_0x2FC;                          // offset 0xA4, size 0x4
-    float fovEnd;                             // offset 0xA8, size 0x4
-    float posZ;                               // offset 0xAC, size 0x4
-    float unk_0x308;                          // offset 0xB0, size 0x4
-    float unk_0x30C;                          // offset 0xB4, size 0x4
-    float unk_0x310;                          // offset 0xB8, size 0x4
-    int unk_0x314;                            // offset 0xBC, size 0x4
-    float unk_0x318;                          // offset 0xC0, size 0x4
-    float unk_0x31C;                          // offset 0xC4, size 0x4
-    float unk_0x320;                          // offset 0xC8, size 0x4
-    float unk_0x324;                          // offset 0xCC, size 0x4
+    // The zoomed view of the pins
+    float zoomTargetY;  // at 0x0
+    float zoomDistance; // at 0x4
+    float zoomPitch;    // at 0x8
+    float zoomFov;      // at 0xC
+
+    // The normal view behind the bowler
+    float playTargetZ;  // at 0x10, also used while zoomed
+    float aimTargetY;   // at 0x14
+    float aimPitch;     // at 0x18
+    float aimDistance;  // at 0x1C
+    float playPosY;     // at 0x20, added to the height
+    float playOffsetX;  // at 0x24, added to the sideways position
+
+    // The view during the throw
+    float swingApproach;      // at 0x28, how far the swing moves it forward
+    float rollApproach;       // at 0x2C, how far the rolling ball moves it
+    float aimFov;             // at 0x30, of the normal view
+    float followFov;          // at 0x34, the followFov curve blends to it
+    float playerAlpha;        // at 0x38, opacity of the bowler before a throw
+    float ballAlpha;          // at 0x3C, opacity of the ball before a throw
+    float throwFadeStep;      // at 0x40, per frame
+    float failRise;           // at 0x44, scale of the move after a failure
+    float failBack;           // at 0x48
+    float failMaxBallZ;       // at 0x4C, see RPBowCameraCalcPlay
+    float followDamping;      // at 0x50, per frame
+    float stageFollowFov[10]; // at 0x54, followFov of the Power Throws stages
+
+    // The replay of Spin Control
+    float fovStart;  // at 0x7C, for a curve value of 0
+    float unk_0x2D8; // at 0x80, not read
+    float unk_0x2DC; // at 0x84, not read
+    float unk_0x2E0; // at 0x88, not read
+    float unk_0x2E4; // at 0x8C, not read
+    float unk_0x2E8; // at 0x90, not read
+    float targetY;   // at 0x94
+    float unk_0x2F0; // at 0x98, not read
+    float unk_0x2F4; // at 0x9C, not read
+    float posY;      // at 0xA0
+    float unk_0x2FC; // at 0xA4, not read
+    float fovEnd;    // at 0xA8, for a curve value of 1
+    float posZ;      // at 0xAC
+
+    float coastDamping;     // at 0xB0, per frame
+    float shakeSpeed;       // at 0xB4, points of the curve per frame
+    float shakeScale;       // at 0xB8
+    int shakeDelay;         // at 0xBC, frames before the shake starts
+    float replayShakeScale; // at 0xC0, on top of shakeScale
+    float smoothRate;       // at 0xC4, part of the way per frame
+    float pinViewMaxZ;      // at 0xC8, see CameraTransformSub::isFacingPins
+    float pivotRate;        // at 0xCC, 0: the start of the lane, 1: the bowler
 };
 
+/**
+ * @brief What the camera shows
+ */
 enum BowlingCameraStates {
-    BOWLING_CAMERA_STATE_NULL = -1,                          // Null
-    BOWLING_CAMERA_STATE_NORMAL_INITIAL_DEMO = 0,            // Initial camera demo at the start of the game
-    BOWLING_CAMERA_STATE_NORMAL_PLAYER_SCORES = 1,           // Displaying player scores
-    BOWLING_CAMERA_STATE_TRAINING_RECORD = 2,                // Displaying player's training mode record
-    BOWLING_CAMERA_STATE_ADJUSTING_SHOT = 3,                 // Active bowling gameplay - adjusting shot
-    BOWLING_CAMERA_STATE_THROWING = 4,                       // Active bowling gameplay - throwing
-    BOWLING_CAMERA_STATE_FAILED_TO_BOWL_ERROR = 5,           // "Failed to bowl properly" error message
-    BOWLING_CAMERA_STATE_UNKNOWN_6 = 6,                      // Unknown
-    BOWLING_CAMERA_STATE_LANE_TRANSITION = 7,                // Camera shot transitioning to the next lane
-    BOWLING_CAMERA_STATE_POWER_THROWS_PIN_TRANSITION = 8,    // Camera shot showing how many pins need to be hit
-    BOWLING_CAMERA_STATE_NORMAL_FINAL_DEMO = 9,              // Final camera demo at the end of the game
-    BOWLING_CAMERA_STATE_NORMAL_REPLAY = 10,                 // Replay
-    BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_1 = 11,  // Strike/Split Replay 1
-    BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_2 = 12,  // Strike/Split Replay 2
-    BOWLING_CAMERA_STATE_POWER_THROWS_REPLAY = 13,           // Replay
-    BOWLING_CAMERA_STATE_POWER_THROWS_STRIKE_REPLAY_1 = 14,  // Strike Replay 1
-    BOWLING_CAMERA_STATE_POWER_THROWS_STRIKE_REPLAY_2 = 15,  // Strike Replay 2
-    BOWLING_CAMERA_STATE_SPIN_CONTROL_REPLAY = 16,           // Replay
-    BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY = 17       // Replay
+    //! The camera stays as it is
+    BOWLING_CAMERA_STATE_NULL = -1,
+
+    //! Demo at the start of a normal game
+    BOWLING_CAMERA_STATE_NORMAL_INITIAL_DEMO = 0,
+    //! Scores of the players
+    BOWLING_CAMERA_STATE_NORMAL_PLAYER_SCORES = 1,
+    //! Record of the player, at the start of a training game
+    BOWLING_CAMERA_STATE_TRAINING_RECORD = 2,
+
+    //! The player aims
+    BOWLING_CAMERA_STATE_ADJUSTING_SHOT = 3,
+    //! The swing and the rolling ball
+    BOWLING_CAMERA_STATE_THROWING = 4,
+    //! "Failed to bowl properly" message
+    BOWLING_CAMERA_STATE_FAILED_TO_BOWL_ERROR = 5,
+    //! The camera slows down to a stop (Power Throws, instead of a replay)
+    BOWLING_CAMERA_STATE_COASTING = 6,
+
+    //! The next lane of Spin Control and Picking Up Spares
+    BOWLING_CAMERA_STATE_LANE_TRANSITION = 7,
+    //! The number of pins of a Power Throws stage
+    BOWLING_CAMERA_STATE_POWER_THROWS_PIN_TRANSITION = 8,
+    //! Demo at the end of a normal game
+    BOWLING_CAMERA_STATE_NORMAL_FINAL_DEMO = 9,
+
+    //! First replay of a normal game
+    BOWLING_CAMERA_STATE_NORMAL_REPLAY = 10,
+    //! Second and third replay, only when no pin is left
+    BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_1 = 11,
+    BOWLING_CAMERA_STATE_NORMAL_STRIKE_SPLIT_REPLAY_2 = 12,
+
+    //! Last or only replay of Power Throws
+    BOWLING_CAMERA_STATE_POWER_THROWS_REPLAY = 13,
+    //! The two replays before it, only when no pin is left
+    BOWLING_CAMERA_STATE_POWER_THROWS_STRIKE_REPLAY_1 = 14,
+    BOWLING_CAMERA_STATE_POWER_THROWS_STRIKE_REPLAY_2 = 15,
+
+    BOWLING_CAMERA_STATE_SPIN_CONTROL_REPLAY = 16,
+    BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY = 17
 };
 
-/*
-struct RPGrpCamera {
-    // total size: 0x174
-    nw4r::math::MTX34 mViewMtx;         // offset 0x0, size 0x30
-    nw4r::math::MTX34 mWorldMtx;        // offset 0x30, size 0x30
-    nw4r::math::MTX34 mAnmViewMtx;      // offset 0x60, size 0x30
-    nw4r::math::MTX34 mDirectWorldMtx;  // offset 0x90, size 0x30
-    nw4r::math::VEC3 mPosition;         // offset 0xC0, size 0xC
-    nw4r::math::VEC3 mTarget;           // offset 0xCC, size 0xC
-    nw4r::math::VEC3 mRotation;         // offset 0xD8, size 0xC
-    f32 mDistance;                      // offset 0xE4, size 0x4
-    nw4r::math::VEC3 mRight;            // offset 0xE8, size 0xC
-    nw4r::math::VEC3 mUp;               // offset 0xF4, size 0xC
-    nw4r::math::VEC3 mForward;          // offset 0x100, size 0xC
-    ECameraType mCameraType;            // offset 0x10C, size 0x4
-    u16 mFlags;                         // offset 0x110, size 0x2
-    nw4r::math::MTX34 mWorldMtxOld;     // offset 0x114, size 0x30
-    nw4r::math::MTX34 mSavedViewMtx;    // offset 0x144, size 0x30
-};
-
-*/
+/**
+ * @brief The camera of the Bowling scene
+ * @details RPBowScene owns it. The game modes set the state, with the counter
+ * at -1, and call RPBowCameraUpdate every frame. The demos, the stage views
+ * and the Power Throws replays play an animation of RPBowCameraData. While the
+ * player bowls, the camera is placed from the aim, the ball and the curves of
+ * the Bowling Excel file.
+ */
 class RPBowCamera : public RPGrpCamera {
 public:
-    // total size: 0x34C
-    CameraProjection* projection;             // offset 0x178, size 0x4
-    CameraTransformSub ctSub;                 // offset 0x17C, size 0xDC
-    CameraParams params;                      // offset 0x258, size 0xD0
-    BowlingCameraStates state;                // offset 0x328, size 0x4
-    int counter;                              // offset 0x32C, size 0x4
-    RPBowCameraData* cameraController;  // offset 0x330, size 0x4
-    bool animFinished;                        // offset 0x334, size 0x1
-    u8 pad_0x335[0x3];                        // offset 0x335, size 0x3
-    int powerThrowStage;                      // offset 0x338, size 0x4
-    int trainingLaneIndex;                    // offset 0x33C, size 0x4
-    bool transitionStyle;                     // offset 0x340, size 0x1
-    u8 pad_0x341[0x3];                        // offset 0x341, size 0x3
-    int initialDemoType;                      // offset 0x344, size 0x4
-    bool unk_0x348;                           // offset 0x348, size 0x1
+    CameraProjection* projection;      // at 0x178
+    CameraTransformSub ctSub;          // at 0x17C
+    CameraParams params;               // at 0x258
+    BowlingCameraStates state;         // at 0x328
+    int counter;                       // at 0x32C, frames in this state
+    RPBowCameraData* cameraController; // at 0x330
+    bool animFinished;                 // at 0x334
+    u8 pad_0x335[0x3];
+    int powerThrowStage;               // at 0x338
+    int trainingLaneIndex;             // at 0x33C
+    bool isSpinControl;                // at 0x340, else Picking Up Spares
+    u8 pad_0x341[0x3];
+    int initialDemoType;               // at 0x344, 0 to 2
+    // After a failed throw: turn around and follow the ball behind the bowler
+    bool followBallBehind;             // at 0x348
 
-    void initCameraTransformConstants(CameraProjection* proj, RPBowCameraData* ctrl);
+    void initCameraTransformConstants(CameraProjection* proj,
+                                      RPBowCameraData* ctrl);
     void resetCameraTransform();
     void applyCameraAnimation();
-    void cameraProc();
     nw4r::math::VEC3 calcShake();
-    float fn_8031B3C0();
-    float fn_8031B388();
-    void useCamera(int);
-    void useSpinControlReplayCamera();
-    void useReplayCamera(int type);
+    float GetPlayerAlpha();
+    float GetBallAlpha();
 };
 
 //! @}
