@@ -55,6 +55,15 @@ namespace ef {
 //   exact in the function: all the same code. The helper with lo declared
 //   first fixes F32 and breaks U8 and Rotate (Wii Play's notes), so F32 has
 //   its own copy, FindKeySectionF32 (56 lines less in F32).
+// - Looked for a form whose extra operation is folded away before the final
+//   code. None found. The type of the field (a bit-field of 8 bits, bool,
+//   char, s8, a one-byte struct, an array of two), the test (`!= false`, a
+//   cast to bool, inlines that return bool or int, an inline that compares
+//   two u8), a mask of 0xFF kept in a u8 local, a pointer or a reference to
+//   the flag, a named local for the offset of a key or for idx + 1, and one
+//   temporary used for both keys: the same code, or one more instruction.
+//   The two flags are in two keys and the original loads each with lbz, so
+//   one u16 load for both does not fit.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
