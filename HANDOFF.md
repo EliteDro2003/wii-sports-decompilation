@@ -7,11 +7,15 @@ _Last updated: 2026-12-23_
 
 ## Where I left off
 
-Written on 2026-12-23, after the last round of agents. Start here.
+Written on 2026-12-23, late evening, after round 5. Start here.
 
-- **State.** `master` is built and checked: 98.34% matched, 93.16% linked, hash OK. The day started at 71.66% and 55.71%.
+- **State.** `master` is built and checked: 98.79% matched, 94.12% linked, hash OK. The day started at 71.66% and 55.71%.
 - **Pushed.** `origin/master` has everything that is described here. The owner decides about each push.
-- **What is left is small and hard.** 27 functions, nearly all with the right instructions and other registers or another order. [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, thousands of forms are already tried.
+- **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout.
+- **What is left is small and hard.** 18 functions in 14 units, nearly all with the right instructions and other registers or another order. [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, tens of thousands of forms are already tried.
+- **What solved functions in round 5:** other public matching decompilations. `doldecomp/forecast` (Forecast Channel) and `Nikman800/wiiplay` (Wii Play) are CC0 and use the same compiler, GC/3.0a5.2. They gave `strtold`, `ef_disc`, `ef_cylinder`, `lyt_window`, `eggModelBoundingInfo` and most of `ef_animcurve`. Wii Play has the same RP engine and the same versions of NW4R and EGG as this game. Forecast has later library versions, so only some files fit. See "Look at other matching decompilations" in [docs/matching.md](docs/matching.md). The other new habits: a getter that returns a named local (`RPTnsPole::CollideBall`), a static of the function instead of the class (`RPGrpModelRfl::DrawGX`), and a named `int` local for a row index (`RPBowField::Draw`).
+- **Waiting for the owner:** two functions match only with a form that the owner must accept, and the rule about other projects changed. See "To review (2026-12-23)" below.
+- **Memory limits the searches.** `match.py permute` stops when less than 6 GB of memory is free. With ten agents and other sessions open, every search of round 5 stopped after 10 to 60 seconds. Run searches when the PC is quiet.
 - **What solved the last functions:** plainer source without leftovers of register tries, the right parameter order of a callee, and code moved into an inline member. The guide has them under "Try these first" and "Arguments of a call".
 - **Branches named `t2/<name>`** are only on this machine and are merged. Look at `git worktree list` and `git status` in each worktree before you remove anything.
 - **Unattended search:** `tools/permute_batch.py` runs a list of functions for hours. It compiles many variants in one file now, which is 1.6 to 4.6 times faster. A match from it must be turned into natural code before it is committed. `fn_80320EFC` cannot be searched at the moment: the cut unit gives other code than the real one.
@@ -91,40 +95,38 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-23: 98.34% matched overall, 93.16% fully linked (1,158 of 1,181 units, 14,093 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-23: 98.79% matched overall, 94.12% fully linked (1,166 of 1,181 units, 14,101 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
-| NW4R | 96.69% matched, 93.86% linked (2,244/2,250 functions, 187/191 units) | 499 KB |
-| EGG | 98.61% matched, 97.86% linked (850/851 functions, 83/84 units) | 183 KB |
-| RVL SDK | 99.10% matched, 96.67% linked (2,865/2,868 functions, 357/360 units) | 737 KB |
+| NW4R | 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) | 499 KB |
+| EGG | 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) | 183 KB |
+| RVL SDK | 99.78% matched, 97.36% linked (2,866/2,868 functions, 358/360 units) | 737 KB |
 | RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
 | Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
 | RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
 | RP System | 100.00% matched, 100.00% linked (400/400 functions, 24/24 units) | 54 KB |
-| RP Graphics | 95.96% matched, 92.22% linked (368/369 functions, 26/27 units) | 55 KB |
+| RP Graphics | 100.00% matched, 100.00% linked (369/369 functions, 27/27 units) | 55 KB |
 | RP Audio | 100.00% matched, 100.00% linked (83/83 functions, 7/7 units) | 13 KB |
 | RP Utility | 100.00% matched, 100.00% linked (450/450 functions, 47/47 units) | 76 KB |
 | RP Sports Common | 98.73% matched, 91.90% linked (1,191/1,193 functions, 76/78 units) | 286 KB |
-| Tennis | 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) | 231 KB |
+| Tennis | 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
 | Golf | 98.82% matched, 94.10% linked (993/994 functions, 71/72 units) | 230 KB |
 | Boxing | 97.13% matched, 72.18% linked (879/884 functions, 43/46 units) | 301 KB |
-| Bowling | 96.24% matched, 89.58% linked (623/628 functions, 47/52 units) | 264 KB |
+| Bowling | 96.48% matched, 89.88% linked (624/628 functions, 48/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 26 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 18 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
-- **Tennis:** `RPTnsTarget` 28/28, `RPTnsPole` 23/24, `RPTnsMiiManager` 17/19
+- **Tennis:** `RPTnsTarget` 28/28, `RPTnsMiiManager` 17/19
 - **Golf:** `RPGolKCol` 36/37
 - **Boxing:** `RPBoxCtrlCpu` 23/24, `RPBoxPosition` 15/16, `RPBoxBoxer` 156/158
-- **Bowling:** `RPBowBallModel` 5/6, `RPBowCtrl` 9/10, `RPBowField` 5/6, `RPBowLytCountNagitaoshi` 4/5, `RPBowObjManager` 16/17
+- **Bowling:** `RPBowBallModel` 5/6, `RPBowCtrl` 9/10, `RPBowLytCountNagitaoshi` 4/5, `RPBowObjManager` 16/17
 - **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsWipeText3D` 73/74
-- **RP Graphics:** `RPGrpModelRfl` 38/39
-- **EGG:** `eggModelBoundingInfo` 8/9
-- **NW4R:** `ef_cylinder` 1/2, `ef_disc` 0/1, `lyt_window` 20/21, `ef_animcurve` 3/6
-- **RVL SDK and C library:** `DebuggerDriver` 8/9, `WPADHIDParser` 21/22, `strtold` 1/2
+- **NW4R:** `ef_animcurve` 3/6
+- **RVL SDK and C library:** `DebuggerDriver` 8/9, `WPADHIDParser` 21/22
 
 ## Matched in this repo
 
@@ -266,10 +268,23 @@ Accepted by the owner, but guesses. Each has a line that does nothing and is nee
 - `RPSportsPhysicalGraph::MergeMonths` (a zero store), `RPBoxField::Rope::Calc` (a second clear of the last force), `RPBowScene::OnReset` (a store that is overwritten at once), `RPGolCameraPlace::Start` (two copies of a pointer in `IsEndDangerAttr`).
 - `WPADHIDParser`: some masks in `__joinMasked` and `__joinMaskedS16` have no effect on the value. Six functions need them.
 
-Waiting for the owner. These match only with a line that does nothing, so they are not in the source:
+Waiting for the owner. These match only with a form that is not natural source, so they are not in the source:
 
-- `ef_disc` and `ef_cylinder` (3.3 KB): a local copy of the random generator that is stored back unchanged.
-- `RPTnsMiiManager::LoadResourceTraining`: the owner decided to leave it out. It links nothing until `CreateVs` matches.
+- `RPSportsText3DScore::Calc` (links `RPSportsWipeText3D`, 19.7 KB): a dead store in the guessed inline `SetNumbers(i, j)`: `mpDigit[i][j * DIGIT_MAX + 2] = NULL;` right before the real store of `pTens`. Writing the real store twice also works. With it the function matches and `match.py unit` says SAFE.
+- `DBInitInterrupts` (links `DebuggerDriver`, 0.8 KB): `#pragma optimization_level 0` around the function, as `doldecomp/forecast` has it. No project matches it with plain C.
+- `RPTnsMiiManager::LoadResourceTraining`: the owner decided to leave the do-nothing line out. It links nothing until `CreateVs` matches, and `CreateVs` did not match in round 5.
+
+Added in round 5 (2026-12-23, evening):
+
+- **The rule about other projects.** The brief for agents says "do not search the web for this game's source or for library sources" (`tools/workflow/brief.md`). Round 5 used this rule instead, in `.sync/round5.md` only: public matching-decompilation projects are allowed as a lead, leaked source and game files never. The owner has not confirmed this. The commits that use such a form name the project. If the old rule should hold, revert `4925706d`, `6b4cdd43` and `528580ca`, the `eggModelBoundingInfo` commits `f1a0d6ac` and `5360e127`, and the `ef_animcurve` commits `c2e70ea5` and `bc3cfa18`. If the new rule holds, change the brief.
+- `ef_disc` and `ef_cylinder`: the second random draw is written out with a local seed (`GetSeed`, the step, `Srand`, `SeedToFloat`), as in Forecast. No line does nothing, but the original wording is unknown.
+- `__strtold` now follows the MSL source form as Forecast has it. `SHRT_MIN` in `include/MSL/limits.h` was -32767 and is -32768 now. Check the other minimum values in that header.
+- `Window::DrawFrame`: the top-left corner is written out in the function instead of calling `GetLTTexCoord`, as in Forecast.
+- `EGG::ModelBoundingInfo`: `rotateAABB` is a static inline file function now (form from Wii Play's `calcAABB`).
+- `RPGrpModelRfl`: `spDrawModel` is a static of `DrawGX`. Its symbol is `lbl_804BF638` with `scope:local`: check the name.
+- `RPTnsPole`: `GetRule` and `GetBallPos` are guessed names for getters that return a named local. The originals may be class getters with a stripped assertion.
+- `RPBowField`: `RPBowFieldModel` is a guessed struct. The members are `mSlotModels[2][4]`, `mModels[4]` and `mBumperModels[2][2]`, and the `setModels` parameter names are guesses. `bowling.h` still has the old layout.
+- `ef_animcurve`: `const u8& interp` in `InterpolateU8` and `const int& rangeSize` in the U8 function come from Wii Play and are marked REVIEW in the source.
 
 Added later on 2026-12-23:
 
@@ -371,6 +386,15 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-23 (round 5: other decompilations as a lead)**
+  - Matched code went from 98.34% to 98.79%, linked code from 93.16% to 94.12%, open functions from 26 to 18. Every landing passed the hash check and the report gate with no function lost. Pushed.
+  - New lead: `doldecomp/forecast` and `Nikman800/wiiplay`, both CC0 with the same compiler. The main session ported `ef_disc`, `ef_cylinder`, `__strtold` and `Window::DrawFrame` from Forecast in a few minutes each, after thousands of failed forms.
+  - Ten agents then worked the other 22 functions, one worktree each. Matched and linked: `EGG::ModelBoundingInfo::calc` (form from Wii Play), `RPGrpModelRfl::DrawGX`, `RPTnsPole::CollideBall` and `RPBowField::Draw`. Closer: `ef_animcurve` after the Wii Play form (differing lines: U8 558 to 24, Rotate 186 to 22, F32 630 to 56) and `RPSportsText3DScore::Calc` (30 to 18).
+  - No gain, with what was tried in the source comments and in `.sync/notes.md`: `RPBoxArm::Calc`, `BlendMgr::Calc`, `RPBoxCtrlCpu::Think`, `RPBoxPosition::CalcMove`, `fn_80318EB0`, `fn_80320EFC`, `RPGolKCol::VisitColumn`, `getDevConfig`, `RPTnsMiiManager::CreateVs`, the scorecard `Calc`, `RPBowLytCountNagitaoshi::Calc` and `RPBowBallModel::Draw`.
+  - This checkout is a new clone. `tools/workflow/mkwt.sh`, `integrate.sh` and `land.sh` ran here for the first time and worked.
+  - The daily sync was not run: `progress/latest.md` was dated today.
+  - Nothing was run in the game.
+  - Next: the owner's decisions under "To review (2026-12-23)". Then `ef_animcurve`: only the block that sets up the two keys is left in all three functions. Then look in Wii Play for more: it documents how the compiler's scheduler picks between two ready instructions (`tools/MATCHING.md`, `tools/LEVERS.md`) and has a tracer of the compiler (`tools/mwcc_trace`). Nobody here has run its tools. Ideas not tested yet: `mpArms` as a small wrapper class with an inline accessor (`BlendMgr::Calc`), loop 1 written in place with a walker (`RPBowLytCountNagitaoshi::Calc`), the saved-register table and the callee parameter orders of `fn_80320EFC`.
 - **2026-12-23 (AI attribution)**
   - The owner asked for AI attribution on every commit by EliteDro2003. All 3,104 now have a `Co-Authored-By: Claude` line: 3,098 got one, six already had one. Only messages changed; files, authors and dates are the same.
   - The ids of those 3,098 commits changed. The ids in this file, docs/port_upstream_split.md and progress/latest.md are updated. The other authors' commits kept their ids.

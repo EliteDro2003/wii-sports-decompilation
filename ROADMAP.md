@@ -84,7 +84,7 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
-  - Now: 96.24% matched, 89.58% linked (623/628 functions, 47/52 units) (2026-12-23)
+  - Now: 96.48% matched, 89.88% linked (624/628 functions, 48/52 units) (2026-12-23)
   - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
@@ -96,7 +96,7 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
   - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
   - [ ] Finish the remaining units (listed in HANDOFF.md)
-  - Now: 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) (2026-12-23)
+  - Now: 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) (2026-12-23)
 - [ ] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-23)
 - [ ] Golf: 98.82% matched, 94.10% linked (993/994 functions, 71/72 units) (2026-12-23)
 - [ ] Boxing: 97.13% matched, 72.18% linked (879/884 functions, 43/46 units) (2026-12-23)
@@ -107,16 +107,16 @@ Bowling comes first because it was furthest along when this fork started.
 
 Not part of the original order, but needed for a complete match.
 
-- [ ] NW4R: 96.69% matched, 93.86% linked (2,244/2,250 functions, 187/191 units) (2026-12-23)
-- [ ] EGG: 98.61% matched, 97.86% linked (850/851 functions, 83/84 units) (2026-12-23)
-- [ ] RVL SDK: 99.10% matched, 96.67% linked (2,865/2,868 functions, 357/360 units) (2026-12-23)
+- [ ] NW4R: 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) (2026-12-23)
+- [ ] EGG: 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) (2026-12-23)
+- [ ] RVL SDK: 99.78% matched, 97.36% linked (2,866/2,868 functions, 358/360 units) (2026-12-23)
   - [x] GX and VI (2026-12-23)
   - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
 
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-23 units do not link yet, and 26 of their functions do not match (2026-12-23). What differs in them: registers only 11, order only 10, other instructions 1, size differs 4. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
+15 units do not link yet, and 18 of their functions do not match (2026-12-23). What differs in them: registers only 7, order only 9, other instructions 1, size differs 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
 
 | Unit | Code | Open functions |
 | --- | ---: | --- |
@@ -127,21 +127,13 @@ Not part of the original order, but needed for a complete match.
 | `Pack/RPSports/RPBowScene/RPBowObjManager` | 14,464 | `fn_80318EB0` (registers only) |
 | `Pack/RPSports/RPGolScene/RPGolKCol` | 13,920 | `VisitColumn__9RPGolKColFPUcUlUlUlUl` (registers only) |
 | `Pack/RPSports/RPBowScene/RPBowCtrl` | 10,300 | `fn_80320EFC` (registers only) |
-| `nw4r/lyt/lyt_window` | 9,784 | `DrawFrame__Q34nw4r3lyt6WindowFRCQ34nw4r4math4VEC2RCQ44nw4r3lyt6Window5FrameRCQ34nw4r3lyt15WindowFrameSizeUc` (registers only) |
 | `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
-| `Pack/RPSports/RPTnsScene/RPTnsPole` | 5,708 | `CollideBall__9RPTnsPoleFP9RPTnsBalli` (registers only) |
-| `MSL/strtold` | 5,240 | `__strtold` (size differs) |
-| `Pack/RPGraphics/RPGrpModelRfl` | 4,428 | `DrawGX__13RPGrpModelRflFPC12RFLCharModelUlUl8_GXColorbb` (order only) |
 | `Pack/RPSports/RPBoxScene/RPBoxPosition` | 4,216 | `CalcMove__13RPBoxPositionFv` (order only) |
-| `egg/gfxe/eggModelBoundingInfo` | 4,032 | `calc__Q23EGG17ModelBoundingInfoFv` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard` | 4,020 | `Calc__26RPSportsLytBwgGlfScorecardFPC17RPSportsLayoutArg` (order only) |
 | `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (size differs)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
-| `nw4r/ef/emform/ef_cylinder` | 1,972 | `EmissionSub__Q34nw4r2ef19EmitterFormCylinderFPQ34nw4r2ef7EmitterPQ34nw4r2ef15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34fffffff` (size differs) |
 | `Pack/RPSports/RPBowScene/RPBowLytCountNagitaoshi` | 1,472 | `Calc__23RPBowLytCountNagitaoshiFPC17RPSportsLayoutArg` (registers only) |
-| `nw4r/ef/emform/ef_disc` | 1,320 | `Emission__Q34nw4r2ef15EmitterFormDiscFPQ34nw4r2ef7EmitterPQ34nw4r2ef15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34` (size differs) |
 | `Pack/RPSports/RPBowScene/RPBowBallModel` | 1,136 | `Draw__14RPBowBallModelFPQ34nw4r4math5MTX34` (order only) |
 | `revolution/NdevExi2AD/DebuggerDriver` | 820 | `DBInitInterrupts` (order only) |
-| `Pack/RPSports/RPBowScene/RPBowField` | 816 | `Draw__10RPBowFieldFPQ34nw4r4math5MTX34` (registers only) |
 | `Pack/RPSports/RPTnsScene/RPTnsTarget` | 8,680 | none: its data or the order of its functions differs |
 <!-- endgame:end -->
 
