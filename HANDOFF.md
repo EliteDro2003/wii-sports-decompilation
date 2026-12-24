@@ -276,7 +276,7 @@ Waiting for the owner. These match only with a form that is not natural source, 
 
 Added in round 7 (2026-12-24). Decided by the session while the owner was away:
 
-- **`BlendMgr::Calc` needs your yes or no.** It matches with `static_cast<BlendMgr*>(this)->mpBoxer->unk3CC`. The cast does nothing in C++. About 200 traced forms showed no natural one that gives the original's registers. You accepted a do-nothing line for `RPSportsText3DScore::Calc` only, so this one goes beyond that. It links `RPBoxBoxer`, about 1.7% of the code. It has a REVIEW comment. To undo it, revert `17d234d6` and `a1d253ea`.
+- `BlendMgr::Calc`: settled. The owner accepted the cast on 2026-12-24. It matches with `static_cast<BlendMgr*>(this)->mpBoxer->unk3CC`, and the cast does nothing in C++. It has a REVIEW comment. This yes is for this function only.
 - `fn_80320EFC`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `7a7ff671` and `4764ce16`.
 - `RPBoxCtrlCpu::Think` reads the two leans in place instead of through the getters used elsewhere in the unit.
 - `RPGolKCol::VisitColumn`: the name of the local `childShift` is a guess.

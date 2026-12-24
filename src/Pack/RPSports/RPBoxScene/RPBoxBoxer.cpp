@@ -4802,9 +4802,9 @@ void RPBoxBlendMgr::Calc() {
         isFixed = TRUE;
         // REVIEW: The cast of `this` does nothing in C++. It is here because only a
         // first read of mpBoxer that the optimizer does not share with the later
-        // reads gives the original's registers. The main session accepted it on
-        // 2026-12-24 while the owner was away; reverting this commit and the next
-        // one undoes it.
+        // reads gives the original's registers. The owner accepted it on
+        // 2026-12-24. No natural form is known: about 200 were traced, see the
+        // note above the function.
         f32 ratio = static_cast<BlendMgr*>(this)->mpBoxer->unk3CC;
         int kind = mpBoxer->GetArmStep(static_cast<RPBoxSide>(mpBoxer->unk3D4))
                        ->mPunch.mKind;
