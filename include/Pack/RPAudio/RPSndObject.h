@@ -24,12 +24,21 @@
  ******************************************************************************/
 
 /**
- * @brief Base class for managed audio actors
+ * @brief Base class of the sound actors
+ *
+ * An actor plays the sounds of one thing in the game, like a player, a ball or
+ * the crowd. All actors are in one list, so that RPSndObjMgr can fade their
+ * volumes and stop their sounds.
  */
 class RPSndAudioActorBase : public EGG::Disposer {
     friend class RPSndObjMgr;
 
 public:
+    /**
+     * @brief Constructor
+     *
+     * @param arg0 0 for an actor with a position, 1 for one without. Not used.
+     */
     RPSndAudioActorBase(UNKWORD arg0) {
         mIsSilenced = false;
         WORD_0x14 = arg0;
@@ -57,16 +66,20 @@ public:
     }
 
 protected:
-    bool mIsSilenced;  // at 0x10
+    //! Keeps new sounds from starting. Nothing sets it.
+    bool mIsSilenced; // at 0x10
+    //! Argument of the constructor. Not read.
     UNKWORD WORD_0x14; // at 0x14
 
 public:
     NW4R_UT_LIST_LINK_DECL(); // at 0x18
 
 protected:
+    //! Volume of the actor (setActorVolume)
     RPSndMoveValueF32 mVolume; // at 0x20
 
 private:
+    //! List of all actors
     static nw4r::ut::List sActorList;
 };
 
@@ -76,6 +89,11 @@ private:
  *
  ******************************************************************************/
 
+/**
+ * @brief The sound handles of an actor, and the functions that choose one
+ *
+ * An actor can play one sound with each of its N handles.
+ */
 template <int N> class TRPSndAudioHandles {
 public:
     TRPSndAudioHandles() {
@@ -88,10 +106,16 @@ public:
         unkC = 0;
     }
 
+    /**
+     * @brief Gets the factor that setHandleVolume applies to a volume
+     */
     virtual f32 getOuterVolume() {
         return 1.0f;
     } // at 0x8
 
+    /**
+     * @brief Gets the factor that setHandlePitch applies to a pitch
+     */
     virtual f32 getOuterPitch() {
         return 1.0f;
     } // at 0xC
@@ -133,9 +157,11 @@ public:
 
     /**
      * @brief Finds the ID of a sound by its name
+     *
+     * @return Sound ID, or INVALID_ID if there is no such sound
      */
     static u32 convertSoundId(const char* pName) {
-        // The variable is needed for the register allocation of the callers
+        // MATCH: Without the variable, the registers of the callers change
         u32 id = RPSndUtility::getPlayer()
                      ->GetSoundArchive()
                      .ConvertLabelStringToSoundId(pName);
@@ -143,9 +169,10 @@ public:
     }
 
     /**
-     * @brief Finds the handle that plays a sound
+     * @brief Finds the first handle that plays a sound
      *
      * @param id Sound ID
+     * @return Handle, or NULL if the sound does not play
      */
     nw4r::snd::SoundHandle* findHandle(u32 id) {
         for (int i = 0; i < mHandleCount; i++) {
@@ -159,6 +186,8 @@ public:
 
     /**
      * @brief Finds a handle without a sound
+     *
+     * @return Handle, or NULL if all of them are in use
      */
     nw4r::snd::SoundHandle* findFreeHandle() {
         for (int i = 0; i < mHandleCount; i++) {
@@ -170,10 +199,16 @@ public:
     }
 
     /**
-     * @brief Finds the handle whose sound has the lowest priority
+     * @brief Finds the handle whose sound has the lowest priority, for a new
+     * sound. All handles must be in use.
+     *
+     * @bug The last comparison is the wrong way around. A sound does not start
+     * when it is as important as the least important one that plays, or more.
+     * One that is less important than all of them replaces that sound.
      *
      * @param id Sound that needs a handle
-     * @return Handle, or NULL if the new sound has a lower priority
+     * @return Handle, or NULL if the new sound is as important as the one that
+     * plays there, or more
      */
     nw4r::snd::SoundHandle* findLowPriorityHandle(u32 id) {
         int priority;
@@ -223,7 +258,7 @@ public:
 
 protected:
     s32 mHandleCount;
-    s32 unkC;
+    s32 unkC; // set to the handle count, not read
     nw4r::snd::SoundHandle mSoundHandles[N];
 };
 
@@ -233,6 +268,9 @@ protected:
  *
  ******************************************************************************/
 
+/**
+ * @brief Sound actor with N1 + N2 handles
+ */
 template <int N1, int N2>
 class TRPSndAudioActorBaseWithHandles : public RPSndAudioActorBase,
                                         public TRPSndAudioHandles<N1 + N2> {
@@ -242,6 +280,9 @@ public:
     // NOTE: Must be declared here, to match the order of the thunks
     virtual ~TRPSndAudioActorBaseWithHandles() {} // at 0x8
 
+    /**
+     * @brief Gets the position of the sounds, or NULL for an actor without one
+     */
     virtual const nw4r::math::VEC3* get3DPosition(int /* idx */) { // at 0x10
         return NULL;
     }
@@ -253,6 +294,10 @@ public:
  *
  ******************************************************************************/
 
+/**
+ * @brief The nw4r sound actors of an object with a position, one for each of
+ * the N cameras
+ */
 template <int N>
 class TRPSndAudio3DActor : public EGG::AudioSoundActorBaseWithCamera<N> {
 public:
@@ -277,13 +322,26 @@ protected:
  ******************************************************************************/
 
 /**
- * @brief Sound object with a position for each controller
- * @note Boxing uses it with eight more handles, the other sports with four.
+ * @brief Sound object with a position in the scene
+ *
+ * It is at the same place for all N cameras. The "actor" argument chooses the
+ * camera that hears a sound, for the split screen.
+ *
+ * It has N + M handles, one for each sound that plays at the same time. Boxing
+ * has 12 of them, the other sports eight. The functions that start a sound
+ * choose its handle, except for the "Index" versions, where the caller does.
+ *
+ * A sound can also go to the remote speakers, with the volumes in its user
+ * parameter (see RPSndAudioMgr). The "WithRemotePlayer" versions take the
+ * players that hear it. The others use setRemoteFlag.
  */
 template <int N, int M = N>
 class TRPSndObject : public TRPSndAudio3DActor<N>,
                      public TRPSndAudioActorBaseWithHandles<N, M> {
 public:
+    /**
+     * @brief Players that hear a sound on their remote
+     */
     enum RemoteFlag {
         FLAG_REMOTE_1 = 1 << 0,
         FLAG_REMOTE_2 = 1 << 1,
@@ -300,11 +358,13 @@ public:
                  u32 remoteFlag = FLAG_REMOTE_ALL)
         : TRPSndAudio3DActor<N>(rPlayer),
           TRPSndAudioActorBaseWithHandles<N, M>(0),
-          BOOL_0x7C(false),
+          mIsAllowOverlap(false),
           mRemoteFlag(remoteFlag) {}
 
     /**
      * @brief Sets the remote speakers for sounds without their own flags
+     *
+     * @param remoteFlag Players that hear the sounds (RemoteFlag bits)
      */
     void setRemoteFlag(u32 remoteFlag) {
         mRemoteFlag = remoteFlag;
@@ -325,6 +385,10 @@ public:
         }
     }
 
+    /**
+     * @brief Moves the volume of the actor on, and applies it to the sequences
+     * that play. Other kinds of sound keep their volume.
+     */
     virtual void update() { // at 0x4C
         if (this->mVolume.doUpdate()) {
             for (int i = 0; i < this->mHandleCount; i++) {
@@ -336,15 +400,26 @@ public:
         }
     }
 
+    /**
+     * @brief Starts a sound, or starts it over if it already plays
+     *
+     * With all handles in use, findLowPriorityHandle decides.
+     *
+     * @param id Sound ID
+     * @param remoteFlag Players that hear it on their remote (RemoteFlag bits)
+     * @param actor Camera that hears the sound
+     * @return Handle, or NULL if there is none for the sound
+     */
     virtual nw4r::snd::SoundHandle*
     startSoundWithRemotePlayer(u32 id, u32 remoteFlag, int actor) { // at 0x50
         if (this->mIsSilenced) {
             return NULL;
         }
+        // The result is not used here and in the functions below
         RPSndAudioMgr::GetInstance()->getPlayer().IsAvailable();
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -369,7 +444,7 @@ public:
         RPSndAudioMgr::GetInstance()->getPlayer().IsAvailable();
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -395,7 +470,7 @@ public:
         u32 id = this->convertSoundId(pName);
         if (id != nw4r::snd::SoundArchive::INVALID_ID) {
             nw4r::snd::SoundHandle* pHandle = NULL;
-            if (!BOOL_0x7C) {
+            if (!mIsAllowOverlap) {
                 pHandle = this->findHandle(id);
             }
             if (pHandle == NULL) {
@@ -412,6 +487,15 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Starts a sound, or starts it over if it already plays
+     *
+     * With all handles in use, findLowPriorityHandle decides.
+     *
+     * @param id Sound ID
+     * @param actor Camera that hears the sound
+     * @return Handle, or NULL if there is none for the sound
+     */
     virtual nw4r::snd::SoundHandle* startSound(u32 id, int actor) { // at 0x5C
         if (this->mIsSilenced) {
             return NULL;
@@ -419,7 +503,7 @@ public:
         RPSndAudioMgr::GetInstance()->getPlayer().IsAvailable();
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -443,7 +527,7 @@ public:
         RPSndAudioMgr::GetInstance()->getPlayer().IsAvailable();
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -459,6 +543,13 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Stops the sound of a handle and starts another one in it
+     *
+     * @param id Sound ID
+     * @param index Handle index
+     * @param actor Camera that hears the sound
+     */
     virtual nw4r::snd::SoundHandle* startSoundIndex(u32 id, int index,
                                                     int actor) { // at 0x64
         if (this->mIsSilenced) {
@@ -483,7 +574,7 @@ public:
         u32 id = this->convertSoundId(pName);
         if (id != nw4r::snd::SoundArchive::INVALID_ID) {
             nw4r::snd::SoundHandle* pHandle = NULL;
-            if (!BOOL_0x7C) {
+            if (!mIsAllowOverlap) {
                 pHandle = this->findHandle(id);
             }
             if (pHandle == NULL) {
@@ -518,6 +609,17 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Keeps a sound playing, and starts it if needed
+     *
+     * The sound stops when it is not held again in the next frame. It does not
+     * start when all handles are in use.
+     *
+     * @param id Sound ID
+     * @param remoteFlag Players that hear it on their remote (RemoteFlag bits)
+     * @param actor Camera that hears the sound
+     * @return Handle, or NULL if there is none for the sound
+     */
     virtual nw4r::snd::SoundHandle* holdSoundWithRemotePlayer(u32 id,
                                                               u32 remoteFlag,
                                                               int actor) {
@@ -575,6 +677,16 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Keeps a sound playing, and starts it if needed
+     *
+     * The sound stops when it is not held again in the next frame. It does not
+     * start when all handles are in use.
+     *
+     * @param id Sound ID
+     * @param actor Camera that hears the sound
+     * @return Handle, or NULL if there is none for the sound
+     */
     virtual nw4r::snd::SoundHandle* holdSound(u32 id, int actor) { // at 0x7C
         nw4r::snd::SoundHandle* pHandle = this->findHandle(id);
         if (pHandle == NULL) {
@@ -606,8 +718,16 @@ public:
         return NULL;
     }
 
-    virtual nw4r::snd::SoundHandle* holdSoundIndex(u32 id, int index, int actor) {
-        // at 0x84
+    /**
+     * @brief Keeps a sound playing in the specified handle, and starts it if
+     * needed. mIsSilenced has no effect here.
+     *
+     * @param id Sound ID
+     * @param index Handle index
+     * @param actor Camera that hears the sound
+     */
+    virtual nw4r::snd::SoundHandle* holdSoundIndex(u32 id, int index,
+                                                   int actor) { // at 0x84
         nw4r::snd::SoundHandle* pHandle = this->getHandle(index);
         if (pHandle != NULL) {
             holdHandle(pHandle, id, actor);
@@ -648,13 +768,23 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Prepares a sound, but does not start it. The caller does that with
+     * SoundHandle::StartPrepared.
+     *
+     * With all handles in use, findLowPriorityHandle decides.
+     *
+     * @param id Sound ID
+     * @param actor Camera that hears the sound
+     * @return Handle, or NULL if there is none for the sound
+     */
     virtual nw4r::snd::SoundHandle* prepareSound(u32 id, int actor) { // at 0x90
         if (this->mIsSilenced) {
             return NULL;
         }
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -677,7 +807,7 @@ public:
         }
 
         nw4r::snd::SoundHandle* pHandle = NULL;
-        if (!BOOL_0x7C) {
+        if (!mIsAllowOverlap) {
             pHandle = this->findHandle(id);
         }
         if (pHandle == NULL) {
@@ -693,6 +823,13 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Stops the sound of a handle and prepares another one in it
+     *
+     * @param id Sound ID
+     * @param index Handle index
+     * @param actor Camera that hears the sound
+     */
     virtual nw4r::snd::SoundHandle* prepareSoundIndex(u32 id, int index,
                                                       int actor) { // at 0x98
         if (this->mIsSilenced) {
@@ -715,7 +852,7 @@ public:
         u32 id = this->convertSoundId(pName);
         if (id != nw4r::snd::SoundArchive::INVALID_ID) {
             nw4r::snd::SoundHandle* pHandle = NULL;
-            if (!BOOL_0x7C) {
+            if (!mIsAllowOverlap) {
                 pHandle = this->findHandle(id);
             }
             if (pHandle == NULL) {
@@ -732,7 +869,8 @@ public:
         return NULL;
     }
 
-    // NOTE: Must be an overload of prepareSound, to match the function order
+    // MATCH: Must be an overload of prepareSound, not named prepareSoundIndex.
+    // Otherwise the order of the functions changes.
     virtual nw4r::snd::SoundHandle* prepareSound(const char* pName, int index,
                                                  int actor) { // at 0xA0
         if (this->mIsSilenced) {
@@ -749,6 +887,12 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Stops a sound in all handles that play it
+     *
+     * @param id Sound ID
+     * @param frames Fade out length
+     */
     virtual void stopSound(u32 id, int frames) { // at 0xA4
         for (int i = 0; i < this->mHandleCount; i++) {
             if (this->mSoundHandles[i].IsAttachedSound() &&
@@ -795,8 +939,10 @@ public:
         return this->mVolume.getValue();
     }
 
-    virtual void startHandle(nw4r::snd::SoundHandle* pHandle, u32 id, int actor) {
-        // at 0xBC
+    // The functions above start, hold and prepare their sounds with these ones
+
+    virtual void startHandle(nw4r::snd::SoundHandle* pHandle, u32 id,
+                             int actor) { // at 0xBC
         if (pHandle->IsAttachedSound()) {
             pHandle->Stop(0);
         }
@@ -804,8 +950,8 @@ public:
         setRemoteSend(pHandle, id, mRemoteFlag);
     }
 
-    virtual void holdHandle(nw4r::snd::SoundHandle* pHandle, u32 id, int actor) {
-        // at 0xC0
+    virtual void holdHandle(nw4r::snd::SoundHandle* pHandle, u32 id,
+                            int actor) { // at 0xC0
         this->mSound3DActors[actor]->HoldSound(pHandle, id);
         setRemoteSend(pHandle, id, mRemoteFlag);
     }
@@ -820,8 +966,8 @@ public:
     }
 
     virtual void startHandleWithRemotePlayer(nw4r::snd::SoundHandle* pHandle,
-                                             u32 id, u32 remoteFlag, int actor) {
-        // at 0xC8
+                                             u32 id, u32 remoteFlag,
+                                             int actor) { // at 0xC8
         if (pHandle->IsAttachedSound()) {
             pHandle->Stop(0);
         }
@@ -838,7 +984,12 @@ public:
 
 private:
     /**
-     * @brief Sends a sound to the remote speakers, if its user parameter says so
+     * @brief Sends a sound to the remote speakers, if its user parameter says
+     * so
+     *
+     * @param pHandle Handle of the sound
+     * @param id Sound ID
+     * @param rRemoteFlag Players that hear it on their remote (RemoteFlag bits)
      */
     void setRemoteSend(nw4r::snd::SoundHandle* pHandle, u32 id,
                        const u32& rRemoteFlag) {
@@ -860,11 +1011,14 @@ private:
     }
 
 protected:
-    bool BOOL_0x7C;  // at 0x7C, never reuses the handle of the same sound
+    //! Lets a sound start again in another handle while it plays, instead of
+    //! starting over in the same one. Nothing sets it. The name is a guess.
+    bool mIsAllowOverlap; // at 0x7C
+    //! Players that hear the sounds on their remote (RemoteFlag bits)
     u32 mRemoteFlag; // at 0x80
 };
 
-//! Shorthand for default specialization
+//! Sound object with the usual eight handles
 typedef TRPSndObject<RP_MAX_CONTROLLERS> RPSndObject;
 
 /******************************************************************************
@@ -874,19 +1028,14 @@ typedef TRPSndObject<RP_MAX_CONTROLLERS> RPSndObject;
  ******************************************************************************/
 
 /**
- * @brief Sound object/actor manager
+ * @brief Functions for all sound actors at once. RPSndAudioMgr updates them.
  */
 class RPSndObjMgr {
 public:
-    /**
-     * @brief Fades out all active sounds in the specified number of frames
-     *
-     * @param frames Fade out time
-     */
     static void stopAllActorSound(int frames);
 
     /**
-     * @brief Updates the state of all active sounds
+     * @brief Updates the actors whose volume is moving
      */
     static void update() {
         RP_NW4R_LIST_FOREACH (RPSndAudioActorBase, it,
