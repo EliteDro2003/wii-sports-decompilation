@@ -7,18 +7,17 @@ _Last updated: 2026-12-24_
 
 ## Where I left off
 
-Written on 2026-12-24, after round 7. Start here.
+Written on 2026-12-24, after round 8. Start here.
 
-- **State.** `master` is built and checked: 99.51% matched, 99.01% linked, hash OK. 2026-12-23 started at 71.66% and 55.71%.
-- **Pushed.** Rounds 6 and 7 were pushed on 2026-12-24 (`cbc42568`). The owner decides about each push.
+- **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
+- **Pushed:** rounds 6 and 7, on 2026-12-24 (`395504c1`). The owner decides about each push.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
-- **What is left:** 6 functions in 3 units. The three curves in `ef_animcurve` (differing lines: U8 10, F32 14, Rotate 20), `RPTnsMiiManager::CreateVs` (8) and `LoadResourceTraining` (4), and `DBInitInterrupts` (8). `.sync/notes.md` has the leads of each one: read them first, tens of thousands of forms are already tried.
+- **What is left:** nothing to match. Open work is review: guessed names and forms ("To review" below), merging upstream, and US Rev 0, which this repository does not build completely.
+- **What the 100% rests on.** A few forms are not proven to be the original source. The owner accepted `#pragma optimization_level 0` around `DBInitInterrupts`, an unused local in `LoadResourceTraining`, a dead store in `RPSportsText3DScore::Calc` and a cast in `BlendMgr::Calc`. `RPTnsTarget` links because five plain source changes, chosen by the size they add, take one function one unit over the inline limit. Earlier rounds accepted more forms like these: see "To review" below and the REVIEW marks in the source. Five files hold a pragma: `DebuggerDriver.c`, `hidd_conn.c` and `RPBowCtrl.cpp` (`dont_inline`), `g3d_resanmchr.cpp` (`fp_contract`) and `HBMGUIManager.cpp` (`opt_propagation off`). Some low-level library files hold hand-written assembly.
+- **What solved the last functions (round 8):** array entries bound to references at the top of the loop (`CreateVs`), a byte read back through the value pointer (the three curves, with help from `revvmp/pokemon-rumble-decomp`, MIT), and the inliner's own sizes (`tools/mwcc_trace.py --inline`, for `RPTnsTarget`).
 - **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `fn_80320EFC`, `RPBoxCtrlCpu::Think`, `fn_80318EB0` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
 - **What solved functions in round 6:** a written model of how the compiler numbers and colours registers and schedules instructions, from the notes of the Wii Play decompilation (`tools/LEVERS.md` and `tools/MATCHING.md` in `Nikman800/wiiplay`). With it an agent first derives which value is coloured too early or too late, and then picks the form that moves exactly that value. It matched `RPSportsLytBwgGlfScorecard::Calc`, `RPBowLytCountNagitaoshi::Calc`, `RPBowBallModel::Draw` and `RPBoxArm::Calc` within an hour each, and took `fn_80320EFC` from 282 differing lines to 10. The habits are in [docs/matching.md](docs/matching.md) under "The colouring model".
-- **What the rest needs:** the three curves differ only in the block that sets up the two keys. A model of the scheduler gives the original's block when hidden register copies exist before the first scheduling run (U8 one, Rotate two, F32 four). The source form that leaves them is not known. About 400 more forms per function moved nothing, so all three are parked. The next step for U8 is known: the first key's address must be numbered above the `neg` of its flag. `CreateVs` is parked too. It has four instructions left before its main loop: the compiler moves two pointer assignments out of the loop too early.
-- **Decided by the owner on 2026-12-24:** `DBInitInterrupts` stays open with plain source, and `DebuggerDriver` stays unlinked. Two forms match, both with code that does nothing: a loop of one pass, and the old masks saved into an unused array.
 - **What solved functions in round 5:** other public matching decompilations. `doldecomp/forecast` (Forecast Channel) and `Nikman800/wiiplay` (Wii Play) are CC0 and use the same compiler, GC/3.0a5.2. They gave `strtold`, `ef_disc`, `ef_cylinder`, `lyt_window`, `eggModelBoundingInfo` and most of `ef_animcurve`. Wii Play has the same RP engine and the same versions of NW4R and EGG as this game. Forecast has later library versions, so only some files fit. See "Look at other matching decompilations" in [docs/matching.md](docs/matching.md). The other new habits: a getter that returns a named local (`RPTnsPole::CollideBall`), a static of the function instead of the class (`RPGrpModelRfl::DrawGX`), and a named `int` local for a row index (`RPBowField::Draw`).
-- **Waiting for the owner:** two functions match only with a form that the owner must accept, and the rule about other projects changed. See "To review (2026-12-23)" below.
 - **Memory limits the searches.** `match.py permute` stops when less than 6 GB of memory is free. With ten agents and other sessions open, every search of round 5 stopped after 10 to 60 seconds. Run searches when the PC is quiet.
 - **What solved the last functions:** plainer source without leftovers of register tries, the right parameter order of a callee, and code moved into an inline member. The guide has them under "Try these first" and "Arguments of a call".
 - **Branches named `t2/<name>`** are only on this machine and are merged. Look at `git worktree list` and `git status` in each worktree before you remove anything.
@@ -27,8 +26,8 @@ Written on 2026-12-24, after round 7. Start here.
 To pick up again:
 
 1. Run `git status` and the daily sync (see CLAUDE.md).
-2. Merge what the agents finished, one full build for several branches (see below).
-3. Take the next units from [What is left](#what-is-left). Give an agent one or two functions with a lead, at most 45 minutes, and the table "Habits by symptom" in [docs/matching.md](docs/matching.md). A fresh idea about helpers or signatures solves more than many small forms.
+2. Go through the review lists below. Every change must keep the hash and the report at 100%.
+3. Merge upstream when it moves, and check the build after each merge.
 
 How the rounds are run:
 
@@ -99,13 +98,13 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-24: 99.51% matched overall, 99.01% fully linked (1,177 of 1,181 units, 14,113 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-24: 100.00% matched overall, 100.00% fully linked (1,181 of 1,181 units, 14,120 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
-| NW4R | 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) | 499 KB |
+| NW4R | 100.00% matched, 100.00% linked (2,250/2,250 functions, 191/191 units) | 499 KB |
 | EGG | 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) | 183 KB |
-| RVL SDK | 99.99% matched, 99.89% linked (2,867/2,868 functions, 359/360 units) | 737 KB |
+| RVL SDK | 100.00% matched, 100.00% linked (2,868/2,868 functions, 360/360 units) | 737 KB |
 | RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
 | Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
 | RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
@@ -114,19 +113,15 @@ Local build on 2026-12-24: 99.51% matched overall, 99.01% fully linked (1,177 of
 | RP Audio | 100.00% matched, 100.00% linked (83/83 functions, 7/7 units) | 13 KB |
 | RP Utility | 100.00% matched, 100.00% linked (450/450 functions, 47/47 units) | 76 KB |
 | RP Sports Common | 100.00% matched, 100.00% linked (1,193/1,193 functions, 78/78 units) | 286 KB |
-| Tennis | 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) | 231 KB |
+| Tennis | 100.00% matched, 100.00% linked (1,045/1,045 functions, 75/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
 | Golf | 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) | 230 KB |
-| Boxing | 99.60% matched, 100.00% linked (883/884 functions, 46/46 units) | 301 KB |
+| Boxing | 100.00% matched, 100.00% linked (884/884 functions, 46/46 units) | 301 KB |
 | Bowling | 100.00% matched, 100.00% linked (628/628 functions, 52/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 6 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
-
-- **Tennis:** `RPTnsTarget` 28/28, `RPTnsMiiManager` 17/19
-- **NW4R:** `ef_animcurve` 3/6
-- **RVL SDK and C library:** `DebuggerDriver` 8/9
+Nothing. Every unit links since 2026-12-24.
 
 ## Matched in this repo
 
@@ -271,8 +266,14 @@ Accepted by the owner, but guesses. Each has a line that does nothing and is nee
 Waiting for the owner. These match only with a form that is not natural source, so they are not in the source:
 
 - `RPSportsText3DScore::Calc` (links `RPSportsWipeText3D`, 19.7 KB): a dead store in the guessed inline `SetNumbers(i, j)`: `mpDigit[i][j * DIGIT_MAX + 2] = NULL;` right before the real store of `pTens`. Writing the real store twice also works. With it the function matches and `match.py unit` says SAFE.
-- `DBInitInterrupts` (links `DebuggerDriver`, 0.8 KB): `#pragma optimization_level 0` around the function, as `doldecomp/forecast` has it. No project matches it with plain C.
-- `RPTnsMiiManager::LoadResourceTraining`: the owner decided to leave the do-nothing line out. It links nothing until `CreateVs` matches, and `CreateVs` did not match in round 5.
+- `DBInitInterrupts`: accepted on 2026-12-24 with `#pragma optimization_level 0` around the function, and `DebuggerDriver` is linked. No natural form is known.
+- `RPTnsMiiManager::LoadResourceTraining`: accepted on 2026-12-24 with the unused local `int player = mpPlayerDatas[i]->GetPlayer();`, and `RPTnsMiiManager` is linked.
+
+Added in round 8 (2026-12-24):
+
+- `RPTnsTarget`: `LoadColorAnm`, `RPTnsTargetModel::GetModelAnm`, `RPTnsTargetBoard::GetModel(EModel)` and three locals in `Load` are guesses. They change no instruction. They only make `LoadResource` too big to inline (513, the limit is 512). The `u16 joint` local is the weakest. The material "mato" is looked up and not used, and nobody knows why.
+- `RPTnsMiiManager::CreateVs`: the references to the four entries of a pair and their order come from the match.
+- `config.yml`: two `add_relocations` entries for the vtable of `TRPSndAudioHandles<16>` in `RPBoxSound::LoadResource`.
 
 Added in round 7 (2026-12-24). Decided by the session while the owner was away:
 
@@ -290,9 +291,7 @@ Added in round 6 (2026-12-24). The owner was away and told the session to decide
 - `RPUtlRandom::getRandU32(u32)`: settled. Round 6 added a named local as a guess. Round 7 removed it again, and `fn_80318EB0` matches without it.
 - The boxing sides are an enum now: `RPBoxSide` in `RPBoxUtl.h`, returned by `GetMainSide()` and the two `GetSide()`. `RPBoxCombination::Add` and `Clear` still take `int`, to keep their symbol names.
 - `RPBowCtrl`: `GetStraightRateAt(int idx, f32 frac)` is a guessed split of `GetStraightRate`. Other splits give the same code. The pair `(f32)std::cos(...)` and `sinf(...)` in one call looks odd, but `cosf` for both does not match.
-- `ef_animcurve`: `FindKeySectionF32` is a copy of the key search for the F32 function only, with `lo` declared before `exact`; `GetKeyValues` is a guessed getter used in F32 only. Both are marked REVIEW in the source.
-- `DBInitInterrupts`: settled. The owner decided on 2026-12-24 to leave it open and keep plain source. The compiler schedules instructions twice, and the first run moves the `li` ahead of the store. Every form found that prevents this holds code that does nothing (see `.sync/notes.md`).
-- `RPTnsMiiManager::LoadResourceTraining`: untouched, as decided before. `CreateVs` did not match.
+- `ef_animcurve`: `FindKeySectionF32` is a copy of the key search for the F32 function only, with `lo` declared before `exact`. `GetKeyValues` and `GetKeyHead` are guessed getters. About half of the statement orders of the key block match in F32 and Rotate, so the order is not proven.
 - The agents of round 6 read one more outside source: `doldecomp/mweppc`, a decompilation of the compiler itself, for how its scheduler works. Nothing was copied from it.
 
 Added in round 5 (2026-12-23, evening):
@@ -398,7 +397,7 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Open decisions
 
 - [ ] Is there a general rule for lines that do nothing but are needed for a match? So far the owner decides each case.
-- [ ] May a unit be marked `Matching` with `#pragma inline_max_size(N)`? In six Tennis units the original calls the object pool helpers, and our build inlines them. The pragma fixes that, but no value fits every unit: 256 breaks `RPTnsBallManager`, `RPTnsTarget` needs 276 to 416, and `RPTnsWall` was only right at 256. So it copies the effect without explaining the cause. `RPTnsPole`, `RPTnsTarget` and `RPTnsWall` use it for now, are not linked, and have a note in the source.
+- [x] May a unit be marked `Matching` with `#pragma inline_max_size(N)`? Not needed any more: no unit uses it since 2026-12-24. `tools/mwcc_trace.py --inline` prints the sizes that decide.
 - [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
 - [ ] Should matches ever go back upstream? If yes, follow upstream's style and LLM rules from the start.
 - [x] Where does the native port live? In a separate repository, later (decided 2026-12-21). This one stays the matching decompilation.
@@ -406,6 +405,15 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-24 (round 8: complete)**
+  - Matched code went from 99.51% to 100%, linked code from 99.01% to 100%. The owner asked for this round. Every landing passed the hash check and the report gate with no function lost.
+  - Matched: `RPTnsMiiManager::CreateVs` and `LoadResourceTraining`, `AnimCurveExecuteU8`, `F32` and `Rotate`, `DBInitInterrupts`, and `RPBoxSound::LoadResource` in the report. Linked: `ef_animcurve`, `RPTnsMiiManager`, `DebuggerDriver`, `RPTnsTarget`.
+  - The owner accepted the unused local in `LoadResourceTraining` and the pragma for `DBInitInterrupts`, which replaces the decision of round 7. The pragma for `RPTnsTarget` was also accepted, but was not needed.
+  - Outside sources: `revvmp/pokemon-rumble-decomp` (MIT) was read for the curves. No code was copied. `ACreTeam/cf-decomp` and `Cuyler36/suitcase` are excluded because their code may come from original source. One file of the first was fetched, its declaration lines were seen, and it was deleted. Nothing from it was used.
+  - `DBInitInterrupts` was compiled with every compiler here. The Wii compilers match it from plain source, but then four other functions of the file differ.
+  - The daily sync was not run on 2026-12-24. Nothing was run in the game.
+  - Next: the owner reviews the guesses under "Added in round 8" and decides about the push.
 
 - **2026-12-24 (round 7: the tracer)**
   - Matched code went from 99.03% to 99.51%, linked code from 94.87% to 99.01%, open functions from 13 to 6. Every landing passed the hash check and the report gate with no function lost. Pushed.

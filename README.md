@@ -1,6 +1,6 @@
 # Wii Sports decompilation
 
-A work-in-progress matching decompilation of **Wii Sports**, the 2006 Nintendo Wii game.
+A complete matching decompilation of **Wii Sports** (US Revision 1), the 2006 Nintendo Wii game.
 It turns the game's PowerPC machine code back into readable C and C++ source code that compiles to the original game, byte for byte.
 
 This is an independent, AI-assisted spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws).
@@ -11,12 +11,12 @@ It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the l
 <!-- progress:start (written by tools/readme_progress.py) -->
 ## Progress
 
-### 99.51% matched, 99.01% linked
+### 100.00% matched, 100.00% linked
 
 | Whole game | | Code | Count |
 | --- | --- | ---: | ---: |
-| **Matched** | `████████████████████████░` | **99.51%** | 14,113 of 14,120 functions |
-| **Linked** | `████████████████████████░` | **99.01%** | 1,177 of 1,181 units |
+| **Matched** | `█████████████████████████` | **100.00%** | 14,120 of 14,120 functions |
+| **Linked** | `█████████████████████████` | **100.00%** | 1,181 of 1,181 units |
 
 - **Matched**: our C++ compiles to exactly the same machine code as the original.
 - **Linked**: the whole source file matches, so the built game uses our version of it.
@@ -24,10 +24,10 @@ It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the l
 | Sport | | Matched | Linked |
 | --- | --- | ---: | ---: |
 | Bowling | `█████████████████████████` | 100.00% | 100.00% |
-| Tennis | `████████████████████████░` | 98.92% | 93.63% |
+| Tennis | `█████████████████████████` | 100.00% | 100.00% |
 | Baseball | `█████████████████████████` | 100.00% | 100.00% |
 | Golf | `█████████████████████████` | 100.00% | 100.00% |
-| Boxing | `████████████████████████░` | 99.60% | 100.00% |
+| Boxing | `█████████████████████████` | 100.00% | 100.00% |
 
 US Revision 1, share of code size, from a local build on 24 December 2026.
 <!-- progress:end -->

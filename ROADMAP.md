@@ -48,10 +48,10 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [x] Round 2 wrote source for all the large units; 63 of 77 units link (2026-12-22)
   - [x] The last 14 units, most of them one function short. See Open follow-ups in [HANDOFF.md](HANDOFF.md)
   - [x] The large units, by their old names: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
-- [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
+- [x] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] RP System: 24 of 24 units linked (2026-12-22)
   - [x] RP Kernel: 49 of 49 units linked (2026-12-23)
-  - [ ] RP Graphics: `RPGrpModelRfl` (38/39); the other 26 units are linked (2026-12-23)
+  - [x] RP Graphics: all units linked (2026-12-24)
   - [x] RP Audio: 7 of 7 units linked (2026-12-23)
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
   - [x] `RPSysFontManager` (2026-12-18)
@@ -75,7 +75,7 @@ Bowling comes first because it was furthest along when this fork started.
 - [x] Camera classes: all linked (2026-12-24)
 - [x] Game sequences: real classes; all four linked (2026-12-24)
 - [x] Input and swing handling: `RPBowAccAnalyzer`, `RPBowRemote` and `RPBowCtrl` linked (2026-12-24)
-- [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
+- [x] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
   - [x] Linked `RPBowTrajectoryGuide`; `RPBowAimGuideLayout::Calc` and `RPBowPowerThrowsPinLayout::Update` above 99.5% (2026-12-18)
   - [x] Linked `RPBowPowerThrowsPinManager` and the new `RPBow_80329350` (lane BVH queries); new `RPBowScoreManager` source at 2 of 4, with the real frame layout (2026-12-18)
@@ -92,42 +92,34 @@ Bowling comes first because it was furthest along when this fork started.
 ## Phase 4: Remaining sports and shared scenes
 
 - [x] Sports Common (shared by every sport): 78 of 78 units linked (2026-12-24)
-- [ ] Tennis
+- [x] Tennis
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
   - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
-  - [ ] Finish the remaining units (listed in HANDOFF.md)
-  - Now: 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) (2026-12-24)
+  - [x] Finish the remaining units (2026-12-24)
+  - Now: 100.00% matched, 100.00% linked (1,045/1,045 functions, 75/75 units) (2026-12-24)
 - [x] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-24)
 - [x] Golf: 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) (2026-12-24)
-- [ ] Boxing: 99.60% matched, 100.00% linked (883/884 functions, 46/46 units) (2026-12-24)
-- [ ] Training modes, menus, Mii channel data, saves
+- [x] Boxing: 100.00% matched, 100.00% linked (884/884 functions, 46/46 units) (2026-12-24)
+- [x] Training modes, menus, Mii channel data, saves: all code is in linked units (2026-12-24)
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
 ## Libraries
 
 Not part of the original order, but needed for a complete match.
 
-- [ ] NW4R: 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) (2026-12-24)
+- [x] NW4R: 100.00% matched, 100.00% linked (2,250/2,250 functions, 191/191 units) (2026-12-24)
 - [x] EGG: 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) (2026-12-24)
-- [ ] RVL SDK: 99.99% matched, 99.89% linked (2,867/2,868 functions, 359/360 units) (2026-12-24)
+- [x] RVL SDK: 100.00% matched, 100.00% linked (2,868/2,868 functions, 360/360 units) (2026-12-24)
   - [x] GX and VI (2026-12-23)
   - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
 
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-4 units do not link yet, and 6 of their functions do not match (2026-12-24). What differs in them: registers only 1, order only 4, other instructions 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
-
-| Unit | Code | Open functions |
-| --- | ---: | --- |
-| `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
-| `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (registers only)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
-| `revolution/NdevExi2AD/DebuggerDriver` | 820 | `DBInitInterrupts` (order only) |
-| `Pack/RPSports/RPTnsScene/RPTnsTarget` | 8,680 | none: its data or the order of its functions differs |
+Nothing. Every function matches and every unit links since 2026-12-24.
 <!-- endgame:end -->
 
 ## Risks to watch
 
-- **The last few percent.** The near misses differ by a few registers or instructions, and one of them keeps a whole unit from linking. Some have resisted more than a hundred source forms.
 - **Upstream divergence.** The longer the spin-off goes without merging upstream, the more expensive each merge gets.
 - **Legal.** The source repo and bring-your-own-disc pattern is the norm, but untested in court. Never commit game files.
