@@ -88,19 +88,19 @@ public:
      */
     virtual void OnSwing() {} // at 0x34
     /**
-     * @brief Called when a ball of the other team gets a spin after the shot,
-     * which changes its path
+     * @brief Called when the control sets the spin of a ball of the other team
+     * after the shot, which can change its path
      */
     virtual void OnEnemyBallPath(RPTnsBall* /* pBall */) {} // at 0x38
     /**
-     * @brief Called when a ball that this player hit gets a spin after the
-     * shot, which changes its path
+     * @brief Called when the control sets the spin of a ball that this player
+     * hit after the shot, which can change its path
      */
     virtual void OnTeamBallPath(RPTnsBall* /* pBall */) {} // at 0x3C
     /**
      * @brief Gets the side of the body that the ball will be on
      *
-     * @return RPTnsPlayer::ESide
+     * @return RPTnsPlayer::ESide, or 3 when the player does not walk to a ball
      */
     virtual int GetSide() {
         return 0;
@@ -120,9 +120,10 @@ public:
     nw4r::math::VEC3 mVelocity; // at 0x14, per ball step
     RPUtlDir mDir;              // at 0x20
 
-    //! Distance to the ball at the start of a forehand or a backhand: 0 at 10
-    //! units, 1 at 30 units or more, negative when it is closer. It is 0 when
-    //! the player does not step to the ball
+    //! Distance to the place where the ball is 20 ball steps after the start of
+    //! a forehand or a backhand: 0 at 10 units, 1 at 30 units or more, negative
+    //! when it is closer. It is 0 for the other swings, and when the ball is not
+    //! near or on the wrong side
     f32 mSwingDistRate; // at 0x44
     //! From 0 (exhausted) to 1 (fresh). A tired player is slower. Only a CPU
     //! gets tired in a rally, and the losers of a match are set to 0

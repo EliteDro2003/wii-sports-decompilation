@@ -339,7 +339,7 @@ public:
     int mIndex;                          // at 0x40
     nw4r::math::VEC3 mPos;               // at 0x44, on the court
     RPUtlDir mDir;                       // at 0x50, on the court
-    nw4r::math::VEC3 mAvatarPos;         // at 0x74, mPos when the player is upright
+    nw4r::math::VEC3 mAvatarPos;         // at 0x74, like mPos when upright
     int mSide;                           // at 0x80, ESide
     Ability mAbility;                    // at 0x84
     int mState;                          // at 0xBC, EState

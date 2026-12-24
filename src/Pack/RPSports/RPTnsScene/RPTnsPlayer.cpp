@@ -303,8 +303,8 @@ void RPTnsPlayer::SubCalc() {
  * @brief Updates the player once per frame, after the ball steps
  *
  * @details It places the avatar, the sound and the effects at the position of
- * the movement. The effects are turned to the end where the camera of their view
- * is, and grow with the distance to keep their size on the screen.
+ * the movement. The effects are turned to the end where the camera of their
+ * view is, and grow with the distance to keep their size on the screen.
  */
 void RPTnsPlayer::Calc() {
     mpCtrl->Calc();
