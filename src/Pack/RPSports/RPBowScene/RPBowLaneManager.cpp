@@ -67,8 +67,8 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit,
     }
 }
 
-// RPBowCollisionLane.cpp: loads the collision meshes of a lane
-void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
+// RPBowKColManager.cpp: creates the collision meshes of a lane
+void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 //! Number of pins on a lane
 static const int PIN_NUM = 10;
@@ -120,7 +120,7 @@ void RPBowLaneManager::resetLanes() {
  */
 void RPBowLaneManager::loadCollision(void* pFieldCol, void* pField91Col) {
     for (int i = 0; i < LANE_NUM; i++) {
-        fn_803295D0(pLanes[i]->pLaneBvhData, pFieldCol, pField91Col);
+        RPBowKColManagerInit(pLanes[i]->pLaneBvhData, pFieldCol, pField91Col);
     }
     isInitialized = 1;
 }
