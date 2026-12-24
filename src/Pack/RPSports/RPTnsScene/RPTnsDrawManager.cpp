@@ -18,8 +18,8 @@ RPTnsDrawManager::~RPTnsDrawManager() {}
 
 /**
  * @brief Creates the screens, the draw scenes, the cameras and the views
- * @details SetSplit then turns the views on or off. The first phase of each game
- * calls it.
+ * @details SetSplit then turns the views on or off. The first phase of each
+ * game calls it.
  */
 RPTnsDrawManager::RPTnsDrawManager() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();

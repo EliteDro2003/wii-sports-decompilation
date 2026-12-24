@@ -23,8 +23,8 @@ class CoreController;
  * from before the serve to the end of each point.
  *
  * While both are set, any controller can turn on RPTnsCameraDemo with the
- * D-pad, A or B. The D-pad moves it on its arc around the court. A or B goes back to
- * the normal camera.
+ * D-pad, A or B. The D-pad moves it on its arc around the court. A or B goes
+ * back to the normal camera.
  *
  * EFlag_Active stays set at the end of a point, so the demo camera comes back
  * after the replay.

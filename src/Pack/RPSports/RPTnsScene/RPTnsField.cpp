@@ -50,29 +50,47 @@ struct Range {
     }
 };
 
+//! Part of the speed of the ball that comes back from each surface
 static const f32 sBallBounce[ESurface_Max] = {0.0f, 0.75f, 0.5f, 0.5f};
+//! Part of the speed of a player that comes back from each surface
 static const f32 sPlayerBounce[ESurface_Max] = {0.0f, 0.3f, 0.1f, 0.1f};
+//! Largest friction of the ball on each surface, as a part of its speed into
+//! the surface
 static const f32 sBallFriction[ESurface_Max] = {0.2f, 0.2f, 0.2f, 0.2f};
+
+//! Sounds of the ball on each surface
+static const u32 SOUND_COURT = 25;
+static const u32 SOUND_GROUND = 26;
+static const u32 SOUND_WALL = 33;
+
+//! The ball makes no sound below this speed into the surface
+static const f32 SOUND_SPEED_MIN = 0.01f;
 
 /**
  * @brief Plays the sound of the ball hitting a surface
+ *
+ * @param pBall Ball
+ * @param attribute Surface, see ESurface
+ * @param speed Speed of the ball into the surface
+ * @param rPos Position of the contact. It decides which view hears the sound
  */
-static inline void PlayHitSound(RPTnsBall* pBall, int attribute, f32 speed, const nw4r::math::VEC3& rPos) {
+static inline void PlayHitSound(RPTnsBall* pBall, int attribute, f32 speed,
+                                const nw4r::math::VEC3& rPos) {
     int view = rPos.z >= 0.0f ? 0 : 1;
     switch (attribute) {
     case ESurface_Court:
-        if (speed > 0.01f) {
-            pBall->PlaySound(25, view);
+        if (speed > SOUND_SPEED_MIN) {
+            pBall->PlaySound(SOUND_COURT, view);
         }
         break;
     case ESurface_Ground:
-        if (speed > 0.01f) {
-            pBall->PlaySound(26, view);
+        if (speed > SOUND_SPEED_MIN) {
+            pBall->PlaySound(SOUND_GROUND, view);
         }
         break;
     case ESurface_Wall:
-        if (speed > 0.01f) {
-            pBall->PlaySound(33, view);
+        if (speed > SOUND_SPEED_MIN) {
+            pBall->PlaySound(SOUND_WALL, view);
         }
         break;
     }
@@ -85,6 +103,9 @@ RPTnsField::RPTnsField() {
     mpCollision = new RPUtlCollisionChecker();
 }
 
+/**
+ * @brief Loads the model and the collision of the court that the game uses
+ */
 void RPTnsField::LoadResource() {
     switch (RPTnsConfig::GetInstance()->GetFieldType()) {
     case RPTnsConfig::EFieldType_Training:
@@ -124,8 +145,10 @@ void RPTnsField::LoadResource() {
                              RPUtlGameResourceMgr::EArchive_GameStage));
 
     mpModel->Construct(handle, pModelName, 2, -1, 0, 0);
+    // Translucent draw priority
     mpModel->GetModel()->SetUnk4(7);
 
+    // Two texture animations. What they move is unknown
     RPGrpModelAnm* pAnm = mpModel->GetModel()->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 2);
     pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexSrt, 0, handle, pAnmName1);
@@ -148,6 +171,12 @@ void RPTnsField::CalcModel() {
     mpModel->Entry();
 }
 
+/**
+ * @brief Bounces a ball off the ground and the walls
+ *
+ * @param pBall Ball
+ * @param isReal Whether this is not a prediction. A prediction makes no sound
+ */
 void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
     f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     const nw4r::math::VEC3& rBallPos = pBall->GetPos();
@@ -176,6 +205,8 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
         return;
     }
 
+    // Mix the surfaces: opposite directions cancel each other out, and equal
+    // ones count once
     nw4r::math::VEC3 normal = RPUtlDirMath::VEC3_ZERO;
     f32 speed = 0.0f;
 
@@ -184,6 +215,7 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
     normal.z += normals.min.z + normals.max.z;
     speed += speeds.GetSum();
 
+    // The attribute is the one of the last surface that was found
     if (isReal) {
         nw4r::math::VEC3 pos;
         pos.x = rBallPos.x - normal.x * radius;
@@ -206,6 +238,9 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
     }
 }
 
+/**
+ * @brief Pushes a part of a player out of the ground and the walls
+ */
 void RPTnsField::CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
                                const nw4r::math::VEC3* pPos, int part,
                                void* /* pArg */, f32 radius) {
@@ -220,6 +255,15 @@ void RPTnsField::CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
     }
 }
 
+/**
+ * @brief Tests whether a point is close to the ground, far to the side of the
+ * stadium court
+ * @details A swing cannot hit a ball there (see RPTnsSwing::IsHit). Most likely
+ * the side walls of the stadium are in the way (guess). The training court has
+ * no such area.
+ *
+ * @param pPos Position in the world
+ */
 BOOL RPTnsField::IsNearSideWall(const nw4r::math::VEC3* pPos) const {
     if (mType != RPTnsConfig::EFieldType_Stadium) {
         return FALSE;

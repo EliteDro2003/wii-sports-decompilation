@@ -9,17 +9,27 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveSelect.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
-// TODO: use RPTnsPlayerMoveSelect.h
-class RPTnsPlayerMoveSelect {
-public:
-    void SetHover(BOOL isHover);
-};
-
-//! Frames without a key press before the pointer takes over
+//! Frames after the last key before the pointer moves a cursor again
 static const int KEY_FRAMES = 90;
+
+//! Index of the chosen game button in RPTnsConfig::sPlayerSelect
+static const int SELECT_GAME = 4;
+
+//! Sounds of this screen. The first one of each pair goes to the remote of the
+//! player. The second one is most likely for the TV: the names of similar pairs
+//! end in _CTSP and _TVSP
+static const unsigned int SOUND_HOVER = 0x11;
+static const unsigned int SOUND_HOVER_TV = 0x12;
+static const unsigned int SOUND_TAKE = 0x13;
+static const unsigned int SOUND_TAKE_TV = 0x14;
+static const unsigned int SOUND_RELEASE = 0x15;
+static const unsigned int SOUND_RELEASE_TV = 0x16;
+static const unsigned int SOUND_START = 0x17;
+static const unsigned int SOUND_START_TV = 0x18;
 
 RPTnsLytPosSelect::Name::~Name() {}
 
@@ -36,7 +46,7 @@ RPTnsLytPosSelect::RPTnsLytPosSelect() : mFlags(0) {
 }
 
 /**
- * @brief Creates the layout and finds its animations and panes
+ * @brief Creates the layout, and sets the texts and the order of the buttons
  */
 void RPTnsLytPosSelect::OnLoadResource() {
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
@@ -68,6 +78,7 @@ void RPTnsLytPosSelect::OnLoadResource() {
     RPSysMessage* pCommonMessage =
         RPSportsBaseScene::GetInstance()->GetCommonMessage();
 
+    // Each game button has its own text twice, and a text that all three share
     mpTexts[EText_Exp]->setMessage(pMessage, 0x52D0, 0);
     mpTexts[EText_Button0]->setMessage(pMessage, 0x52DA, 0);
     mpTexts[EText_Button1]->setMessage(pMessage, 0x52DA, 0);
@@ -80,6 +91,10 @@ void RPTnsLytPosSelect::OnLoadResource() {
     mpTexts[EText_Button8]->setMessage(pMessage, 0x52E4, 0);
     mpTexts[EText_Caption]->setMessage(pCommonMessage, 0x1C2, 1);
 
+    // Where the keys go. Every row and column goes around:
+    //   characters 2 and 1, back button
+    //   characters 0 and 3
+    //   game buttons
     mButtons[EButton_Player0].mpRight = &mButtons[EButton_Player3];
     mButtons[EButton_Player0].mpLeft = &mButtons[EButton_Player3];
     mButtons[EButton_Player0].mpUp = &mButtons[EButton_Player2];
@@ -120,6 +135,7 @@ void RPTnsLytPosSelect::OnLoadResource() {
     mButtons[EButton_Back].mpUp = &mButtons[EButton_Game0];
     mButtons[EButton_Back].mpDown = &mButtons[EButton_Game0];
 
+    // Animations of the buttons in the layout
     const char* pActive;
     const char* pPush;
     i = EButton_Game2 - EButton_Game0;
@@ -217,14 +233,16 @@ void RPTnsLytPosSelect::Question::OnLoadResource() {
 }
 
 /**
- * @brief Hides the layout and puts the cursors on the last chosen button
+ * @brief Hides the layout and forgets the choice
+ * @details The keys start at the game button of the last match.
  */
 void RPTnsLytPosSelect::OnReset() {
     mFlags = EFlag_Finished;
     mpLayout->startDynAnmOut(0);
     mpLayout->unbindAllAnmObj();
 
-    Button* pButton = &mButtons[EButton_Game0 + RPTnsConfig::sPlayerSelect[4]];
+    Button* pButton =
+        &mButtons[EButton_Game0 + RPTnsConfig::sPlayerSelect[SELECT_GAME]];
 
     int i = PLAYER_MAX - 1;
     do {
@@ -265,7 +283,7 @@ void RPTnsLytPosSelect::OnReset() {
 }
 
 /**
- * @brief Restarts the animations
+ * @brief Restarts the animations. The out animation waits for StartOut
  */
 void RPTnsLytPosSelect::Name::OnReset() {
     mFlags = 0;
@@ -294,7 +312,8 @@ void RPTnsLytPosSelect::Question::OnReset() {
 }
 
 /**
- * @brief Updates the cursors and what they select
+ * @brief Moves the cursors and presses what they select
+ * @details A cursor makes a sound and a rumble when it reaches a new button.
  */
 void RPTnsLytPosSelect::OnCalculate() {
     if (IsClosed()) {
@@ -324,24 +343,30 @@ void RPTnsLytPosSelect::OnCalculate() {
                 ->rumble(RPSysCoreController::cRumblePattern_Cursor);
 
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-                0x11u, 1 << mCursors[i].mChan);
-            RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(0x12u, 0xF);
+                SOUND_HOVER, 1 << mCursors[i].mChan);
+            RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
+                SOUND_HOVER_TV, 0xF);
         }
     } while (--i >= 0);
 }
 
 /**
- * @brief Updates the in/out animation, and moves the names to the characters
+ * @brief Opens and closes the layout, and updates the places of the buttons
+ * @details It is closed when both the out animation and the ones of the names
+ * have finished. The names go later, after StartNameOut.
  */
 void RPTnsLytPosSelect::OnUpdate() {
     int i;
 
+    // Start the in or out animation, and check whether it has finished
     if (mFlags & EFlag_Show) {
         if (!(mFlags & EFlag_Open)) {
             mFlags |= EFlag_Open | EFlag_NameWait | EFlag_NameShow;
             mFlags &= ~EFlag_Finished;
             mpLayout->startDynAnmIn(0);
 
+            // Places of the characters. A character that comes closer to the
+            // camera later keeps its place here
             i = PLAYER_MAX - 1;
             do {
                 RPTnsPlayer* pPlayer =
@@ -365,6 +390,7 @@ void RPTnsLytPosSelect::OnUpdate() {
                 namePos.y += -40.0f;
                 mpNames[i]->SetPos(namePos);
 
+                // A little towards the middle of the screen
                 nw4r::math::VEC2 questionPos = mPlayerPos[i];
                 questionPos.x += (i & 1) == 0 ? 10.0f : -10.0f;
                 questionPos.y += -35.0f;
@@ -392,6 +418,7 @@ void RPTnsLytPosSelect::OnUpdate() {
 
     mpLayout->calc();
 
+    // Places of the buttons, for the cursors
     for (i = 0; i < 3; i++) {
         const nw4r::math::MTX34& rMtx = mpPanes[i]->GetGlobalMtx();
         mButtons[EButton_Game0 + i].mPos.x = rMtx._03;
@@ -406,6 +433,7 @@ void RPTnsLytPosSelect::OnUpdate() {
     mButtons[EButton_Back].mPos.x = rMtx._03;
     mButtons[EButton_Back].mPos.y = rMtx._13;
 
+    // Names and question marks
     i = PLAYER_MAX - 1;
     do {
         if (!(mFlags & EFlag_NameWait)) {
@@ -422,12 +450,13 @@ void RPTnsLytPosSelect::OnUpdate() {
 }
 
 /**
- * @brief Writes the name and skill level, and colors them for the player
+ * @brief Shows the name and skill level in the color of the player
  */
 void RPTnsLytPosSelect::Name::OnUpdate() {
     RPTnsPlayer* pPlayer =
         RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mPlayer);
 
+    // Data 0 means that nobody has the character
     BOOL isVisible = pPlayer->mDataIndex != 0;
     mpPanes[EPane_Root]->SetVisible(isVisible);
 
@@ -465,6 +494,7 @@ void RPTnsLytPosSelect::Name::OnUpdate() {
         BindAnm(EAnm_IconPlayer, EPane_Name2);
         BindAnm(EAnm_IconPlayer, EPane_IndiRoot);
 
+        // Four lamps like on the remote. The one of the controller is on
         int i = 3;
         do {
             if (i == RP_GET_CORE_CTRL(chan)->getChannelID()) {
@@ -514,10 +544,14 @@ void RPTnsLytPosSelect::Question::OnUpdate() {
 }
 
 /**
- * @brief Moves the cursors to the pointers
+ * @brief Moves the cursors to the pointers when the game continues
+ * @details Unlike in UpdateCursors, the position is not scaled to the screen.
+ * That does no harm, because UpdateCursors sets it again before its next use.
+ *
+ * @param enter Whether the game stops
  */
-void RPTnsLytPosSelect::OnDebugDraw(u32 arg) {
-    if (arg != 0) {
+void RPTnsLytPosSelect::OnPause(u32 enter) {
+    if (enter != 0) {
         return;
     }
 
@@ -537,6 +571,12 @@ void RPTnsLytPosSelect::OnDebugDraw(u32 arg) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Moves the cursor of each player with the pointer or with the keys
+ * @details The + Control Pad or the control stick starts EMode_Key. The pointer
+ * takes over again some time after the last key (KEY_FRAMES), as soon as the
+ * remote points at the screen.
+ */
 void RPTnsLytPosSelect::UpdateCursors() {
     int i = mCursorNum - 1;
     do {
@@ -544,10 +584,10 @@ void RPTnsLytPosSelect::UpdateCursors() {
 
         switch (rCursor.mMode) {
         case Cursor::EMode_Key: {
+            // Go to the next button
             if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                 (EGG::cCORE_BUTTON_RIGHT | EGG::cCORE_FSSTICK_RIGHT)) {
-                rCursor.mpButton =
-                    rCursor.mpButton->mpRight;
+                rCursor.mpButton = rCursor.mpButton->mpRight;
                 rCursor.mStartPos = rCursor.mDrawPos;
                 rCursor.mRatio = 0.0f;
             } else if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
@@ -569,6 +609,7 @@ void RPTnsLytPosSelect::UpdateCursors() {
                 rCursor.mRatio = 0.0f;
             }
 
+            // The control stick does not set the timer again
             if (RP_GET_CORE_CTRL(rCursor.mChan)
                     ->down(EGG::cCORE_BUTTON_UP | EGG::cCORE_BUTTON_DOWN |
                            EGG::cCORE_BUTTON_LEFT | EGG::cCORE_BUTTON_RIGHT |
@@ -599,6 +640,7 @@ void RPTnsLytPosSelect::UpdateCursors() {
         }
 
         case Cursor::EMode_Pointer: {
+            // The first key only shows the cursor on its last button
             if ((RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                  (EGG::cCORE_BUTTON_RIGHT | EGG::cCORE_FSSTICK_RIGHT)) ||
                 (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
@@ -623,6 +665,8 @@ void RPTnsLytPosSelect::UpdateCursors() {
         }
         }
 
+        // The picture of the cursor slides to the button in five frames. The
+        // cursors of several players are drawn next to each other
         if (rCursor.mMode == Cursor::EMode_Key) {
             nw4r::math::VEC2 target = rCursor.mPos;
             target.x += 10.0f * rCursor.mChan;
@@ -652,6 +696,9 @@ void RPTnsLytPosSelect::UpdateCursors() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Updates the game buttons and the back button
+ */
 void RPTnsLytPosSelect::UpdateButtons() {
     s32 i = EButton_Back - EButton_Game0;
     do {
@@ -663,6 +710,8 @@ void RPTnsLytPosSelect::UpdateButtons() {
         BOOL isHover = FALSE;
         BOOL isPush = FALSE;
 
+        // Check every cursor. For a forced button, the sound goes to the remote
+        // of the last player, whoever caused it
         int j = mCursorNum - 1;
         do {
             Cursor& rCursor = mCursors[j];
@@ -692,11 +741,12 @@ void RPTnsLytPosSelect::UpdateButtons() {
                                     "SE_TR_Common_Sports_Cancel_TVSP", 0xF);
                         } else {
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x17u,
+                                ->startSystemSeWithRemote(SOUND_START,
                                                           1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x18u, 0xF);
+                                ->startSystemSeWithRemote(SOUND_START_TV, 0xF);
 
+                            // UpdatePlayers does not do this any more
                             int k = PLAYER_MAX - 1;
                             do {
                                 RPTnsMain::GetInstance()
@@ -717,6 +767,8 @@ void RPTnsLytPosSelect::UpdateButtons() {
             isHover = FALSE;
         }
 
+        // Remember the first button that is pressed. The result is the same in
+        // every frame of the push animation
         switch (pButton->Update(isHover, isPush)) {
         case Button::EResult_Push: {
             if (isHover && isPush) {
@@ -727,7 +779,7 @@ void RPTnsLytPosSelect::UpdateButtons() {
                 mPushButton = EButton_Game0 + i;
 
                 if (!isBack) {
-                    RPTnsConfig::sPlayerSelect[4] = i;
+                    RPTnsConfig::sPlayerSelect[SELECT_GAME] = i;
                 }
             }
             break;
@@ -739,6 +791,7 @@ void RPTnsLytPosSelect::UpdateButtons() {
         }
         }
 
+        // Only the animation of the current state may be bound to the pane
         j = Button::EState_Max - 1;
         do {
             RPSysLayout::unbindAnmObjToPane(pButton->mpAnms[j], mpPanes[i]);
@@ -749,10 +802,20 @@ void RPTnsLytPosSelect::UpdateButtons() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Presses a button without a cursor, in the next update
+ *
+ * @param button One of EButton_Game0 to EButton_Back
+ */
 void RPTnsLytPosSelect::ForcePush(int button) {
     mButtons[button].mIsForce = TRUE;
 }
 
+/**
+ * @brief Lets the players take and release the characters
+ * @details The A Button takes a character, also from another player. On a
+ * character of the same player, it releases it.
+ */
 void RPTnsLytPosSelect::UpdatePlayers() {
     if (mFlags & EFlag_Decided) {
         return;
@@ -762,6 +825,8 @@ void RPTnsLytPosSelect::UpdatePlayers() {
     do {
         Button* pButton = &mButtons[EButton_Player0 + i];
 
+        // The selected character has a larger circle, so that the selection does
+        // not flicker at the edge
         f32 radius;
         if (pButton->mState == Button::EState_Focus) {
             radius = 85.0f;
@@ -776,6 +841,7 @@ void RPTnsLytPosSelect::UpdatePlayers() {
         do {
             Cursor& rCursor = mCursors[j];
 
+            // Skip a cursor that is already on something else
             if (rCursor.mpHover == NULL && rCursor.mIsValid) {
                 nw4r::math::VEC2 diff;
                 diff.x = rCursor.mPos.x - pButton->mPos.x;
@@ -793,24 +859,26 @@ void RPTnsLytPosSelect::UpdatePlayers() {
                             ->downTrigger(EGG::cCORE_BUTTON_A)) {
                         if (rCursor.mChan == pData->GetChannel()) {
                             pMgr->SetPlayerData(i, 0);
-                            pMgr->SetCtrl(i, 0);
+                            pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Cpu);
 
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x15u,
+                                ->startSystemSeWithRemote(SOUND_RELEASE,
                                                           1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x16u, 0xF);
+                                ->startSystemSeWithRemote(SOUND_RELEASE_TV,
+                                                          0xF);
 
                             StartEffect(i, rCursor.mChan, TRUE);
                         } else {
+                            // Data 1 to 4 are the players
                             pMgr->SetPlayerData(i, j + 1);
-                            pMgr->SetCtrl(i, 1);
+                            pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Player);
 
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x13u,
+                                ->startSystemSeWithRemote(SOUND_TAKE,
                                                           1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(0x14u, 0xF);
+                                ->startSystemSeWithRemote(SOUND_TAKE_TV, 0xF);
 
                             StartEffect(i, rCursor.mChan, FALSE);
                         }
@@ -819,6 +887,7 @@ void RPTnsLytPosSelect::UpdatePlayers() {
             }
         } while (--j >= 0);
 
+        // This brings the character closer to the camera
         RPTnsMain::GetInstance()
             ->GetPlayerManager()
             ->mpMoveSelects[i]
@@ -832,9 +901,17 @@ void RPTnsLytPosSelect::UpdatePlayers() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Starts the effect of taking or releasing a character
+ *
+ * @param player Character index
+ * @param chan Controller of the player, or a negative value for a CPU
+ * @param isCancel Whether the character was released
+ */
 void RPTnsLytPosSelect::StartEffect(int player, int chan, BOOL isCancel) {
     Button* pButton = &mButtons[player];
 
+    // A little towards the middle of the screen
     f32 offset;
     if (RPTnsMain::GetInstance()
             ->GetPlayerManager()
@@ -871,7 +948,8 @@ void RPTnsLytPosSelect::StartEffect(int player, int chan, BOOL isCancel) {
 }
 
 /**
- * @brief Updates the state of the button
+ * @brief Updates the state of a button in the layout
+ * @details A pressed button stays pressed until the next reset.
  *
  * @param isHover Whether a cursor points at the button
  * @param isPush Whether the button was pressed
@@ -919,7 +997,7 @@ int RPTnsLytPosSelect::Button::Update(BOOL isHover, BOOL isPush) {
 }
 
 /**
- * @brief Draws the layout
+ * @brief Draws the layout, the names and the question marks
  */
 void RPTnsLytPosSelect::OnDraw() {
     if (IsClosed()) {
@@ -935,28 +1013,31 @@ void RPTnsLytPosSelect::OnDraw() {
     } while (--i >= 0);
 }
 
-/**
- * @brief Draws the layout
- */
 void RPTnsLytPosSelect::Name::OnDraw() {
     mpLayout->draw();
 }
 
-/**
- * @brief Draws the layout
- */
 void RPTnsLytPosSelect::Question::OnDraw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Opens the layout, from the next update on
+ */
 void RPTnsLytPosSelect::Show() {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Closes the layout, from the next update on. The names stay
+ */
 void RPTnsLytPosSelect::Hide() {
     mFlags &= ~EFlag_Show;
 }
 
+/**
+ * @brief Closes the names of the characters, from the next update on
+ */
 void RPTnsLytPosSelect::StartNameOut() {
     mFlags &= ~EFlag_NameWait;
 }
