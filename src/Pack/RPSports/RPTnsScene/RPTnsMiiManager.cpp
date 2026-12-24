@@ -80,7 +80,9 @@ RPTnsMiiManager::RPTnsMiiManager() {
 }
 
 void RPTnsMiiManager::CreateVs() {
-    int i = cGroupNum - 1;
+    s32 i;
+    int j;
+    i = cGroupNum - 1;
     do {
         mpPlayerDatas[i] = new RPTnsPlayerData();
     } while (--i >= 0);
@@ -140,86 +142,65 @@ void RPTnsMiiManager::CreateVs() {
     int ids[cCpuMax];
     int indices[cCpuMax];
 
-    // TODO Not matching: the original has two counters, one for even
-    // and one for odd, and reads indices[odd] again at the end of the loop. Ours
-    // computes odd from even and keeps the address of indices[odd]. With int*
-    // copies of both arrays for the odd entries, 13 lines differ besides the
-    // registers. Tried: a header counter for odd or for both, odd from even, even
-    // from odd, pointers to the even entries, and the loop body or the two
-    // branches in an inline member (about 110 forms on 2026-12-23). A second
-    // round (about 200 forms and a match.py permute search) showed: a counter in
-    // the header gives walking pointers, and an index computed from i gives base
-    // plus index. But MWCC always turns odd into even + 1 when both exist, and the
-    // original keeps them apart. A third round (about 480 forms): integer types,
-    // separate counters, other ways to write i * 2 + 1, inline helpers for the
-    // index, the partner and the icons, and pointers to the even entries. Best:
-    // int* copies for the odd entries, the even ones as pairs ([i][0]) and
-    // FindRandomCpu(indices, i * 2), 185 lines and 17 with registers masked. Only
-    // a 16-bit even counter keeps odd apart, but it adds an extsh.
-    // A fourth round (about 110 forms) read the original loop again: i steps by
-    // 1, an odd counter (1, +2) and an even counter (0, +2) are only passed to
-    // FindCpu and FindRandomCpu, the even entries are walking pointers, and the
-    // odd entries are base plus (odd counter * 4). MWCC replaces the second of
-    // two counters with the same step by the first plus 1, whatever their type
-    // or place, unless it is still read after the loop. As a test only: with
-    // "i = odd - 2" after the loop, header counters "odd += 2, even += 2",
-    // int* copies of both arrays and "(u32)odd" as the odd index, the loop has
-    // 4 lines left with registers masked (the address of indices[odd] is kept
-    // for the reads, and one addi is in another place). An enum counter acts
-    // like the u32 cast. Nothing that leaves no code keeps the counter alive:
-    // unused locals, empty inline calls, expressions without effect, reuse of
-    // the variable in other loops, num++ twice, other ways to set the start.
-    // A fifth round (2026-12-24, about 90 small test functions and 16 forms
-    // here) measured the rule. Of two counters with the same step, MWCC
-    // removes the one with the larger start and reads it as the other plus the
-    // difference. It keeps both only if the larger one is the variable of the
-    // loop test, is read after the loop, or has a start that is not a known
-    // constant (a value kept across an outer loop, a call result); or if the
-    // steps differ. Types, declaration order, the order and place of the
-    // increments, references, const pointers and inline helpers that take the
-    // counter by reference change nothing. So the original read the odd
-    // counter in a way none of these explain yet. As a test only: with
-    // "i = odd - 2" after the loop, pIds[(u32)odd] and pIndices[(u32)odd] for
-    // the stores and pIndices[(u32)(i * 2 + 1)] for the reads, every
-    // instruction in the loop body is the original's; what is left is a
-    // second offset counter and the order of the increments.
-    int even = 0;
-    for (i = 0; i < cPlayerNum; i++, even += 2) {
-        int odd = i * 2 + 1;
+    // TODO Not matching: 4 instructions, no other difference. The original sets
+    // the walking pointers to the even entries first and copies them into the
+    // bases of the odd entries (pIndices, pIds). Ours sets the bases first and
+    // copies them into the walking pointers: the optimizer moves the two
+    // assignments out of the loop before it creates the walking pointers.
+    // What the rest depends on, each measured on 2026-12-24:
+    // - do-while: in a for or while loop the back end merges the odd counter
+    //   into the even one (see "Merged loop counters" in docs/matching.md).
+    // - s32 for i: with int, the even entries get no walking pointers.
+    // - num is declared before the store to ids[i * 2]: it puts the odd counter
+    //   before the pointer to ids.
+    // - The u32 cast: without it the address of indices[num] is kept in a
+    //   register from the stores to the reads. The original type is unknown.
+    int index;
+
+    i = 0;
+    do {
         RPTnsPlayerData* pData = mpCpuDatas[i];
         int partner = i + cPlayerNum;
         RPTnsPlayerData* pPartner = mpCpuDatas[partner];
+        int* pIndices = indices;
+        int* pIds = ids;
 
         if (i < RPTnsConfig::GetInstance()->GetPlayerNum()) {
             pData->SetCpuDifficulty(RPSportsPlayerMgr::GetInstance()
                                         ->GetPlayer(i)
                                         ->GetTnsDifficulty());
-            indices[even] = pData->mCpuIndex;
-            ids[even] = pData->mCpuId;
+            indices[i * 2] = pData->mCpuIndex;
 
-            ids[odd] = FindCpu(ids[even], ids, odd);
-            pPartner->SetCpuId(ids[odd]);
-            indices[odd] = pPartner->mCpuIndex;
+            s32 num = i * 2 + 1;
+            ids[i * 2] = pData->mCpuId;
+
+            pIds[num] = FindCpu(ids[i * 2], ids, num);
+            pPartner->SetCpuId(pIds[num]);
+            pIndices[num] = pPartner->mCpuIndex;
         } else {
-            indices[even] = FindRandomCpu(indices, even);
-            pData->SetCpu(indices[even]);
-            ids[even] = pData->mCpuId;
+            indices[i * 2] = FindRandomCpu(indices, i * 2);
+            pData->SetCpu(indices[i * 2]);
 
-            ids[odd] = FindCpu(ids[even], ids, odd);
-            pPartner->SetCpuId(ids[odd]);
-            indices[odd] = pPartner->mCpuIndex;
+            s32 num = i * 2 + 1;
+            ids[i * 2] = pData->mCpuId;
+
+            pIds[num] = FindCpu(ids[i * 2], ids, num);
+            pPartner->SetCpuId(pIds[num]);
+            pIndices[num] = pPartner->mCpuIndex;
         }
 
-        pMiddleDB->SetCurrentIndex(indices[even]);
+        pMiddleDB->SetCurrentIndex(indices[i * 2]);
         mpCpuIcons[i] = new RPSysKokeshiIcon(&info);
-        pMiddleDB->SetCurrentIndex(indices[even]);
+        pMiddleDB->SetCurrentIndex(indices[i * 2]);
         mpCpuColorIcons[i] = new RPSysKokeshiIcon(&colorInfo);
 
-        pMiddleDB->SetCurrentIndex(indices[odd]);
+        pMiddleDB->SetCurrentIndex(pIndices[(u32)(i * 2 + 1)]);
         mpCpuIcons[partner] = new RPSysKokeshiIcon(&info);
-        pMiddleDB->SetCurrentIndex(indices[odd]);
+        pMiddleDB->SetCurrentIndex(pIndices[(u32)(i * 2 + 1)]);
         mpCpuColorIcons[partner] = new RPSysKokeshiIcon(&colorInfo);
-    }
+
+        i++;
+    } while (i < cPlayerNum);
 
     // The trainer is stronger than every CPU, if possible
     int max = 0;
@@ -255,7 +236,7 @@ void RPTnsMiiManager::CreateVs() {
 
     mpCpuDatas[cTrainer]->SetCpuId(trainer);
 
-    int index = mpCpuDatas[cTrainer]->mCpuIndex;
+    index = mpCpuDatas[cTrainer]->mCpuIndex;
     pMiddleDB->SetCurrentIndex(index);
     mpCpuIcons[cTrainer] = new RPSysKokeshiIcon(&info);
     pMiddleDB->SetCurrentIndex(index);
@@ -264,7 +245,7 @@ void RPTnsMiiManager::CreateVs() {
     i = cGroupNum - 1;
     do {
         if (i == cGroupNum - 1) {
-            int j = cPlayerNum - 1;
+            j = cPlayerNum - 1;
             do {
                 RPTnsAvatar* pAvatar = new RPTnsAvatar(NULL, mpPlayerDatas[i]);
                 mpPlayerAvatars[i][j] = pAvatar;
@@ -274,7 +255,7 @@ void RPTnsMiiManager::CreateVs() {
         } else {
             SetAvatarInfo(&info, mpPlayerIcons[i]);
 
-            int j = cPlayerNum - 1;
+            j = cPlayerNum - 1;
             do {
                 mpPlayerAvatars[i][j] =
                     new RPTnsAvatar(&info, mpPlayerDatas[i]);
