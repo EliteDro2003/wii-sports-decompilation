@@ -52,31 +52,14 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. The original loads the interrupt number last. Tried:
-// volatile, locals, inline setters, other compiler versions, other parameter
-// types for __OSSetInterruptHandler. It matches with -opt level=1 and with the
-// Wii 1.0 compilers, but then four other functions do not. match.py permute
-// found nothing: every form gives the same code. Also without effect: blocks and
-// labels around the store or the call, the store inside the call's arguments, an
-// unprototyped call, and a callback that is volatile or not static. The function
-// sits between others that use the same statics, so it is not another file.
-// Round 6: the cause is the scheduling run before register colouring, which the
-// compiler does from optimization level 2 on. There `li r3, 0x19` depends on
-// nothing, so it goes ahead of the store, and the address of __DBMtrHandler can
-// no longer share r3. Levels 0 and 1 schedule only after colouring and match.
-// `#pragma scheduling once` and `scheduling 603` around the function leave 2
-// lines (the store, then li, then addi r4). No file-wide flag matches this
-// function and keeps the others (77 tried: levels, -opt switches, -inline, -ipa,
-// -proc, -schedule). Without effect in the source (31 forms): return at the end,
-// do-while (0), if (1), for with break, switch, goto to the next line, a
-// ternary, an inline helper for each part of the function, the old handler in
-// an unused local, a void cast. A local of type OSInterruptType keeps the
-// number in r31 and shifts the mask at run time.
-// Round 7: one dead instruction in the block of the store, before the first
-// scheduling run, gives the original. Two forms make one and match the whole
-// unit, but both hold code that does nothing, so they are not used: the store
-// and the call in a loop of one pass, or both old masks saved through a moving
-// pointer (*prev++ = ...) into a local array that nobody reads.
+// NOTE: The pragma is not original. The owner of this project accepted it on
+// 2026-12-24, and other public projects match this function the same way. From
+// optimization level 2 on, the compiler schedules once before it assigns
+// registers. That run moves the interrupt number ahead of the store. The
+// original has it last. With the Wii compilers the plain source matches here, but
+// then four other functions of this file do not.
+#pragma push
+#pragma optimization_level 0
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));
@@ -85,6 +68,7 @@ void DBInitInterrupts(void) {
     __OSSetInterruptHandler(OS_INTR_PI_DEBUG, __DBIntrHandler);
     __OSUnmaskInterrupts(OS_INTR_MASK(OS_INTR_PI_DEBUG));
 }
+#pragma pop
 
 u32 DBQueryData(void) {
     __DBEXIInputFlag = FALSE;

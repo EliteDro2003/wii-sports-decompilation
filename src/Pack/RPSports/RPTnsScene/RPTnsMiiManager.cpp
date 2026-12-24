@@ -470,32 +470,25 @@ void RPTnsMiiManager::LoadResourceVs() {
     } while (--i >= 0);
 }
 
-// TODO Not matching, 4 lines: the original keeps this + 0xC and loads
-// the icon at offset 0x78, here the pointer is this + 0x84. Without the
-// reference the offset is right, but the registers of the loop pointers differ.
-// The optimizer makes the pointers in the order in which this[i * 4] and the
-// others first appear in the loop. The original makes the one for the icons
-// first, so the loop named an array of icons or data at [i] before the avatar,
-// in a way that leaves no code. Without the reference it matches with an unused
-// result of an inline getter there, on the icon or on the data:
-//     int player = mpPlayerDatas[i]->GetPlayer();
-// The first removal of dead code takes only the local, and the value that the
-// getter returned stays until after the pointers are made. The original line is
-// unknown and this one does nothing, so it is not used here. Reading the member
-// directly, a second counter, and references or pointers to the icon, avatar and
-// data in every order do not work.
+// NOTE: The line with "player" is a guess that the owner of this project
+// accepted on 2026-12-24. The value is not used. The optimizer makes the loop
+// pointers in the order in which their expressions first appear, and the
+// original makes the one for the icons first. So the original named something at
+// [i] before the avatar that left no code. An unused result of an inline getter
+// does that. Reading the member directly does not.
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {
         RPSysKokeshiOverloadInfo info(
             RPSysKokeshiManager::cClothesType_Favorite);
-        RPSysKokeshiIcon*& rIcon = mpPlayerIcons[i];
+        int player = mpPlayerDatas[i]->GetPlayer();
+
         mpPlayerAvatars[i][0]->mpPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
         mpPlayerAvatars[i][0]->LoadResource(&info);
 
-        if (rIcon != NULL) {
-            rIcon->LoadResource();
+        if (mpPlayerIcons[i] != NULL) {
+            mpPlayerIcons[i]->LoadResource();
         }
     } while (--i >= 0);
 
