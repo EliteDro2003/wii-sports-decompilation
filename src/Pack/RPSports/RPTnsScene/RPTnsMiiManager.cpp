@@ -15,6 +15,14 @@
 #include <Pack/RPUtility.h>
 #include <Pack/RPUtility/RPUtlRand.h>
 
+//! Body model of the players, see RPSportsBodyManager
+static const u16 BODY_TYPE = 2;
+
+//! Color of the shades
+static const u8 SHADE_R = 70;
+static const u8 SHADE_G = 70;
+static const u8 SHADE_B = 90;
+
 /**
  * @brief Tests whether a list of CPUs contains one
  */
@@ -35,7 +43,7 @@ static inline void SetAvatarInfo(RPSysKokeshiGenInfo* pInfo,
                                  const RPSysKokeshiIcon* pIcon) {
     *pInfo = pIcon->GetGenInfo();
     pInfo->SetGenType(RPSysKokeshiManager::cGenType_Direct);
-    pInfo->SetBodyType(2);
+    pInfo->SetBodyType(BODY_TYPE);
     pInfo->SetHandType(RPSysKokeshiManager::cHandType_Sphere);
     pInfo->SetExpressionFlag(RFLExpFlag_Normal | RFLExpFlag_Blink);
     pInfo->SetResolution(RFLResolution_128M);
@@ -48,7 +56,7 @@ static inline void SetAvatarInfo(RPSysKokeshiGenInfo* pInfo,
 RPTnsMiiManager::~RPTnsMiiManager() {}
 
 /**
- * @brief Constructor
+ * @brief Creates the avatars, icons and data for the game mode
  */
 RPTnsMiiManager::RPTnsMiiManager() {
     int i = cGroupNum - 1;
@@ -79,6 +87,9 @@ RPTnsMiiManager::RPTnsMiiManager() {
     }
 }
 
+/**
+ * @brief Creates everything for a match
+ */
 void RPTnsMiiManager::CreateVs() {
     s32 i;
     int j;
@@ -93,6 +104,7 @@ void RPTnsMiiManager::CreateVs() {
         mpCpuDatas[i] = new RPTnsPlayerData();
     } while (--i >= 0);
 
+    // Icons of the players. The color icons have an edge in the player's color
     RPSysKokeshiGenInfo info;
     info.SetWidth(128);
     info.SetHeight(128);
@@ -122,6 +134,8 @@ void RPTnsMiiManager::CreateVs() {
     mpPlayerIcons[cGroupNum - 1] = NULL;
     mpPlayerColorIcons[cGroupNum - 1] = NULL;
 
+    // The CPUs take their Miis from the database of the CPUs. The current index
+    // of the database selects the Mii, and it moves on with every icon
     RPSysMiddleDB* pMiddleDB =
         RPSportsBaseScene::GetInstance()->GetCpuData()->GetMiddleDB();
 
@@ -139,15 +153,12 @@ void RPTnsMiiManager::CreateVs() {
     colorInfo.SetEdgeColor(RPSysLayout::getCpuColor());
     colorInfo.SetIconBGColor(RPSysLayout::getCpuColor());
 
-    // The two CPUs of each pair are next to each other here
+    // Choose the CPUs in pairs, and create their icons. The two CPUs of a pair
+    // are next to each other in these arrays
     int ids[cCpuMax];
     int indices[cCpuMax];
 
-    // The four entries of a pair are bound to references before the branches.
-    // That gives one base for each array of odd entries, copied from the
-    // walking pointer of the even ones. Their order sets the registers.
-    // The do-while keeps the even and odd counters apart, and s32 i gives the
-    // walking pointers (see docs/matching.md).
+    // MATCH: The references and their order, the do-while and the s32 counter
     i = 0;
     do {
         RPTnsPlayerData* pData = mpCpuDatas[i];
@@ -191,23 +202,24 @@ void RPTnsMiiManager::CreateVs() {
         i++;
     } while (i < cPlayerNum);
 
-    // The trainer is stronger than every CPU, if possible
-    int max = 0;
+    // The last CPU is weaker than the eight others. If one of them is already
+    // the weakest of all, take the weakest one that is free
+    int weakestId = 0;
     i = cCpuNum - 1;
     do {
-        if (mpCpuDatas[i]->mCpuId > max) {
-            max = mpCpuDatas[i]->mCpuId;
+        if (mpCpuDatas[i]->mCpuId > weakestId) {
+            weakestId = mpCpuDatas[i]->mCpuId;
         }
     } while (--i >= 0);
 
-    int trainer;
-    if (max == cpuNum - 1) {
-        trainer = cpuNum - 2;
+    int lastId;
+    if (weakestId == cpuNum - 1) {
+        lastId = cpuNum - 2;
         do {
             BOOL isUsed = FALSE;
             i = cCpuNum - 1;
             do {
-                if (trainer == mpCpuDatas[i]->mCpuId) {
+                if (lastId == mpCpuDatas[i]->mCpuId) {
                     isUsed = TRUE;
                     break;
                 }
@@ -216,14 +228,14 @@ void RPTnsMiiManager::CreateVs() {
             if (!isUsed) {
                 break;
             }
-        } while (--trainer > 0);
-    } else if (max == cpuNum - 2) {
-        trainer = cpuNum - 1;
+        } while (--lastId > 0);
+    } else if (weakestId == cpuNum - 2) {
+        lastId = cpuNum - 1;
     } else {
-        trainer = max + RPUtlRand::Rand(cpuNum - 1 - max) + 1;
+        lastId = weakestId + RPUtlRand::Rand(cpuNum - 1 - weakestId) + 1;
     }
 
-    mpCpuDatas[cTrainer]->SetCpuId(trainer);
+    mpCpuDatas[cTrainer]->SetCpuId(lastId);
 
     index = mpCpuDatas[cTrainer]->mCpuIndex;
     pMiddleDB->SetCurrentIndex(index);
@@ -231,6 +243,7 @@ void RPTnsMiiManager::CreateVs() {
     pMiddleDB->SetCurrentIndex(index);
     mpCpuColorIcons[cTrainer] = new RPSysKokeshiIcon(&colorInfo);
 
+    // Avatars. The last group is the shades, which have no Mii
     i = cGroupNum - 1;
     do {
         if (i == cGroupNum - 1) {
@@ -259,6 +272,10 @@ void RPTnsMiiManager::CreateVs() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Creates everything for a training game: one avatar per player, and the
+ * trainer, who is the strongest CPU
+ */
 void RPTnsMiiManager::CreateTraining() {
     int i = cGroupNum - 1;
     do {
@@ -294,6 +311,7 @@ void RPTnsMiiManager::CreateTraining() {
     info.SetLocation(location);
     info.SetGenType(RPSysKokeshiManager::cGenType_Friend);
 
+    // MATCH: The result is not used
     RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
 
     mpCpuDatas[cTrainer]->SetCpuId(0);
@@ -310,34 +328,53 @@ void RPTnsMiiManager::CreateTraining() {
     mpCpuAvatars[cTrainer] = new RPTnsAvatar(&info, mpCpuDatas[cTrainer]);
 }
 
-int RPTnsMiiManager::FindCpu(int cpu, const int* pUsed, int num) const {
+/**
+ * @brief Finds a CPU that is not in use: first the given one, then the weaker
+ * ones, then the stronger ones
+ *
+ * @param id ID of the first CPU to try
+ * @param pUsed IDs of the CPUs in use
+ * @param num Number of CPUs in use
+ *
+ * @return ID of the CPU, 0 when all are in use
+ */
+int RPTnsMiiManager::FindCpu(int id, const int* pUsed, int num) const {
     int cpuNum = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
     const int* pEnd = pUsed + num;
-    int i = cpu;
+    int i = id;
 
     while (Contains(pUsed, pEnd, i)) {
         i++;
 
         if (i >= cpuNum) {
-            int weaker = cpu - 1;
-            if (weaker < 0) {
+            int stronger = id - 1;
+            if (stronger < 0) {
                 return 0;
             }
 
-            while (Contains(pUsed, pEnd, weaker)) {
-                weaker--;
-                if (weaker < 0) {
+            while (Contains(pUsed, pEnd, stronger)) {
+                stronger--;
+                if (stronger < 0) {
                     return 0;
                 }
             }
 
-            return weaker;
+            return stronger;
         }
     }
 
     return i;
 }
 
+/**
+ * @brief Finds a CPU that is not in use: first a random one, then the ones with
+ * a higher index, then the ones with a lower index
+ *
+ * @param pUsed Indices of the CPUs in use
+ * @param num Number of CPUs in use
+ *
+ * @return Index of the CPU, 0 when all are in use
+ */
 int RPTnsMiiManager::FindRandomCpu(const int* pUsed, int num) const {
     int cpuNum = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
     int start = RPUtlRand::Rand(cpuNum);
@@ -348,19 +385,19 @@ int RPTnsMiiManager::FindRandomCpu(const int* pUsed, int num) const {
         cpu++;
 
         if (cpu >= cpuNum) {
-            int weaker = start - 1;
-            if (weaker < 0) {
+            int lower = start - 1;
+            if (lower < 0) {
                 return 0;
             }
 
-            while (Contains(pUsed, pEnd, weaker)) {
-                weaker--;
-                if (weaker < 0) {
+            while (Contains(pUsed, pEnd, lower)) {
+                lower--;
+                if (lower < 0) {
                     return 0;
                 }
             }
 
-            return weaker;
+            return lower;
         }
     }
 
@@ -379,13 +416,16 @@ void RPTnsMiiManager::LoadResource() {
     }
 }
 
+/**
+ * @brief Loads the avatars and icons of a match
+ */
 void RPTnsMiiManager::LoadResourceVs() {
     EGG::Archive* pArchive =
         RP_GET_INSTANCE(RPSysResourceManager)->GetKokeshiArchive();
     void* pData = RPUtlGameResourceMgr::instance()->GetFile(
         "G3D/ava_head.brres", RPUtlGameResourceMgr::EArchive_GameCommon);
 
-    // Models of the dark avatars
+    // Models of the shades: a plain head, the male body and round hands
     RPGrpModelResManager* pModelResMgr = RPGrpModelResManager::GetCurrent();
 
     RPGrpHandle handle =
@@ -397,7 +437,7 @@ void RPTnsMiiManager::LoadResourceVs() {
     pData = RPSysResourceManager::GetFileFromArchive(
         pArchive, RP_GET_INSTANCE(RPSysKokeshiManager)
                       ->GetBodyManager()
-                      ->GetBodyFileName(2, RFLSex_Male));
+                      ->GetBodyFileName(BODY_TYPE, RFLSex_Male));
     handle =
         pModelResMgr->CreateData(RPGrpModelResManager::Type_ResFile, pData);
     RPGrpHandle bodyHandle = pModelResMgr->CreateData(
@@ -413,6 +453,7 @@ void RPTnsMiiManager::LoadResourceVs() {
         RPGrpModelResManager::Type_ResMdl,
         pModelResMgr->GetPtr(RPGrpModelResManager::Type_ResMdl, handle, 0));
 
+    // Players and shades
     int i = cGroupNum - 1;
     do {
         int j = cPlayerNum - 1;
@@ -426,11 +467,11 @@ void RPTnsMiiManager::LoadResourceVs() {
                     RPGrpModel::Construct(handHandle, 2, 0, 0x100);
 
                 RP_GET_INSTANCE(RPSysKokeshiManager)
-                    ->SetMatTevColorEffect(pHead, 0, 70, 70, 90);
+                    ->SetMatTevColorEffect(pHead, 0, SHADE_R, SHADE_G, SHADE_B);
                 RP_GET_INSTANCE(RPSysKokeshiManager)
-                    ->SetMatTevColorEffect(pBody, 0, 70, 70, 90);
+                    ->SetMatTevColorEffect(pBody, 0, SHADE_R, SHADE_G, SHADE_B);
                 RP_GET_INSTANCE(RPSysKokeshiManager)
-                    ->SetMatTevColorEffect(pHand, 0, 70, 70, 90);
+                    ->SetMatTevColorEffect(pHand, 0, SHADE_R, SHADE_G, SHADE_B);
 
                 mpPlayerAvatars[i][j]->mpPlayer =
                     RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(j);
@@ -453,6 +494,7 @@ void RPTnsMiiManager::LoadResourceVs() {
         }
     } while (--i >= 0);
 
+    // CPUs. RPTnsPlayer::SetAvatar sets their real player later
     i = cCpuMax - 1;
     do {
         RPSysKokeshiOverloadInfo info(
@@ -470,17 +512,15 @@ void RPTnsMiiManager::LoadResourceVs() {
     } while (--i >= 0);
 }
 
-// NOTE: The line with "player" is a guess that the owner of this project
-// accepted on 2026-12-24. The value is not used. The optimizer makes the loop
-// pointers in the order in which their expressions first appear, and the
-// original makes the one for the icons first. So the original named something at
-// [i] before the avatar that left no code. An unused result of an inline getter
-// does that. Reading the member directly does not.
+/**
+ * @brief Loads the avatars and icons of a training game
+ */
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {
         RPSysKokeshiOverloadInfo info(
             RPSysKokeshiManager::cClothesType_Favorite);
+        // MATCH: Not used, a guess that sets the order of the loop pointers
         int player = mpPlayerDatas[i]->GetPlayer();
 
         mpPlayerAvatars[i][0]->mpPlayer =
@@ -529,6 +569,14 @@ void RPTnsMiiManager::Reset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Gets the CPU of this match that is one step weaker than the given one
+ * @details The weakest CPU of all gets the one that is one step stronger. When
+ * none of the eight CPUs has that rank, the result is the same CPU again.
+ *
+ * @param[out] pSet Avatar, data and icons of the CPU
+ * @param cpu Number of the CPU, 0 to 7
+ */
 void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) {
     int num = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
 
@@ -572,6 +620,14 @@ void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) {
     pSet->pColorIcon = GetCpuColorIcon(cpu);
 }
 
+/**
+ * @brief Gets an avatar of a player
+ * @details In a training game, only the avatars for player 0 exist. For every
+ * other player, the result is the avatar that looks like player 0.
+ *
+ * @param group Player that the avatar looks like, or 4 for a shade
+ * @param player Player that uses the avatar
+ */
 RPTnsAvatar* RPTnsMiiManager::GetPlayerAvatar(int group, int player) const {
     if (mpPlayerAvatars[group][player] != NULL) {
         return mpPlayerAvatars[group][player];
