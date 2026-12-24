@@ -161,7 +161,7 @@ void RPTnsSequenceVs::Rally::Calc() {
  */
 static inline void WatchTeam(RPTnsMain* pMain, int player) {
     RPTnsPlayer* pPlayer = pMain->GetPlayerManager()->GetPlayer(player);
-    RPTnsPlayer* pPartner = pPlayer->GetPlayerXor2();
+    RPTnsPlayer* pPartner = pPlayer->GetPartner();
 
     nw4r::math::VEC3 center;
     nw4r::math::VEC3Add(&center, &pPlayer->mPos, &pPartner->mPos);
@@ -448,10 +448,10 @@ void RPTnsSequenceVs::GameSet::Calc() {
             pPlayer->StartGameSet();
 
             if (pRule->GetWinner() != pPlayer->GetTeam()) {
-                pPlayer->mpMove->unk48 = 0.0f;
-                pPlayer->mFlags |= RPTnsPlayer::EFlag_4;
+                pPlayer->mpMove->mStamina = 0.0f;
+                pPlayer->mFlags |= RPTnsPlayer::EFlag_HangHead;
             } else {
-                pPlayer->mFlags |= RPTnsPlayer::EFlag_2;
+                pPlayer->mFlags |= RPTnsPlayer::EFlag_FixHead;
             }
         } while (--j >= 0);
 
@@ -568,11 +568,11 @@ void RPTnsSequenceVs::Result::Calc() {
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
             RPTnsPlayer* pPlayer = pMain->GetPlayerManager()->GetPlayer(i);
-            RPTnsPlayer* pOpponent0 = pPlayer->GetPlayerXor1();
+            RPTnsPlayer* pOpponent0 = pPlayer->GetOpponent0();
             if (pOpponent0->mCtrlKind != RPTnsPlayerManager::ECtrl_Cpu) {
                 continue;
             }
-            RPTnsPlayer* pOpponent1 = pPlayer->GetPlayerXor3();
+            RPTnsPlayer* pOpponent1 = pPlayer->GetOpponent1();
             if (pOpponent1->mCtrlKind != RPTnsPlayerManager::ECtrl_Cpu) {
                 continue;
             }
@@ -588,9 +588,9 @@ void RPTnsSequenceVs::Result::Calc() {
             // @bug This compares the skill with that of another channel's
             // partner. The test for the same channel looks inverted.
             f32 skill = pPlayer->mpData->mSkill;
-            if (pPlayer->GetPlayerXor2()->mCtrlKind ==
+            if (pPlayer->GetPartner()->mCtrlKind ==
                     RPTnsPlayerManager::ECtrl_Player &&
-                channel != pPlayer->GetPlayerXor2()->mpData->GetChannel()) {
+                channel != pPlayer->GetPartner()->mpData->GetChannel()) {
                 if (pScene->GetLytSkillGraph()->GetSkillLevel(channel) >
                     skill) {
                     skill = pScene->GetLytSkillGraph()->GetSkillLevel(channel);
@@ -725,10 +725,8 @@ static inline f32 GetSkillChange(const RPTnsRuleMatch* pRule, int loser) {
 static inline void UpdatePlayerDifficulty(const RPTnsRuleMatch* pRule,
                                           int winner, int loser,
                                           RPTnsPlayer* pPlayer) {
-    if (pPlayer->GetPlayerXor1()->mCtrlKind ==
-            RPTnsPlayerManager::ECtrl_Cpu &&
-        pPlayer->GetPlayerXor3()->mCtrlKind ==
-            RPTnsPlayerManager::ECtrl_Cpu &&
+    if (pPlayer->GetOpponent0()->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu &&
+        pPlayer->GetOpponent1()->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu &&
         pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         RPTnsPlayerData* pData = pPlayer->mpData;
 
@@ -779,9 +777,9 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+        if (pPlayer->GetOpponent0()->mCtrlKind ==
                 RPTnsPlayerManager::ECtrl_Cpu &&
-            pPlayer->GetPlayerXor3()->mCtrlKind ==
+            pPlayer->GetOpponent1()->mCtrlKind ==
                 RPTnsPlayerManager::ECtrl_Cpu &&
             pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             pPlayer->mpData->UpdateSkill();
@@ -794,9 +792,9 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+        if (pPlayer->GetOpponent0()->mCtrlKind ==
                 RPTnsPlayerManager::ECtrl_Cpu &&
-            pPlayer->GetPlayerXor3()->mCtrlKind ==
+            pPlayer->GetOpponent1()->mCtrlKind ==
                 RPTnsPlayerManager::ECtrl_Cpu &&
             pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             RPTnsPlayerData* pData = pPlayer->mpData;

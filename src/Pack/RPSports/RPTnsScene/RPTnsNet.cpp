@@ -14,8 +14,26 @@
 
 #include <revolution/MTX.h>
 
+//! X position of the posts, which is half of the width of the net
+static const f32 POST_POS_X = 63.95f;
+//! Half of the height of a post
+static const f32 POST_HALF_HEIGHT = 5.4f;
+//! Radius of a post
+static const f32 POST_RADIUS = 1.0f;
+
+//! Sounds of a ball that hits a post (SE_TR_HitNetPole) or the net
+//! (SE_TR_NETHIT)
+static const u32 SOUND_POST = 33;
+static const u32 SOUND_NET = 27;
+
 RPTnsNet::~RPTnsNet() {}
 
+/**
+ * @brief Constructor
+ *
+ * @param idx Court of the net: 0 for the middle one, 1 for the one on the left
+ * (-X), 2 for the one on the right
+ */
 RPTnsNet::RPTnsNet(int idx) : mpModel(NULL) {
     switch (idx) {
     case 0:
@@ -30,6 +48,10 @@ RPTnsNet::RPTnsNet(int idx) : mpModel(NULL) {
     }
 }
 
+/**
+ * @brief Loads the model of the net, which uses textures of the field, and its
+ * animations
+ */
 void RPTnsNet::LoadResource() {
     const char* pFieldName;
 
@@ -47,7 +69,7 @@ void RPTnsNet::LoadResource() {
     RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
     RPGrpModelResManager* pModelResMgr = RPGrpModelResManager::GetCurrent();
 
-    // The net uses the textures of the field
+    // Load the field first for its textures
     pModelResMgr->CreateData(
         RPGrpModelResManager::Type_ResFile,
         pGameResMgr->GetFile(pFieldName,
@@ -63,10 +85,10 @@ void RPTnsNet::LoadResource() {
     mpModel->mPos.x = mPosX;
 
     RPGrpModelAnm* pAnm = mpModel->GetModel()->GetModelAnm();
-    pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, 2);
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 0, handle,
+    pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, EAnm_Max);
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, EAnm_Back, handle,
                             "tns_net_a_back");
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 1, handle,
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, EAnm_Front, handle,
                             "tns_net_a_front");
 }
 
@@ -78,6 +100,15 @@ void RPTnsNet::CalcModel() {
     mpModel->Entry();
 }
 
+/**
+ * @brief Bounces a ball off the posts or the net
+ *
+ * @details A serve flies through until it is returned. The posts only stop a
+ * ball on the training court. They make a ball bounce more than the net does.
+ *
+ * @param isReal FALSE when the path of the ball is only simulated. The net then
+ * makes no sound and does not move
+ */
 void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
     if (pBall->mState == RPTnsBall::EState_Serve) {
         return;
@@ -92,18 +123,18 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
 
     if (mType != RPTnsConfig::EFieldType_Stadium) {
         nw4r::math::VEC3 postPos;
-        postPos.y = 5.4f;
+        postPos.y = POST_HALF_HEIGHT;
         postPos.z = 0.0f;
 
-        postPos.x = 63.95f;
+        postPos.x = POST_POS_X;
         BOOL isHit = CollidePost(&postPos, &pos, radius, &normal, &depth);
-        postPos.x = -63.95f;
+        postPos.x = -POST_POS_X;
         isHit |= CollidePost(&postPos, &pos, radius, &normal, &depth);
 
         if (isHit && pBall->Collide(&normal, depth, 0.2f, 0.5f)) {
             pBall->AddHit(RPTnsBall::EHit_Other);
             if (isReal) {
-                pBall->PlaySound(33, pos.z >= 0.0f ? 0 : 1);
+                pBall->PlaySound(SOUND_POST, pos.z >= 0.0f ? 0 : 1);
             }
             return;
         }
@@ -130,12 +161,15 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
 
     pBall->AddHit(RPTnsBall::EHit_Net);
 
+    // Not again while the ball stays at the net
     if (isReal && (pBall->mFlags & RPTnsBall::EFlag_InAir)) {
         BOOL isNear = pBall->mpPlayer->GetCourtEnd() == 0;
         int end = !isNear;
-        pBall->PlaySound(27, end);
+        pBall->PlaySound(SOUND_NET, end);
         StartAnm(end, 1.0f);
 
+        // The replay starts the animation again. The sign of the Z position is
+        // the end
         nw4r::math::MTX34 mtx;
         PSMTXIdentity(mtx);
         if (end == 0) {
@@ -144,25 +178,42 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
             mtx._23 = -1.0f;
         }
         RPTnsMain::GetInstance()->GetReplay()->AddKey(
-            5, mtx, reinterpret_cast<u32>(this));
+            RPTnsReplay::EKey_Net, mtx, reinterpret_cast<u32>(this));
     }
 }
 
+/**
+ * @brief Moves the net like a ball hit it
+ *
+ * @param end End of the court that the ball came from (0 near, 1 far)
+ * @param rate Speed of the animation
+ */
 void RPTnsNet::StartAnm(int end, f32 rate) {
     RPGrpModelAnm* pAnm = mpModel->GetModel()->GetModelAnm();
 
     if (end == 0) {
-        pAnm->Start(RPGrpModelAnm::Anm_Chr, 1);
-        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, 1, rate);
+        pAnm->Start(RPGrpModelAnm::Anm_Chr, EAnm_Front);
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, EAnm_Front, rate);
     } else {
-        pAnm->Start(RPGrpModelAnm::Anm_Chr, 0);
-        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, 0, rate);
+        pAnm->Start(RPGrpModelAnm::Anm_Chr, EAnm_Back);
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, EAnm_Back, rate);
     }
 }
 
+/**
+ * @brief Tests a sphere against the net, without the posts
+ *
+ * @param pPos Position of the sphere, relative to the ground below the middle
+ * of the net
+ * @param radius Radius of the sphere
+ * @param[out] pNormal Direction from the net to the sphere
+ * @param[out] pDepth How deep the sphere is in the net. Unset when it is not
+ * close to the net
+ * @return EPart
+ */
 int RPTnsNet::CollideNet(const nw4r::math::VEC3* pPos, f32 radius,
                          nw4r::math::VEC3* pNormal, f32* pDepth) const {
-    f32 width = 63.95f;
+    f32 width = POST_POS_X;
     const f32 centerHeight = 9.15f;
     const f32 sideHeight = 10.7f;
 
@@ -219,6 +270,21 @@ int RPTnsNet::CollideNet(const nw4r::math::VEC3* pPos, f32 radius,
     return EPart_Side;
 }
 
+/**
+ * @brief Tests a sphere against one of the posts
+ *
+ * @details A post is an upright cylinder. It has no lower end here, and its
+ * normal is always horizontal, also for a sphere on top of it.
+ *
+ * @param pPostPos Center of the post
+ * @param pPos Position of the sphere
+ * @param radius Radius of the sphere
+ * @param[out] pNormal Direction from the post to the sphere. Only set when they
+ * touch
+ * @param[out] pDepth How deep the sphere is in the post. Only set when they
+ * touch
+ * @return Whether they touch
+ */
 BOOL RPTnsNet::CollidePost(const nw4r::math::VEC3* pPostPos,
                            const nw4r::math::VEC3* pPos, f32 radius,
                            nw4r::math::VEC3* pNormal, f32* pDepth) const {
@@ -227,12 +293,12 @@ BOOL RPTnsNet::CollidePost(const nw4r::math::VEC3* pPostPos,
     dist.y = pPos->y - pPostPos->y;
     dist.z = pPos->z - pPostPos->z;
 
-    if (dist.y >= 5.4f + radius) {
+    if (dist.y >= POST_HALF_HEIGHT + radius) {
         return FALSE;
     }
 
     f32 length = nw4r::math::FSqrt(dist.x * dist.x + dist.z * dist.z);
-    if (length >= 1.0f + radius) {
+    if (length >= POST_RADIUS + radius) {
         return FALSE;
     }
 
@@ -245,6 +311,6 @@ BOOL RPTnsNet::CollidePost(const nw4r::math::VEC3* pPostPos,
         pNormal->z = RPUtlDirMath::VEC3_Z.z;
     }
 
-    *pDepth = 1.0f + radius - length;
+    *pDepth = POST_RADIUS + radius - length;
     return TRUE;
 }

@@ -8,7 +8,7 @@ static const char* LYT_NAME = "bblCommon_00.brlyt";
 static const char* ANM_SPEED = "bblCommon_00_inoutSpeed_00.brlan";
 static const char* ANM_FEET = "bblCommon_00_inoutFeet_00.brlan";
 
-// Every pane of the layout
+// Panes of the layout, not used
 static const char* const sPaneNames[] = {
     "T_feet_00",
     "T_feet_01",
@@ -28,10 +28,16 @@ RPBsbLytCommon::RPBsbLytCommon() : unk2C(0.0f) {}
 
 RPBsbLytCommon::~RPBsbLytCommon() {}
 
+/**
+ * @brief Creates the tables of the animations and the panes
+ */
 void RPBsbLytCommon::VF_0xC() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
+/**
+ * @brief Loads the layout and creates the two animations
+ */
 void RPBsbLytCommon::VF_0x10() {
     Load(ARC_NAME, LYT_NAME);
 
@@ -41,6 +47,9 @@ void RPBsbLytCommon::VF_0x10() {
     VF_0x28();
 }
 
+/**
+ * @brief Hides the speed and the distance
+ */
 void RPBsbLytCommon::VF_0x14() {
     GetAnm(EAnm_Speed)->mpAnmObj->reset();
     GetAnm(EAnm_Feet)->mpAnmObj->reset();
@@ -48,14 +57,27 @@ void RPBsbLytCommon::VF_0x14() {
     RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Updates the layout
+ */
 BOOL RPBsbLytCommon::VF_0x18() {
     return RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Stops the updates and the drawing
+ */
 void RPBsbLytCommon::VF_0x24() {
     Remove();
 }
 
+/**
+ * @brief Shows the speed of a pitch
+ *
+ * @param speed Speed in the unit of SetSpeedUnit
+ * @param fast Whether the number should be red. It has no effect, because
+ * SetSpeed does not use the color.
+ */
 void RPBsbLytCommon::ShowSpeed(int speed, bool fast) {
     if (fast) {
         u32 color = 0xFF0000FF;
@@ -72,6 +94,11 @@ void RPBsbLytCommon::HideSpeed() {
     GetAnm(EAnm_Speed)->PlayReverse();
 }
 
+/**
+ * @brief Sets the distance
+ *
+ * @param feet Distance in the unit of SetFeetUnit
+ */
 void RPBsbLytCommon::SetFeet(int feet) {
     wchar_t text[32];
 
@@ -80,6 +107,12 @@ void RPBsbLytCommon::SetFeet(int feet) {
     static_cast<RPSysLytTextBox*>(GetPane(EPane_Feet1))->setText(text);
 }
 
+/**
+ * @brief Sets the name of the pitch
+ *
+ * @param group Message group
+ * @param idx Index in the group
+ */
 void RPBsbLytCommon::SetBallName(u32 group, u32 idx) {
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
 
@@ -89,6 +122,12 @@ void RPBsbLytCommon::SetBallName(u32 group, u32 idx) {
         ->setMessage(pMessage, group, idx);
 }
 
+/**
+ * @brief Sets the text of the unit of the speed
+ *
+ * @param group Message group
+ * @param idx Index in the group
+ */
 void RPBsbLytCommon::SetSpeedUnit(u32 group, u32 idx) {
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
 
@@ -98,6 +137,12 @@ void RPBsbLytCommon::SetSpeedUnit(u32 group, u32 idx) {
         ->setMessage(pMessage, group, idx);
 }
 
+/**
+ * @brief Sets the text of the unit of the distance
+ *
+ * @param group Message group
+ * @param idx Index in the group
+ */
 void RPBsbLytCommon::SetFeetUnit(u32 group, u32 idx) {
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
 
@@ -123,6 +168,9 @@ void RPBsbLytCommon::SetSpeed(int speed, const u32& /* rColor */) {
     static_cast<RPSysLytTextBox*>(GetPane(EPane_Speed1))->setText(text);
 }
 
+/**
+ * @brief Finds the text boxes
+ */
 void RPBsbLytCommon::VF_0x28() {
     SetPane(EPane_Speed0, mpLayout->findTextBox("T_ballSpeed_00"));
     SetPane(EPane_Speed1, mpLayout->findTextBox("T_ballSpeed_01"));

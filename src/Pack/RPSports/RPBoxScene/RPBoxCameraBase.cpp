@@ -93,7 +93,7 @@ void RPBoxCameraBase::GetPartPos(u8 boxer, EPart part,
 
     case EPart_ModelHead: {
         nw4r::math::MTX34 mtx;
-        pBoxer->mpGlove->GetMtx(&mtx);
+        pBoxer->mpGlove->GetHeadModelMtx(&mtx);
         pPos->x = mtx._03;
         pPos->y = mtx._13;
         pPos->z = mtx._23;

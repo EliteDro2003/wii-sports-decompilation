@@ -10,7 +10,7 @@
  * @brief Layout files
  */
 enum {
-    ELytFile_Msg,
+    ELytFile_Msg, //!< Not loaded by RPBoxLayoutManager
     ELytFile_Gauge,
     ELytFile_Judge,
     ELytFile_FTest,
@@ -25,221 +25,234 @@ static const char* LYT_NAMES[ELytFile_Max] = {
 
 RPBoxLayoutManager* RPBoxLayoutManager::spInstance = NULL;
 
+/**
+ * @brief Opens or closes a page of the explanation
+ */
 void RPBoxLayoutManager::SendExplain(const RPBoxLayoutArg& rArg) {
-    int kind;
+    // 0 to 5 for the right main hand, 6 to 11 for the left one
+    int page;
     BOOL isOpen = FALSE;
 
+    // Find the page
     switch (rArg.command) {
-    case 0:
-    case 6: {
-        kind = 0;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 0:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 0: {
+        page = 0;
         break;
     }
 
-    case 1:
-    case 7: {
-        kind = 1;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 1:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 1: {
+        page = 1;
         break;
     }
 
-    case 2:
-    case 8: {
-        kind = 2;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 2:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 2: {
+        page = 2;
         break;
     }
 
-    case 3:
-    case 9: {
-        kind = 3;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 3:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 3: {
+        page = 3;
         break;
     }
 
-    case 4:
-    case 10: {
-        kind = 4;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 4:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 4: {
+        page = 4;
         break;
     }
 
-    case 5:
-    case 11: {
-        kind = 5;
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 5:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 5: {
+        page = 5;
         break;
     }
 
-    case 12:
-    case 18: {
-        kind = 6;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 0:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 0: {
+        page = 6;
         break;
     }
 
-    case 13:
-    case 19: {
-        kind = 7;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 1:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 1: {
+        page = 7;
         break;
     }
 
-    case 14:
-    case 20: {
-        kind = 8;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 2:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 2: {
+        page = 8;
         break;
     }
 
-    case 15:
-    case 21: {
-        kind = 9;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 3:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 3: {
+        page = 9;
         break;
     }
 
-    case 16:
-    case 22: {
-        kind = 10;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 4:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 4: {
+        page = 10;
         break;
     }
 
-    case 17:
-    case 23: {
-        kind = 11;
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 5:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 5: {
+        page = 11;
         break;
     }
     }
 
+    // Tell the open commands from the close commands
     switch (rArg.command) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 0:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 1:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 2:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 3:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 4:
+    case RPBoxLayoutArg::EExplainCommand_OpenRight + 5:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 0:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 1:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 2:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 3:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 4:
+    case RPBoxLayoutArg::EExplainCommand_OpenLeft + 5:
         isOpen = TRUE;
         break;
 
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 18:
-    case 19:
-    case 20:
-    case 21:
-    case 22:
-    case 23:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 0:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 1:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 2:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 3:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 4:
+    case RPBoxLayoutArg::EExplainCommand_CloseRight + 5:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 0:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 1:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 2:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 3:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 4:
+    case RPBoxLayoutArg::EExplainCommand_CloseLeft + 5:
         isOpen = FALSE;
         break;
     }
 
     if (isOpen) {
-        mpExplain->Open(kind, isOpen, rArg.frame, rArg.unk44);
+        mpExplain->Open(page, isOpen, rArg.frame, rArg.playMode);
     } else {
-        mpExplain->Close(kind, isOpen);
+        mpExplain->Close(page, isOpen);
     }
 }
 
+/**
+ * @brief Carries out a command for the training score
+ */
 void RPBoxLayoutManager::SendFTest(const RPBoxLayoutArg& rArg) {
     switch (rArg.command) {
-    case 0: {
+    case RPBoxLayoutArg::EFTestCommand_OpenMitt: {
         mpFTest->Open(1);
         break;
     }
 
-    case 1: {
+    case RPBoxLayoutArg::EFTestCommand_CloseMitt: {
         mpFTest->Close(1);
         break;
     }
 
-    case 2: {
+    case RPBoxLayoutArg::EFTestCommand_OpenBall: {
         mpFTest->Open(2);
         break;
     }
 
-    case 3: {
+    case RPBoxLayoutArg::EFTestCommand_CloseBall: {
         mpFTest->Close(2);
         break;
     }
 
-    case 4: {
+    case RPBoxLayoutArg::EFTestCommand_OpenSandbag: {
         mpFTest->Open(3);
         break;
     }
 
-    case 5: {
+    case RPBoxLayoutArg::EFTestCommand_CloseSandbag: {
         mpFTest->Close(3);
         break;
     }
 
-    case 6: {
+    case RPBoxLayoutArg::EFTestCommand_SetScale: {
         f32 scale = rArg.scale;
         mpFTest->SetScale(scale);
         break;
     }
 
-    case 7: {
-        mpFTest->SetScore(rArg.score, rArg.unk2C == 1);
+    case RPBoxLayoutArg::EFTestCommand_SetScore: {
+        mpFTest->SetScore(rArg.score,
+                          rArg.scoreKind == RPBoxLayoutArg::EScore_Lost);
         break;
     }
     }
 }
 
+/**
+ * @brief Carries out a command for the points at the end of a match
+ */
 void RPBoxLayoutManager::SendJudge(const RPBoxLayoutArg& rArg) {
     switch (rArg.command) {
-    case 0: {
+    case RPBoxLayoutArg::EJudgeCommand_Start: {
         mpJudge->Start();
         break;
     }
 
-    case 1: {
+    case RPBoxLayoutArg::EJudgeCommand_SetResult: {
         mpJudge->SetResult(rArg);
         break;
     }
 
-    case 2: {
+    case RPBoxLayoutArg::EJudgeCommand_End: {
         mpJudge->End();
         break;
     }
 
-    case 3: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp00: {
         mpJudge->StopLamp(3, 3);
         break;
     }
 
-    case 4: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp01: {
         mpJudge->StopLamp(4, 4);
         break;
     }
 
-    case 5: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp02: {
         mpJudge->StopLamp(5, 5);
         break;
     }
 
-    case 6: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp10: {
         mpJudge->StopLamp(6, 6);
         break;
     }
 
-    case 7: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp11: {
         mpJudge->StopLamp(7, 7);
         break;
     }
 
-    case 8: {
+    case RPBoxLayoutArg::EJudgeCommand_Lamp12: {
         mpJudge->StopLamp(8, 8);
         break;
     }
 
-    case 9: {
+    case RPBoxLayoutArg::EJudgeCommand_Point0: {
         mpJudge->SetNumber(1, 2);
         break;
     }
 
-    case 10: {
+    case RPBoxLayoutArg::EJudgeCommand_Point1: {
         mpJudge->SetNumber(2, 1);
         break;
     }
@@ -262,28 +275,31 @@ void RPBoxLayoutManager::SetGaugeTime(int frame) {
     mpGauge->SetTime(frame);
 }
 
+/**
+ * @brief Hands a command to one of the layouts, and keeps it as the last one
+ */
 void RPBoxLayoutManager::Send(RPBoxLayoutArg arg) {
     mArg = arg;
 
     switch (arg.layout) {
     case RPBoxLayoutArg::ELayout_Gauge: {
         switch (arg.command) {
-        case 0: {
+        case RPBoxLayoutArg::EGaugeCommand_Show: {
             mpGauge->SetVisible(TRUE);
             break;
         }
 
-        case 1: {
+        case RPBoxLayoutArg::EGaugeCommand_SetRound: {
             mpGauge->SetRound(arg.round);
             break;
         }
 
-        case 2: {
+        case RPBoxLayoutArg::EGaugeCommand_SetNames: {
             mpGauge->SetNames(arg);
             break;
         }
 
-        case 3: {
+        case RPBoxLayoutArg::EGaugeCommand_Hide: {
             mpGauge->SetVisible(FALSE);
             break;
         }
@@ -308,6 +324,9 @@ void RPBoxLayoutManager::Send(RPBoxLayoutArg arg) {
     }
 }
 
+/**
+ * @brief Tells the layouts that the scene ends (none of them does anything)
+ */
 void RPBoxLayoutManager::Exit() {
     mpGauge->Exit();
     mpJudge->Exit();
@@ -315,6 +334,9 @@ void RPBoxLayoutManager::Exit() {
     mpExplain->Exit();
 }
 
+/**
+ * @brief Updates the layouts, once per frame
+ */
 void RPBoxLayoutManager::Calc() {
     mpGauge->Calc();
     mpJudge->Calc();
@@ -322,6 +344,9 @@ void RPBoxLayoutManager::Calc() {
     mpExplain->Calc();
 }
 
+/**
+ * @brief Draws the layouts, the training score on top
+ */
 void RPBoxLayoutManager::UserDraw() {
     mpJudge->Draw();
     mpExplain->Draw();
@@ -329,8 +354,11 @@ void RPBoxLayoutManager::UserDraw() {
     mpFTest->Draw();
 }
 
+/**
+ * @brief Hides all layouts
+ */
 void RPBoxLayoutManager::Reset() {
-    unk6C = 1.0f;
+    mFrameStep = 1.0f;
 
     mpGauge->Reset();
     mpJudge->Reset();
@@ -338,6 +366,9 @@ void RPBoxLayoutManager::Reset() {
     mpExplain->Reset();
 }
 
+/**
+ * @brief Opens the files of the layouts and loads the layouts from them
+ */
 void RPBoxLayoutManager::LoadResource() {
     void* pFile = RPSysResourceManager::GetFileFromArchive(
         RPSysResourceManager::LoadGameLocalArchive(-1, NULL), "boxing.arc",
@@ -355,9 +386,12 @@ void RPBoxLayoutManager::LoadResource() {
     mpFTest->LoadResource(LYT_NAMES[ELytFile_FTest]);
     mpExplain->LoadResource(LYT_NAMES[ELytFile_Explain]);
 
-    unk6C = 1.0f;
+    mFrameStep = 1.0f;
 }
 
+/**
+ * @brief Creates the layouts, still without their files
+ */
 void RPBoxLayoutManager::Configure() {
     mpGauge = new RPBoxLytGauge();
     mpJudge = new RPBoxLytJudge();

@@ -55,7 +55,7 @@ public:
     static f32 MapBias(f32 bias, f32 outMin, f32 outMax, f32 inMin, f32 inMax,
                        f32 x) {
         return outMin + (outMax - outMin) *
-                            RPGolMathTrig::fn_802A3CF4(
+                            RPGolMathTrig::Bias(
                                 bias, (x - inMin) / (inMax - inMin));
     }
 
@@ -79,7 +79,7 @@ public:
     static f32 MapBiasInv(f32 bias, f32 outMin, f32 outMax, f32 inMin,
                           f32 inMax, f32 x) {
         return outMin + (outMax - outMin) *
-                            RPGolMathTrig::fn_802A3BF4(
+                            RPGolMathTrig::InvBias(
                                 bias, (x - inMin) / (inMax - inMin));
     }
 };

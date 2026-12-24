@@ -11,7 +11,12 @@
 // guesses.
 
 /**
- * @brief Balls and points of the hit-the-area training
+ * @brief Balls and points of the training with a target area
+ * @details RPBsbSequenceUchiwake owns it, and RPBsbAreaHit2D controls it. There
+ * is one ball for each of the 10 pitches. Each turns off when it is pitched,
+ * and then shows the points of the hit.
+ *
+ * The balls have the indices 0 to 9. The last pitch has index 0.
  */
 class RPBsbLytAreaHit : public RPUtlLyt {
 public:
@@ -28,20 +33,11 @@ public:
     void StartIn();
     void StartOut();
 
-    /**
-     * @brief Turns a ball off
-     */
     void PlayOff(int idx);
-    /**
-     * @brief Marks a ball with its result
-     *
-     * @param idx Ball index
-     * @param type Result (0 = none, 1 to 3 = area)
-     */
     void PlayHit(int idx, int type);
 
 private:
-    f32 unk2C; // at 0x2C
+    f32 unk2C; // at 0x2C, set to 0, never read
 };
 
 //! @}

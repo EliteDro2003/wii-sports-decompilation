@@ -94,7 +94,10 @@ void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
     // The rule tells the half that the server stands in: 0 for the right one.
     // The serve goes to the other side
     nw4r::math::VEC3 velocity;
-    if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->unkC == 0) {
+    if (RPTnsMain::GetInstance()
+            ->GetSequenceManager()
+            ->GetRule()
+            ->mServeSide == 0) {
         velocity.x = -nw4r::math::SinRad(angle);
     } else {
         velocity.x = nw4r::math::SinRad(angle);
@@ -144,7 +147,7 @@ void RPTnsCtrl::CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle,
         isOtherSide = TRUE;
     }
 
-    if (side == RPTnsPlayer::ESide_0) {
+    if (side == RPTnsPlayer::ESide_Right) {
         pOut->x = -nw4r::math::CosRad(swingAngle);
         pOut->z = -nw4r::math::SinRad(swingAngle);
     } else {
@@ -192,7 +195,7 @@ void RPTnsCtrl::Shot(RPTnsBall* pBall, const nw4r::math::VEC3* pDir,
     // Fit both into the range that the player is able to do
     power = power * (rAbility.powerMax - rAbility.powerMin) + rAbility.powerMin;
     height =
-        height * (rAbility.angleMax - rAbility.angleMin) + rAbility.angleMin;
+        height * (rAbility.heightMax - rAbility.heightMin) + rAbility.heightMin;
 
     // From 0 at 10 units from the net to 1 a little behind the baseline
     f32 ballZ = (nw4r::math::FAbs(pBall->mPos.z) - 10.0f) / 115.0f;

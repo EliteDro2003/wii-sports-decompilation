@@ -596,7 +596,7 @@ void RPGolSequenceStroke::Scorecard::Calc() {
     }
 
     if (Step() && NextStep()) {
-        RPGolMain::GetInstance()->SetUnk11(true);
+        RPGolMain::GetInstance()->SetHideGauge(true);
         RPGolCameraManager::GetInstance()->StartResult();
         RPGolMain::GetInstance()->DisablePause();
         RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_GameResultDisp);
