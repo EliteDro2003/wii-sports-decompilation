@@ -5,6 +5,15 @@
 
 #include <nw4r/math.h>
 
+//! The part in reach starts when the ball is lower than this
+static const f32 START_HEIGHT = 15.0f;
+//! After the bounce, the part in reach ends when the ball falls below this
+static const f32 LOW_HEIGHT = 6.25f;
+//! At this distance from the net, the part in reach ends if the ball is lower
+//! than END_HEIGHT
+static const f32 END_DISTANCE = 160.0f;
+static const f32 END_HEIGHT = 20.0f;
+
 /**
  * @brief Destructor
  */
@@ -15,19 +24,30 @@ RPTnsBallPredict::~RPTnsBallPredict() {}
  */
 RPTnsBallPredict::RPTnsBallPredict() {}
 
+/**
+ * @brief Forgets the path
+ */
 void RPTnsBallPredict::Reset() {
     mpPoint = &mPoints[0];
     mpStart = NULL;
     mpEnd = NULL;
 }
 
+/**
+ * @brief Finds the path of a ball, and the part of it that is in reach
+ * @details The path ends at the second bounce on the receiver's side.
+ *
+ * @param pBall Ball. It is back in its old state at the end
+ * @param isFarEnd Whether the receiver is at the far end of the court. With the
+ * training wall it is always the near end
+ */
 void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
     pBall->Save(NULL);
 
     int step = 0;
     mpPoint = &mPoints[0];
     int boundNum = 0;
-    Point* pPeak = NULL;
+    Point* pRise = NULL;
     BOOL isInCourt = TRUE;
     mpStart = NULL;
     mpEnd = NULL;
@@ -37,11 +57,13 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
     if (isWall) {
         isFarEnd = FALSE;
     }
+    // The ball must come back from the wall first, if there is one
     BOOL isBack = !isWall;
 
     do {
         step++;
 
+        // Whether the ball is still on the side that it comes from
         BOOL isOtherSide = FALSE;
         if (isFarEnd) {
             if (pBall->mPos.z > 0.0f) {
@@ -53,6 +75,7 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
             }
         }
 
+        // Move the ball, and look for a bounce and the wall
         pBall->Step(FALSE);
 
         if ((pBall->mHitFlags & RPTnsBall::EHit_Ground) && !isOtherSide) {
@@ -66,21 +89,25 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
         }
 
         if (!isOtherSide && isBack) {
-            if (mpStart == NULL && pBall->mPos.y < 15.0f) {
+            // The part in reach starts
+            if (mpStart == NULL && pBall->mPos.y < START_HEIGHT) {
                 mpStart = mpPoint;
             }
 
-            if (pPeak == NULL && boundNum == 1 && pBall->mPos.y > 6.25f &&
+            // Remember when the ball rises to LOW_HEIGHT after the bounce
+            if (pRise == NULL && boundNum == 1 && pBall->mPos.y > LOW_HEIGHT &&
                 pBall->mVelocity.y > 0.0f) {
-                pPeak = mpPoint;
+                pRise = mpPoint;
                 if (mpStart == NULL) {
-                    mpStart = pPeak;
+                    mpStart = pRise;
                 }
             }
 
+            // The part in reach ends
             if (isInCourt && mpEnd == NULL) {
-                if (pBall->mPos.z > 160.0f || pBall->mPos.z < -160.0f) {
-                    if (pBall->mPos.y < 20.0f) {
+                if (pBall->mPos.z > END_DISTANCE ||
+                    pBall->mPos.z < -END_DISTANCE) {
+                    if (pBall->mPos.y < END_HEIGHT) {
                         mpEnd = mpPoint;
                         if (mpStart == NULL) {
                             mpStart = mpPoint;
@@ -88,7 +115,7 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
                     } else {
                         isInCourt = FALSE;
                     }
-                } else if (boundNum == 1 && pBall->mPos.y < 6.25f &&
+                } else if (boundNum == 1 && pBall->mPos.y < LOW_HEIGHT &&
                            pBall->mVelocity.y < 0.0f) {
                     mpEnd = mpPoint;
                 }
@@ -103,6 +130,8 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
         mpPoint++;
     } while (mpPoint <= &mPoints[cPointNum - 1]);
 
+    // Without a start, use the last point. Without an end, use the point where
+    // the ball rises after the bounce, or the last point.
     if (mpStart == NULL) {
         mpStart = mpPoint - 1;
         if (mpStart < &mPoints[0]) {
@@ -111,8 +140,8 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
     }
 
     if (mpEnd == NULL) {
-        if (pPeak != NULL) {
-            mpEnd = pPeak;
+        if (pRise != NULL) {
+            mpEnd = pRise;
         } else {
             mpEnd = mpPoint - 1;
             if (mpEnd < &mPoints[0]) {
@@ -124,6 +153,17 @@ void RPTnsBallPredict::Calc(RPTnsBall* pBall, BOOL isFarEnd) {
     pBall->Load(NULL);
 }
 
+/**
+ * @brief Gets a point on the part of the path that is in reach
+ * @details It mixes the two points next to t.
+ * @bug The weights are the wrong way around. Between two points, the result
+ * goes back from the later one to the earlier one while t grows. The error is
+ * at most one step of the ball.
+ *
+ * @param t Ratio, 0 for the start and 1 for the end
+ * @param[out] pPos Position
+ * @param[out] pStep Number of steps until the ball is there
+ */
 void RPTnsBallPredict::GetPoint(f32 t, nw4r::math::VEC3* pPos,
                                 f32* pStep) {
     int num = mpEnd - mpStart;
@@ -133,7 +173,6 @@ void RPTnsBallPredict::GetPoint(f32 t, nw4r::math::VEC3* pPos,
 
     f32 idx = num * t;
     int i = idx;
-    // NOTE: The game uses these two weights the wrong way around
     f32 r0;
     f32 r1 = idx - i;
     r0 = 1.0f - r1;

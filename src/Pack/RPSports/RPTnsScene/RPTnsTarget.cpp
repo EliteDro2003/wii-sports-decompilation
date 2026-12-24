@@ -490,7 +490,7 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
         return;
     }
 
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     f32 front = TARGET_FRONT + mPos.z;
 
     if (pBall->GetPos().z >= front + radius) {
@@ -526,7 +526,7 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
 
     if (pBall->Collide(&normal, depth, 0.0f, 0.8f)) {
         pBall->mpPlayer = NULL;
-        pBall->AddHit(RPTnsBall::EHit_Unk4);
+        pBall->AddHit(RPTnsBall::EHit_Target);
 
         if (isReal) {
             Break(pBall);

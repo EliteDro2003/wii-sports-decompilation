@@ -94,6 +94,6 @@ int RPTnsRuleBase::GetOpponent(int player) const {
 
 void RPTnsRuleBase::ShowMiss(RPTnsBall* pBall, int type, int time) {
     nw4r::math::VEC3 pos = pBall->GetPos();
-    pos.y -= RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    pos.y -= RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->Show(pos, type, time);
 }

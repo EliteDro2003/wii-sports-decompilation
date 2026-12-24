@@ -68,7 +68,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->mState == RPTnsBall::EState_Practice) {
+    if (pBall->mState == RPTnsBall::EState_Dead) {
         return;
     }
 
