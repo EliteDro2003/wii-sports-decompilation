@@ -93,8 +93,8 @@ void RPGolCameraBase::GetDirXZ(RPGolVec2* pDir) const {
     pDir->y = -pDir->y;
 }
 
-f32 RPGolCameraBase::VF_0xC(const RPGolBall* /* pBall */) {
-    return RPGolBall::fn_80297924();
+f32 RPGolCameraBase::GetBallScaleDepth(const RPGolBall* /* pBall */) {
+    return RPGolBall::GetScaleDepth();
 }
 
 void RPGolCameraBase::ResetShake() {

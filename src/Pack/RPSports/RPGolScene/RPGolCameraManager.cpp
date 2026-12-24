@@ -82,7 +82,7 @@ inline void RPGolCameraManager::SetCamera(RPGolCameraBase* pCamera) {
         mpNext = pCamera;
     }
 
-    RPGolBallManager::GetInstance()->fn_8029B240();
+    RPGolBallManager::GetInstance()->UpdateBalloonSides();
     RPGolCameraBase::ResetShake();
     mShakeTimer = 0;
 }

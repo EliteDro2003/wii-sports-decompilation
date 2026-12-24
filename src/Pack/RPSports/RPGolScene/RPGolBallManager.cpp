@@ -59,8 +59,8 @@ void RPGolBallManager::SetupShot() {
     mpCurrentBall->SetupShot();
 
     for (int i = 0; i < 4; i++) {
-        mpBalloons[i].fn_802B02F8();
-        mpBalloons[i].fn_802B02A8(FALSE);
+        mpBalloons[i].Show();
+        mpBalloons[i].FadeOut(FALSE);
     }
 }
 
@@ -98,7 +98,7 @@ void RPGolBallManager::CalcModel() {
             if (i != RPGolPlayerManager::GetInstance()->GetCurrentIndex()) {
                 mpBalloons[i].SetDrawOrder(orders[i]);
                 RPGolBall& rBall = mBalls[i];
-                mpBalloons[i].fn_802B03B8(&rBall);
+                mpBalloons[i].CalcModel(&rBall);
             }
         }
     }
@@ -117,8 +117,8 @@ void RPGolBallManager::Calc() {
         } else {
             mpCurrentBall->CalcPredict();
         }
-    } else if (!mpCurrentBall->mIsReady && mpCurrentBall->unkB8) {
-        mpCurrentBall->fn_802973DC();
+    } else if (!mpCurrentBall->mIsReady && mpCurrentBall->mIsOnTarget) {
+        mpCurrentBall->FollowTarget();
     }
 
     mpCurrentBall->CalcSound();
@@ -130,7 +130,7 @@ void RPGolBallManager::Calc() {
                 &mpCurrentBall->GetPos(),
                 &RPGolFieldManager::GetInstance()->GetPinPos()) < 10000.0f;
         for (int i = 0; i < 4; i++) {
-            mpBalloons[i].fn_802B02A8(mBalls[i].IsOnGreen() && near);
+            mpBalloons[i].FadeOut(mBalls[i].IsOnGreen() && near);
         }
     }
 }
@@ -149,14 +149,14 @@ void RPGolBallManager::DrawShadow() {
     }
 }
 
-void RPGolBallManager::HideBalloons() {
+void RPGolBallManager::KeepBalloons() {
     for (int i = 0; i < 4; i++) {
-        mpBalloons[i].fn_802B02A8(FALSE);
+        mpBalloons[i].FadeOut(FALSE);
     }
 }
 
-void RPGolBallManager::fn_8029B240() {
+void RPGolBallManager::UpdateBalloonSides() {
     for (int i = 0; i < 4; i++) {
-        mpBalloons[i].fn_802B020C();
+        mpBalloons[i].UpdateSide();
     }
 }

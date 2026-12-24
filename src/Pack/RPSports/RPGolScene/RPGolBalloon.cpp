@@ -60,7 +60,7 @@ void RPGolBalloon::LoadResource(int player) {
     mpModel->SetCallback(this);
 }
 
-void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
+void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     if (RPGolCameraManager::IsFollowing() &&
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
         return;
@@ -144,12 +144,12 @@ void RPGolBalloon::EditJointLocalMtx(RPGrpModel* pModel, u16 idx,
     pMyModel->SetCallbackJointIndex(pMyModel->GetJointIndex("AvaFaceB"));
 }
 
-void RPGolBalloon::fn_802B02F8() {
+void RPGolBalloon::Show() {
     mTimer = TIMER_VISIBLE;
     mFade = 0;
 }
 
-void RPGolBalloon::fn_802B02A8(BOOL near) {
+void RPGolBalloon::FadeOut(BOOL near) {
     if (near) {
         if (mTimer != TIMER_HIDDEN) {
             mTimer = TIMER_HIDDEN;
@@ -168,7 +168,7 @@ static inline const RPGolVec3& GetPinPos() {
     return RPGolFieldManager::GetInstance()->GetPinPos();
 }
 
-void RPGolBalloon::fn_802B020C() {
+void RPGolBalloon::UpdateSide() {
     const RPGolVec3& rPin = GetPinPos();
     const RPGolVec3& rCamera =
         RPGolCameraManager::GetInstance()->GetShot()->GetPos();

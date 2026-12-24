@@ -78,7 +78,7 @@ public:
     /**
      * @brief Gets the depth that the size of the ball depends on
      */
-    virtual f32 VF_0xC(const RPGolBall* pBall); // at 0xC, 200
+    virtual f32 GetBallScaleDepth(const RPGolBall* pBall); // at 0xC, 200
     virtual void Reset(); // at 0x10
     /**
      * @brief Starts the camera from its default view

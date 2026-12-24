@@ -26,11 +26,11 @@ public:
                                    nw4r::math::MTX34* pMtx,
                                    nw4r::math::VEC3* pScale);
 
-    void fn_802B020C();
-    void fn_802B02A8(BOOL near);
-    void fn_802B02F8();
+    void UpdateSide();
+    void FadeOut(BOOL near);
+    void Show();
     void SetDrawOrder(int order);
-    void fn_802B03B8(const RPGolBall* pBall);
+    void CalcModel(const RPGolBall* pBall);
     void LoadResource(int player);
 
 private:

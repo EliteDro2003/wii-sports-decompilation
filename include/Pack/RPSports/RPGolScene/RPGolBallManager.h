@@ -39,8 +39,8 @@ public:
     void SetupShot();
 
     void DrawShadow();
-    void HideBalloons();
-    void fn_8029B240();
+    void KeepBalloons();
+    void UpdateBalloonSides();
 
     // NOTE: Name is a guess.
     RPGolBall* GetBall(int i) {
