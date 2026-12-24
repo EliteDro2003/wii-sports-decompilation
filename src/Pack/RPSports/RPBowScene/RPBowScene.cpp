@@ -286,7 +286,7 @@ void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
-void fn_8034D094();
+void RPBowIdleAnmInit();
 void fn_8034F710(RPBowLayoutManager* pMgr, u32 scene, int pass);
 void fn_8034F984(RPBowLayoutManager* pMgr);
 void fn_8034FA68(RPBowLayoutManager* pMgr);
@@ -576,7 +576,7 @@ void RPBowScene::OnLoadResource() {
                       mpCamera->projection, mpObjManager->entities.laneData,
                       mpLaneNagitaoshi);
 
-    fn_8034D094();
+    RPBowIdleAnmInit();
 
     void* pMessage =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");

@@ -222,8 +222,8 @@ static inline bool IsLanePast(RPBowIntroSceneC* pScene) {
     return pScene->pLanes->pState->progress > 1.7f;
 }
 
-extern int lbl_804BF9F0;
-extern int lbl_804BF9F4;
+extern int gRPBowIdleAnmAction;
+extern int gRPBowIdleAnmActionCount;
 
 extern "C" bool RPBowRemoteIsTriggerSkip(void* pController);
 extern "C" void fn_8031F28C(void* pResult, int arg);
@@ -1462,8 +1462,8 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
     }
 
     if (pScene->timer == 80 && IsLanePast(pScene)) {
-        lbl_804BF9F0 = 1;
-        lbl_804BF9F4++;
+        gRPBowIdleAnmAction = 1;
+        gRPBowIdleAnmActionCount++;
     }
 
     if (pScene->timer > 65) {
