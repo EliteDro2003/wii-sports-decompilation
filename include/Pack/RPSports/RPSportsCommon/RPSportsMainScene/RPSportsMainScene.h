@@ -17,7 +17,11 @@ class RPSysLayout;
 // NOTE: Only the class name is official. The member names are guesses.
 
 /**
- * @brief Sports Pack main menu scene
+ * @brief Main menu scene of Wii Sports
+ * @details It shows the menu background, the logo, the frame and the main menu
+ * itself (RPSportsLytTopMenu). The menu chooses the next scene: the player
+ * select scene comes first, and then the sport, the training menu or the
+ * fitness test menu.
  */
 class RPSportsMainScene : public RPSysScene {
 public:
@@ -32,15 +36,15 @@ public:
     virtual void Exit();         // at 0x54
 
 private:
-    //! Screen of the menu background
+    //! Screen of the 2D view with the layouts
     RPGrpScreen* mpScreen; // at 0x44
     //! Menu background model
     RPSportsMenuBgModel* mpBgModel; // at 0x48
-    //! Wii Sports logo model
+    //! Logo model, follows the logo pane of the frame
     RPSportsLogoModel* mpLogoModel; // at 0x4C
-    //! Menu background layout
+    //! Background layout, drawn behind the menu
     RPSysLayout* mpBgLayout; // at 0x50
-    //! Menu frame layout
+    //! Menu frame, updated and drawn by RPSportsLytTopMenu
     RPSportsLytMenuFrame* mpMenuFrame; // at 0x54
 };
 
