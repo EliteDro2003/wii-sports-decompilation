@@ -1,23 +1,15 @@
 #include <Pack/RPSports/RPBowScene/RPBowPinModelNagitaoshi.h>
 
-// Calls destructor
-// fn_803402FC()
-
-// Calls RPBowPinModelNagitaoshi::EditWorldMtx
-// fn_803402F4()
-
-/**
- * @brief Destructor
- */
 RPBowPinModelNagitaoshi::~RPBowPinModelNagitaoshi() {}
 
 /**
- * @brief Sets the real and reflection models
+ * @brief Sets the models
  *
- * @param pRealModel Real pin model
- * @param pReflectionModel Reflection pin model
+ * @param pRealModel Model of the pins
+ * @param pReflectionModel Model of the reflections
  */
-void RPBowPinModelNagitaoshi::setModels(RPGrpModel* pRealModel, RPGrpModel* pReflectionModel) {
+void RPBowPinModelNagitaoshi::setModels(RPGrpModel* pRealModel,
+                                        RPGrpModel* pReflectionModel) {
     mpModels[0] = pRealModel;
     mpModels[1] = pReflectionModel;
 
@@ -25,15 +17,12 @@ void RPBowPinModelNagitaoshi::setModels(RPGrpModel* pRealModel, RPGrpModel* pRef
     mpModels[1]->SetCallback(this);
 }
 
-/**
- * @brief Stub
- */
 void RPBowPinModelNagitaoshi::Reset() {
     ;
 }
 
 /**
- * @brief Updates frames and matrices for the models
+ * @brief Draws the pins and their reflections
  */
 void RPBowPinModelNagitaoshi::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     nw4r::math::MTX34 identityMtx;
@@ -52,23 +41,19 @@ void RPBowPinModelNagitaoshi::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
 }
 
-/**
- * @brief Stub
- */
 void RPBowPinModelNagitaoshi::Update() {
     ;
 }
 
 /**
- * @brief Copies matrices to the specified model
+ * @brief Copies the pin matrices to the model's joints
  *
- * @param pOther Target model
+ * Joint 0 is the root, so the pins start at joint 1.
  */
 void RPBowPinModelNagitaoshi::EditWorldMtx(RPGrpModel* pOther) {
     for (int i = 0; i < 2; i++) {
         if (pOther == mpModels[i]) {
             for (u16 j = 0; j < 91; j++) {
-                // Model 0 gets the real matrix, model 1 the reflection matrix
                 nw4r::math::MTX34* pDst = pOther->ReferWorldMtx(j + 1);
                 *pDst = (&mMatrixPairs[j].realMtx)[i];
             }
@@ -77,48 +62,76 @@ void RPBowPinModelNagitaoshi::EditWorldMtx(RPGrpModel* pOther) {
 }
 
 /**
- * @brief Transforms the matrix for a given pin
+ * @brief Sets the matrices of one pin and of its reflection
  *
- * @param pinIndex Index of the pin
- * @param pMtx Base matrix
- * @param yOffset Y-axis translation offset
+ * @param pinIndex Pin (0-90)
+ * @param pMtx Pose of the pin
+ * @param yOffset Height of the point that pMtx places, above the bottom of the
+ * pin
  */
-void RPBowPinModelNagitaoshi::transformMatrix(int pinIndex, const nw4r::math::MTX34* pMtx, f32 yOffset) {
-    nw4r::math::MTX34 workMtx4;
-    workMtx4._00 = 1.0f;  workMtx4._01 = 0.0f;  workMtx4._02 = 0.0f;  workMtx4._03 = 0.0f;
-    workMtx4._10 = 0.0f;  workMtx4._11 = 1.0f;  workMtx4._12 = 0.0f;  workMtx4._13 = -yOffset;
-    workMtx4._20 = 0.0f;  workMtx4._21 = 0.0f;  workMtx4._22 = 1.0f;  workMtx4._23 = 0.0f;
+void RPBowPinModelNagitaoshi::transformMatrix(
+    int pinIndex, const nw4r::math::MTX34* pMtx, f32 yOffset) {
+    nw4r::math::MTX34 offsetMtx;
+    offsetMtx._00 = 1.0f;
+    offsetMtx._01 = 0.0f;
+    offsetMtx._02 = 0.0f;
+    offsetMtx._03 = 0.0f;
+    offsetMtx._10 = 0.0f;
+    offsetMtx._11 = 1.0f;
+    offsetMtx._12 = 0.0f;
+    offsetMtx._13 = -yOffset;
+    offsetMtx._20 = 0.0f;
+    offsetMtx._21 = 0.0f;
+    offsetMtx._22 = 1.0f;
+    offsetMtx._23 = 0.0f;
 
-    nw4r::math::MTX34 workMtx3;
-    MTX34Mult(&workMtx3, pMtx, &workMtx4);
-    mMatrixPairs[pinIndex].realMtx = workMtx3;
+    nw4r::math::MTX34 realMtx;
+    MTX34Mult(&realMtx, pMtx, &offsetMtx);
+    mMatrixPairs[pinIndex].realMtx = realMtx;
 
-    nw4r::math::MTX34 workMtx2;
-    workMtx2._00 = 1.0f;  workMtx2._01 = 0.0f;  workMtx2._02 = 0.0f;  workMtx2._03 = 0.0f;
-    workMtx2._10 = 0.0f;  workMtx2._11 = 1.0f;  workMtx2._12 = 0.0f;  workMtx2._13 = -yOffset;
-    workMtx2._20 = 0.0f;  workMtx2._21 = 0.0f;  workMtx2._22 = 1.0f;  workMtx2._23 = 0.0f;
+    nw4r::math::MTX34 mirrorOffsetMtx;
+    mirrorOffsetMtx._00 = 1.0f;
+    mirrorOffsetMtx._01 = 0.0f;
+    mirrorOffsetMtx._02 = 0.0f;
+    mirrorOffsetMtx._03 = 0.0f;
+    mirrorOffsetMtx._10 = 0.0f;
+    mirrorOffsetMtx._11 = 1.0f;
+    mirrorOffsetMtx._12 = 0.0f;
+    mirrorOffsetMtx._13 = -yOffset;
+    mirrorOffsetMtx._20 = 0.0f;
+    mirrorOffsetMtx._21 = 0.0f;
+    mirrorOffsetMtx._22 = 1.0f;
+    mirrorOffsetMtx._23 = 0.0f;
 
-    nw4r::math::MTX34 workMtx1;
-    nw4r::math::MTX34 workMtx0 = *pMtx;
+    nw4r::math::MTX34 reflectionMtx;
+    nw4r::math::MTX34 mirrorMtx = *pMtx;
 
-    // Invert scale/rotation mapping for the reflection calculation
-    workMtx0._10 *= -1.0f;
-    workMtx0._11 *= -1.0f;
-    workMtx0._12 *= -1.0f;
-    workMtx0._13 *= -1.0f;
+    // Mirror the pose at the floor
+    mirrorMtx._10 *= -1.0f;
+    mirrorMtx._11 *= -1.0f;
+    mirrorMtx._12 *= -1.0f;
+    mirrorMtx._13 *= -1.0f;
 
-    MTX34Mult(&workMtx1, &workMtx0, &workMtx2);
-    mMatrixPairs[pinIndex].reflectionMtx = workMtx1;
+    MTX34Mult(&reflectionMtx, &mirrorMtx, &mirrorOffsetMtx);
+    mMatrixPairs[pinIndex].reflectionMtx = reflectionMtx;
 }
 
 /**
- * @brief Clears matrices from the specified start index
+ * @brief Hides the pins that are not in use, with a scale of zero
  *
- * @param startIndex Starting pin index
+ * @param startIndex First pin that is not in use
  */
 void RPBowPinModelNagitaoshi::clearMatrices(int startIndex) {
     for (s32 i = startIndex; i < 91; i++) {
-        mMatrixPairs[i].realMtx = nw4r::math::MTX34(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        mMatrixPairs[i].reflectionMtx = nw4r::math::MTX34(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        mMatrixPairs[i].realMtx = nw4r::math::MTX34(
+            0.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 0.0f
+        );
+        mMatrixPairs[i].reflectionMtx = nw4r::math::MTX34(
+            0.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 0.0f
+        );
     }
 }

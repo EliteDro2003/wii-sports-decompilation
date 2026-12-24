@@ -805,7 +805,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
 
         pPins->initializeModels(pPinReal, pPinReflection);
         pPins->mpShadowTexture = SHADOW_B;
-        pPins->mUseShadows = i;
+        pPins->mIndex = i;
         if (pPinReflection != NULL) {
             SetupReflection(pPinReflection);
         }
