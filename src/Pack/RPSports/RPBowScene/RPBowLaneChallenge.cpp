@@ -133,8 +133,9 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
         pData->field_3C;
 
     RPBowLaneHit hits[HIT_MAX];
-    int num = fn_80329354(pLaneBvhData, hits, HIT_MAX, &pBall->GetPos(), active,
-                          true, GetBallRadius(BALL_VIEW));
+    int num = RPBowKColManagerCheckLane(pLaneBvhData, hits, HIT_MAX,
+                                        &pBall->GetPos(), active, true,
+                                        GetBallRadius(BALL_VIEW));
 
     // Move the obstacles
     mpObstacleMgr->updateObstacleCollisionBounds();
@@ -165,14 +166,14 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
             for (int j = 0; j < 12; j++) {
                 RPBowWallContact contact;
-                if (!fn_803349E0(&contact, &pBall->GetPos(),
-                                 &pObstacle->triangles[j].vec[0],
-                                 &pObstacle->triangles[j].cross[0],
-                                 &pObstacle->triangles[j].cross[1],
-                                 &pObstacle->triangles[j].cross[2],
-                                 &pObstacle->triangles[j].cross[3],
-                                 GetBallRadius(BALL_VIEW),
-                                 pObstacle->triangles[j].edgeBias)) {
+                if (!RPBowKColTestTriangle(&contact, &pBall->GetPos(),
+                                           &pObstacle->triangles[j].vec[0],
+                                           &pObstacle->triangles[j].cross[0],
+                                           &pObstacle->triangles[j].cross[1],
+                                           &pObstacle->triangles[j].cross[2],
+                                           &pObstacle->triangles[j].cross[3],
+                                           GetBallRadius(BALL_VIEW),
+                                           pObstacle->triangles[j].edgeBias)) {
                     continue;
                 }
 
