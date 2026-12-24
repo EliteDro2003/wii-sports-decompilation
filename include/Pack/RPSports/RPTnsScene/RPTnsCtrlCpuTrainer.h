@@ -11,22 +11,39 @@
 // guesses.
 
 /**
- * @brief Controls the trainer, who serves the balls in the training games
+ * @brief Controls the trainer, who serves the balls in "Returning Balls" and
+ * "Timing Your Swing"
+ *
+ * @details The trainer serves one ball after another. In "Returning Balls" a
+ * level grows with each serve: the serves follow each other faster and differ
+ * more. In "Timing Your Swing" all serves are the same.
  */
 class RPTnsCtrlCpuTrainer : public RPTnsCtrl {
 public:
-    enum EParam { EParam_Renzoku, EParam_Neraiuchi, EParam_Max };
+    enum EParam {
+        EParam_Renzoku,   //!< "Returning Balls"
+        EParam_Neraiuchi, //!< "Timing Your Swing"
 
-    enum EState { EState_Wait, EState_Toss, EState_Serve, EState_Max };
+        EParam_Max
+    };
+
+    enum EState {
+        EState_Wait,  //!< Waits for the next serve
+        EState_Toss,  //!< Tosses the ball
+        EState_Serve, //!< Waits to hit the tossed ball
+
+        EState_Max
+    };
 
     /**
      * @brief How the trainer serves
      */
     struct Param {
-        BOOL isConstant; // at 0x0, whether the pauses stay the same
+        BOOL isConstant; // at 0x0, leaves out the long and short pauses
         f32 levelStep;   // at 0x4, added to the level by each serve
-        f32 angleMin;    // at 0x8, in degrees
-        f32 angleMax;    // at 0xC, in degrees
+        // Range for the largest change of the direction between two serves
+        f32 angleMin; // at 0x8, in degrees
+        f32 angleMax; // at 0xC, in degrees
     };
 
 public:
@@ -39,16 +56,13 @@ public:
 
     virtual void OnServe(RPTnsBall* pBall); // at 0x20
 
-    /**
-     * @brief Halves the level, after a miss of the player
-     */
     void LowerLevel();
 
 private:
     typedef void (RPTnsCtrlCpuTrainer::*StateFunc)();
 
     /**
-     * @brief Setting that depends on the level
+     * @brief Setting that changes evenly between two levels
      */
     struct LevelValue {
         f32 value;    // at 0x0
@@ -85,8 +99,8 @@ private:
 
     enum EPause {
         EPause_None,
-        EPause_Long,
-        EPause_Short,
+        EPause_Long,  //!< 100 frames
+        EPause_Short, //!< 40 frames
     };
 
     void SetState(int state);
@@ -100,18 +114,19 @@ private:
 
 private:
     int mState;             // at 0xC, see EState
+    // Frames left to wait. In EState_Serve it stays above 0 until the swing
     int mTimer;             // at 0x10
-    int mServeTime;         // at 0x14, frames since the last serve
-    f32 mHitHeight;         // at 0x18, height of the ball at the serve
+    int mServeTime;         // at 0x14, frames since the last toss
+    f32 mHitHeight;         // at 0x18, the swing starts when the ball is lower
     f32 mAngle;             // at 0x1C, angle of the last serve, in degrees
     f32 mLevel;             // at 0x20, 0-1
     f32 mTossHeight;        // at 0x24, 0-1
-    int mServeNum;          // at 0x28
+    int mServeNum;          // at 0x28, serves since the last short pause
     BOOL mIsPause;          // at 0x2C, makes a sound before the next toss
-    LevelValue mSpeed;      // at 0x30, shortens the wait before a serve
-    LevelValue mTossRange;  // at 0x44
-    LevelValue mAngleRange; // at 0x58
-    LevelValue mSpin;       // at 0x6C
+    LevelValue mSpeed;      // at 0x30, shortens the wait before a toss
+    LevelValue mTossRange;  // at 0x44, how much the toss height can change
+    LevelValue mAngleRange; // at 0x58, from angleMin to angleMax
+    LevelValue mSpin;       // at 0x6C, strength of a topspin or backspin
 
 public:
     static Param sParams[EParam_Max];
