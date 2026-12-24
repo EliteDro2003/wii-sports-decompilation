@@ -637,7 +637,7 @@ bool RPBsbFielder::IsInfielder() const {
  * does not count.
  */
 bool RPBsbFielder::HasCaught() {
-    return mpSequence->IsThrowing();
+    return mpSequence->HasCaught();
 }
 
 bool RPBsbFielder::IsJumping() {
@@ -653,14 +653,14 @@ bool RPBsbFielder::IsDiving() {
  * @details Only TRUE while the ball is in the glove, before it falls out.
  */
 bool RPBsbFielder::IsDropping() {
-    return mpSequence->IsMissed();
+    return mpSequence->IsDropping();
 }
 
 /**
  * @brief The same as IsDropping. Nothing calls it.
  */
 bool RPBsbFielder::IsDropping2() {
-    return mpSequence->IsMissed2();
+    return mpSequence->IsDropping2();
 }
 
 /**
