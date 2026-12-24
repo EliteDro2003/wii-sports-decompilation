@@ -36,7 +36,7 @@ public:
         EMode_Sandbag, //!< Training with sandbags
         EMode_None,    //!< Before the mode is known
         EMode_6,       //!< One boxer alone
-        EMode_Demo,    //!< CPU against CPU (guess)
+        EMode_Demo,    //!< Has the boxers of EMode_Single, purpose unknown
         EMode_8,       //!< Only RPBoxCameraChanger knows it
     };
 

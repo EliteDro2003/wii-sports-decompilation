@@ -112,7 +112,7 @@ public:
         f32 unk10;             // at 0x10, set to 1, never read
         f32 mSpeed;            // at 0x14, of the phase, per game frame
         f32 mSpeedTired;       // at 0x18
-        f32 mSplit;            // at 0x1C, part of a cycle that goes up
+        f32 mSplit;            // at 0x1C, part of a cycle above the middle
         f32 mSplitTired;       // at 0x20
         f32 mUp;               // at 0x24, height above the middle
         f32 mDown;             // at 0x28, depth below the middle

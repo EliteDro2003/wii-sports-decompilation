@@ -348,7 +348,8 @@ void RPBoxPunch::CalcTarget(nw4r::math::MTX34* pMtx) {
  *
  * @bug mAccel uses mKind before it has the new kind. Cancel has set it back to
  * the jab, so an uppercut and a hook speed up as fast as a jab, not slowly as
- * the table says. This happens in each of these punches.
+ * the table says. Each of them arrives about one frame too early. A punch for
+ * show speeds up a little too slowly. The others have the value of the jab.
  *
  * @param kind EKind
  * @param pTilt Tilt of the controller

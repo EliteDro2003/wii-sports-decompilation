@@ -19,7 +19,7 @@
 // NOTE: The names of the types, variables and inline functions in this file
 // are guesses.
 
-//! Scale of the models, see RPBoxObjManager
+//! Set by RPBoxObjManager
 extern f32 gRPBoxGravity;
 
 /**
@@ -173,8 +173,9 @@ void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
 
 /**
  * @brief Creates the user data
- * @details Does not set the side. When two sandbags touch, OnHit picks its
- * sound by what the memory held before.
+ * @details Does not set partKind. The heap of the scene clears its memory, so
+ * it is 0, like the floor. When two sandbags touch, OnHit plays the sound of
+ * the floor.
  */
 void RPBoxSandbag::Bag::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;

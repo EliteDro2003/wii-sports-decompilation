@@ -104,7 +104,7 @@ inline f32 RPBoxMain::GetTimeMax() const {
 }
 
 /**
- * @brief Tests whether the mode is a match with one player at most
+ * @brief Tests whether the mode is a match with one player
  */
 inline BOOL RPBoxMain::IsSingle() const {
     return mMode == EMode_Single || mMode == EMode_Demo;
@@ -112,8 +112,8 @@ inline BOOL RPBoxMain::IsSingle() const {
 
 /**
  * @brief Tests whether the first round starts with the explanation
- * @details It does when no player has a skill level yet, but not again after a
- * knockdown.
+ * @details It does when the skill level of every player is 0, but not again
+ * after a knockdown.
  */
 inline BOOL RPBoxMain::IsExplainRound() const {
     BOOL isExplain = FALSE;

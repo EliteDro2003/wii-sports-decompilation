@@ -29,7 +29,7 @@ const nw4r::math::_VEC3 sStepMax = {0.0f, -2.0f, 3.0f};
 const nw4r::math::_VEC3 sShoulderMin = {0.0f, -1.0f, 1.0f};
 const nw4r::math::_VEC3 sShoulderMax = {0.0f, -2.5f, 3.5f};
 const nw4r::math::_VEC3 sRigidSize = {2.0f, 2.0f, 2.0f};
-//! Speed that is left after a frame, linear and angular
+//! Speed that is left after a simulation step, linear and angular
 const f32 sRigidDamping[] = {0.99f, 0.95f};
 
 //! Progress of a step over its time, fast at the start

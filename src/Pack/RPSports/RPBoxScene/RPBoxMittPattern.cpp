@@ -40,8 +40,8 @@ static inline f32 RandF(f32 max) { return max * RPUtlRandom::getF32(); }
  * - 2: one mitt, low on its own side
  * - 3, 4: two mitts at the same side or in the middle, low or high
  * - 5, 6: two mitts at the same side, low or high
- * @param slideX How far the mitts are apart, 0 to 2
- * @param slideY How far one is above the other, 0 for the same height
+ * @param slideX Picks how far the mitts are apart, 0 for not at all, 1 or 2
+ * @param slideY 0 for the same height, 1 or 2 (the same) for a small difference
  * @param[out] pX X of both mitts, not set for a mitt that kinds 0 to 2 leave
  * out
  * @param[out] pY Y of both mitts, like pX

@@ -25,7 +25,7 @@
 // file, so it cannot be turned on again. It does not change the code.
 #pragma warning off(10185)
 
-//! Gravity of the arms and the sandbags (guess)
+//! Gravity of the boxers and the sandbags
 f32 gRPBoxGravity = 1.0f;
 
 /**
@@ -107,8 +107,8 @@ void RPBoxObjManager::VF_0x30() {
 /**
  * @brief Resets the active objects, and gives the boxers their views, abilities
  * and opponents
- * @bug EMode_6 passes the flags to the boxer without setting them. The game
- * never uses this mode.
+ * @details EMode_6 passes the flags to the boxer without setting them, but the
+ * game never uses this mode.
  */
 void RPBoxObjManager::Reset() {
     RP_DEBUG_STUB_7::Reset();

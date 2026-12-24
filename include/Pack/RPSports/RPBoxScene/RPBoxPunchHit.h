@@ -49,7 +49,7 @@ struct RPBoxPunchHit {
 struct RPBoxColliderInfo {
     enum EKind {
         EKind_Boxer, //!< Any part of a boxer, or its RPBoxAvoid
-        EKind_Field, //!< Ring
+        EKind_Field, //!< Floor or wall, see RPBoxField
         EKind_Sandbag,
         EKind_Ball
     };
@@ -58,7 +58,7 @@ struct RPBoxColliderInfo {
     //! Of the boxer, the sandbag or the ball. A leg does not set it
     u16 no; // at 0x4
     //! Boxer: ESidePart in RPBoxBoxer.cpp. Field: kind of its collider. A
-    //! sandbag does not set it
+    //! sandbag does not set it, so it stays 0
     u8 partKind;  // at 0x6
     u16 partNo;   // at 0x8, for a part with more than one collider
     void* pOwner; // at 0xC, part of the boxer, or the object
