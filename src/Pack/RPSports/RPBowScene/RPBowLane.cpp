@@ -746,7 +746,7 @@ extern "C" inline void RPBowLaneSetWorldSpin(u8* pBall,
 extern "C" inline void RPBowLaneRecordPoint(RPBowDebugRecord* pRecord, u8 flag,
                                             nw4r::math::VEC3* pVec) {
     nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
-    pRecord->addEvent(flag, pPos, &zero);
+    pRecord->addEvent(flag, pVec, &zero);
 }
 
 /**
