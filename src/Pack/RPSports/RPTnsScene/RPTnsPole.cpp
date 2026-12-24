@@ -316,31 +316,31 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
     pOut->a = static_cast<u8>(s * rA.a + t * rB.a);
 }
 
-// TODO: pMark is in r29, the original has it in r27 (26 lines, registers only).
-// The original seems to pick the register of pMark after those of pRule and
-// rBallPos. Tried without effect: helpers for the poles, the goal, the spark and
-// the mark, getters for the rule, the ball and the pool, const pointers, and other
-// forms of RPTnsObjPool::Alloc and RPTnsList::PopFront.
-// On 2026-12-23: 85 mixes of forms for rBallPos, pRule, isHit and pMark, and two
-// match.py permute searches (25,000 forms) with Alloc, PopFront, PushFront, FreeNode
-// and Mark::Start as helpers. pMark stayed in r29 in all of the best ones.
-// Then about 10,000 combinations of plain forms, none better: inline members
-// for the pole tests, the hit pole, the goal, the spark, the mark and the whole
-// body, each with other bodies of Alloc, PopFront, PushFront and Start, and with the
-// rule, the radius and the ball position as locals, getters or read at each use.
-// The callees are not the cause: every mix of the integer and float parameters of
-// CollidePole, RPTnsBall::Collide and CheckGoal, with other return types, gives the
-// same code.
+// NOTE: Both getters return a named local (guessed names and place; the
+// originals may be members with a stripped assert). CollideBall needs them: with
+// the member read in place, or through a getter that returns the expression,
+// pMark takes the register of isHit instead of that of the ball position.
+// The rule must be read as a member here, not through GetRuleNeraiuchi().
+static inline RPTnsRuleNeraiuchi* GetRule() {
+    RPTnsRuleNeraiuchi* pRule =
+        RPTnsMain::GetInstance()->GetSequenceManager()->mpRuleNeraiuchi;
+    return pRule;
+}
+
+static inline const nw4r::math::VEC3& GetBallPos(const RPTnsBall* pBall) {
+    const nw4r::math::VEC3& rPos = pBall->mPos;
+    return rPos;
+}
+
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
     }
 
-    RPTnsRuleNeraiuchi* pRule =
-        RPTnsMain::GetInstance()->GetSequenceManager()->mpRuleNeraiuchi;
+    RPTnsRuleNeraiuchi* pRule = GetRule();
     f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
 
-    const nw4r::math::VEC3& rBallPos = pBall->mPos;
+    const nw4r::math::VEC3& rBallPos = GetBallPos(pBall);
     nw4r::math::VEC3 normal;
     f32 depth;
     nw4r::math::VEC3 polePos;
