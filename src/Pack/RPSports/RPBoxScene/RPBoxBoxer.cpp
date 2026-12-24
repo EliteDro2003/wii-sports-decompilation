@@ -3197,6 +3197,13 @@ inline void ClampUnit(f32* pValue) {
 // r3 and isFree gets r5; the original has them the other way round.
 // The parameter order of RPBoxPunch::Start is not the cause: all 120 mixes of its
 // integers and floats give the same code in this form, and with IsMySide.
+// Later, about 600 forms that also change the headers: the types of both mSide
+// members and of their getters, the return type and body of GetMainSide, getters
+// that return a named local (members and static inlines), IsMySide for the compare
+// with the main side, and the combination's side in a nested if. All give one of the
+// codes above. The compare with the main side only ever comes out as
+// `subf r0, r5, r0`; the original has `subf r0, r0, r5` with mSide in r0, so mSide is
+// the left operand and still the value that is read last.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4747,6 +4754,9 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // 12 lines. Only `ppArm += side` kept the addi of mpArms apart from the lwzx; the
 // forms with [] or `mpArms + side` that ran folded it. With the pointer as a local of
 // this function, mLength always got r7.
+// Static inline getters that return a named local (for the hit arm, the array, the
+// index, the kind of punch and mLength) give the same two codes, or load mLength
+// twice (40 lines or more).
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
