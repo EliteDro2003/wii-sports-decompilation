@@ -236,7 +236,7 @@ void RPBsbJudge::Update() {
 
     if (pInput->pRunnerManager != NULL &&
         pInput->pRunnerManager->IsRunScored()) {
-        mpSequence->VF_0x54();
+        mpSequence->OnRunScored();
     }
 
     RPUtlVec3 pos = pPhysics->GetPos();

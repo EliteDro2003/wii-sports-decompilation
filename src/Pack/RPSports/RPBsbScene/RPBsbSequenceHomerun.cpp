@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceHomerun.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbCamera.h>
@@ -21,15 +22,21 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsScore.h>
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. Times are in frames.
 
 static int sShortBallNum = 3;
 static int sBallNum = 10;
+//! Until the finish caption
 static f32 sFinishDelay = 60.0f;
+//! From the finish caption to the end of the game
 static f32 sFinishLength = 120.0f;
 static f32 sNextBallDelay = 30.0f;
-static f32 sScoreDistance = 180.0f; // Feet for the highest score of one ball
+//! Meters for the highest score of one ball
+static f32 sScoreDistance = 180.0f;
 
+/**
+ * @brief Constructor. Connects the states with their functions.
+ */
 RPBsbSequenceHomerun::RPBsbSequenceHomerun()
     : mpFeet(NULL),
       mpSpeed(NULL),
@@ -58,6 +65,11 @@ RPBsbSequenceHomerun::RPBsbSequenceHomerun()
 
 RPBsbSequenceHomerun::~RPBsbSequenceHomerun() {}
 
+/**
+ * @brief Creates the judge, the controllers, the players, the ball and the
+ * layouts
+ * @details There is a batter for each of the four possible players.
+ */
 void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
 
@@ -81,7 +93,7 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->mPosition = 0;
+        pBatter->mPosition = 0; // Not a fielder
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
         pBatter->mHomePlatePos = homePos;
@@ -103,7 +115,7 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
     mpLytCommon = new RPBsbLytCommon();
     mpLytCommon->VF_0xC();
 
-    mpFeet = new RPBsbFeet2D(GetFeetScale(), mpBall, homePos);
+    mpFeet = new RPBsbFeet2D(GetMeterScale(), mpBall, homePos);
     mpFeet->VF_0xC();
     mpFeet->mpLyt = mpLytCommon;
 
@@ -119,6 +131,9 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
     mpHomerun2D->mpLyt = mpLytHomerun;
 }
 
+/**
+ * @brief Loads the players, the ball and the layouts
+ */
 void RPBsbSequenceHomerun::LoadResource() {
     RPBsbSequenceBase::LoadResource();
 
@@ -136,6 +151,9 @@ void RPBsbSequenceHomerun::LoadResource() {
     mpLytHomerun->VF_0x10();
 }
 
+/**
+ * @brief Resets everything and selects the player whose turn it is
+ */
 void RPBsbSequenceHomerun::Reset() {
     RPBsbSequenceBase::Reset();
 
@@ -155,6 +173,11 @@ void RPBsbSequenceHomerun::Reset() {
     mpLytHomerun->VF_0x14();
 }
 
+/**
+ * @brief Runs the current state
+ *
+ * @return Whether the game is over
+ */
 BOOL RPBsbSequenceHomerun::Update(f32 step) {
     mFrameStep = step;
     Calc();
@@ -163,6 +186,9 @@ BOOL RPBsbSequenceHomerun::Update(f32 step) {
     return IsCurrentState(&mEndState);
 }
 
+/**
+ * @brief Prepares the faces of the players and the ball for drawing
+ */
 void RPBsbSequenceHomerun::CalcView() {
     RPBsbSequenceBase::CalcView();
 
@@ -172,6 +198,9 @@ void RPBsbSequenceHomerun::CalcView() {
     mpBall->CalcView();
 }
 
+/**
+ * @brief Cleans up the layouts
+ */
 void RPBsbSequenceHomerun::Exit() {
     RPBsbSequenceBase::Exit();
 
@@ -182,16 +211,22 @@ void RPBsbSequenceHomerun::Exit() {
     mpLytHomerun->VF_0x24();
 }
 
+/**
+ * @brief Gets the score for the fitness test, from 0 to 1000
+ */
 u32 RPBsbSequenceHomerun::GetPhysicalScore() {
     return static_cast<int>(mScore);
 }
 
+/**
+ * @brief Stores the number of home runs and their total distance
+ */
 void RPBsbSequenceHomerun::StoreResult() {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
 
     RPSportsScore score;
     score.SetValue(0, mHomerunCount);
-    score.SetValue(1, mTotalFeet);
+    score.SetValue(1, mTotalDistance);
 
     pPlayerMgr->SetScore(score, -1);
 }
@@ -202,6 +237,9 @@ void RPBsbSequenceHomerun::CalcInit() {
 
 void RPBsbSequenceHomerun::EnterSetup() {}
 
+/**
+ * @brief Puts everything in its place, then starts the introduction
+ */
 void RPBsbSequenceHomerun::CalcSetup() {
     StartPlay();
 
@@ -222,26 +260,32 @@ void RPBsbSequenceHomerun::CalcSetup() {
     mHomerunCount = 0;
     mScore = 0.0f;
     unk234 = 0.0f;
-    mBestFeet = 0;
-    mTotalFeet = 0;
+    mBestDistance = 0;
+    mTotalDistance = 0;
     mMode = EMode_Normal;
 
     SetNextState(&mIntroState);
 }
 
+/**
+ * @brief Clears the results and shows the marks for the balls
+ */
 void RPBsbSequenceHomerun::EnterMain() {
     mBallCount = 0;
     mHomerunCount = 0;
     mScore = 0.0f;
     unk234 = 0.0f;
-    mBestFeet = 0;
-    mTotalFeet = 0;
+    mBestDistance = 0;
+    mTotalDistance = 0;
 
     mpHomerun2D->Show(GetBallsLeft());
     mpBatter->mIsWatchEnabled = true;
     mpBall->Reset();
 }
 
+/**
+ * @brief Goes on to the first ball after one frame
+ */
 void RPBsbSequenceHomerun::CalcMain() {
     CalcBatter(mFrameStep);
     mpPitcher->Move(mFrameStep);
@@ -249,6 +293,11 @@ void RPBsbSequenceHomerun::CalcMain() {
     SetNextState(&mPitchWaitState);
 }
 
+/**
+ * @brief Starts the next pitch
+ * @details The speed level is 0 until the first home run and 1 from one to five
+ * home runs. After that each home run adds one level, up to 5.
+ */
 void RPBsbSequenceHomerun::EnterPitchWait() {
     RPBsbCpuCtrl* pCtrl;
     RPBsbBall* pBall = mpBall;
@@ -279,6 +328,9 @@ void RPBsbSequenceHomerun::EnterPitchWait() {
     ResetBallTime(pBall);
 }
 
+/**
+ * @brief Waits until the pitcher lets the ball go
+ */
 void RPBsbSequenceHomerun::CalcPitchWait() {
     CalcPlay(mFrameStep);
 
@@ -287,6 +339,9 @@ void RPBsbSequenceHomerun::CalcPitchWait() {
     }
 }
 
+/**
+ * @brief Counts the ball, turns its mark off and starts the swing advice
+ */
 void RPBsbSequenceHomerun::EnterPitch() {
     mBallCount++;
     mpHomerun2D->PlayOff(GetBallsLeft());
@@ -296,13 +351,16 @@ void RPBsbSequenceHomerun::EnterPitch() {
     }
 }
 
+/**
+ * @brief Waits until the batter hits the ball or the pitch is over
+ */
 void RPBsbSequenceHomerun::CalcPitch() {
     RPBsbBallPhysics* pPhysics;
     u32 flags;
     RPBsbBall* pBall = mpBall;
     pPhysics = pBall->mpPhysics;
-    RPUtlVec3 pos = pPhysics->GetPos();
-    flags = mpJudge->mFlags;
+    RPUtlVec3 pos = pPhysics->GetPos(); // Not used
+    flags = mpJudge->mFlags;            // From the last frame
 
     CalcPlay(mFrameStep);
 
@@ -311,16 +369,19 @@ void RPBsbSequenceHomerun::CalcPitch() {
     } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
         pBall->Hide(false);
         pBall->PlayMittSound();
-        StartSystemSe(134);
-        StartSystemSe(65);
+        StartSystemSe(SE_TR_Common_Sports_Training_NotGood);
+        StartSystemSe(SE_TR_Kansei_HomerunFailure);
 
         mTimer = 80.0f;
         SetNextState(&mJudgeState);
     }
 
-    ShowSpeed(mpSpeed, pBall, 0);
+    ShowSpeed(mpSpeed, pBall, RPBsbPitchParam::EType_Fastball);
 }
 
+/**
+ * @brief Lets the camera follow the ball and the crowd get louder
+ */
 void RPBsbSequenceHomerun::EnterHit() {
     RPBsbField* pField = mpConfig->mpField;
     RPBsbBall* pBall = mpBall;
@@ -328,14 +389,18 @@ void RPBsbSequenceHomerun::EnterHit() {
     mTimer = 0.0f;
     pField->mCheerVolume = 0.75f;
     mpCameras[0]->mpBall = pBall;
-    mpCameras[0]->SetMode(5);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_HitHomerun);
 }
 
+/**
+ * @brief Waits until the judge has a result for the ball
+ * @details Gives up when the ball falls through the ground or after 15 seconds.
+ */
 void RPBsbSequenceHomerun::CalcHit() {
     u32 flags;
     RPBsbBall* pBall = mpBall;
     RPUtlVec3 pos = pBall->mpPhysics->GetPos();
-    flags = mpJudge->mFlags;
+    flags = mpJudge->mFlags; // From the last frame
 
     CalcPlay(mFrameStep);
     mTimer += mFrameStep;
@@ -353,6 +418,11 @@ void RPBsbSequenceHomerun::CalcHit() {
     ShowFeet(mpFeet, pBall);
 }
 
+/**
+ * @brief Shows the result of the ball and counts a home run
+ * @details mTimer gets the time until the next ball. After a missed ball
+ * CalcPitch has already set it and played the sounds.
+ */
 void RPBsbSequenceHomerun::EnterJudge() {
     u32 flags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
@@ -368,14 +438,14 @@ void RPBsbSequenceHomerun::EnterJudge() {
                (RPBsbJudge::cFlag_Homerun | RPBsbJudge::cFlag_BigHomerun)) {
         if (flags & RPBsbJudge::cFlag_BigHomerun) {
             mpHomerun2D->PlayHit(true, GetBallsLeft());
-            mpGameText->Show(12, false);
+            mpGameText->Show(RPBsbGameText2D::EText_BigHomerun, false);
             StartHomerunSound(TRUE);
-            StartSound(51);
+            StartSound(SE_TR_KanseiFun);
         } else if (flags & RPBsbJudge::cFlag_Homerun) {
             mpHomerun2D->PlayHit(false, GetBallsLeft());
-            mpGameText->Show(11, false);
+            mpGameText->Show(RPBsbGameText2D::EText_Homerun, false);
             StartHomerunSound(FALSE);
-            StartSound(51);
+            StartSound(SE_TR_KanseiFun);
         }
 
         pField->mCheerVolume = 1.0f;
@@ -388,14 +458,18 @@ void RPBsbSequenceHomerun::EnterJudge() {
         mTimer = 120.0f;
     }
 
+    // Hit, but not a home run
     if (!(flags & RPBsbJudge::cFlag_Homerun) &&
         !(flags & RPBsbJudge::cFlag_BigHomerun) &&
         !(flags & RPBsbJudge::cFlag_PitchEnd)) {
-        StartSystemSe(134);
-        StartSystemSe(65);
+        StartSystemSe(SE_TR_Common_Sports_Training_NotGood);
+        StartSystemSe(SE_TR_Kansei_HomerunFailure);
     }
 }
 
+/**
+ * @brief Waits for the time and until all messages are gone
+ */
 void RPBsbSequenceHomerun::CalcJudge() {
     CalcPlay(mFrameStep);
     mTimer -= mFrameStep;
@@ -409,15 +483,21 @@ void RPBsbSequenceHomerun::CalcJudge() {
     }
 }
 
+/**
+ * @brief Goes back to the view for a pitch
+ */
 void RPBsbSequenceHomerun::EnterNextBall() {
     RPBsbField* pField = mpConfig->mpField;
 
     mTimer = sNextBallDelay;
-    mpCameras[0]->SetMode(3);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_Pitch);
     mpFeet->Hide();
     pField->mCheerVolume = 0.4f;
 }
 
+/**
+ * @brief Waits, then starts the next ball or ends the game
+ */
 void RPBsbSequenceHomerun::CalcNextBall() {
     CalcPlay(mFrameStep);
     mTimer -= mFrameStep;
@@ -439,6 +519,9 @@ void RPBsbSequenceHomerun::EnterFinish() {
     mpHomerun2D->Hide();
 }
 
+/**
+ * @brief Shows the finish caption, then ends the game
+ */
 void RPBsbSequenceHomerun::CalcFinish() {
     f32 step = mFrameStep;
 
@@ -459,7 +542,7 @@ void RPBsbSequenceHomerun::CalcFinish() {
 
     case 1: {
         if (mTimer > sFinishLength) {
-            StartStream(1);
+            StartStream(1); // Does nothing
             SetNextState(&mEndState);
         }
         break;
@@ -493,6 +576,14 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+/**
+ * @brief Shows how far a ball went and adds its score
+ * @details A ball gives up to 100 points. The points grow with the square of
+ * the distance.
+ *
+ * @param rPos Landing position
+ * @param homerun Whether the distance counts for the total
+ */
 void RPBsbSequenceHomerun::AddDistance(const nw4r::math::VEC3& rPos,
                                        BOOL homerun) {
     RPUtlVec3 homePos = mpConfig->mpField->GetHomePos();
@@ -500,22 +591,24 @@ void RPBsbSequenceHomerun::AddDistance(const nw4r::math::VEC3& rPos,
     diff.y = 0.0f;
 
     f32 distance = PSVECMag(diff);
-    int feet = static_cast<int>(distance * GetFeetScale());
+    int feet = static_cast<int>(distance * GetMeterScale());
 
-    if (feet > mBestFeet) {
-        mBestFeet = feet;
+    // Still in meters here
+    if (feet > mBestDistance) {
+        mBestDistance = feet;
     }
 
+    // Feet or meters, as the region uses
     feet = static_cast<int>(RPSportsScore::ConvertDistance(feet));
 
     if (homerun) {
-        mTotalFeet += feet;
+        mTotalDistance += feet;
     }
 
     mpFeet->SetFeet(feet);
 
     f32 maxDistance = sScoreDistance;
-    f32 ratio = Clamp(distance * GetFeetScale() / maxDistance, 0.0f, 1.0f);
+    f32 ratio = Clamp(distance * GetMeterScale() / maxDistance, 0.0f, 1.0f);
 
     f32 score = 100.0f * (ratio * ratio);
     mScore += score;

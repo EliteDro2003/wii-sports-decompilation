@@ -34,13 +34,19 @@ class RPBsbSpeed2D;
 
 /**
  * @brief Base class of the game sequences (match and training modes)
- * @details The states are pairs of an enter and a calc function. Derived
- * classes add their own from 0x144.
+ * @details RPBsbSequenceManager creates one of the derived classes and calls
+ * it. The sequence owns the players, the ball, the judge, the cameras and the
+ * layouts, and decides what happens next.
+ *
+ * Each state is a pair of an enter and a calc function. The base class has the
+ * states from the introduction to the end. The derived classes add their own
+ * for the pitch and what follows it, from 0x144.
  */
 class RPBsbSequenceBase : public RPUtlBaseSequence {
 public:
     typedef RPUtlSequenceState<RPBsbSequenceBase> State;
 
+    //! There is one batter for each player who can take part in a training
     enum { cViewNum = 2, cTeamNum = 2, cBatterNum = 4 };
 
 public:
@@ -56,22 +62,32 @@ public:
      * @return Whether the game is over
      */
     virtual BOOL Update(f32 step); // at 0x24
-    virtual void CalcView();      // at 0x28
-    virtual void SysDraw();       // at 0x2C
-    virtual void DrawBefore();    // at 0x30
-    virtual void DrawOpa();       // at 0x34
-    virtual void DrawXlu();       // at 0x38
-    virtual void DrawShadow();    // at 0x3C
-    virtual void Draw2D();        // at 0x40
-    virtual void DrawSubView();   // at 0x44
-    virtual void Exit();          // at 0x48
+    virtual void CalcView();       // at 0x28
+    virtual void SysDraw();        // at 0x2C
+    virtual void DrawBefore();     // at 0x30
+    virtual void DrawOpa();        // at 0x34
+    virtual void DrawXlu();        // at 0x38
+    virtual void DrawShadow();     // at 0x3C
+    virtual void Draw2D();         // at 0x40
+    virtual void DrawSubView();    // at 0x44
+    virtual void Exit();           // at 0x48
 
+    /**
+     * @brief Gets the score for the fitness test
+     */
     virtual u32 GetPhysicalScore() { // at 0x4C
         return 0;
     }
-    virtual void StoreResult() {}    // at 0x50
-    virtual void VF_0x54() {}        // at 0x54
-    virtual BOOL VF_0x58() {         // at 0x58
+    /**
+     * @brief Gives the score of a training to RPSportsPlayerMgr
+     */
+    virtual void StoreResult() {} // at 0x50
+    /**
+     * @brief Called by the judge in the frame in which a runner scores
+     */
+    virtual void OnRunScored() {} // at 0x54
+    // Never called, purpose unknown
+    virtual BOOL VF_0x58() { // at 0x58
         return FALSE;
     }
 
@@ -84,7 +100,7 @@ public:
         return mpJudge;
     }
 
-    // Introduction of the player
+    // Introduction of the player, only in a training
     virtual void EnterIntro(); // at 0x5C
     virtual void CalcIntro();  // at 0x60
     // Pictures that explain how to bat, for new players
@@ -93,28 +109,27 @@ public:
     // Start caption
     virtual void EnterReady(); // at 0x6C
     virtual void CalcReady();  // at 0x70
-    virtual void EnterMain();  // at 0x74
-    virtual void CalcMain();   // at 0x78
+    // Starts the first ball, only in a training
+    virtual void EnterMain(); // at 0x74
+    virtual void CalcMain();  // at 0x78
+    // Finish caption, only in a training
     virtual void EnterFinish(); // at 0x7C
     virtual void CalcFinish();  // at 0x80
     // Update returns whether this is the current state
     virtual void EnterEnd(); // at 0x84
     virtual void CalcEnd();  // at 0x88
 
-    /**
-     * @brief Moves the ball, the batter and the pitcher, then judges the play
-     */
     virtual void CalcPlay(f32 step); // at 0x8C
-    /**
-     * @brief Tells the judge which objects are in play
-     */
     virtual void SetJudgeInput(RPBsbJudge::Input* pInput); // at 0x90
 
+    /**
+     * @brief Sets the scene, which the match uses for its fades
+     */
     void SetOwner(void* pOwner) {
         mpOwner = pOwner;
     }
 
-    f32 GetReadyTime();
+    f32 GetScoreTextY();
 
     bool IsNoCpu();
     bool IsNeedGuide();
@@ -124,18 +139,10 @@ public:
     void StartPlay();
     void SetBatter(int no);
 
-    /**
-     * @brief Shows the speed when the pitch passes GetSpeedPos
-     *
-     * @param type Pitch type
-     */
     void ShowSpeed(RPBsbSpeed2D* pSpeed, RPBsbBall* pBall, int type);
-    /**
-     * @brief Shows the distance once the ball has flown for a while
-     */
     void ShowFeet(RPBsbFeet2D* pFeet, RPBsbBall* pBall);
     RPUtlVec3 GetSpeedPos();
-    f32 GetFeetScale();
+    f32 GetMeterScale();
 
     void ResetBallTime(RPBsbBall* pBall);
     void CalcTime(f32 step);
@@ -144,66 +151,44 @@ public:
     void SetBatterPos(RPBsbAvatar* pBatter);
 
     void CalcCtrls(f32 step);
-    /**
-     * @brief Moves the batter without a ball
-     */
     void CalcBatter(f32 step);
-    /**
-     * @brief Moves a pitched ball together with the batter
-     */
     void CalcPitchBall(RPBsbBall* pBall, f32 step);
-    /**
-     * @brief Moves a batted ball
-     */
     void CalcHitBall(RPBsbBall* pBall, f32 step);
     void CalcBall(RPBsbBall* pBall, f32 step);
 
-    /**
-     * @brief Tests whether a ball is in foul territory
-     *
-     * @param landing Whether to use the test for a ball on the ground
-     */
     BOOL IsFoul(RPBsbBall* pBall, BOOL landing);
     bool IsBelowGround(const nw4r::math::VEC3& rPos);
 
     void StartSound(u32 id);
-    void StartOutSound(int num);
-    /**
-     * @brief Plays the sounds of a home run
-     *
-     * @param normal Whether the ball stayed in the stadium
-     */
-    void StartHomerunSound(BOOL normal);
+    void StartHitSound(int num);
+    void StartHomerunSound(BOOL isBig);
     void StartStream(int type);
     void StopStream(int frames);
     void StartFanfare(u32 id);
     void StartSystemSe(u32 id);
 
-    void StartTextHomerun0();
-    void StartTextHomerun1();
+    void StartTextHomerun();
+    void StartTextBigHomerun();
     void StartTextPlayBall();
     void StartTextGameSet();
-    /**
-     * @brief Shows the win, lose or tie text
-     *
-     * @param view View of the player
-     * @param result 1 = win, 0 = tie, -1 = lose
-     */
     void StartTextResult(int view, int result, bool sound);
 
 protected:
-    State mIntroState;                // at 0x2C
-    State mGuideState;                // at 0x4C
-    State mReadyState;                // at 0x6C
-    State mMainState;                 // at 0x8C
-    State mFinishState;               // at 0xAC
-    State mEndState;                  // at 0xCC
+    State mIntroState;  // at 0x2C
+    State mGuideState;  // at 0x4C
+    State mReadyState;  // at 0x6C
+    State mMainState;   // at 0x8C
+    State mFinishState; // at 0xAC
+    State mEndState;    // at 0xCC
 
-    // Nested after the states, because the vtables come out in this order
+    // MATCH: Nested after the states, the vtables come out in this order
 
 public:
     /**
      * @brief Tells the player whether a swing was too early or too late
+     * @details For players with a low level (IsNeedAdvice). Start is called for
+     * each pitch. The advice comes when the batter misses the ball or hits it
+     * backwards. There is no advice for a splitter.
      */
     class SwingAdvice : public RPUtlObject {
     public:
@@ -215,40 +200,35 @@ public:
               mpBall(NULL),
               mpCtrl(NULL),
               mpGameText(NULL),
-              mTextId(3) {}
+              mTextId(3) {} // RPBsbGameText2D::EText_EarlyMiss
         virtual ~SwingAdvice(); // at 0x8
 
         virtual void VF_0x14(); // at 0x14
         virtual BOOL VF_0x18(); // at 0x18
 
-        /**
-         * @brief Watches the next pitch
-         *
-         * @param pCtrl Controller of the pitcher
-         */
         void Start(RPBsbBatter* pBatter, RPBsbBall* pBall, RPBsbCtrl* pCtrl);
         void Stop();
 
     private:
-        /**
-         * @brief Tests whether the ball goes into the field
-         */
-        BOOL IsInField() const;
+        BOOL IsHitForward() const;
 
     private:
+        /**
+         * @brief Values of mStep
+         */
         enum EStep {
             cStep_None,
             cStep_Pitch, // Waiting for the swing or the end of the pitch
-            cStep_Early, // Swing before the ball arrived
-            cStep_Late,  // Swing after the ball passed
+            cStep_Early, // The bat came around before the ball arrived
+            cStep_Late,  // The bat came around late, or it has hit the ball
             cStep_Text,  // Showing the advice after a delay
             cStep_Wait,  // Waiting for the text to close
             cStep_End,
         };
 
     private:
-        int mStep;      // at 0x14
-        f32 mTimer;     // at 0x18, frames until the text
+        int mStep;  // at 0x14, EStep
+        f32 mTimer; // at 0x18, frames until the text
 
     public:
         RPBsbJudge* mpJudge; // at 0x1C
@@ -256,18 +236,20 @@ public:
     private:
         RPBsbBatter* mpBatter; // at 0x20
         RPBsbBall* mpBall;     // at 0x24
-        RPBsbCtrl* mpCtrl;     // at 0x28
+        RPBsbCtrl* mpCtrl;     // at 0x28, of the pitcher
 
     public:
         RPBsbField* mpField;         // at 0x2C
         RPBsbGameText2D* mpGameText; // at 0x30
 
     private:
-        int mTextId; // at 0x34
+        int mTextId; // at 0x34, RPBsbGameText2D::EText
     };
 
     /**
-     * @brief Shows the pictures that explain how to bat
+     * @brief Shows the pictures that explain how to bat and how to pitch
+     * @details One or two pages of RPBsbLytGuide, each for a fixed time, with
+     * their own music. It takes itself out of the object list at the end.
      */
     class Guide2D : public RPUtlObject {
     public:
@@ -281,12 +263,6 @@ public:
         virtual BOOL VF_0x1C(); // at 0x1C
         virtual void VF_0x24(); // at 0x24
 
-        /**
-         * @brief Shows one or two pages
-         *
-         * @param page First page
-         * @param nextPage Second page, or -1
-         */
         void Start(int page, int nextPage);
         void Skip();
 
@@ -295,13 +271,16 @@ public:
         }
 
     private:
+        /**
+         * @brief Values of mStep
+         */
         enum EStep {
             cStep_Start,
-            cStep_Play,
-            cStep_Wait,
+            cStep_Play,      // First page, before the music starts
+            cStep_Wait,      // Waiting for the first page to close
             cStep_StartNext,
-            cStep_WaitNext,
-            cStep_Skip,
+            cStep_WaitNext,  // Waiting for the second page to close
+            cStep_Skip,      // Fading out after Skip
             cStep_End,
         };
 
@@ -310,17 +289,18 @@ public:
 
     private:
         RPBsbLytGuide* mpLyt; // at 0x14
-        int mStep;            // at 0x18
-        int mPage;            // at 0x1C
-        int mNextPage;        // at 0x20
-        int mCurrentPage;     // at 0x24
-        bool mIsBgm;          // at 0x28
-        f32 mTimer;           // at 0x2C
+        int mStep;            // at 0x18, EStep
+        int mPage;            // at 0x1C, RPBsbLytGuide::EPage, or -1
+        int mNextPage;        // at 0x20, RPBsbLytGuide::EPage, or -1
+        int mCurrentPage;     // at 0x24, set but never read
+        bool mIsBgm;          // at 0x28, the music is playing
+        f32 mTimer;           // at 0x2C, frames since Start
         f32 mLength;          // at 0x30, frames for all pages
     };
 
     /**
      * @brief Shows how to choose a pitch
+     * @details For new players while the CPU bats (RPBsbSequenceVs).
      */
     class PitchGuide2D : public RPUtlObject {
     public:
@@ -338,40 +318,43 @@ public:
         void Hide();
 
     private:
+        /**
+         * @brief Values of mStep
+         */
         enum EStep {
             cStep_None,
             cStep_StartIn,
             cStep_Shown,
             cStep_StartOut,
-            cStep_Out,
+            cStep_Out, // Waiting for the layout to close
         };
 
     private:
         RPBsbLytPitchGuide* mpLyt; // at 0x14
-        int mStep;                 // at 0x18
-        int unk1C;                 // at 0x1C
+        int mStep;                 // at 0x18, EStep
+        int unk1C;                 // at 0x1C, set to -1, never read
     };
 
 protected:
-    SwingAdvice* mpAdvice;       // at 0xEC
+    SwingAdvice* mpAdvice;            // at 0xEC
     f32 mFrameStep;                   // at 0xF0, frames per update
-    f32 mBallTime;                    // at 0xF4
-    f32 mTimer;                       // at 0xF8
+    f32 mBallTime;                    // at 0xF4, counted but never used
+    f32 mTimer;                       // at 0xF8, frames, for the current state
     int mStep;                        // at 0xFC, step in the current state
     RPBsbConfig* mpConfig;            // at 0x100
     RPBsbGameText2D* mpGameText;      // at 0x104
     RPBsbCamera* mpCameras[cViewNum]; // at 0x108
-    RPBsbRemote* mpRemotes[cTeamNum]; // at 0x110
+    RPBsbRemote* mpRemotes[cTeamNum]; // at 0x110, of the manager
     RPBsbJudge* mpJudge;              // at 0x118
     RPBsbPitcher* mpPitcher;          // at 0x11C
     RPBsbBatter* mpBatter;            // at 0x120, batter in play
-    RPBsbBatter* mpBatters;           // at 0x124, array
+    RPBsbBatter* mpBatters;           // at 0x124, array, training only
     RPBsbBall* mpBall;                // at 0x128
-    RPBsbCtrl* mpCtrls[cTeamNum];     // at 0x12C
+    RPBsbCtrl* mpCtrls[cTeamNum];     // at 0x12C, training: 1 is the pitcher
     RPBsbSoundActor* mpSound;         // at 0x134
-    Guide2D* mpGuide;            // at 0x138
-    PitchGuide2D* mpPitchGuide;  // at 0x13C
-    void* mpOwner;                    // at 0x140
+    Guide2D* mpGuide;                 // at 0x138
+    PitchGuide2D* mpPitchGuide;       // at 0x13C
+    void* mpOwner;                    // at 0x140, the scene
 };
 
 //! @}
