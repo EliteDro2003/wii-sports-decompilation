@@ -11,93 +11,73 @@
 // guesses.
 
 /**
- * @brief One phase of a golf sequence
+ * @brief One phase of a golf sequence, such as a shot or its result
+ * @details The sequence classes own their phases. RPGolSequenceManager resets a
+ * phase when it becomes the active one, and then calls Calc in every frame.
+ *
+ * Calc runs through a list of steps, and only one of them is active. A step can
+ * be done at once:
+ * @code
+ * if (Step() && NextStep()) {
+ *     // Runs one time
+ * }
+ * @endcode
+ * or it can hold up the steps after it:
+ * @code
+ * if (StepFrame(30, false)) {
+ *     return;
+ * }
+ * @endcode
  */
 class RPGolPhaseBase : public RPGolDebugObject {
 public:
-    RPGolPhaseBase() {
-        // TODO: check against the sequences
-    }
+    RPGolPhaseBase() {}
     virtual ~RPGolPhaseBase(); // at 0x8
 
+    /**
+     * @brief Updates the phase by one frame
+     */
     virtual void Calc() = 0; // at 0xC
 
-    /**
-     * @brief Goes back to the first step
-     */
     void Reset();
 
 protected:
     /**
      * @name Steps
-     * @details Calc calls these once per step, in order. Each call compares
-     * its place in the frame with the current step.
+     * @details Calc starts with BeginStep, and then calls the others in the
+     * order of the steps. Each call except IsStep and NextStep stands for one
+     * step: it compares its place in the list with the active step.
      */
     /**@{*/
-    /**
-     * @brief Starts the frame at the first step
-     */
     void BeginStep();
-    /**
-     * @brief Tests whether the next step is active, without taking it
-     */
     BOOL IsStep() const;
-    /**
-     * @brief Tests whether the next step is active
-     */
     BOOL Step();
-    /**
-     * @brief Ends the active step
-     */
     BOOL NextStep();
-    /**
-     * @brief Tests whether the next step is active, for a number of frames
-     *
-     * @param frame Length of the step
-     * @param end Whether to end the step on the next frame
-     */
     BOOL StepFrame(int frame, bool end);
-    /**
-     * @brief Tests whether the next step is active, while a condition holds
-     *
-     * @param condition Whether the step goes on
-     * @param end Whether to end the step on the next frame
-     */
     BOOL StepWhile(bool condition, bool end);
     /**@}*/
 
     /**
-     * @name Shared scene layouts
+     * @name Fade, captions and layouts of the scene
      */
     /**@{*/
     void StartWipe();
     BOOL IsWipeEnd();
     void OpenPlayerIntro();
     bool IsPlayerIntroClosed();
-    void StartGameStart(u32 type);
+    void StartGameStart(u32 bgmID);
     bool IsGameStartEnd();
     void StartFinish();
     bool IsFinishEnd();
     /**@}*/
 
-    /**
-     * @brief Tests whether the current player pressed the A Button
-     */
     bool IsPressA();
-
-    /**
-     * @brief Ends a training or fitness event
-     *
-     * @param physicalScore Score of the fitness test
-     * @param score0 First training score
-     * @param score1 Second training score
-     */
     void EndTraining(int physicalScore, int score0, int score1);
 
-    int mStepIndex; // at 0x4, place of the next step in this frame
+    int mStepIndex; // at 0x4, place of the next step in the list
     int mStep;      // at 0x8, active step
-    bool mStepInit; // at 0xC, set on the first frame of a step
-    int mStepTimer; // at 0x10
+    bool mStepInit; // at 0xC, set until StepFrame or StepWhile starts the step
+    int mStepTimer; // at 0x10, for StepFrame and StepWhile
 };
 
 //! @}

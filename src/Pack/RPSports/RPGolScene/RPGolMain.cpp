@@ -42,7 +42,7 @@ RPGolMain::RPGolMain() {}
 RPGolMain::~RPGolMain() {}
 
 /**
- * @brief Sets the reverb that fits the output mode
+ * @brief Sets the reverb on a bus, in the version that fits the output mode
  */
 static inline void
 SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
@@ -58,6 +58,11 @@ SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
     }
 }
 
+/**
+ * @brief Sets the range of the 3D sounds and the reverb of the course
+ *
+ * @param type Number of the setting. Only 0 exists
+ */
 void RPGolFxSetter::Apply(int type) {
     switch (type) {
     case 0: {
@@ -81,6 +86,9 @@ void RPGolFxSetter::Apply(int type) {
     }
 }
 
+/**
+ * @brief Sets up the audio and creates the managers
+ */
 void RPGolMain::Configure() {
     RPSndAudioMgr::GetInstance()->configureMiniGame(1);
 
@@ -88,6 +96,7 @@ void RPGolMain::Configure() {
     mpFxSetter->Apply(0);
 
     RPGolLayoutManager::CreateInstance();
+    // The draw manager does not exist yet, but this function uses no member
     RPGolDrawManager::GetInstance()->CreateLayout();
     RPGolGlobal::CreateInstance();
     RPGolConfig::CreateInstance();
@@ -105,6 +114,10 @@ void RPGolMain::Configure() {
     RPGrpModelResManager::GetCurrent()->CreateResourceList(256);
 }
 
+/**
+ * @brief Loads the course, the sounds, the messages and the files of the
+ * managers
+ */
 void RPGolMain::LoadResource() {
     RPGolResourceManager::getGameArchive(
         RPGolString::GetInstance()->FormatFixed(
@@ -136,6 +149,9 @@ void RPGolMain::LoadResource() {
     RPGolDrawManager::GetInstance()->LoadModelMisc();
 }
 
+/**
+ * @brief Resets the managers when the scene starts
+ */
 void RPGolMain::Reset() {
     mIsStop = false;
     mIsHideGauge = false;
@@ -150,31 +166,46 @@ void RPGolMain::Reset() {
     RPGolCameraManager::GetInstance()->Reset();
 }
 
+/**
+ * @brief Resets the pins of the course, once the managers are reset
+ */
 void RPGolMain::SetupFirst() {
     RPGolFieldManager::GetInstance()->SetupFirst();
 }
 
-void RPGolMain::SetupShot(int player) {
+/**
+ * @brief Prepares the managers for the next shot
+ *
+ * @param retry Whether the last shot does not count. Every caller passes FALSE
+ */
+void RPGolMain::SetupShot(BOOL retry) {
+    // These two training games change the tee and the pin between the shots
     if (RPGolConfig::GetInstance()->IsNearpin() ||
         RPGolConfig::GetInstance()->IsOnepat()) {
         RPGolFieldManager::GetInstance()->SetupPin();
     }
 
-    RPGolPlayerManager::GetInstance()->SetupShot(player);
+    RPGolPlayerManager::GetInstance()->SetupShot(retry);
     RPGolBallManager::GetInstance()->SetupShot();
-    RPGolCameraManager::GetInstance()->SetupShot(player);
-    RPGolFieldManager::GetInstance()->SetupShot(player);
+    RPGolCameraManager::GetInstance()->SetupShot(retry);
+    RPGolFieldManager::GetInstance()->SetupShot(retry);
     RPGolClubManager::GetInstance()->SetupShot();
 }
 
 /**
- * @brief Moves the listener to a camera
+ * @brief Moves the listener of the 3D sounds to a camera
+ *
+ * @param view Number of the listener
+ * @param rMtx View matrix of the camera
  */
 static inline void SetListener(s32 view, const nw4r::math::MTX34& rMtx) {
     RPSndAudioMgr* pAudioMgr = RPSndAudioMgr::GetInstance();
     pAudioMgr->updateListenerMatrix(view, rMtx);
 }
 
+/**
+ * @brief Updates the game by one frame
+ */
 void RPGolMain::Calc() {
     RPGolLayoutManager::GetInstance()->Calc();
     RPGolString::GetInstance()->Clear();
@@ -188,6 +219,7 @@ void RPGolMain::Calc() {
         RPGolSequenceManager::GetInstance()->Calc();
         RPGolCameraManager::GetInstance()->PreCalc();
 
+        // A ball step is a quarter of a frame, see RPGolGlobal::STEP_TIME
         for (int i = 0; i < 4; i++) {
             RPGolBallManager::GetInstance()->SubCalc(i == 3);
         }
@@ -206,12 +238,16 @@ void RPGolMain::Calc() {
         RPGolSequenceManager::GetInstance()->Calc();
     }
 
+    // The models are added to the draw lists in every frame
     RPGolFieldManager::GetInstance()->CalcModel();
     RPGolBallManager::GetInstance()->CalcModel();
     RPGolPlayerManager::GetInstance()->CalcModel();
     RPGolDrawManager::GetInstance()->Calc();
 }
 
+/**
+ * @brief Destroys the managers and stops the rumble
+ */
 void RPGolMain::Exit() {
     RPGolGlobal::DestroyInstance();
     RPGolConfig::DestroyInstance();
@@ -232,6 +268,9 @@ void RPGolMain::Exit() {
     }
 }
 
+/**
+ * @brief Draws the layouts, and what the draw manager adds to the current view
+ */
 void RPGolMain::UserDraw() {
     RPGolLayoutManager::GetInstance()->UserDraw(
         RPGrpRenderer::GetCurrentViewID(), RPGrpRenderer::GetDrawPass());
@@ -247,9 +286,10 @@ void RPGolMain::DisablePause() {
 }
 
 /**
- * @brief Gives the effect archive to the scene
- * @details This comes last in the file: its strings are the first of the pool.
+ * @brief Gives the effects of golf to the scene
  */
+// MATCH: This comes last in the file, because its strings are the first of the
+// pool.
 static void LoadEffectResource() {
     void* pEffect = RPGolResourceManager::hasFile(
         "sports_golf.breff", RPGolResourceManager::EArchive_GameCommon);

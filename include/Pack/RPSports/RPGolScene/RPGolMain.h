@@ -17,6 +17,8 @@ class RPSysMessage;
 
 /**
  * @brief Creates, updates and destroys every golf manager
+ * @details RPGolScene owns the only instance and passes its events on to it.
+ * The game itself runs in the managers. RPGolSequenceManager directs them.
  */
 class RPGolMain : public RPGolDebugObject {
 public:
@@ -26,26 +28,12 @@ public:
         return spInstance;
     }
 
-    /**
-     * @brief Creates the managers
-     */
     void Configure();
     void LoadResource();
     void Reset();
-    /**
-     * @brief Sets up the first turn, once every manager is reset
-     */
     void SetupFirst();
-    /**
-     * @brief Prepares every manager for the next shot
-     *
-     * @param retry Whether the last shot does not count
-     */
     void SetupShot(BOOL retry);
     void Calc();
-    /**
-     * @brief Destroys the managers and stops the rumble
-     */
     void Exit();
     void UserDraw();
 
@@ -55,13 +43,19 @@ public:
     bool IsStop() const {
         return mIsStop;
     }
+    /**
+     * @brief Stops the players, the ball, the cameras and the course
+     * @details The layouts, the sequence and the models still get their updates.
+     */
     void SetStop(bool stop) {
         mIsStop = stop;
     }
-    void SetHideGauge(bool enable) {
-        mIsHideGauge = enable;
+    /**
+     * @brief Hides the power gauge for the results
+     */
+    void SetHideGauge(bool hide) {
+        mIsHideGauge = hide;
     }
-    // NOTE: Name is a guess.
     bool IsHideGauge() const {
         return mIsHideGauge;
     }
@@ -79,8 +73,8 @@ private:
     RPGolScene* mpScene;          // at 0x4
     RPSportsFxSetter* mpFxSetter; // at 0x8
     RPSysMessage* mpMessage;      // at 0xC
-    bool mIsStop;                 // at 0x10, stops the game but not the models
-    bool mIsHideGauge;                   // at 0x11, hides the gauge
+    bool mIsStop;                 // at 0x10, see SetStop
+    bool mIsHideGauge;            // at 0x11
 
     static RPGolMain* spInstance;
 };
