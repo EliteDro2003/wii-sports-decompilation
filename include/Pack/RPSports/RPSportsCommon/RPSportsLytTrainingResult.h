@@ -34,7 +34,7 @@ class RPSysMessage;
  * (only for a new medal), Wait. With one player, Select shows the "Try again"
  * and "Quit" buttons, and Decided keeps the screen until the scene changes.
  * With more players, Skip waits for the A button of the player. Decided
- * follows, or after the last player Out and End, which make room for the ranking.
+ * follows, or after the last player Out and End, to make room for the ranking.
  */
 class RPSportsLytTrainingResult : public RPUtlBaseSequence,
                                   public RPSportsLayoutCursorBase {
