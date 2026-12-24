@@ -76,7 +76,7 @@ public:
 };
 
 // The aim of the current player (scene offset 0xA0, 0x538 bytes; set up by
-// fn_80323228). The name is a guess.
+// RPBowCtrlInit). The name is a guess.
 class RPBowSoundManager : public IRPSysHostIOSocket {
 public:
     u8 _004[0x495];
@@ -254,7 +254,7 @@ void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pAnalyzer);
 void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
 void fn_80320E00(RPBowResourceManager* pMgr);
-void fn_80323228(RPBowSoundManager* pMgr);
+void RPBowCtrlInit(RPBowSoundManager* pMgr);
 void RPBowLaneResetBuffer();
 void fn_8032B3AC(RPBowGameScore* pScore);
 void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
@@ -286,7 +286,7 @@ void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
-void fn_8034D094();
+void RPBowIdleAnmInit();
 void fn_8034F710(RPBowLayoutManager* pMgr, u32 scene, int pass);
 void fn_8034F984(RPBowLayoutManager* pMgr);
 void fn_8034FA68(RPBowLayoutManager* pMgr);
@@ -425,7 +425,7 @@ void RPBowScene::OnConfigure() {
     fn_8033082C();
 
     mpSoundManager = new RPBowSoundManager();
-    fn_80323228(mpSoundManager);
+    RPBowCtrlInit(mpSoundManager);
 
     mpGameScore = new RPBowGameScore();
     mpStageScore = new RPBowStageScore();
@@ -578,7 +578,7 @@ void RPBowScene::OnLoadResource() {
                       mpCamera->projection, mpObjManager->entities.laneData,
                       mpLaneNagitaoshi);
 
-    fn_8034D094();
+    RPBowIdleAnmInit();
 
     void* pMessage =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");
