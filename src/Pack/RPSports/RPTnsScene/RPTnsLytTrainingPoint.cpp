@@ -4,6 +4,9 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
+//! Message group with the unit of the points
+static const u32 MESSAGE_GROUP = 0x533E;
+
 RPTnsLytTrainingPoint::~RPTnsLytTrainingPoint() {}
 
 RPTnsLytTrainingPoint::RPTnsLytTrainingPoint() : mFlags(0) {}
@@ -41,10 +44,10 @@ void RPTnsLytTrainingPoint::OnLoadResource() {
     } while (--i >= 0);
 
     RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
-    mpTexts[EText_Singular0]->setMessage(pMessage, 0x533E, 0);
-    mpTexts[EText_Singular1]->setMessage(pMessage, 0x533E, 0);
-    mpTexts[EText_Plural0]->setMessage(pMessage, 0x533E, 1);
-    mpTexts[EText_Plural1]->setMessage(pMessage, 0x533E, 1);
+    mpTexts[EText_Singular]->setMessage(pMessage, MESSAGE_GROUP, 0);
+    mpTexts[EText_SingularShadow]->setMessage(pMessage, MESSAGE_GROUP, 0);
+    mpTexts[EText_Plural]->setMessage(pMessage, MESSAGE_GROUP, 1);
+    mpTexts[EText_PluralShadow]->setMessage(pMessage, MESSAGE_GROUP, 1);
 }
 
 /**
@@ -89,35 +92,47 @@ void RPTnsLytTrainingPoint::OnUpdate() {
 
     RPSysStringUtility::GetStringHalfSizeNumber(mPoint, mPointStr,
                                                 POINT_STR_MAX, false);
-    mpTexts[EText_Number0]->setText(mPointStr);
-    mpTexts[EText_Number1]->setText(mPointStr);
+    mpTexts[EText_Number]->setText(mPointStr);
+    mpTexts[EText_NumberShadow]->setText(mPointStr);
 
     BOOL isSingular = RPSysStringUtility::IsSingular(mPoint);
-    mpTexts[EText_Singular0]->SetVisible(isSingular);
-    mpTexts[EText_Singular1]->SetVisible(isSingular);
-    mpTexts[EText_Plural0]->SetVisible(!isSingular);
-    mpTexts[EText_Plural1]->SetVisible(!isSingular);
+    mpTexts[EText_Singular]->SetVisible(isSingular);
+    mpTexts[EText_SingularShadow]->SetVisible(isSingular);
+    mpTexts[EText_Plural]->SetVisible(!isSingular);
+    mpTexts[EText_PluralShadow]->SetVisible(!isSingular);
 
     mpLayout->calc();
 }
 
+/**
+ * @brief Draws the layout, unless it is fully hidden
+ */
 void RPTnsLytTrainingPoint::OnDraw() {
     if (!IsClosed()) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Makes the next update start the in animation
+ */
 void RPTnsLytTrainingPoint::Show() {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Makes the next update start the out animation
+ */
 void RPTnsLytTrainingPoint::Hide() {
     mFlags &= ~EFlag_Show;
 }
 
+/**
+ * @brief Sets the number of points, and animates the counter if it changed
+ */
 void RPTnsLytTrainingPoint::SetPoint(s32 point) {
     if (mPoint != point) {
-        StartAnm(EAnm_In, EPane_Point);
+        StartAnm(EAnm_Change, EPane_Point);
     }
 
     mPoint = point;

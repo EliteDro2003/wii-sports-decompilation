@@ -25,6 +25,10 @@ class RPTnsSystemSound;
 
 /**
  * @brief Owner of every tennis manager
+ *
+ * @details RPTnsScene creates it and calls it. Without a pause, one frame is
+ * PreCalc, four times SubCalc, Calc and CalcView. In a pause it is only
+ * CalcView.
  */
 class RPTnsMain : public RP_DEBUG_STUB_2 {
 public:
@@ -34,32 +38,14 @@ public:
         return spInstance;
     }
 
-    /**
-     * @brief Creates the managers
-     */
     void Configure();
-    /**
-     * @brief Loads the archives of the court
-     */
     void LoadArchive();
     void LoadResource();
     void Reset();
 
-    /**
-     * @brief Updates the scene once per frame, before the ball steps
-     */
     void PreCalc();
-    /**
-     * @brief Updates the scene for one ball step (four per frame)
-     */
     void SubCalc();
-    /**
-     * @brief Updates the scene once per frame, after the ball steps
-     */
     void Calc();
-    /**
-     * @brief Updates the models and the cameras (also while paused)
-     */
     void CalcView();
 
     void UserDraw();
@@ -108,10 +94,14 @@ private:
     virtual ~RPTnsMain(); // at 0x8
 
 public:
-    f32 unk4;      // at 0x4
-    int mStopTime; // at 0x8, frames left before the next step
-    int unkC;      // at 0xC, frames to put in mStopTime
-    BOOL mIsPause; // at 0x10
+    //! Time that passes in one ball step. The ball velocity is the distance per
+    //! unit of this time
+    f32 mStepTime; // at 0x4
+    int mStopTime; // at 0x8, frames that the court still stands still
+    //! Number of frames to stop the court from the next PreCalc on. The game
+    //! only ever writes 0, so the court never stops this way
+    int mNextStopTime; // at 0xC
+    BOOL mIsPause;     // at 0x10
 
 private:
     RPTnsDrawManager* mpDrawManager;         // at 0x14

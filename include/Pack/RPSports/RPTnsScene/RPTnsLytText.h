@@ -12,18 +12,22 @@
 // are guesses.
 
 /**
- * @brief Text captions of the Tennis match
+ * @brief Caption before a serve in a Tennis match, such as "Match Point"
+ *
+ * @details RPTnsLayoutManager owns it. RPTnsSequenceVs shows the caption after
+ * a point, and again after a fault. It closes by itself after a while, or as
+ * soon as the server tosses the ball.
  */
 class RPTnsLytText : public RPTnsLytBase {
 public:
     /**
-     * @brief Caption type (message index in group 0x5295)
+     * @brief Captions. The value is the index of the message in MESSAGE_GROUP
      */
     enum EText {
-        EText_0,
-        EText_1,
-        EText_2,
-        EText_3,
+        EText_Deuce,
+        EText_GamePoint,  //!< The server can win the game
+        EText_BreakPoint, //!< The other team can win the game
+        EText_MatchPoint,
     };
 
 public:
@@ -35,17 +39,8 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Shows a caption and plays its sound
-     */
     void Show(EText text);
-    /**
-     * @brief Starts hiding the caption
-     */
     void Hide();
-    /**
-     * @brief Tests whether the caption is fully hidden
-     */
     bool IsClosed();
 
 private:
@@ -58,8 +53,8 @@ private:
 
     enum EPane {
         EPane_Root,
-        EPane_TextOnly,
-        EPane_TextIcon,
+        EPane_TextOnly, //!< Text without icons
+        EPane_TextIcon, //!< Text above two player icons, never shown
 
         EPane_Max
     };
@@ -80,7 +75,8 @@ private:
 private:
     //! Number of text boxes (text and shadow)
     static const int TEXT_BOX_MAX = 2;
-    //! How long a caption stays open, in frames
+    //! Start value of the timer (frames). It runs after the in animation, and
+    //! the caption closes when it goes below 0
     static const int SHOW_FRAMES = 80;
 
     RPSysLayout* mpLayout;                  // at 0x8
@@ -88,7 +84,7 @@ private:
     nw4r::lyt::Pane* mpPanes[EPane_Max];    // at 0x14
     RPSysLytTextBox* mpTexts[TEXT_BOX_MAX]; // at 0x20
     u32 mFlags;                             // at 0x28
-    s32 mTimer;                             // at 0x2C
+    s32 mTimer; // at 0x2C, see SHOW_FRAMES
 };
 
 //! @}
