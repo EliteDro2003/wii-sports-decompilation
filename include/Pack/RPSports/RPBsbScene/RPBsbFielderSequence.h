@@ -15,7 +15,28 @@ class RPBsbFielder;
 // guesses.
 
 /**
- * @brief States of a fielder, and of a runner of the batting team
+ * @brief States of a player in the field, or of a runner of the batting team
+ * @details Each RPBsbFielder owns one and calls Calc in Move (as a fielder) or
+ * in MoveRunner (as a runner). The states decide where to run, and set the
+ * velocity, the directions of the body, the animation and the target of the
+ * glove. RPBsbFielder then moves the body and the glove.
+ *
+ * Fielder:
+ * - Wait: stands at his place between the pitches.
+ * - Ready: waits for the hit. The best two of the infield and of the outfield
+ *   then go to Chase.
+ * - Chase: runs to the ball. Leads to Jump, Dive, Catch or GiveUp, or to Return
+ *   when another fielder has the ball.
+ * - Catch, DiveCatch: closes the glove. The ball can fall out (an error), then
+ *   he goes back to Chase.
+ * - Hold: has the ball. Throw follows only for an out at first base.
+ * - Return, Arrive: runs home and turns to the home plate, then Wait.
+ *
+ * Catcher: CatcherWait and CatcherCatch for the pitches. He can also go to
+ * Chase after a hit.
+ *
+ * Runner: BaseRun to the next base, BaseStop when he has arrived, BaseWait
+ * until the next run.
  */
 class RPBsbFielderSequence : public RPUtlBaseSequence {
 public:
@@ -62,53 +83,58 @@ public:
     virtual void CalcCatcherCatch();  // at 0xA4
 
     bool IsWaiting() const;
-    /**
-     * @brief Gets ready for the pitch
-     */
     void StartReady();
-    /**
-     * @brief Puts the fielder on the home position
-     */
     void ResetToHome();
-    /**
-     * @brief Ends the play, the fielder walks home
-     */
     void ReturnHome();
     void StartBaseRun();
-    bool IsThrowing() const;
+    bool HasCaught() const;
     bool IsJumping() const;
     bool IsDiving() const;
-    /**
-     * @brief Tests whether the fielder missed the ball, first part
-     */
-    bool IsMissed() const;
-    /**
-     * @brief Tests whether the fielder missed the ball, second part
-     */
-    bool IsMissed2() const;
+    bool IsDropping() const;
+    bool IsDropping2() const;
     bool IsCatcherCatch() const;
     bool IsBaseRun() const;
     bool IsBaseStop() const;
     bool IsBaseWait() const;
 
-    /**
-     * @brief Sets the velocity that leads to the target position
-     */
     void CalcVel(f32 step);
-    /**
-     * @brief Runs to a position
-     *
-     * @param turn Whether to face the position
-     */
     void StartReturn(const RPUtlVec3& rPos, bool turn);
-    /**
-     * @brief Gets where the glove is
-     */
     RPUtlVec3 GetGlovePos();
-    /**
-     * @brief Gets the direction of the glove in a dive
-     */
     RPUtlVec3 GetDiveGloveDir();
+
+private:
+    /**
+     * @brief Steps of CalcCatch
+     */
+    enum ECatchStep {
+        ECatchStep_Reach,  //!< The glove goes to the ball
+        ECatchStep_Push,   //!< The ball pushes the glove
+        ECatchStep_Hold,   //!< Leads to mHoldState
+        ECatchStep_Drop,   //!< Error, the ball is still in the glove
+        ECatchStep_Recover //!< Error, leads to mChaseState
+    };
+
+    /**
+     * @brief Steps of CalcDiveCatch
+     */
+    enum EDiveCatchStep {
+        EDiveCatchStep_Reach,  //!< The glove goes to the ball
+        EDiveCatchStep_Hold,   //!< Leads to mHoldState
+        EDiveCatchStep_Drop,   //!< Error, the ball is still in the glove
+        EDiveCatchStep_Recover //!< Error, leads to mChaseState
+    };
+
+    /**
+     * @brief Steps of CalcThrow
+     */
+    enum EThrowStep {
+        EThrowStep_Start,
+        EThrowStep_Turn,  //!< Turns away from the base
+        EThrowStep_Take,  //!< Moves the ball out of the glove
+        EThrowStep_Swing, //!< Turns to the base and lets the ball go
+        EThrowStep_Fly,   //!< Then the ball disappears
+        EThrowStep_End
+    };
 
 private:
     RPUtlSequenceState<RPBsbFielderSequence> mWaitState;         // at 0x2C
@@ -129,9 +155,9 @@ private:
     RPUtlSequenceState<RPBsbFielderSequence> mCatcherWaitState;  // at 0x20C
     RPUtlSequenceState<RPBsbFielderSequence> mCatcherCatchState; // at 0x22C
     RPBsbFielder* mpFielder; // at 0x24C
-    int mStep;               // at 0x250
-    f32 mTimer;              // at 0x254
-    bool mIsGloveSet;        // at 0x258, the catcher reaches for the ball
+    int mStep;               // at 0x250, step inside the current state
+    f32 mTimer;              // at 0x254, frames in the state or in the step
+    bool mIsGloveSet; // at 0x258, the catcher's mitt follows this pitch
 };
 
 //! @}

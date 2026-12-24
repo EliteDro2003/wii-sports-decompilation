@@ -11,22 +11,37 @@
 #include <Pack/RPUtility/RPUtlMath.h>
 #include <float.h>
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. Times are in frames,
+// speeds in units per frame.
 
+/**
+ * @brief Values of RPBsbFielder::mPosition
+ */
 enum {
     POSITION_PITCHER = 1,
     POSITION_CATCHER = 2,
-    POSITION_FIRST = 3
+    POSITION_FIRST = 3 //!< First baseman
 };
 
-// Values of RPBsbFielder::mLookMode
+/**
+ * @brief Values of RPBsbFielder::mLookMode
+ */
 enum {
     LOOK_BALL = 0,
-    LOOK_POS = 20,
-    LOOK_BASE = 40
+    LOOK_CAMERA = 20,
+    LOOK_BASE = 40 //!< First base
 };
 
-// Factors for the speed in a chase. The first one is for the best fielder.
+// Sound IDs (rp_Bsb_sound.h)
+static const unsigned int SOUND_JUMP = 22; //!< SE_TR_FieldPlayerDiving
+static const unsigned int SOUND_DIVE = 23; //!< SE_TR_FieldPlayerKokeru
+
+//! Speed on the way home. An infielder uses it only when he ends a chase
+static const f32 RETURN_SPEED = 1.5f;
+
+// Factors for the speed in a chase. The first one is for the fielder with rank
+// 0 in his group, the second one for all others. The pitcher and the catcher
+// have no group, so they always use the second one.
 static f32 sPitcherSpeeds[2] = {0.6f, 0.5f};
 static f32 sInfielderSpeeds[2] = {0.6f, 0.4f};
 static f32 sOutfielderSpeeds[2] = {1.0f, 0.8f};
@@ -34,61 +49,90 @@ static f32 sOutfielderSpeeds[2] = {1.0f, 0.8f};
 // Distance from the shoulder to the glove
 static f32 sGloveDistFar = 5.0f;
 static f32 sGloveDistNear = 3.0f;
+//! Limit while the glove reaches for the ball
 static f32 sGloveDistCatch = 8.0f;
+//! Part of the way to a new distance per frame
 static f32 sGloveDistSpeed = 0.1f;
 
+//! A fielder this close to the line of a rolling ball runs to the ball
 static f32 sChaseNearDist = 4.0f;
+//! Part of the way to a new tilt of the body per frame
 static f32 sUpRatio = 0.1f;
+//! Time that a fielder needs to recover after he dropped the ball
 static f32 sMissTime = 60.0f;
+//! Part of the speed that a dive keeps per frame
 static f32 sDiveFriction = 0.98f;
-// The glove reaches a fast ball faster
+
+// How fast the glove reaches the ball: part of the way per frame. In a catch
+// without a dive it is sReachRate times the speed of the ball, within limits.
 static f32 sReachRate = 0.15f;
 static f32 sDiveReachSpeed = 0.5f;
 static f32 sReachSpeedMin = 0.25f;
 static f32 sReachSpeedMax = 0.5f;
+//! Part of the speed that a fielder with the ball keeps per frame
 static f32 sFriction = 0.95f;
 
+// Throw to first base (see EThrowStep). The values for an outfielder are not
+// used, because RPBsbJudge asks only infielders to throw.
+//! Before the throw the body turns toward this angle from the base (radians)
 static f32 sThrowAngle = -2.5f;
 static f32 sThrowAngleLeft = 1.5f;
+//! Part of the turn per frame, away from the base and back to it
 static f32 sThrowTurn = 0.1f;
 static f32 sThrowTurnLeft = 0.2f;
 static f32 sThrowTurnBack = 0.15f;
-static f32 sThrowTime0 = 8.0f;
-static f32 sThrowTime0Left = 20.0f;
-static f32 sThrowTime1 = 2.0f;
-static f32 sThrowTime2 = 12.0f;
-static f32 sThrowTime3Infield = 20.0f;
-static f32 sThrowTime3Outfield = 30.0f;
-static f32 sThrowTime4 = 20.0f;
+static f32 sThrowTurnTime = 8.0f;
+static f32 sThrowTurnTimeLeft = 20.0f;
+static f32 sThrowTakeTime = 2.0f;
+static f32 sThrowSwingTime = 12.0f;
+static f32 sThrowFlyTimeInfield = 20.0f;
+static f32 sThrowFlyTimeOutfield = 30.0f;
+static f32 sThrowLookDelay = 20.0f;
+//! Part of the way from the glove to mShoulderPos per frame, for the ball
 static f32 sThrowBallRatio = 0.2f;
 static f32 sThrowSpeedInfield = 8.0f;
 static f32 sThrowSpeedOutfield = 10.0f;
+//! Part of the throwing speed that goes up
 static f32 sThrowDirY = 0.2f;
 
+// Runner
 static f32 sBaseRunSpeed = 2.5f;
+//! Speed of a cheering runner before the home plate
 static f32 sHappySpeed = 1.5f;
 static f32 sBaseRunAnmRate = 1.5f;
+//! Part of the turn to a base per frame
 static f32 sBaseTurn = 0.3f;
 static f32 sBaseStopTime = 30.0f;
+//! Time from third base until the runner cheers
 static f32 sHappyTime = 52.0f;
+//! Time from third base until the run counts
 static f32 sBaseRunTime = 80.0f;
 
+// Catcher before and during a pitch
+//! Part of the way back to the home position per frame
 static f32 sCatcherHomeRatio = 0.1f;
+//! Part of the way to the side of the pitch per frame
 static f32 sCatcherSideRatio = 0.5f;
+//! The catcher stays in the middle for a pitch closer to it than this
 static f32 sCatcherSideMin = 3.0f;
+//! Distance from the home plate at which he reacts to the pitch
 static f32 sCatcherBallDist = 40.0f;
+//! How far he follows the pitch to the side
 static f32 sCatcherSideScale = 0.7f;
 
 static RPUtlVec3 sUp(0.0f, 1.0f, 0.0f);
 static RPUtlVec3 sZero(0.0f, 0.0f, 0.0f);
-// Where the glove meets the ball, from the feet
+// Where a chasing fielder wants the ball, from his feet. X points to the side
+// of the glove (GetGlovePos mirrors it), Z to the front.
 static RPUtlVec3 sGlovePosGround(3.0f, 0.0f, 2.0f);
 static RPUtlVec3 sGlovePosFly(3.0f, 0.0f, 0.0f);
-// Directions of the glove
+// Directions of the glove: X to the side of the glove, Y up, Z to the front
 static RPUtlVec3 sGloveDirCatcher(-1.0f, 0.2f, 1.0f);
 static RPUtlVec3 sGloveDirWait(0.8f, -1.0f, 0.7f);
 static RPUtlVec3 sGloveDirHigh(0.5f, 1.0f, 0.1f);
+//! Dive to the side of the glove
 static RPUtlVec3 sGloveDirDive0(0.3f, 1.0f, 0.1f);
+//! Dive to the other side
 static RPUtlVec3 sGloveDirDive1(-0.6f, 1.0f, 0.1f);
 static RPUtlVec3 sGloveDirThrow(0.1f, -0.1f, 1.0f);
 static RPUtlVec3 sUnused(0.0f, -3.0f, 0.0f);
@@ -113,22 +157,34 @@ static inline void Normalize(nw4r::math::VEC3* pVec) {
     }
 }
 
+/**
+ * @brief Moves the glove a part of the way to a distance from the shoulder
+ */
 static inline void MoveGloveDist(RPBsbFielder* pFielder, const f32& target,
                                  f32 step) {
     pFielder->mGloveDist +=
         sGloveDistSpeed * step * (target - pFielder->mGloveDist);
 }
 
+/**
+ * @brief Slows down a fielder with the ball
+ */
 static inline void ApplyFriction(RPBsbFielder* pFielder) {
     pFielder->unk164.x *= sFriction;
     pFielder->unk164.z *= sFriction;
 }
 
+/**
+ * @brief Slows down a fielder who slides on the ground
+ */
 static inline void ApplyDiveFriction(RPBsbFielder* pFielder) {
     pFielder->unk164.x *= sDiveFriction;
     pFielder->unk164.z *= sDiveFriction;
 }
 
+/**
+ * @brief Shows the smoke of a runner who reaches a base
+ */
 static inline void StartSmoke(RPBsbFielder* pFielder) {
     RPUtlVec3 pos = pFielder->GetPos();
     RPSysEffect effect("Bsb_base_smoke01", 0, 0);
@@ -137,6 +193,9 @@ static inline void StartSmoke(RPBsbFielder* pFielder) {
     effect.update();
 }
 
+/**
+ * @brief Constructor. Connects each state with its two functions.
+ */
 RPBsbFielderSequence::RPBsbFielderSequence() : mStep(0), mTimer(0.0f) {
     mWaitState.Set(this, &RPBsbFielderSequence::EnterWait,
         &RPBsbFielderSequence::CalcWait);
@@ -184,6 +243,9 @@ void RPBsbFielderSequence::Reset() {
     RPUtlBaseSequence::Reset();
 }
 
+/**
+ * @brief Tests whether the fielder is ready for the next pitch
+ */
 bool RPBsbFielderSequence::IsWaiting() const {
     if (IsCurrentState(&mWaitState) || IsCurrentState(&mReadyState) ||
         IsCurrentState(&mCatcherWaitState)) {
@@ -193,6 +255,9 @@ bool RPBsbFielderSequence::IsWaiting() const {
     return false;
 }
 
+/**
+ * @brief Gets the fielder ready for the pitch
+ */
 void RPBsbFielderSequence::StartReady() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -205,6 +270,9 @@ void RPBsbFielderSequence::StartReady() {
     pFielder->SetFaceNormal();
 }
 
+/**
+ * @brief Puts the fielder on his home position at once
+ */
 void RPBsbFielderSequence::ResetToHome() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -215,6 +283,11 @@ void RPBsbFielderSequence::ResetToHome() {
     SetNextState(&mWaitState);
 }
 
+/**
+ * @brief Ends the play and sends the fielder home
+ * @details A fielder who has not left his place stays there. The catcher does
+ * not run either while he waits for a pitch or has caught one.
+ */
 void RPBsbFielderSequence::ReturnHome() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -225,7 +298,7 @@ void RPBsbFielderSequence::ReturnHome() {
         if (pFielder->IsInfielder()) {
             pFielder->SetSpeed(1.0f, 1.0f);
         } else {
-            pFielder->SetSpeed(1.5f, 1.0f);
+            pFielder->SetSpeed(RETURN_SPEED, 1.0f);
         }
 
         StartReturn(pFielder->mHomePos, true);
@@ -235,11 +308,20 @@ void RPBsbFielderSequence::ReturnHome() {
     pFielder->SetTargetUp(sUp, sUpRatio);
 }
 
+/**
+ * @brief Makes a runner go to the next base
+ */
 void RPBsbFielderSequence::StartBaseRun() {
     SetNextState(&mBaseRunState);
 }
 
-bool RPBsbFielderSequence::IsThrowing() const {
+/**
+ * @brief Tests whether the fielder has caught the ball
+ * @details True in mHoldState and mThrowState: from a few frames after the
+ * glove has closed until he goes back to his place, also when he has thrown the
+ * ball. The catch of a pitch does not count.
+ */
+bool RPBsbFielderSequence::HasCaught() const {
     if (IsCurrentState(&mHoldState) || IsCurrentState(&mThrowState)) {
         return true;
     }
@@ -255,18 +337,28 @@ bool RPBsbFielderSequence::IsDiving() const {
     return IsCurrentState(&mDiveState);
 }
 
-bool RPBsbFielderSequence::IsMissed() const {
-    if ((IsCurrentState(&mCatchState) && mStep == 3) ||
-        (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
+/**
+ * @brief Tests whether the ball is falling out of the glove (an error)
+ * @details Only for the few frames between the catch and the moment when the
+ * ball bounces away.
+ */
+bool RPBsbFielderSequence::IsDropping() const {
+    if ((IsCurrentState(&mCatchState) && mStep == ECatchStep_Drop) ||
+        (IsCurrentState(&mDiveCatchState) &&
+         mStep == EDiveCatchStep_Drop)) {
         return true;
     }
 
     return false;
 }
 
-bool RPBsbFielderSequence::IsMissed2() const {
-    if ((IsCurrentState(&mCatchState) && mStep == 3) ||
-        (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
+/**
+ * @brief Same as IsDropping
+ */
+bool RPBsbFielderSequence::IsDropping2() const {
+    if ((IsCurrentState(&mCatchState) && mStep == ECatchStep_Drop) ||
+        (IsCurrentState(&mDiveCatchState) &&
+         mStep == EDiveCatchStep_Drop)) {
         return true;
     }
 
@@ -289,10 +381,16 @@ bool RPBsbFielderSequence::IsBaseWait() const {
     return IsCurrentState(&mBaseWaitState);
 }
 
+/**
+ * @brief Leaves the initial state for mWaitState
+ */
 void RPBsbFielderSequence::CalcInit() {
     SetNextState(&mWaitState);
 }
 
+/**
+ * @brief Stands at the home position and faces the home plate
+ */
 void RPBsbFielderSequence::EnterWait() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -320,8 +418,14 @@ void RPBsbFielderSequence::EnterWait() {
     pFielder->mGloveDistMax = sGloveDistFar;
 }
 
+/**
+ * @brief Does nothing until StartReady or StartReturn
+ */
 void RPBsbFielderSequence::CalcWait() {}
 
+/**
+ * @brief Starts to run to the target position
+ */
 void RPBsbFielderSequence::EnterReturn() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -335,6 +439,9 @@ void RPBsbFielderSequence::EnterReturn() {
     }
 }
 
+/**
+ * @brief Runs to the target position
+ */
 void RPBsbFielderSequence::CalcReturn() {
     RPBsbFielder* pFielder = mpFielder;
     f32 step = pFielder->mTimeStep;
@@ -356,6 +463,7 @@ void RPBsbFielderSequence::CalcReturn() {
         if (len > max) {
             vel = diff * max;
         } else {
+            // The last step ends exactly at the target
             vel = diff * len;
             pFielder->StopRunEffect();
             SetNextState(&mArriveState);
@@ -365,6 +473,11 @@ void RPBsbFielderSequence::CalcReturn() {
     pFielder->unk164 = vel;
 }
 
+/**
+ * @brief Stops the fielder
+ * @details CalcReturn has already reached the target, so the way that is left
+ * is about 0.
+ */
 void RPBsbFielderSequence::EnterArrive() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -373,6 +486,9 @@ void RPBsbFielderSequence::EnterArrive() {
     pFielder->unk164 = pFielder->unk188 - pos;
 }
 
+/**
+ * @brief Turns to the home plate for 30 frames, then waits
+ */
 void RPBsbFielderSequence::CalcArrive() {
     static f32 sTurn = 0.2f;
 
@@ -393,6 +509,9 @@ void RPBsbFielderSequence::CalcArrive() {
     }
 }
 
+/**
+ * @brief Waits for the hit
+ */
 void RPBsbFielderSequence::EnterReady() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -402,8 +521,16 @@ void RPBsbFielderSequence::EnterReady() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Decides whether the fielder goes after a batted ball
+ * @details He looks at the ball at once and starts to run a little later. Only
+ * the two best fielders of the infield (bases and shortstop) and of the
+ * outfield run. Their rank depends on the angle to the ball, seen from the home
+ * plate. The pitcher runs when he is one of the two nearest of all fielders.
+ */
 void RPBsbFielderSequence::CalcReady() {
-    // Frames until the fielder notices the ball
+    // Frames from the hit to the start of the chase. The one for the catcher is
+    // not used: he waits in mCatcherWaitState.
     static f32 sTimeInfielder = 24.0f;
     static f32 sTimeOutfielder = 40.0f;
     static f32 sTimePitcher = 10.0f;
@@ -477,6 +604,9 @@ void RPBsbFielderSequence::CalcReady() {
     }
 }
 
+/**
+ * @brief Starts to run after the ball
+ */
 void RPBsbFielderSequence::EnterChase() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -492,6 +622,13 @@ void RPBsbFielderSequence::EnterChase() {
     pFielder->StartGloveFollow(false);
 }
 
+/**
+ * @brief Runs to the ball and picks the way to catch it
+ * @details The target depends on where the ball is and where it will be in 60
+ * frames (RPBsbFielderManager::GetPredictedPos). While the ball comes toward
+ * him, the fielder goes to its path or to the place where it lands. When it has
+ * passed, he follows it.
+ */
 void RPBsbFielderSequence::CalcChase() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
@@ -520,7 +657,9 @@ void RPBsbFielderSequence::CalcChase() {
 
     RPUtlVec3 target;
 
-    // Where the glove meets the way of the ball
+    // The ball moves along "way". crossPos is the point of its path that is the
+    // nearest one to the glove. A dot below 0 means that the ball is nearer to
+    // the home plate than the glove, now or in 60 frames.
     RPUtlVec3 predictedPos = pManager->GetPredictedPos();
     predictedPos.y = 0.0f;
     RPUtlVec3 way = predictedPos - pFielder->mHomePlatePos;
@@ -535,12 +674,14 @@ void RPBsbFielderSequence::CalcChase() {
 
     bool isGiveUp = false;
 
+    // Choose where to run
     if (pFielder->mPosition == POSITION_CATCHER) {
         target = ballPos;
     } else if (isInfielder) {
         if (pFielder->mIsBallPassed) {
             mTimer += step;
 
+            // Too far from the home plate for an infielder
             if (pFielder->mPosition == POSITION_PITCHER) {
                 if (ballDist > 180.0f) {
                     isGiveUp = true;
@@ -551,6 +692,7 @@ void RPBsbFielderSequence::CalcChase() {
 
             target = ballPos;
         } else if (predictedDot < 0.0f) {
+            // The ball will not get here in time, so go to meet it
             if (isLanded) {
                 if (acrossDist < sChaseNearDist) {
                     target = ballPos;
@@ -561,6 +703,7 @@ void RPBsbFielderSequence::CalcChase() {
                 target = landingPos;
             }
         } else if (ballDot < 0.0f) {
+            // The ball will come past, so go to its path
             target = crossPos;
         } else {
             target = ballPos;
@@ -583,6 +726,7 @@ void RPBsbFielderSequence::CalcChase() {
 
     pFielder->unk188 = target;
 
+    // Set the speed
     int rank = pFielder->mGroupRank;
     if (rank < 0 || rank >= 2) {
         rank = 1;
@@ -599,6 +743,7 @@ void RPBsbFielderSequence::CalcChase() {
         pFielder->SetSpeed(speed * sOutfielderSpeeds[rank], 1.0f);
     }
 
+    // Pick the next state
     int position;
     bool isThrowing = pManager->IsAnyVF_0x50(&position);
     pFielder->mDiveSide = pFielder->GetDiveSide();
@@ -614,7 +759,7 @@ void RPBsbFielderSequence::CalcChase() {
         SetNextState(&mCatchState);
     } else if (isThrowing && pFielder->mPosition != position) {
         // Another fielder has the ball
-        pFielder->SetSpeed(1.5f, 1.0f);
+        pFielder->SetSpeed(RETURN_SPEED, 1.0f);
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
         StartReturn(pFielder->mHomePos, true);
     }
@@ -622,6 +767,9 @@ void RPBsbFielderSequence::CalcChase() {
     CalcVel(pFielder->mTimeStep);
 }
 
+/**
+ * @brief Jumps straight up
+ */
 void RPBsbFielderSequence::EnterJump() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -633,15 +781,19 @@ void RPBsbFielderSequence::EnterJump() {
     pFielder->unk164.y = speed;
     pFielder->unk164.z = 0.0f;
     pFielder->StartWaitAnm();
-    pFielder->mpSound3D->startSound(22U, 0);
+    pFielder->mpSound3D->startSound(SOUND_JUMP, 0);
 }
 
+/**
+ * @brief Catches the ball in the air, or lands and runs on
+ */
 void RPBsbFielderSequence::CalcJump() {
     RPBsbFielder* pFielder = mpFielder;
     pFielder->CheckBallPassed();
 
     switch (mStep) {
     case 0:
+        // The glove follows the ball until it has passed
         if (pFielder->mIsBallPassed) {
             pFielder->SetGloveTarget(sGloveDistNear, sGloveDirHigh, false);
             mStep++;
@@ -654,10 +806,14 @@ void RPBsbFielderSequence::CalcJump() {
     if (pFielder->CanCatch(true)) {
         SetNextState(&mCatchState);
     } else if (0.0f == pFielder->unk164.y) {
+        // RPBsbField clears the speed when the feet touch the ground
         SetNextState(&mChaseState);
     }
 }
 
+/**
+ * @brief Jumps to the side of mDiveSide and tilts the body to the ground
+ */
 void RPBsbFielderSequence::EnterDive() {
     static f32 sTilt = 0.35f;
     static f32 sSpeed = 1.0f;
@@ -683,21 +839,27 @@ void RPBsbFielderSequence::EnterDive() {
     pFielder->SetTargetUp(up, sUpRatio);
 
     pFielder->unk164 = side * sSpeed;
+    // The effects of the run appear at the body, not at the feet
     RPUtlVec3 front = RPUtlMath::GetColumn(pFielder->mMtx, 2);
     pFielder->unk1D0 = side * sOffsetSide + front * sOffsetFront;
     pFielder->unk1D0.y = sOffsetY;
-    pFielder->mpSound3D->startSound(23U, 0);
+    pFielder->mpSound3D->startSound(SOUND_DIVE, 0);
 }
 
+/**
+ * @brief Slides over the ground until the catch or until the time is over
+ */
 void RPBsbFielderSequence::CalcDive() {
     RPBsbFielder* pFielder = mpFielder;
 
+    // Time on the ground: 80 frames for a player, 70 to 90 for the CPU
     f32 time = 180.0f - 100.0f * pFielder->mpCtrl->GetFielderSpeed();
     f32 step = pFielder->mTimeStep;
     pFielder->CheckBallPassed();
 
     switch (mStep) {
     case 0:
+        // The glove follows the ball until it has passed
         if (pFielder->mIsBallPassed) {
             pFielder->SetGloveTarget(sGloveDistFar, GetDiveGloveDir(), false);
             mStep++;
@@ -720,7 +882,7 @@ void RPBsbFielderSequence::CalcDive() {
         pFielder->SetTargetUp(sUp, sUpRatio);
         pFielder->unk164.x = pFielder->unk164.y = pFielder->unk164.z = 0.0f;
         pFielder->unk1D0.x = pFielder->unk1D0.y = pFielder->unk1D0.z = 0.0f;
-        pFielder->SetSpeed(1.5f, 1.0f);
+        pFielder->SetSpeed(RETURN_SPEED, 1.0f);
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
         StartReturn(pFielder->mHomePos, true);
     } else if (mTimer > time) {
@@ -736,6 +898,9 @@ void RPBsbFielderSequence::EnterGiveUp() {
     pFielder->StopRunEffect();
 }
 
+/**
+ * @brief Runs on for a moment, slows down and goes home
+ */
 void RPBsbFielderSequence::CalcGiveUp() {
     static f32 sSlowTime = 30.0f;
     static f32 sEndTime = 60.0f;
@@ -746,7 +911,7 @@ void RPBsbFielderSequence::CalcGiveUp() {
 
     mTimer += step;
     if (mTimer > sEndTime) {
-        pFielder->SetSpeed(1.5f, 1.0f);
+        pFielder->SetSpeed(RETURN_SPEED, 1.0f);
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
         StartReturn(pFielder->mHomePos, true);
     } else if (mTimer > sSlowTime) {
@@ -759,6 +924,9 @@ void RPBsbFielderSequence::CalcGiveUp() {
     CalcVel(step);
 }
 
+/**
+ * @brief Starts to close the glove around the ball
+ */
 void RPBsbFielderSequence::EnterCatch() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -769,6 +937,10 @@ void RPBsbFielderSequence::EnterCatch() {
     pFielder->mGloveDistMax = sGloveDistCatch;
 }
 
+/**
+ * @brief Catches the ball, or drops it by chance
+ * @details See ECatchStep for the steps.
+ */
 void RPBsbFielderSequence::CalcCatch() {
     static f32 sPushTime = 3.0f;
     static f32 sHoldTime = 10.0f;
@@ -781,13 +953,15 @@ void RPBsbFielderSequence::CalcCatch() {
     f32 step = pFielder->mTimeStep;
     pPhysics = pBall->mpPhysics;
 
+    // The glove reaches a fast ball faster
     RPUtlVec3 vel = pPhysics->GetVel();
     f32 len = nw4r::math::VEC3Len(&vel);
     f32 speed = len * sReachRate;
     speed = Clamp(speed, sReachSpeedMin, sReachSpeedMax);
 
     switch (mStep) {
-    case 0:
+    // The glove reaches the ball
+    case ECatchStep_Reach:
         pFielder->mGloveBallRatio += speed * step;
         pFielder->mGloveBallRatio =
             Clamp(pFielder->mGloveBallRatio, 0.0f, 1.0f);
@@ -798,17 +972,19 @@ void RPBsbFielderSequence::CalcCatch() {
             pBall->SetHitEffect(false);
 
             if (pFielder->IsError(1.0f)) {
+                // The ball stays in the glove without an owner for a moment
                 pFielder->mIsBallCaught = true;
                 pFielder->unk164.x = pFielder->unk164.y = pFielder->unk164.z =
                     0.0f;
                 pFielder->StopRunEffect();
                 pFielder->StartShock();
                 pBall->mIsDropped = true;
-                mStep = 3;
+                mStep = ECatchStep_Drop;
                 mTimer = 0.0f;
             } else {
                 pPhysics->SetOwner(pFielder->mPlayerNo);
 
+                // The ball pushes the glove, but not down
                 pFielder->mGlovePushVel = pPhysics->GetVel();
                 pFielder->mGlovePushVel *= sPushScale;
                 if (pFielder->mGlovePushVel.y < 0.0f) {
@@ -822,7 +998,8 @@ void RPBsbFielderSequence::CalcCatch() {
         }
         break;
 
-    case 1:
+    // The ball pushes the glove
+    case ECatchStep_Push:
         MoveGloveDist(pFielder, sGloveDistFar, step);
         pFielder->mGlovePushVel *= sPushScale;
         pFielder->mGlovePush += pFielder->mGlovePushVel * step;
@@ -833,7 +1010,9 @@ void RPBsbFielderSequence::CalcCatch() {
         }
         break;
 
-    case 2:
+    // The fielder has the ball
+    case ECatchStep_Hold:
+        // No effect: mOffset is always 0
         pFielder->mOffset =
             RPBsbLerp(static_cast<const RPUtlVec3&>(pFielder->mOffset), sZero,
                       0.2f);
@@ -850,7 +1029,8 @@ void RPBsbFielderSequence::CalcCatch() {
         }
         break;
 
-    case 3:
+    // Error: the ball is still in the glove
+    case ECatchStep_Drop:
         pFielder->mIsBallCaught = true;
 
         if (pFielder->IsGloveLow()) {
@@ -866,7 +1046,8 @@ void RPBsbFielderSequence::CalcCatch() {
         }
         break;
 
-    case 4:
+    // Error: the ball bounces away, the fielder recovers
+    case ECatchStep_Recover:
         if (pFielder->IsGloveLow()) {
             MoveGloveDist(pFielder, sGloveDistNear, step);
         }
@@ -881,6 +1062,9 @@ void RPBsbFielderSequence::CalcCatch() {
     ApplyFriction(pFielder);
 }
 
+/**
+ * @brief Starts to close the glove around the ball in a dive
+ */
 void RPBsbFielderSequence::EnterDiveCatch() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -891,6 +1075,11 @@ void RPBsbFielderSequence::EnterDiveCatch() {
     pFielder->mGloveDistMax = sGloveDistCatch;
 }
 
+/**
+ * @brief Catches the ball in a dive, or drops it by chance
+ * @details An error is three times as likely as in CalcCatch. See
+ * EDiveCatchStep for the steps.
+ */
 void RPBsbFielderSequence::CalcDiveCatch() {
     static f32 sEffectTime = 50.0f;
     static f32 sHoldTime = 60.0f;
@@ -902,7 +1091,8 @@ void RPBsbFielderSequence::CalcDiveCatch() {
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
 
     switch (mStep) {
-    case 0:
+    // The glove reaches the ball
+    case EDiveCatchStep_Reach:
         pFielder->mGloveBallRatio += sDiveReachSpeed * step;
         pFielder->mGloveBallRatio =
             Clamp(pFielder->mGloveBallRatio, 0.0f, 1.0f);
@@ -918,7 +1108,7 @@ void RPBsbFielderSequence::CalcDiveCatch() {
                 pFielder->StopRunEffect();
                 pFielder->StartShock();
                 pBall->mIsDropped = true;
-                mStep = 2;
+                mStep = EDiveCatchStep_Drop;
                 mTimer = 0.0f;
             } else {
                 pPhysics->SetOwner(pFielder->mPlayerNo);
@@ -928,7 +1118,8 @@ void RPBsbFielderSequence::CalcDiveCatch() {
         }
         break;
 
-    case 1:
+    // The fielder lies on the ground with the ball, then gets up
+    case EDiveCatchStep_Hold:
         if (mTimer >= sEffectTime) {
             pFielder->StopRunEffect();
         }
@@ -941,7 +1132,8 @@ void RPBsbFielderSequence::CalcDiveCatch() {
         }
         break;
 
-    case 2:
+    // Error: the ball is still in the glove
+    case EDiveCatchStep_Drop:
         pFielder->mIsBallCaught = true;
 
         if (mTimer >= sDropTime) {
@@ -953,7 +1145,8 @@ void RPBsbFielderSequence::CalcDiveCatch() {
         }
         break;
 
-    case 3:
+    // Error: the ball bounces away, the fielder recovers
+    case EDiveCatchStep_Recover:
         if (mTimer >= sMissTime) {
             pFielder->SetTargetUp(sUp, sUpRatio);
             SetNextState(&mChaseState);
@@ -970,6 +1163,11 @@ void RPBsbFielderSequence::EnterHold() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Holds the ball after a catch
+ * @details Throws it when RPBsbJudge asks for a throw to first base (unk408).
+ * Otherwise the fielder stops, raises the glove and turns to the home plate.
+ */
 void RPBsbFielderSequence::CalcHold() {
     static f32 sTime = 30.0f;
     static f32 sPushScale = 0.8f;
@@ -991,6 +1189,7 @@ void RPBsbFielderSequence::CalcHold() {
                 MoveGloveDist(pFielder, sGloveDistFar, step);
             }
 
+            // Show the ball
             if (mTimer > sTime) {
                 pFielder->mLookMode = pFielder->mNextLookMode;
                 pFielder->SetGloveTarget(sGloveDistNear, sGloveDirHigh, false);
@@ -1004,11 +1203,11 @@ void RPBsbFielderSequence::CalcHold() {
         pFielder->mGlovePush *= sPushScale * step;
 
         RPUtlVec3 pos = pFielder->GetPos();
-            RPUtlVec3 dir = pFielder->mHomePlatePos - pos;
-            if (!IsZero(dir)) {
-                nw4r::math::VEC3Normalize(&dir, &dir);
-                pFielder->SetTargetFront(dir, sTurn);
-            }
+        RPUtlVec3 dir = pFielder->mHomePlatePos - pos;
+        if (!IsZero(dir)) {
+            nw4r::math::VEC3Normalize(&dir, &dir);
+            pFielder->SetTargetFront(dir, sTurn);
+        }
         break;
     }
     }
@@ -1022,6 +1221,11 @@ void RPBsbFielderSequence::EnterThrow() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Throws the ball to first base
+ * @details The batter is already out, this is only for show. Nobody catches the
+ * ball, it disappears on its way. See EThrowStep for the steps.
+ */
 void RPBsbFielderSequence::CalcThrow() {
     static f32 sPushScale = 0.8f;
 
@@ -1041,6 +1245,7 @@ void RPBsbFielderSequence::CalcThrow() {
     RPUtlVec3 ballPos = pPhysics->GetPos();
     f32 step = pFielder->mTimeStep;
 
+    // Direction to first base
     dir = basePos - pos;
     dir.y = 0.0f;
     if (IsZero(dir)) {
@@ -1055,7 +1260,8 @@ void RPBsbFielderSequence::CalcThrow() {
     MoveGloveDist(pFielder, sGloveDistNear, step);
 
     switch (mStep) {
-    case 0: {
+    // Turn away from the base
+    case EThrowStep_Start: {
         nw4r::math::MTX34 mtx;
         RPUtlMath::Identity(&mtx);
         RPUtlMath::RotAxisRad(
@@ -1068,9 +1274,11 @@ void RPBsbFielderSequence::CalcThrow() {
         break;
     }
 
-    case 1: {
-        f32 time = pFielder->mIsLeftHanded ? sThrowTime0Left : sThrowTime0;
+    case EThrowStep_Turn: {
+        f32 time =
+            pFielder->mIsLeftHanded ? sThrowTurnTimeLeft : sThrowTurnTime;
         if (mTimer > time) {
+            // From now on, the ball does not follow the glove
             pFielder->unk409 = true;
             pFielder->CalcShoulderPos();
             pFielder->PlayCatchSound();
@@ -1080,23 +1288,25 @@ void RPBsbFielderSequence::CalcThrow() {
         break;
     }
 
-    case 2:
+    // The ball goes from the glove to the other side of the body
+    case EThrowStep_Take:
         ballPos = RPBsbLerp(ballPos, pFielder->mShoulderPos, sThrowBallRatio);
         pPhysics->SetPos(ballPos);
 
-        if (mTimer > sThrowTime1) {
+        if (mTimer > sThrowTakeTime) {
             mTimer = 0.0f;
             mStep++;
         }
         break;
 
-    case 3:
+    // Turn to the base and let the ball go
+    case EThrowStep_Swing:
         pFielder->CalcShoulderPos();
         ballPos = RPBsbLerp(ballPos, pFielder->mShoulderPos, sThrowBallRatio);
         pPhysics->SetPos(ballPos);
         pFielder->SetTargetFront(dir, sThrowTurnBack);
 
-        if (mTimer > sThrowTime2) {
+        if (mTimer > sThrowSwingTime) {
             vel = dir;
             vel.y = sThrowDirY;
             pPhysics->mVel =
@@ -1109,11 +1319,12 @@ void RPBsbFielderSequence::CalcThrow() {
         }
         break;
 
-    case 4: {
+    // The ball flies, then disappears
+    case EThrowStep_Fly: {
         pFielder->SetTargetFront(dir, sThrowTurnBack);
 
-        f32 time = pFielder->IsInfielder() ? sThrowTime3Infield
-                                           : sThrowTime3Outfield;
+        f32 time = pFielder->IsInfielder() ? sThrowFlyTimeInfield
+                                           : sThrowFlyTimeOutfield;
         if (mTimer > time) {
             pBall->Hide(false);
             mTimer = 0.0f;
@@ -1122,14 +1333,16 @@ void RPBsbFielderSequence::CalcThrow() {
         break;
     }
 
-    case 5:
+    case EThrowStep_End:
         pFielder->SetTargetFront(dir, sThrowTurnBack);
 
-        if (mTimer > sThrowTime4) {
+        if (mTimer > sThrowLookDelay) {
+            // The pitcher and the catcher keep looking at the base when the
+            // camera is on the side of third base. The reason is unknown.
             if (!(pFielder->mCameraPos.x > pFielder->mCameraPos.z) ||
                 (pFielder->mPosition != POSITION_PITCHER &&
                  pFielder->mPosition != POSITION_CATCHER)) {
-                pFielder->mLookMode = LOOK_POS;
+                pFielder->mLookMode = LOOK_CAMERA;
             }
         }
         break;
@@ -1139,6 +1352,9 @@ void RPBsbFielderSequence::CalcThrow() {
     ApplyFriction(pFielder);
 }
 
+/**
+ * @brief Starts to run to the next base
+ */
 void RPBsbFielderSequence::EnterBaseRun() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1159,6 +1375,12 @@ void RPBsbFielderSequence::EnterBaseRun() {
     pFielder->SetFaceNormal();
 }
 
+/**
+ * @brief Runs to the next base, and on to more bases while mRunNum allows it
+ * @details From third base the runner goes over the home plate to a point
+ * behind it. On this way he cheers and the run counts. After it he goes to
+ * mWaitState and is no runner any more.
+ */
 void RPBsbFielderSequence::CalcBaseRun() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1167,6 +1389,7 @@ void RPBsbFielderSequence::CalcBaseRun() {
     f32 step = pFielder->mTimeStep;
     pFielder->unk3FF = false;
 
+    // The way from third base to the home plate
     switch (mStep) {
     case 0:
         if (pFielder->mBase == 3 && mTimer > sHappyTime) {
@@ -1176,12 +1399,14 @@ void RPBsbFielderSequence::CalcBaseRun() {
         }
         break;
     case 1:
+        // True for one frame, in which RPBsbJudge counts the run
         if (mTimer > sBaseRunTime) {
             pFielder->unk3FF = true;
             mStep++;
         }
         break;
     case 2:
+        // The home plate is at the origin
         if (homeDist < 2.0f) {
             StartSmoke(mpFielder);
             mStep++;
@@ -1191,6 +1416,7 @@ void RPBsbFielderSequence::CalcBaseRun() {
         break;
     }
 
+    // Move
     RPUtlVec3 vel;
     RPUtlVec3 diff = pFielder->unk188 - pos;
     diff.y = 0.0f;
@@ -1215,6 +1441,7 @@ void RPBsbFielderSequence::CalcBaseRun() {
     pFielder->unk164 = vel;
     mTimer += step;
 
+    // Go on to the next base, or stop
     if (isArrived) {
         pFielder->mRunNum--;
         pFielder->mBase++;
@@ -1232,6 +1459,9 @@ void RPBsbFielderSequence::CalcBaseRun() {
     }
 }
 
+/**
+ * @brief Stops the runner on a base
+ */
 void RPBsbFielderSequence::EnterBaseStop() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1241,6 +1471,9 @@ void RPBsbFielderSequence::EnterBaseStop() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Turns to the next base, then to the home plate
+ */
 void RPBsbFielderSequence::CalcBaseStop() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1248,7 +1481,7 @@ void RPBsbFielderSequence::CalcBaseStop() {
     RPUtlVec3 pos = pFielder->GetPos();
     f32 step = pFielder->mTimeStep;
 
-    // Looks at the next base first, then at the home base
+    // Half of the time for each direction
     switch (mStep) {
     case 0:
         dir = pFielder->GetBasePos(pFielder->mBase + 1) - pos;
@@ -1272,6 +1505,9 @@ void RPBsbFielderSequence::CalcBaseStop() {
     }
 }
 
+/**
+ * @brief Stands on a base until the next run
+ */
 void RPBsbFielderSequence::EnterBaseWait() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1283,6 +1519,9 @@ void RPBsbFielderSequence::EnterBaseWait() {
 
 void RPBsbFielderSequence::CalcBaseWait() {}
 
+/**
+ * @brief Gets the catcher ready for a pitch
+ */
 void RPBsbFielderSequence::EnterCatcherWait() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1297,6 +1536,12 @@ void RPBsbFielderSequence::EnterCatcherWait() {
     pFielder->SetGloveTarget(sGloveDistNear, sGloveDirCatcher, true);
 }
 
+/**
+ * @brief Follows the pitch to the side and reaches for it
+ * @details The pitch comes about along the line X = Z, so the side is the
+ * direction (1, 0, -1). After a hit the catcher runs only when he is the
+ * nearest fielder.
+ */
 void RPBsbFielderSequence::CalcCatcherWait() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
@@ -1319,6 +1564,7 @@ void RPBsbFielderSequence::CalcCatcherWait() {
     f32 ballDist = nw4r::math::VEC3Len(&ballPos);
 
     switch (mStep) {
+    // Before the pitch
     case 0:
         pos = RPBsbLerp(pos, pFielder->mHomePos, sCatcherHomeRatio);
         if (pFielder->unk3FE) {
@@ -1327,6 +1573,7 @@ void RPBsbFielderSequence::CalcCatcherWait() {
         }
         break;
 
+    // From the moment when the pitcher lets the ball go
     case 1:
         if (pPhysics->mIsFlying) {
             mTimer += step;
@@ -1360,6 +1607,9 @@ void RPBsbFielderSequence::CalcCatcherWait() {
     pFielder->SetPos(pos);
 }
 
+/**
+ * @brief Starts to close the mitt around the pitch
+ */
 void RPBsbFielderSequence::EnterCatcherCatch() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1369,6 +1619,10 @@ void RPBsbFielderSequence::EnterCatcherCatch() {
     pFielder->mGloveDistMax = sGloveDistCatch;
 }
 
+/**
+ * @brief Catches the pitch, holds it for a moment and hides it
+ * @details Unlike a fielder, the catcher never drops it.
+ */
 void RPBsbFielderSequence::CalcCatcherCatch() {
     static f32 sPushTime = 3.0f;
     static f32 sPushScale = 0.5f;
@@ -1386,6 +1640,7 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
     speed = Clamp(speed * sReachRate, 0.25f, 0.5f);
 
     switch (mStep) {
+    // The mitt reaches the ball
     case 0:
         pFielder->mGloveBallRatio += speed * step;
         pFielder->mGloveBallRatio =
@@ -1408,6 +1663,7 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
         }
         break;
 
+    // The ball pushes the mitt
     case 1:
         pFielder->mGlovePushVel *= sPushScale;
         pFielder->mGlovePush += pFielder->mGlovePushVel * step;
@@ -1418,6 +1674,7 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
         }
         break;
 
+    // The mitt goes back
     case 2:
         pFielder->mGlovePush *= sPullScale * step;
 
@@ -1431,6 +1688,13 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
     mTimer += step;
 }
 
+/**
+ * @brief Sets the velocity that brings the glove to the target position
+ * @details Used in a chase. The fielder faces the home plate all the time until
+ * the ball has passed him or was dropped.
+ *
+ * @param step Time in frames
+ */
 void RPBsbFielderSequence::CalcVel(f32 step) {
     static f32 sTurn = 0.05f;
 
@@ -1458,7 +1722,7 @@ void RPBsbFielderSequence::CalcVel(f32 step) {
         }
     }
 
-    // Stops when another fielder will catch the ball
+    // Stops when another fielder stands where the ball will land
     RPBsbFielderManager* pManager = pFielder->mpManager;
     RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
     f32 ratio = 0.1f;
@@ -1470,6 +1734,7 @@ void RPBsbFielderSequence::CalcVel(f32 step) {
         pFielder->unk164 = vel;
     }
 
+    // Turns to the way he runs
     if ((pFielder->mIsBallPassed && pPhysics->mIsLanded) || pBall->mIsDropped) {
         RPUtlVec3 pos = pFielder->GetPos();
         RPUtlVec3 dir = pFielder->unk188 - pos;
@@ -1480,6 +1745,12 @@ void RPBsbFielderSequence::CalcVel(f32 step) {
     }
 }
 
+/**
+ * @brief Runs to a position and waits there
+ *
+ * @param rPos Target position
+ * @param turn Whether to face the target
+ */
 void RPBsbFielderSequence::StartReturn(const RPUtlVec3& rPos, bool turn) {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1497,6 +1768,10 @@ void RPBsbFielderSequence::StartReturn(const RPUtlVec3& rPos, bool turn) {
     }
 }
 
+/**
+ * @brief Gets the place beside the fielder where he wants to have the ball
+ * @details For a rolling ball it is a little in front of him.
+ */
 RPUtlVec3 RPBsbFielderSequence::GetGlovePos() {
     RPBsbFielder* pFielder = mpFielder;
 
@@ -1516,6 +1791,11 @@ RPUtlVec3 RPBsbFielderSequence::GetGlovePos() {
     return pos;
 }
 
+/**
+ * @brief Gets the direction of the glove in a dive
+ * @details Side 1 is the left side. A right-handed player has the glove on the
+ * left hand, a left-handed one on the right hand.
+ */
 RPUtlVec3 RPBsbFielderSequence::GetDiveGloveDir() {
     RPBsbFielder* pFielder = mpFielder;
 

@@ -529,7 +529,7 @@ bool RPBsbFielder::IsInfielder() const {
 }
 
 bool RPBsbFielder::VF_0x50() {
-    return mpSequence->IsThrowing();
+    return mpSequence->HasCaught();
 }
 
 bool RPBsbFielder::VF_0x54() {
@@ -541,11 +541,11 @@ bool RPBsbFielder::VF_0x58() {
 }
 
 bool RPBsbFielder::VF_0x5C() {
-    return mpSequence->IsMissed();
+    return mpSequence->IsDropping();
 }
 
 bool RPBsbFielder::VF_0x60() {
-    return mpSequence->IsMissed2();
+    return mpSequence->IsDropping2();
 }
 
 bool RPBsbFielder::IsCatcherCatch() {
