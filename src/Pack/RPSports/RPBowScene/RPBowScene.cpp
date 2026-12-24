@@ -273,7 +273,8 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
                  RPBowStageScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
-void fn_8033AC68(RPBowLaneNagitaoshi* pLane, RPBowPinsetter* pPinSetter);
+void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
+                             RPBowPinsetter* pPinSetter);
 int fn_80340C34(RPBowObstacleMgr* pMgr);
 void fn_80341390(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
@@ -447,7 +448,8 @@ void RPBowScene::OnConfigure() {
         mpLaneManager->createLanes(mpObjManager);
     } else {
         mpLaneNagitaoshi = new RPBowLaneNagitaoshi();
-        fn_8033AC68(mpLaneNagitaoshi, mpObjManager->entities.setters[0]);
+        RPBowLaneNagitaoshiInit(mpLaneNagitaoshi,
+                                mpObjManager->entities.setters[0]);
 
         mpLaneChallenge = new RPBowLaneChallenge();
         RPBowLaneChallengeInit(mpLaneChallenge, mpObjManager->entities.setters[0]);
