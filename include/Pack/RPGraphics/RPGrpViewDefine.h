@@ -8,7 +8,7 @@
 namespace RPGrpViewDefine {
 
 /**
- * @brief System renderer view IDs (< RPGrpRenderer::cViewID_Max)
+ * @brief IDs of the system views, the last ones below RPGrpRenderer::MAX_VIEW
  */
 enum EViewID {
     cViewID_System2D = 29,

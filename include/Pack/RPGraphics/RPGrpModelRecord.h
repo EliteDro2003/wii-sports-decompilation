@@ -135,7 +135,8 @@ RPGrpModelRecorder<T>::RPGrpModelRecorder(const u16 frames)
 /**
  * @brief Storage for recorded frames of a model with joints
  */
-class RPGrpModelJointRecorder : public RPGrpModelRecorder<RPGrpModelRecordFrame> {
+class RPGrpModelJointRecorder
+    : public RPGrpModelRecorder<RPGrpModelRecordFrame> {
 private:
     //! Number of joints
     u16 mJointNum; // at 0xC

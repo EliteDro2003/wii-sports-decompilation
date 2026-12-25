@@ -283,16 +283,16 @@ public:
         DECOMP_DONT_INLINE;
 
     /**
-     * @brief Starts playing all dynamic animations inwards
+     * @brief Moves the panes of all dynamic animations in
      *
-     * @param frame Starting frame (-1 to play from the ending frame)
+     * @param frame Frame to start from (negative to skip the movement)
      */
     void startDynAnmIn(s16 frame = -1);
 
     /**
-     * @brief Starts playing all dynamic animations outwards
+     * @brief Moves the panes of all dynamic animations out
      *
-     * @param frame Starting frame (-1 to play from the ending frame)
+     * @param frame Frame to start from (negative to skip the movement)
      */
     void startDynAnmOut(s16 frame = -1);
 

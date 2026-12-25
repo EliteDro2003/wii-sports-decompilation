@@ -28,7 +28,8 @@ bool RPSysParticleManager::Initialize(nw4r::ef::Emitter* pParent,
 }
 
 /**
- * @brief Updates the particles' state and applies any modifiers
+ * @brief Updates the particles, and applies the modifiers to those that had
+ * their first update
  */
 void RPSysParticleManager::Calc() {
     nw4r::ef::ParticleManager::Calc();
@@ -74,7 +75,9 @@ void RPSysParticleManager::Calc() {
 }
 
 /**
- * @brief Sets the life of all active particles
+ * @brief Sets the life of new particles
+ *
+ * Each particle gets it once, in its first update. Older ones do not change.
  *
  * @param life New life
  */
@@ -89,7 +92,9 @@ static inline void SetVec2(nw4r::math::VEC2* pVec, f32 x, f32 y) {
 }
 
 /**
- * @brief Sets the size of all active particles
+ * @brief Sets the size of new particles
+ *
+ * Each particle gets it once, in its first update. Older ones do not change.
  *
  * @param rSize New size
  */
@@ -99,7 +104,9 @@ void RPSysParticleManager::SetParticleSize(nw4r::math::VEC2& rSize) {
 }
 
 /**
- * @brief Sets the rotation of all active particles
+ * @brief Sets the rotation of new particles
+ *
+ * Each particle gets it once, in its first update. Older ones do not change.
  *
  * @param rRotate New rotation
  */

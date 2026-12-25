@@ -422,7 +422,8 @@ void RPSysStringUtility::ChangePointHalfFull(wchar_t* pStr) {
         }
 
         case L',': {
-            // @bug Should be a full-width character
+            // @bug This should be a full-width comma. It stays half-width. The
+            // game does not reach this: it never asks for cFillType_FullWidth.
 #if defined(BUG_FIX)
             pStr[i] = L'，'; /* full-width comma */
 #else

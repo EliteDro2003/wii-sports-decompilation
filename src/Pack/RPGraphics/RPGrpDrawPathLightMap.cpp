@@ -10,7 +10,8 @@
 RPGrpDrawPathLightMap::RPGrpDrawPathLightMap(EGG::ScnRenderer* pRenderer)
     : RPGrpDrawPath(pRenderer) {
 
-    mpLightTextureManager = pRenderer->getLightManager()->GetLightTextureManager();
+    mpLightTextureManager =
+        pRenderer->getLightManager()->GetLightTextureManager();
 }
 
 /**

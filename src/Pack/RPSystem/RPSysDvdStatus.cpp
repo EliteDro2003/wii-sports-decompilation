@@ -248,7 +248,9 @@ void RPSysDvdStatus::draw() {
 
         std::strcpy(mpErrorMessage, pLanguage[0]);
 
-        // @bug Same comparison twice
+        // @bug The two sides are the same. Maybe one of them was meant for
+        // another status (guess). It changes nothing: the messages for the
+        // other errors have an empty second part.
         if (mErrorStatus == EErrorStatus_NoOrWrongDisk ||
             mErrorStatus == EErrorStatus_NoOrWrongDisk) {
 

@@ -49,7 +49,8 @@ const RPSysSceneCreator::ESceneID RPSysResourceManager::CACHED_SCENES[] = {
  * @brief Static directory names for each pack
  */
 // clang-format off
-const char* RPSysResourceManager::STATIC_DIR_NAMES[RPSysSceneCreator::EPackID_Max] = {
+const char* RPSysResourceManager::STATIC_DIR_NAMES
+    [RPSysSceneCreator::EPackID_Max] = {
     "SportsStatic/", // EPackID_SportsPack
     "PartyStatic/",  // EPackID_PartyPack
     "HealthStatic/", // EPackID_HealthPack

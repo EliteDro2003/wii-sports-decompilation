@@ -17,7 +17,10 @@ RPSysFile::RPSysFile(const char* pPath, s32 size, const void* pData)
     RP_ASSERT(pPath != NULL);
     RP_ASSERT(pData != NULL);
 
-    // @bug Unsafe string operations
+    // @bug The length is not checked. A path of 128 characters or more would
+    // run into mSize, which is already set. The game does not reach this: its
+    // paths are much shorter, and the resource manager builds them in a buffer
+    // of the same size.
 #if defined(BUG_FIX)
     std::strncpy(mPath, pPath, cPathMax - 1);
     mPath[cPathMax - 1] = '\0';

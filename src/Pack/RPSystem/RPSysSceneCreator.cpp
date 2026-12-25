@@ -264,7 +264,9 @@ const char* RPSysSceneCreator::getResDirName(s32 id) {
 
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked. It is -1 for a scene that is not in the
+    // table, and the entry before the table would be read. The game does not
+    // reach this: all scenes of the pack are in the table.
 #if defined(BUG_FIX)
     if (index < 0) {
         return RP_COMMON_DIR;
@@ -355,7 +357,7 @@ s32 RPSysSceneCreator::getSceneID(ESportID sport) {
 RPSysSceneCreator::EPackID RPSysSceneCreator::getPackID(s32 id) {
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked, see getResDirName
 #if defined(BUG_FIX)
     if (index < 0) {
         return EPackID_AllPack;
@@ -373,7 +375,7 @@ RPSysSceneCreator::EPackID RPSysSceneCreator::getPackID(s32 id) {
 RPSysSceneCreator::ECreateType RPSysSceneCreator::getCreateType(s32 id) {
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked, see getResDirName
 #if defined(BUG_FIX)
     if (index < 0) {
         return ECreateType_Standard;
@@ -391,7 +393,7 @@ RPSysSceneCreator::ECreateType RPSysSceneCreator::getCreateType(s32 id) {
 RPSysSceneCreator::ELoadType RPSysSceneCreator::getLoadType(s32 id) {
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked, see getResDirName
 #if defined(BUG_FIX)
     if (index < 0) {
         return ELoadType_Blank;
@@ -409,7 +411,7 @@ RPSysSceneCreator::ELoadType RPSysSceneCreator::getLoadType(s32 id) {
 RPSysSceneCreator::EExitType RPSysSceneCreator::getExitType(s32 id) {
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked, see getResDirName
 #if defined(BUG_FIX)
     if (index < 0) {
         return EExitType_Standard;
@@ -427,7 +429,7 @@ RPSysSceneCreator::EExitType RPSysSceneCreator::getExitType(s32 id) {
 RPSysSceneCreator::EAudioType RPSysSceneCreator::getAudioType(s32 id) {
     s32 index = getEntryIndex(static_cast<ESceneID>(id));
 
-// @bug Table index is not validated
+    // @bug The index is not checked, see getResDirName
 #if defined(BUG_FIX)
     if (index < 0) {
         return EAudioType_Scene;

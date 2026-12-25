@@ -489,7 +489,10 @@ void RPSysCursorDrawMgr::postUpdatePlayer() {
 
     s32 playerNum = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
 
-    // @bug Undefined behavior
+    // @bug Only the first playerNum entries are set below, but the index is a
+    // remote channel. When a player uses a remote with a higher number, its
+    // entry is not initialized. If it happens to be zero, the cursor of this
+    // player is not updated in this frame.
 #if defined(BUG_FIX)
     bool update[cPlayer_Max] = {};
 #else

@@ -53,14 +53,14 @@ private:
     //! Rotation of the camera, in degrees
     nw4r::math::VEC3 mRotation; // at 0xD8
 
-    //! Distance to the camera target
+    //! Distance to the camera target, as a negative number (along +Z)
     f32 mDistance; // at 0xE4
 
     //! Right vector (+X)
     nw4r::math::VEC3 mRight; // at 0xE8
     //! Up vector (+Y)
     nw4r::math::VEC3 mUp; // at 0xF4
-    //! Forward vector (+Z)
+    //! "Forward" vector (+Z). It points backwards: the camera looks along -Z.
     nw4r::math::VEC3 mForward; // at 0x100
 
     //! Camera behavior type
@@ -248,6 +248,7 @@ public:
     const nw4r::math::VEC3& GetRotation() const {
         return mRotation;
     }
+    //! Gets the vector that points from the view back to the camera
     const nw4r::math::VEC3& GetForward() const {
         return mForward;
     }
