@@ -107,8 +107,8 @@ void RPBoxObjManager::VF_0x30() {
 /**
  * @brief Resets the active objects, and gives the boxers their views, abilities
  * and opponents
- * @details EMode_6 passes the flags to the boxer without setting them, but the
- * game never uses this mode.
+ * @bug EMode_6 passes the flags to the boxer without setting them. The game
+ * never uses this mode.
  */
 void RPBoxObjManager::Reset() {
     RP_DEBUG_STUB_7::Reset();
