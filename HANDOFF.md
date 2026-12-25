@@ -353,7 +353,6 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 - `RPSportsLytVsPlayer::SetLevel` near-miss (6 instructions, registers).
 - Deferred by the owner: `RPBowLytCountNagitaoshi::Calc`, `RPBowField::Draw`, `RPBowBallModel::Draw`, `RPSportsLytBwgGlfScorecard::Calc`.
 - Retype needed: RPBowThrowLine::mIsVisible to bool (RPBowSequenceStandard has a cast for it).
-- include/Pack/RPSports/RPBowScene/bowling.h is included by no source file, so its edits are never compiled. Consider removing it.
 - Still one function short after the Bowling round: RPBowSequenceStandard fn_8032BA7C (7 lines), RPBowSequenceChallenge fn_80344650 (4 lines), RPBowCamera fn_8031A0E0 (110 lines).
 - RPBowKCol fn_803349E0: 150 lines, float registers only; about 300 variants tried.
 - RPUtlVec: LerpBasis 156 lines, SlerpMtx 18 lines, .sdata2 order differs.
