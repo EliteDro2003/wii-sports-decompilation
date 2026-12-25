@@ -37,7 +37,7 @@ US Revision 1, share of code size, from a local build on 24 December 2026.
 
 > [!NOTE]
 > This fork is developed with heavy help from AI coding agents.
-> A person directs the work and reviews every result before it is merged, and every merge must still rebuild the original executable byte for byte.
+> A person directs the work and reviews the results, but has not read every line. Every merge must still rebuild the original executable byte for byte.
 > See [AI-assisted work](#ai-assisted-work) below.
 
 > [!IMPORTANT]
@@ -53,7 +53,7 @@ It regularly merges their new work.
 Contributors to this fork:
 
 - [EliteDro2003](https://github.com/EliteDro2003), who directs the work and reviews the results
-- [Claude](https://github.com/claude), Anthropic's AI model, which wrote most of this fork's own changes as a coding agent. The specific agents used were Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2
+- [Claude](https://github.com/claude), Anthropic's AI model, which wrote most of this fork's own changes as a coding agent. The specific agents used were Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2, with some early and late commits by Opus 5.5 and Opus 5.6
 
 Thank you to everyone who has contributed to ogws:
 
@@ -68,6 +68,12 @@ Thank you to everyone who has contributed to ogws:
 - [plyd823](https://github.com/plyd823)
 - [akiramusic000](https://github.com/akiramusic000)
 - [ThePlayerRolo](https://github.com/ThePlayerRolo)
+
+Other public decompilations also helped with this fork's own changes:
+
+- [doldecomp/forecast](https://github.com/doldecomp/forecast) (Forecast Channel, CC0): source forms for `strtold`, `lyt_window` and the `ef_disc` and `ef_cylinder` emitters
+- [Nikman800/wiiplay](https://github.com/Nikman800/wiiplay) (Wii Play, CC0): source forms for `eggModelBoundingInfo` and `ef_animcurve`, and the notes on how the compiler works that made many of the last matches possible
+- [revvmp/pokemon-rumble-decomp](https://github.com/revvmp/pokemon-rumble-decomp) (Pokémon Rumble, MIT): read for the last curve functions in `ef_animcurve`; no code was copied
 
 This fork also merges work from [kiwi515/ogws](https://github.com/kiwi515/ogws) and follows Alex9303's [Bowling branch](https://github.com/Alex9303/ogws/tree/Bowling).
 For upstream's live progress, see [decomp.dev](https://decomp.dev/doldecomp/ogws), and join their [Discord](https://discord.gg/hKx3FJJgrV) to take part.
@@ -153,7 +159,7 @@ The Metrowerks CodeWarrior (MWCC) PowerPC compiler, [decomp-toolkit](https://git
 
 ## AI-assisted work
 
-Most of this fork's own changes were written by AI coding agents, working on tasks a person assigned and reviewed.
+Most of this fork's own changes were written by AI coding agents, working on tasks a person assigned. That person reviewed the results, but not every line.
 A function counts as matched only when the compiled code is identical to the original game.
 Each merge must still rebuild the original executable with the SHA-1 hash above.
 

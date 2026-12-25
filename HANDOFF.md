@@ -297,7 +297,7 @@ Added in round 6 (2026-12-24). The owner was away and told the session to decide
 
 Added in round 5 (2026-12-23, evening):
 
-- **The rule about other projects.** The brief for agents says "do not search the web for this game's source or for library sources" (`tools/workflow/brief.md`). Round 5 used this rule instead, in `.sync/round5.md` only: public matching-decompilation projects are allowed as a lead, leaked source and game files never. The owner has not confirmed this. The commits that use such a form name the project. If the old rule should hold, revert `88027612`, `16b11ace` and `d38f4c94`, the `eggModelBoundingInfo` commits `51998e60` and `d90bd785`, and the `ef_animcurve` commits `97fd47c5` and `fe4c4f21`. If the new rule holds, change the brief.
+- **The rule about other projects.** The brief for agents says "do not search the web for this game's source or for library sources" (`tools/workflow/brief.md`). Round 5 used this rule instead, in `.sync/round5.md` only: public matching-decompilation projects are allowed as a lead, leaked source and game files never. The owner corrected the earlier note here that this was not confirmed (2026-12-24). The README credits the projects. The brief still has the old wording.
 - `ef_disc` and `ef_cylinder`: the second random draw is written out with a local seed (`GetSeed`, the step, `Srand`, `SeedToFloat`), as in Forecast. No line does nothing, but the original wording is unknown.
 - `__strtold` now follows the MSL source form as Forecast has it. `SHRT_MIN` in `include/MSL/limits.h` was -32767 and is -32768 now. Check the other minimum values in that header.
 - `Window::DrawFrame`: the top-left corner is written out in the function instead of calling `GetLTTexCoord`, as in Forecast.
@@ -353,6 +353,10 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (credits before going public)**
+  - The README credits Forecast Channel, Wii Play and Pokémon Rumble for the forms and notes this fork used.
+  - The README no longer says that a person reviewed every result before each merge. The agents list also names Opus 5.5 and Opus 5.6, which are in the commit messages.
+  - Next: the owner makes the repository public.
 - **2026-12-24 (Dolphin test)**
   - The owner ran and played a build from this repository in Dolphin, and it worked. This is the first test in the game; older entries say that nothing was run. Which modes were played is not recorded.
   - The README says so now.
