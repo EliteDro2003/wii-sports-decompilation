@@ -17,35 +17,20 @@ class RPGrpModel;
 
 /**
  * @brief Model with a position, orientation and scale
+ * @details It wraps an RPGrpModel. The owner sets the place, then calls Calc
+ * and Entry in each frame. Tennis and the background of the title use it.
  */
 class RPUtlModel : public RP_DEBUG_STUB_2 {
 public:
-    /**
-     * @brief Sets the draw group used when Construct is given -1
-     */
     static void SetDefaultDrawGroup(s32 group);
 
     RPUtlModel();
     virtual ~RPUtlModel() {} // at 0x8
 
-    /**
-     * @brief Constructs the model
-     *
-     * @param handle Model resource handle
-     * @param pName Model name
-     * @param viewNo View number
-     * @param drawGroup Draw group (-1 for the default)
-     * @param drawScene Draw scene
-     * @param bufferOption Model buffer option
-     */
-    void Construct(u16 handle, const char* pName, s32 viewNo, s32 drawGroup,
+    void Construct(u16 handle, const char* pName, s32 viewNum, s32 drawGroup,
                    u8 drawScene, u32 bufferOption);
 
-    /**
-     * @brief Applies the transform and updates the model
-     */
     void Calc();
-
     void Entry();
 
     RPGrpModel* GetModel() const {
@@ -74,10 +59,10 @@ public:
     }
 
 public:
-    RPGrpModel* mpModel;           // at 0x4
-    nw4r::math::VEC3 mPos;         // at 0x8
-    RPUtlDir mDir;                 // at 0x14
-    nw4r::math::VEC3 mScale;       // at 0x38
+    RPGrpModel* mpModel;     // at 0x4
+    nw4r::math::VEC3 mPos;   // at 0x8
+    RPUtlDir mDir;           // at 0x14
+    nw4r::math::VEC3 mScale; // at 0x38
 
 protected:
     static s32 sDefaultDrawGroup;

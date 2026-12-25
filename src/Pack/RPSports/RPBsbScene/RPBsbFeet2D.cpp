@@ -25,17 +25,17 @@ RPBsbFeet2D::~RPBsbFeet2D() {}
 /**
  * @brief Has nothing to create
  */
-void RPBsbFeet2D::VF_0xC() {}
+void RPBsbFeet2D::OnConfigure() {}
 
 /**
  * @brief Has nothing to load
  */
-void RPBsbFeet2D::VF_0x10() {}
+void RPBsbFeet2D::OnLoadResource() {}
 
 /**
  * @brief Goes back to 0 and measures again
  */
-void RPBsbFeet2D::VF_0x14() {
+void RPBsbFeet2D::OnReset() {
     mStep = EStep_Measure;
     mAlpha = 0.0f;
     mFeet = 0;
@@ -45,7 +45,7 @@ void RPBsbFeet2D::VF_0x14() {
  * @brief Starts to measure from 0 and shows the number
  */
 void RPBsbFeet2D::Show() {
-    VF_0x14();
+    OnReset();
 
     if (!IsRegistered()) {
         mpLyt->ShowFeet();
@@ -80,7 +80,7 @@ void RPBsbFeet2D::Hide() {
 /**
  * @brief Measures the distance and gives it to the layout
  */
-BOOL RPBsbFeet2D::VF_0x18() {
+BOOL RPBsbFeet2D::OnCalculate() {
     RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
 
     switch (mStep) {
@@ -123,13 +123,13 @@ BOOL RPBsbFeet2D::VF_0x18() {
 /**
  * @brief Has nothing to draw, the layout does it
  */
-BOOL RPBsbFeet2D::VF_0x1C() {
+BOOL RPBsbFeet2D::OnUserDraw() {
     return FALSE;
 }
 
 /**
  * @brief Takes the object out of the list
  */
-void RPBsbFeet2D::VF_0x24() {
+void RPBsbFeet2D::OnExit() {
     Remove();
 }

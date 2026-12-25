@@ -262,8 +262,8 @@ enum EView {
 void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 extern "C" {
-void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
-                 f32 scale);
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+                   f32 scale);
 void RPBowObjManagerLoadResource(RPBowObjManager* pMgr);
 void RPBowObjManagerCreate(RPBowObjManager* pMgr, RPBowScene* pScene,
                            bool isNormal, int playerNum);
@@ -685,7 +685,7 @@ void RPBowScene::OnReset() {
             }
 
             // Event of the training
-            switch (RPSportsStaticMem::instance()->mUnkC) {
+            switch (RPSportsStaticMem::instance()->mGame) {
             case 0:
                 ChangeSequence(ESequence_Trial);
                 break;
@@ -985,109 +985,112 @@ void RPBowScene::OnUserDraw() {
                     (i == 1 && mpLaneNagitaoshi == NULL) ||
                     (i == 2 && mpLaneChallenge == NULL) ||
                     (i == 3 && mpLaneChallenge == NULL)) {
-                    fn_801C38B8(100.0f, y, "-----------", 0xFFFFFFFF, 0, 1.0f);
+                    RPUtlDrawText(100.0f, y, "-----------", 0xFFFFFFFF, 0,
+                                  1.0f);
                 } else {
-                    fn_801C38B8(100.0f, y, names[i], 0xFFFFFFFF, 0, 1.0f);
+                    RPUtlDrawText(100.0f, y, names[i], 0xFFFFFFFF, 0, 1.0f);
                 }
 
                 if (i == mMenuIndex) {
-                    fn_801C38B8(75.0f, y, "*", 0xFFFFFFFF, 0, 1.0f);
+                    RPUtlDrawText(75.0f, y, "*", 0xFFFFFFFF, 0, 1.0f);
                 }
 
                 // Value: right or left hand
                 if (i >= EMenu_Hand0 && i <= EMenu_Hand3) {
                     if (mIsRightHand[i - EMenu_Hand0]) {
-                        fn_801C38B8(300.0f, y, "右", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "右", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8(300.0f, y, "左", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "左", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 // From stage 1 in order, or one stage
                 if (i == EMenu_Stage) {
                     if (mStage == -1) {
-                        fn_801C38B8(300.0f, y, "１面から順に", 0xFFFFFFFF, 0,
-                                    1.0f);
+                        RPUtlDrawText(300.0f, y, "１面から順に", 0xFFFFFFFF, 0,
+                                      1.0f);
                     } else {
                         char text[32];
                         std::sprintf(text, "%d面", mStage + 1);
-                        fn_801C38B8(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 // Default, or one stage (to debug the end of the game)
                 if (i == EMenu_LastStage) {
                     if (mLastStage == -1) {
-                        fn_801C38B8(300.0f, y,
-                                    "デフォルト（クリアシーケンスのデバッグ用）",
-                                    0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(
+                            300.0f, y,
+                            "デフォルト（クリアシーケンスのデバッグ用）",
+                            0xFFFFFFFF, 0, 1.0f);
                     } else {
                         char text[32];
                         std::sprintf(text,
                                      "%d面（クリアシーケンスのデバッグ用）",
                                      mLastStage + 1);
-                        fn_801C38B8(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 // On or off
                 if (i == EMenu_DebugStop) {
                     if (mIsDebugStop) {
-                        fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_AllStrike) {
                     if (mIsAllStrike) {
-                        fn_801C38B8(300.0f, y, "絶対クリア／絶対ストライク",
-                                    0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "絶対クリア／絶対ストライク",
+                                      0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_CurveByPad) {
                     if (mIsCurveByPad) {
-                        fn_801C38B8(350.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(350.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8(350.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(350.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 // Number of players
                 if (i == EMenu_PlayerNum) {
                     if (mPlayerNum == 1) {
-                        fn_801C38B8(300.0f, y, "１人", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "１人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 2) {
-                        fn_801C38B8(300.0f, y, "２人", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "２人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 3) {
-                        fn_801C38B8(300.0f, y, "３人", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "３人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 4) {
-                        fn_801C38B8(300.0f, y, "４人", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "４人", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 // Training or fitness test
                 if (i == EMenu_Training) {
                     if (mIsTraining) {
-                        fn_801C38B8(300.0f, y, "トレーニング", 0xFFFFFFFF, 0,
-                                    1.0f);
+                        RPUtlDrawText(300.0f, y, "トレーニング", 0xFFFFFFFF, 0,
+                                      1.0f);
                     } else {
-                        fn_801C38B8(300.0f, y, "体力測定", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "体力測定", 0xFFFFFFFF, 0,
+                                      1.0f);
                     }
                 }
 
                 // On or off
                 if (i == EMenu_AllSplit) {
                     if (mIsAllSplit) {
-                        fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
+                        RPUtlDrawText(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 

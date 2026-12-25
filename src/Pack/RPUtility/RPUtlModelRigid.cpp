@@ -5,20 +5,22 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-
 inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
 inline RPSportsUtlModelRigidParam::RPSportsUtlModelRigidParam() {
     unk10 = FLT_EPSILON;
-    unk14 = FLT_EPSILON;
-    unk18 = 0.0f;
+    restSpeed = FLT_EPSILON;
+    drag = 0.0f;
     unk1C = 0.0f;
 }
 
 inline RPSportsUtlModelRigidVecPair::RPSportsUtlModelRigidVecPair()
-    : first(EGG::Vector3f::zero), second(EGG::Vector3f::zero) {}
+    : min(EGG::Vector3f::zero), max(EGG::Vector3f::zero) {}
 
 namespace {
+/**
+ * @brief Makes a rotation matrix from three axes
+ */
 inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3& rX,
                     const nw4r::math::VEC3& rY, const nw4r::math::VEC3& rZ) {
     pMtx->_00 = rX.x;
@@ -35,6 +37,9 @@ inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3& rX,
     pMtx->_23 = EGG::Vector3f::zero.z;
 }
 
+/**
+ * @brief Makes a matrix from single values: X, Y and Z axis, translation
+ */
 inline void SetMtx12(nw4r::math::MTX34* pMtx, f32 xx, f32 xy, f32 xz, f32 yx,
                      f32 yy, f32 yz, f32 zx, f32 zy, f32 zz, f32 tx, f32 ty,
                      f32 tz) {
@@ -52,6 +57,8 @@ inline void SetMtx12(nw4r::math::MTX34* pMtx, f32 xx, f32 xy, f32 xz, f32 yx,
     pMtx->_23 = tz;
 }
 
+// MATCH: These take the values in reverse, which changes the order in which
+// they load.
 inline void SetMtx12R(nw4r::math::MTX34* pMtx, f32 tz, f32 ty, f32 tx, f32 zz,
                       f32 zy, f32 zx, f32 yz, f32 yy, f32 yx, f32 xz, f32 xy,
                       f32 xx) {
@@ -70,10 +77,16 @@ inline void SetMtx9RT(nw4r::math::MTX34* pMtx, f32 zz, f32 zy, f32 zx, f32 yz,
     SetMtx12(pMtx, xx, xy, xz, yx, yy, yz, zx, zy, zz, rT.x, rT.y, rT.z);
 }
 
+/**
+ * @brief Whether a vector is about zero
+ */
 inline bool IsZeroSq(const EGG::Vector3f& rVec) {
     return rVec.squaredLength() <= FLT_EPSILON;
 }
 
+/**
+ * @brief Inverts a rotation matrix, the result has no translation
+ */
 inline void Transpose(nw4r::math::MTX34* pDst, const nw4r::math::MTX34* pSrc) {
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
@@ -84,36 +97,42 @@ inline void Transpose(nw4r::math::MTX34* pDst, const nw4r::math::MTX34* pSrc) {
     pDst->_13 = EGG::Vector3f::zero.y;
     pDst->_23 = EGG::Vector3f::zero.z;
 }
+
 inline EGG::Vector3f& AsVec(nw4r::math::VEC3& rVec) {
     return static_cast<EGG::Vector3f&>(rVec);
 }
 } // namespace
 
-// Sum of a box's corners (in RPUtility)
-extern "C" EGG::Vector3f fn_801C32B4(const RPSportsUtlModelRigidVecPair* pBox);
+//! Adds both ends of a range (RPUtlMathLib.cpp)
+extern "C" EGG::Vector3f
+RPUtlMathLibAddPair(const RPSportsUtlModelRigidVecPair* pBox);
 
-// Multiplies a vector by a matrix (in RPUtility)
-extern "C" EGG::Vector3f fn_801C3250(const nw4r::math::MTX34& rMtx,
-                                     const EGG::Vector3f& rVec);
+//! Turns a vector by a matrix, without its translation (RPUtlMathLib.cpp)
+extern "C" EGG::Vector3f RPUtlMathLibRotate(const nw4r::math::MTX34& rMtx,
+                                            const EGG::Vector3f& rVec);
 
 RPSportsUtlModelRigid::~RPSportsUtlModelRigid() {}
 
+/**
+ * @brief Creates a body that rests at the origin
+ * @details The inertia is that of a solid sphere.
+ */
 RPSportsUtlModelRigid::RPSportsUtlModelRigid(
     const RPSportsUtlModelRigidParam& rParam) {
     mParam.unk0 = rParam.unk0;
     mParam.mass = rParam.mass;
-    mParam.unk8 = rParam.unk8;
+    mParam.gravity = rParam.gravity;
     mParam.radius = rParam.radius;
     mParam.unk10 = rParam.unk10;
-    mParam.unk14 = rParam.unk14;
-    mParam.unk18 = rParam.unk18;
+    mParam.restSpeed = rParam.restSpeed;
+    mParam.drag = rParam.drag;
     mParam.unk1C = rParam.unk1C;
 
-    mVecE0 = EGG::Vector3f::zero;
+    mSpin = EGG::Vector3f::zero;
     mInertia = 0.4f * mParam.mass * mParam.radius * mParam.radius;
 
     mPos = EGG::Vector3f::zero;
-    mVec1C = EGG::Vector3f::zero;
+    mVelocity = EGG::Vector3f::zero;
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
@@ -126,38 +145,45 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
 
     Transpose(&mInvMtx, &mMtx);
 
-    mpPair0 = new RPSportsUtlModelRigidVecPair();
-    mpPair1 = new RPSportsUtlModelRigidVecPair();
-    mpPair2 = new RPSportsUtlModelRigidVecPair();
+    mpPushRange = new RPSportsUtlModelRigidVecPair();
+    mpVelocityRange = new RPSportsUtlModelRigidVecPair();
+    mpSpinRange = new RPSportsUtlModelRigidVecPair();
 }
 
+/**
+ * @brief Moves and turns the body by one physics step
+ * @details A body that is slow enough stops first. Then the drag slows it,
+ * gravity pulls it, and it moves with the new velocity.
+ */
 void RPSportsUtlModelRigid::Step() {
     mPrevPos = AsVec(mPos);
 
+    // Stop a body that is almost at rest
     bool rest;
-    if (AsVec(mVec1C).length() > mParam.unk14) {
+    if (AsVec(mVelocity).length() > mParam.restSpeed) {
         rest = false;
     } else {
-        rest = !(mVecE0.length() > mParam.unk14 / mParam.mass);
+        rest = !(mSpin.length() > mParam.restSpeed / mParam.mass);
     }
 
     if (rest) {
-        AsVec(mVec1C) = EGG::Vector3f::zero;
-        mVecE0 = EGG::Vector3f::zero;
+        AsVec(mVelocity) = EGG::Vector3f::zero;
+        mSpin = EGG::Vector3f::zero;
     }
 
-    AsVec(mVec1C) -= AsVec(mVec1C) * mParam.unk18;
-    mVecE0 -= mVecE0 * mParam.unk18;
-    mVec1C.y -= mParam.unk8;
-    AsVec(mPos) += AsVec(mVec1C);
+    AsVec(mVelocity) -= AsVec(mVelocity) * mParam.drag;
+    mSpin -= mSpin * mParam.drag;
+    mVelocity.y -= mParam.gravity;
+    AsVec(mPos) += AsVec(mVelocity);
 
+    // The spin is around the axes of the body: turn it to world space
     EGG::Matrix34f mtx;
     mtx.setBase(0, AsVec(mAxisX));
     mtx.setBase(1, AsVec(mAxisY));
     mtx.setBase(2, AsVec(mAxisZ));
 
     EGG::Matrix34f rot;
-    EGG::Vector3f axis = fn_801C3250(mtx, mVecE0);
+    EGG::Vector3f axis = RPUtlMathLibRotate(mtx, mSpin);
     f32 angle = axis.normalise();
     if (angle > FLT_EPSILON) {
         EGG::Vector3f newX;
@@ -165,10 +191,11 @@ void RPSportsUtlModelRigid::Step() {
         EGG::Vector3f newZ;
 
         rot.setAxisRotation(axis, angle);
-        newX = fn_801C3250(rot, AsVec(mAxisX));
-        newY = fn_801C3250(rot, AsVec(mAxisY));
-        newZ = fn_801C3250(rot, AsVec(mAxisZ));
+        newX = RPUtlMathLibRotate(rot, AsVec(mAxisX));
+        newY = RPUtlMathLibRotate(rot, AsVec(mAxisY));
+        newZ = RPUtlMathLibRotate(rot, AsVec(mAxisZ));
 
+        // Keep the axes perpendicular. The Z axis has priority.
         newZ.normalise();
         if (IsZeroSq(newZ)) {
             newZ = AsVec(mAxisZ);
@@ -182,6 +209,7 @@ void RPSportsUtlModelRigid::Step() {
         newX = newY.cross(newZ);
         newX.normalise();
         if (IsZeroSq(newX)) {
+            // Y and Z are parallel: take any X axis that is level
             newX = EGG::Vector3f(-newZ.z, 0.0f, newZ.x);
             newX.normalise();
             newY = newZ.cross(newX);
@@ -199,43 +227,61 @@ void RPSportsUtlModelRigid::Step() {
     UpdateMtx();
 }
 
+/**
+ * @brief Makes the rotation matrix and its inverse from the axes
+ */
 void RPSportsUtlModelRigid::UpdateMtx() {
     SetAxes(&mMtx, mAxisX, mAxisY, mAxisZ);
     Transpose(&mInvMtx, &mMtx);
 }
 
-void RPSportsUtlModelRigid::Collide(int num,
-                                    const RPSportsUtlModelRigidContact* pContacts,
-                                    EGG::Vector3f* pResponse,
-                                    RPSportsUtlModelRigidHit* pHits,
-                                    int noBounce) {
+/**
+ * @brief Gets how the body reacts to a set of contact planes
+ * @details The body itself does not change, so every contact sees the same
+ * velocity. The caller applies the response.
+ *
+ * @param num Number of contacts
+ * @param pContacts Contacts
+ * @param[out] pResponse Three vectors: push out of the planes, velocity change
+ * and spin change around the axes of the body
+ * @param[out] pHits Result of each contact, can be NULL
+ * @param noBounce Whether to stop an upward velocity that one step of gravity
+ * would end
+ */
+void RPSportsUtlModelRigid::Collide(
+    int num, const RPSportsUtlModelRigidContact* pContacts,
+    EGG::Vector3f* pResponse, RPSportsUtlModelRigidHit* pHits, int noBounce) {
     f32 zero = 0.0f;
-    mpPair0->Reset(EGG::Vector3f::zero);
-    mpPair1->Reset(EGG::Vector3f::zero);
-    mpPair2->Reset(EGG::Vector3f::zero);
+    mpPushRange->Reset(EGG::Vector3f::zero);
+    mpVelocityRange->Reset(EGG::Vector3f::zero);
+    mpSpinRange->Reset(EGG::Vector3f::zero);
 
     const RPSportsUtlModelRigidContact* pContact = pContacts;
     RPSportsUtlModelRigidHit* pHit = pHits;
     for (int i = 0; i < num; i++) {
-        mpPair0->Extend(pContact->normal * pContact->depth);
+        mpPushRange->Extend(pContact->normal * pContact->depth);
 
-        // NOTE: Not AsVec, which makes MWCC test num before it enters the loop
-        if (static_cast<EGG::Vector3f&>(mVec1C).dot(pContact->normal) < zero) {
+        // The velocity only changes if the body moves against the plane
+        // MATCH: Not AsVec, which makes MWCC test num before it enters the loop
+        if (static_cast<EGG::Vector3f&>(mVelocity).dot(pContact->normal) <
+            zero) {
             EGG::Vector3f linVel(EGG::Vector3f::zero);
             EGG::Vector3f angVel(EGG::Vector3f::zero);
             EGG::Plane3f plane(pContact->normal, EGG::Vector3f::zero);
 
-            EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
+            // Velocity of the contact point: the slide and the spin together
+            EGG::Vector3f slideVel = plane.project(AsVec(mVelocity));
             int state = GetContactState(pContact->normal, NULL);
             EGG::Vector3f arm = -pContact->normal * mParam.radius;
-            EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+            EGG::Vector3f spin = RPUtlMathLibRotate(mMtx, mSpin);
             EGG::Vector3f spinVel = spin.cross(arm);
             f32 spinSpeed = spinVel.length();
             EGG::Vector3f vel = slideVel + spinVel;
             f32 speed = vel.length();
 
+            // Impulse along the normal that reverses the velocity (negative)
             EGG::Vector3f normVel =
-                pContact->normal * AsVec(mVec1C).dot(pContact->normal);
+                pContact->normal * AsVec(mVelocity).dot(pContact->normal);
             EGG::Vector3f bounceVel = -normVel;
             EGG::Vector3f negNormal = -pContact->normal;
             f32 impulse = (1.0f + pContact->restitution) *
@@ -247,6 +293,8 @@ void RPSportsUtlModelRigid::Collide(int num,
                 friction = pContact->kineticFriction;
             }
 
+            // Friction acts against the contact point, or against the movement
+            // of a body that rolls
             EGG::Vector3f dir(EGG::Vector3f::zero);
             if (state == 2) {
                 dir = slideVel;
@@ -265,14 +313,17 @@ void RPSportsUtlModelRigid::Collide(int num,
                 slide = FLT_EPSILON;
             }
 
+            // Friction slows the spin of a rolling body together with its
+            // movement
             if (state == 2) {
                 dAng *= -0.4f;
             }
 
-            EGG::Vector3f dAngLocal = fn_801C3250(mInvMtx, dAng);
+            EGG::Vector3f dAngLocal = RPUtlMathLibRotate(mInvMtx, dAng);
 
+            // Friction can stop a rolling body, but not send it back
             if (state == 2) {
-                EGG::Vector3f next = plane.project(AsVec(mVec1C) + dLin);
+                EGG::Vector3f next = plane.project(AsVec(mVelocity) + dLin);
                 if (slideVel.dot(next) < zero) {
                     dLin = -slideVel +
                            pContact->normal * dLin.dot(pContact->normal);
@@ -280,6 +331,8 @@ void RPSportsUtlModelRigid::Collide(int num,
                 }
             }
 
+            // Limit the friction of a sliding body: it must not change the
+            // contact point by more than its speed
             if (state == 1) {
                 EGG::Vector3f next = dLin + dAng.cross(arm);
                 next = plane.project(next);
@@ -297,14 +350,18 @@ void RPSportsUtlModelRigid::Collide(int num,
                 }
             }
 
-            EGG::Vector3f localNormal = fn_801C3250(mInvMtx, pContact->normal);
-            EGG::Vector3f normSpin = localNormal * mVecE0.dot(localNormal);
+            // A body at rest keeps only its spin around the normal
+            EGG::Vector3f localNormal =
+                RPUtlMathLibRotate(mInvMtx, pContact->normal);
+            EGG::Vector3f normSpin = localNormal * mSpin.dot(localNormal);
             if (state == 0) {
-                dLin += pContact->normal * AsVec(mVec1C).dot(pContact->normal) -
-                        AsVec(mVec1C);
-                dAngLocal = normSpin - mVecE0;
+                dLin +=
+                    pContact->normal * AsVec(mVelocity).dot(pContact->normal) -
+                    AsVec(mVelocity);
+                dAngLocal = normSpin - mSpin;
             }
 
+            // Friction also slows the spin around the normal
             EGG::Vector3f spinDir = normSpin;
             if (spinDir.normalise() <= pContact->spinFriction) {
                 angVel -= normSpin;
@@ -314,8 +371,8 @@ void RPSportsUtlModelRigid::Collide(int num,
 
             linVel += dLin;
             angVel += dAngLocal;
-            mpPair1->Extend(linVel);
-            mpPair2->Extend(angVel);
+            mpVelocityRange->Extend(linVel);
+            mpSpinRange->Extend(angVel);
 
             if (pHits != NULL) {
                 pHit->hit = true;
@@ -329,24 +386,31 @@ void RPSportsUtlModelRigid::Collide(int num,
         pHit++;
     }
 
-    pResponse[0] = fn_801C32B4(mpPair0);
-    pResponse[1] = fn_801C32B4(mpPair1);
-    pResponse[2] = fn_801C32B4(mpPair2);
+    pResponse[0] = RPUtlMathLibAddPair(mpPushRange);
+    pResponse[1] = RPUtlMathLibAddPair(mpVelocityRange);
+    pResponse[2] = RPUtlMathLibAddPair(mpSpinRange);
 
     if (noBounce) {
-        f32 y = mVec1C.y + pResponse[1].y;
-        if (y > 0.0f && y <= mParam.unk8) {
-            pResponse[1].y = -mVec1C.y;
+        f32 y = mVelocity.y + pResponse[1].y;
+        if (y > 0.0f && y <= mParam.gravity) {
+            pResponse[1].y = -mVelocity.y;
         }
     }
 }
 
+/**
+ * @brief Gets how the body moves against a surface
+ *
+ * @param rNormal Surface normal
+ * @param[out] pVel Velocity of the contact point, can be NULL
+ * @return 0 at rest, 1 if it slides, 2 if it rolls without sliding
+ */
 int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
                                            EGG::Vector3f* pVel) {
     EGG::Plane3f plane(rNormal, EGG::Vector3f::zero);
-    EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
+    EGG::Vector3f slideVel = plane.project(AsVec(mVelocity));
     EGG::Vector3f arm = -rNormal * mParam.radius;
-    EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+    EGG::Vector3f spin = RPUtlMathLibRotate(mMtx, mSpin);
     EGG::Vector3f spinVel = spin.cross(arm);
     EGG::Vector3f vel = slideVel + spinVel;
 
@@ -356,19 +420,22 @@ int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
 
     f32 slideSpeed = slideVel.length();
     f32 spinSpeed = spinVel.length();
-    if (slideSpeed <= mParam.unk14 && spinSpeed <= mParam.unk14) {
+    if (slideSpeed <= mParam.restSpeed && spinSpeed <= mParam.restSpeed) {
         return 0;
     }
 
     f32 speed = vel.length();
-    if (slideSpeed > mParam.unk14 && spinSpeed > mParam.unk14 &&
-        speed <= mParam.unk14) {
+    if (slideSpeed > mParam.restSpeed && spinSpeed > mParam.restSpeed &&
+        speed <= mParam.restSpeed) {
         return 2;
     }
 
     return 1;
 }
 
+/**
+ * @brief Adds the changes of CalcContact to the velocity and the spin
+ */
 void RPSportsUtlModelRigid::ApplyContact(const EGG::Vector3f& rPoint,
                                          const EGG::Vector3f& rVel,
                                          f32 linRate, f32 angRate,
@@ -376,10 +443,25 @@ void RPSportsUtlModelRigid::ApplyContact(const EGG::Vector3f& rPoint,
     EGG::Vector3f linVel;
     EGG::Vector3f angVel;
     CalcContact(&linVel, &angVel, rPoint, rVel, linRate, angRate, friction);
-    AsVec(mVec1C) += linVel;
-    mVecE0 += angVel;
+    AsVec(mVelocity) += linVel;
+    mSpin += angVel;
 }
 
+/**
+ * @brief Gets the velocity and spin that a push at a point gives the body
+ * @details The part of the push along the line from the point to the center
+ * moves the body. The rest turns it.
+ *
+ * @param[out] pLinVel Velocity change, not set if rVel is about zero
+ * @param[out] pAngVel Spin change around the axes of the body, also not set
+ * then
+ * @param rPoint Point of the push
+ * @param rVel Push
+ * @param linRate Share of the push that moves the body
+ * @param angRate Share of the push that turns the body
+ * @param friction 0 moves the body along the push, 1 straight away from the
+ * point
+ */
 void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
                                         EGG::Vector3f* pAngVel,
                                         const EGG::Vector3f& rPoint,
@@ -407,16 +489,22 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
     tanVel *= angRate;
     nw4r::math::MTX34& rInv = mInvMtx;
     UpdateMtx();
-    EGG::Vector3f localVel = fn_801C3250(rInv, tanVel);
-    EGG::Vector3f localArm = fn_801C3250(mInvMtx, -arm);
+    EGG::Vector3f localVel = RPUtlMathLibRotate(rInv, tanVel);
+    EGG::Vector3f localArm = RPUtlMathLibRotate(mInvMtx, -arm);
     *pAngVel = localArm.cross(localVel) / mInertia;
 }
 
+/**
+ * @brief Gets the velocity that the spin gives a point of the body
+ *
+ * @param rOffset Offset of the point from the center
+ */
 EGG::Vector3f
 RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) const {
     nw4r::math::MTX34 mtx;
     const EGG::Vector3f& z0 = EGG::Vector3f::zero;
-    SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
-    EGG::Vector3f spin = fn_801C3250(mtx, mVecE0);
+    SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z,
+              mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
+    EGG::Vector3f spin = RPUtlMathLibRotate(mtx, mSpin);
     return spin.cross(rOffset);
 }

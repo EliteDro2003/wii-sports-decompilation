@@ -95,7 +95,7 @@ RPBsbGameText2D::Item::~Item() {}
 /**
  * @brief Goes back to the start
  */
-void RPBsbGameText2D::Item::VF_0x14() {
+void RPBsbGameText2D::Item::OnReset() {
     mStep = 0;
     mTimer = 0.0f;
 }
@@ -105,7 +105,7 @@ void RPBsbGameText2D::Item::VF_0x14() {
  * @details The first part of the animation brings the message in. Then the
  * animation stops for Entry::hold frames, and the rest of it ends the message.
  */
-BOOL RPBsbGameText2D::Item::VF_0x18() {
+BOOL RPBsbGameText2D::Item::OnCalculate() {
     static f32 TIMER_STEP = 1.0f;
 
     mTimer += TIMER_STEP;
@@ -152,14 +152,14 @@ BOOL RPBsbGameText2D::Item::VF_0x18() {
 /**
  * @brief Has nothing to draw, the layout does it
  */
-BOOL RPBsbGameText2D::Item::VF_0x1C() {
+BOOL RPBsbGameText2D::Item::OnUserDraw() {
     return FALSE;
 }
 
 /**
  * @brief Takes the item out of the list
  */
-void RPBsbGameText2D::Item::VF_0x24() {
+void RPBsbGameText2D::Item::OnExit() {
     Remove();
 }
 
@@ -176,7 +176,7 @@ RPBsbGameText2D::~RPBsbGameText2D() {}
 /**
  * @brief Creates the items
  */
-void RPBsbGameText2D::VF_0xC() {
+void RPBsbGameText2D::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 
     for (int i = 0; i < cItemNum; i++) {
@@ -187,7 +187,7 @@ void RPBsbGameText2D::VF_0xC() {
 /**
  * @brief Loads the texts, the layout and the animations
  */
-void RPBsbGameText2D::VF_0x10() {
+void RPBsbGameText2D::OnLoadResource() {
     const void* pBinary = RPSysResourceManager::GetMessageResource(MSG_NAME);
     mpMessage = new RPSysMessage(pBinary);
 
@@ -209,7 +209,7 @@ void RPBsbGameText2D::VF_0x10() {
 /**
  * @brief Binds each animation to the pane of its type and rewinds it
  */
-void RPBsbGameText2D::VF_0x14() {
+void RPBsbGameText2D::OnReset() {
     mpLayout->unbindAllAnmObj();
 
     GetAnm(EAnm_Batting)->Bind("N_batting_00");
@@ -303,16 +303,16 @@ bool RPBsbGameText2D::IsAnyShown() {
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbGameText2D::VF_0x18() {
-    return RPUtlLyt::VF_0x18();
+BOOL RPBsbGameText2D::OnCalculate() {
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Takes the layout and all items out of the list
  */
-void RPBsbGameText2D::VF_0x24() {
+void RPBsbGameText2D::OnExit() {
     for (int i = 0; i < cItemNum; i++) {
-        mpItems[i]->VF_0x24();
+        mpItems[i]->OnExit();
     }
 
     Remove();
@@ -420,7 +420,7 @@ void RPBsbGameText2D::ShowEntry(Entry* pEntry, bool hold) {
         Item* pItem = mpItems[i];
 
         if (!pItem->IsRegistered()) {
-            pItem->VF_0x14();
+            pItem->OnReset();
             pItem->mpEntry = pEntry;
             pItem->mpAnm = GetEntryAnm(pEntry);
             pItem->mIsHold = hold;

@@ -244,8 +244,7 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     nw4r::math::VEC3Cross(&pDir->y, &pDir->z, &pDir->x);
 
     // Move until the players and the ball are in the view, for 700 steps at
-    // most. The clipper planes are 0: left, 1: top, 2: right, 3: bottom. A side
-    // is 0 for left and 1 for right, or -1
+    // most. A side is 0 for left and 1 for right, or -1
     int lastSide = -1;
     int count = 0;
     while (TRUE) {
@@ -270,20 +269,20 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
                (result = mpViewClipper->Test(&normal, NULL)) !=
                    RPUtlViewClipper::RESULT_INSIDE) {
             switch (result) {
-            case RPUtlViewClipper::RESULT_PLANE_1: {
+            case RPUtlViewClipper::RESULT_TOP: {
                 isAbove = TRUE;
                 break;
             }
-            case RPUtlViewClipper::RESULT_PLANE_3: {
+            case RPUtlViewClipper::RESULT_BOTTOM: {
                 isBelow = TRUE;
                 break;
             }
-            case RPUtlViewClipper::RESULT_PLANE_2: {
+            case RPUtlViewClipper::RESULT_RIGHT: {
                 isBallOut = TRUE;
                 ballSide = 1;
                 break;
             }
-            case RPUtlViewClipper::RESULT_PLANE_0: {
+            case RPUtlViewClipper::RESULT_LEFT: {
                 isBallOut = TRUE;
                 ballSide = 0;
                 break;
@@ -300,12 +299,12 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
         while ((result = mpViewClipper->Test(&normal, NULL)) !=
                RPUtlViewClipper::RESULT_INSIDE) {
             switch (result) {
-            case RPUtlViewClipper::RESULT_PLANE_2: {
+            case RPUtlViewClipper::RESULT_RIGHT: {
                 isNearOut = TRUE;
                 nearSide = 1;
                 break;
             }
-            case RPUtlViewClipper::RESULT_PLANE_0: {
+            case RPUtlViewClipper::RESULT_LEFT: {
                 isNearOut = TRUE;
                 nearSide = 0;
                 break;
@@ -321,12 +320,12 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
         while ((result = mpViewClipper->Test(&normal, NULL)) !=
                RPUtlViewClipper::RESULT_INSIDE) {
             switch (result) {
-            case RPUtlViewClipper::RESULT_PLANE_2: {
+            case RPUtlViewClipper::RESULT_RIGHT: {
                 isFarOut = TRUE;
                 farSide = 1;
                 break;
             }
-            case RPUtlViewClipper::RESULT_PLANE_0: {
+            case RPUtlViewClipper::RESULT_LEFT: {
                 isFarOut = TRUE;
                 farSide = 0;
                 break;

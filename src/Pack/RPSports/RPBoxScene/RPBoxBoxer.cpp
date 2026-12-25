@@ -2791,7 +2791,7 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Add(&pos, &mPos, pHit->pContactPos);
 
     switch (pInfo->kind) {
     case RPBoxColliderInfo::EKind_Ball: {
@@ -3431,7 +3431,7 @@ void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther,
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Add(&pos, &mPos, pHit->pContactPos);
 
     switch (pInfo->kind) {
     case RPBoxColliderInfo::EKind_Boxer: {
@@ -3455,7 +3455,7 @@ void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
                               const RPUtlColliderHit* pHit, f32 /* step */) {
     // MATCH: The result is not used
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Add(&pos, &mPos, pHit->pContactPos);
 }
 
 /******************************************************************************
@@ -5070,7 +5070,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Add(&pos, &mPos, pHit->pContactPos);
 
     // Is this the punch of the arm, on something else than this boxer
     bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Boxer &&

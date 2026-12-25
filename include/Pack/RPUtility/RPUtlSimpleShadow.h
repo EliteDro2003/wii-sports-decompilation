@@ -15,38 +15,20 @@ class RPUtlDir;
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Textured quad drawn under an object as a blob shadow
+ * @brief Flat shadow: a square with a texture
+ * @details The ball of Tennis uses it. The training wall only calls GetViewMtx.
  */
 class RPUtlSimpleShadow {
 public:
     RPUtlSimpleShadow();
 
-    /**
-     * @brief Sets the shadow texture and records its size
-     *
-     * @param pTexture Shadow texture
-     */
     void SetTexture(const EGG::ResTIMG* pTexture);
 
-    /**
-     * @brief Resets the recorded texture size
-     */
     void ClearSize();
 
-    /**
-     * @brief Draws the shadow as a translucent textured quad
-     *
-     * @param rPos Shadow position
-     * @param rDir Shadow orientation
-     * @param alpha Shadow opacity (0-255)
-     * @param size Width and height of the quad
-     */
     void Draw(const nw4r::math::VEC3& rPos, const RPUtlDir& rDir, f32 alpha,
               f32 size);
 
-    /**
-     * @brief Gets the view matrix of the current camera
-     */
     static const nw4r::math::MTX34& GetViewMtx() DECOMP_DONT_INLINE;
 
 private:

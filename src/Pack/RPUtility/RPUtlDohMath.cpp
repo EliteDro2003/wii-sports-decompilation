@@ -21,6 +21,7 @@ void RPUtlDohMath::MTX34SetBase(nw4r::math::MTX34* pMtx, AxisType axis,
 /**
  * @brief Constructs a right-handed orthonormal basis from the local axes of
  * the specified matrix
+ * @details The translation of the output matrix stays unchanged.
  *
  * @param[out] pOut Output matrix
  * @param pIn Input matrix
@@ -34,6 +35,8 @@ void RPUtlDohMath::MTX34Normalize(nw4r::math::MTX34* pOut,
     nw4r::math::VEC3 ay(pIn->_01, pIn->_11, pIn->_21);
     nw4r::math::VEC3 az(pIn->_02, pIn->_12, pIn->_22);
 
+    // Keep the direction of the first axis. The second one only selects the
+    // plane: it is rebuilt from cross products together with the third axis.
     switch (order) {
     case AxisOrder_XY: {
         nw4r::math::VEC3Normalize(&ax, &ax);
@@ -106,6 +109,7 @@ void RPUtlDohMath::MTX34Normalize(nw4r::math::MTX34* pOut,
     }
     }
 
+    // Write the axes back
     pOut->_00 = ax.x;
     pOut->_10 = ax.y;
     pOut->_20 = ax.z;
@@ -120,10 +124,14 @@ void RPUtlDohMath::MTX34Normalize(nw4r::math::MTX34* pOut,
 }
 
 /**
- * @brief Calculates a bend point between two endpoints
+ * @brief Calculates a bend point between two endpoints, like the elbow between
+ * shoulder and hand
+ * @details When the endpoints are too far apart, the point lies on the straight
+ * line between them. Only with two equal lengths does the second segment keep
+ * its length.
  *
  * @param[out] pMidPoint Bend point
- * @param[out] pDistance Distance between the endpoints
+ * @param[out] pDistance Distance between the endpoints (optional)
  * @param rBendDir Bend direction vector
  * @param rPointA Endpoint A
  * @param rPointB Endpoint B

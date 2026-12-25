@@ -45,6 +45,11 @@ void RPUtlRigidCollider::SetSphere(int idx, const nw4r::math::VEC3& rPos,
     CopyVec(mpSpheres[idx].basePos, rPos);
 }
 
+/**
+ * @brief Moves the spheres with the body and stores how far each one moved
+ *
+ * @param rMtx Body matrix
+ */
 void RPUtlRigidCollider::UpdateSpheres(const nw4r::math::MTX34& rMtx) {
     for (int i = 0; i < mSphereNum; i++) {
         Sphere& rSphere = mpSpheres[i];
@@ -100,6 +105,14 @@ bool RPUtlRigidCollider::Collide(RPUtlRigidCollider* pOther, f32 step) {
     return hit;
 }
 
+/**
+ * @brief Combines the pushes that the spheres got since the last ClearHits
+ * @details Per axis it adds the strongest push in both directions, not all of
+ * them. A sphere with a push scale of 0 does not count.
+ *
+ * @param[out] pPush Combined push
+ * @return Whether the body was hit
+ */
 bool RPUtlRigidCollider::CalcPush(nw4r::math::VEC3* pPush) {
     for (int i = 0; i < mSphereNum; i++) {
         Sphere& rSphere = mpSpheres[i];

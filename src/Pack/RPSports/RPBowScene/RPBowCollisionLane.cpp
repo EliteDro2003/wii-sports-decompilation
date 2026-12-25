@@ -1096,7 +1096,8 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
     }
 
     LANE_BALL->SetPos(BALL_POS + RPBowVector(posMin) + RPBowVector(posMax));
-    LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(velMin) + RPBowVector(velMax));
+    LANE_BALL->SetVelocity(BALL_VEL + RPBowVector(velMin) +
+                           RPBowVector(velMax));
     BALL_VIEW->spin =
         BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
 
@@ -1152,8 +1153,9 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
 
         if (!pThrow->isBackWallSoundPlayed &&
             hits[i].type == RPBowLaneHit::EType_BackWall) {
-            f32 volume = (-LANE_BALL->GetVec1C().z - pData->backWallMinSpeed) /
-                         (pData->backWallMaxSpeed - pData->backWallMinSpeed);
+            f32 volume =
+                (-LANE_BALL->GetVelocity().z - pData->backWallMinSpeed) /
+                (pData->backWallMaxSpeed - pData->backWallMinSpeed);
             if (volume > 0.0f) {
                 void* pSound = pSoundObject;
                 if (volume > 1.0f) {
@@ -1197,10 +1199,10 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
 
         bool isFast = throwContext.throwVelocity.z > 1.7f;
         if (!isFast || GetThrowPos(&throwContext).z > limit) {
-            nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
+            nw4r::math::VEC3 vel = LANE_BALL->GetVelocity();
             vel.x *= 0.98f;
             vel.z *= 0.98f;
-            LANE_BALL->SetVec1C(RPBowVector(vel));
+            LANE_BALL->SetVelocity(RPBowVector(vel));
         }
     }
 
@@ -1240,22 +1242,22 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
             response, NULL, 1);
 
         f32 volume;
-        f32 velY = LANE_BALL->GetVec1C().y;
+        f32 velY = LANE_BALL->GetVelocity().y;
         LANE_BALL->SetPos(BALL_POS + response[0]);
-        LANE_BALL->SetVec1C(BALL_VEL + response[1]);
+        LANE_BALL->SetVelocity(BALL_VEL + response[1]);
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
         // Keep a ball that rolls to the pins at a minimum speed or more
         if (RPBowLaneIsMinSpeedZone(this, &LANE_BALL->GetPos(), pData) &&
-            !pThrow->isDropped && LANE_BALL->GetVec1C().z < 0.0f) {
-            f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
+            !pThrow->isDropped && LANE_BALL->GetVelocity().z < 0.0f) {
+            f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVelocity());
             if (0.0f == speed) {
-                LANE_BALL->SetVec1C(RPBowVector(
+                LANE_BALL->SetVelocity(RPBowVector(
                     nw4r::math::VEC3(0.0f, 0.0f, -pData->ballMinSpeed)));
             } else if (speed < pData->ballMinSpeed) {
                 nw4r::math::VEC3 dir;
-                nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVec1C());
-                LANE_BALL->SetVec1C(RPBowVector(dir * pData->ballMinSpeed));
+                nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVelocity());
+                LANE_BALL->SetVelocity(RPBowVector(dir * pData->ballMinSpeed));
             }
         }
 
@@ -1309,7 +1311,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                 }
             } else {
                 // The ball rolls. Below this height it is in the gutter.
-                volume = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
+                volume = nw4r::math::VEC3Len(&LANE_BALL->GetVelocity()) /
                          pData->rollMaxSpeed;
                 if (LANE_BALL->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {

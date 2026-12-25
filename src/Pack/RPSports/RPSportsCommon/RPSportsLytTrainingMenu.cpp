@@ -135,6 +135,9 @@ static const MsgId sGameMsgs[RPSportsLytTrainingMenu::BUTTON_NUM + 1] = {
     {0x727E, 0}, // ???
 };
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPSportsLytTrainingMenu::VF_0xC() {}
 
 /**
@@ -241,8 +244,8 @@ void RPSportsLytTrainingMenu::Reset() {
 void RPSportsLytTrainingMenu::InitSelect() {
     // The scene sets the training mode (0) only after this
     int mode = RPSportsStaticMem::instance()->mMode;
-    int game = RPSportsStaticMem::instance()->mUnkC;
-    int sport = RPSportsStaticMem::instance()->mUnk4;
+    int game = RPSportsStaticMem::instance()->mGame;
+    int sport = RPSportsStaticMem::instance()->mSport;
 
     mNewGame = -1;
     for (int i = 0; i < BUTTON_NUM; i++) {
@@ -954,6 +957,9 @@ void RPSportsLytTrainingMenu::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPSportsLytTrainingMenu::VF_0x1C() {}
 
 /**

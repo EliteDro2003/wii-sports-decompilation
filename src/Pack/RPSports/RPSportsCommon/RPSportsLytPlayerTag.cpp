@@ -8,8 +8,8 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 //! Message groups in common_message.bmg
 static const int MSG_PLAYER = 630; //!< "P1", the next group is "P2"
@@ -44,7 +44,7 @@ RPSportsLytPlayerTag::RPSportsLytPlayerTag(int player) {
  * @param pArchive Layout archive
  */
 void RPSportsLytPlayerTag::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "playerSelect.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "playerSelect.arc", mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "playerSelect_03.brlyt");
 
     for (int i = 0; i < LAMP_MAX; i++) {

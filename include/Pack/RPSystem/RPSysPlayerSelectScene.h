@@ -127,7 +127,8 @@ private:
     s32 mPlayer;                               // at 0x54
     s32 mPack;                                 // at 0x58
     u32 mDisconnectTimer;                      // at 0x5C
-    s32 mSkipAdvice;                           // at 0x60
+    //! Advice of the final confirmation (RPSportsLytPlayAdvice::EAdvice), or -1
+    s32 mAdvice;                               // at 0x60
     RPSysMessage* mpMessage;                   // at 0x64
     RPSportsMenuBgModel* mpBgModel;            // at 0x68
     RPSportsLogoModel* mpLogoModel;            // at 0x6C

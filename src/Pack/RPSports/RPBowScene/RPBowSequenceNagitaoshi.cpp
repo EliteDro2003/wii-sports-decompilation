@@ -810,7 +810,8 @@ RPBowSequenceNagitaoshiUpdateThrow(RPBowSequenceNagitaoshi* pSeq) {
         }
 
         if (pSeq->isStrike) {
-            pSeq->pScene->GetWipeText3D()->StartScene(1, 1);
+            pSeq->pScene->GetWipeText3D()->StartScene(
+                VIEW_SCENE, RPSportsWipeScene::EType_Strike0);
         }
 
         pSeq->aimRotation = 0.0f;

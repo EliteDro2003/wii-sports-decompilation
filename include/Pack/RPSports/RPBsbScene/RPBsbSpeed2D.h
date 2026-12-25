@@ -35,12 +35,12 @@ public:
     RPBsbSpeed2D();
     virtual ~RPBsbSpeed2D(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-    virtual BOOL VF_0x1C(); // at 0x1C
-    virtual void VF_0x24(); // at 0x24
+    virtual void OnConfigure();    // at 0xC
+    virtual void OnLoadResource(); // at 0x10
+    virtual void OnReset();        // at 0x14
+    virtual BOOL OnCalculate();    // at 0x18
+    virtual BOOL OnUserDraw();     // at 0x1C
+    virtual void OnExit();         // at 0x24
 
     void Show(f32 speed, int type);
 

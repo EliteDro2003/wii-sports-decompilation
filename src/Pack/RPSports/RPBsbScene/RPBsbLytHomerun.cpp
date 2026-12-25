@@ -64,14 +64,14 @@ RPBsbLytHomerun::~RPBsbLytHomerun() {}
 /**
  * @brief Creates the tables
  */
-void RPBsbLytHomerun::VF_0xC() {
+void RPBsbLytHomerun::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
 /**
  * @brief Loads the layout and the animations
  */
-void RPBsbLytHomerun::VF_0x10() {
+void RPBsbLytHomerun::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     for (int i = 0; i < BALL_NUM; i++) {
@@ -86,7 +86,7 @@ void RPBsbLytHomerun::VF_0x10() {
 /**
  * @brief Shows all balls without a mark
  */
-void RPBsbLytHomerun::VF_0x14() {
+void RPBsbLytHomerun::OnReset() {
     mpLayout->unbindAllAnmObj();
 
     for (int i = 0; i < BALL_NUM; i++) {
@@ -101,20 +101,20 @@ void RPBsbLytHomerun::VF_0x14() {
         pAnm->mpAnmObj->play();
     }
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbLytHomerun::VF_0x18() {
-    return RPUtlLyt::VF_0x18();
+BOOL RPBsbLytHomerun::OnCalculate() {
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Takes the layout out of the list
  */
-void RPBsbLytHomerun::VF_0x24() {
+void RPBsbLytHomerun::OnExit() {
     Remove();
 }
 

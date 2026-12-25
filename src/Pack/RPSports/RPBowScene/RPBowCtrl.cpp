@@ -294,16 +294,16 @@ extern "C" {
 
 // Debug drawing helpers of RPUtlDraw. The colors are packed ARGB words.
 // Text
-void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
-                 f32 scale);
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+                   f32 scale);
 // Line strip: begin, one point, end
 void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);
-void fn_801C39CC(f32 x, f32 y);
-void fn_801C39E4();
+void RPUtlDrawVertex2D(f32 x, f32 y);
+void RPUtlDrawEndLine();
 // One line, a filled box and the outline of a box
-void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
-void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
-void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+void RPUtlDrawLine(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+void RPUtlDrawFillRect(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
+void RPUtlDrawRect(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
 
 } // extern "C"
 
@@ -994,56 +994,59 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
         f32 cx = 0.5f * (left + right);
         f32 cy = 0.5f * (top + bottom);
 
-        fn_801C3B94(0x60FFFFFF, 8, left, cy, right, cy);
-        fn_801C3B94(0x60FFFFFF, 8, cx, top, cx, bottom);
-        fn_801C3D40(0x60FFFFFF, 8, left, top, right, bottom);
+        RPUtlDrawLine(0x60FFFFFF, 8, left, cy, right, cy);
+        RPUtlDrawLine(0x60FFFFFF, 8, cx, top, cx, bottom);
+        RPUtlDrawRect(0x60FFFFFF, 8, left, top, right, bottom);
         f32 s = (f32)std::sin(pState->pSwing->track.angle);
         f32 c = (f32)std::cos(pState->pSwing->track.angle);
-        fn_801C3B94(0xFFFFFF00, 24, cx, cy, 60.0f * c + cx, 60.0f * s + cy);
+        RPUtlDrawLine(0xFFFFFF00, 24, cx, cy, 60.0f * c + cx, 60.0f * s + cy);
 
         for (int i = 0; i < 32; i++) {
             f32 a = 2.0f * (3.14159f * (i / 32.0f)) - 3.14159f;
             f32 px = 60.0f * (f32)std::cos(a) + cx;
             f32 py = 60.0f * (f32)std::sin(a) + cy;
-            fn_801C3CB0(0xC0FF0000, cx - 2.0f, cy - 2.0f, 2.0f + cx,
-                        2.0f + cy);
+            RPUtlDrawFillRect(0xC0FF0000, cx - 2.0f, cy - 2.0f, 2.0f + cx,
+                              2.0f + cy);
             // MATCH: no local for the launch angle, and sinf for the sine
-            fn_801C3B94(0xC0FFFFFF, 8, px, py,
-                        px - 15.0f * (f32)std::cos(CalcLaunchAngle(pState, a)),
-                        py - 15.0f * sinf(CalcLaunchAngle(pState, a)));
+            RPUtlDrawLine(
+                0xC0FFFFFF, 8, px, py,
+                px - 15.0f * (f32)std::cos(CalcLaunchAngle(pState, a)),
+                py - 15.0f * sinf(CalcLaunchAngle(pState, a)));
         }
 
         f32 a;
         a = 0.0f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "0", 0xFFFFFFFF, 1, 1.0f);
+        RPUtlDrawText(80.0f * c + cx, 80.0f * s + cy, "0", 0xFFFFFFFF, 1, 1.0f);
         a = 1.570795f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy - 5.0f, "90", 0xFFFFFFFF, 1,
-                    1.0f);
+        RPUtlDrawText(80.0f * c + cx, 80.0f * s + cy - 5.0f, "90", 0xFFFFFFFF,
+                      1, 1.0f);
         a = -1.570795f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "-90", 0xFFFFFFFF, 1, 1.0f);
+        RPUtlDrawText(80.0f * c + cx, 80.0f * s + cy, "-90", 0xFFFFFFFF, 1,
+                      1.0f);
         a = -2.9670572f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy - 3.0f, "-180", 0xFFFFFFFF,
-                    1, 1.0f);
+        RPUtlDrawText(80.0f * c + cx, 80.0f * s + cy - 3.0f, "-180", 0xFFFFFFFF,
+                      1, 1.0f);
         a = 3.14159f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "180", 0xFFFFFFFF, 1, 1.0f);
+        RPUtlDrawText(80.0f * c + cx, 80.0f * s + cy, "180", 0xFFFFFFFF, 1,
+                      1.0f);
 
         for (int i = 0; i < 64; i++) {
             f32 a = 2.0f * (3.14159f * (i / 64.0f)) - 3.14159f;
             f32 px = 50.0f * (f32)std::cos(a) + cx;
             f32 py = 50.0f * (f32)std::sin(a) + cy;
             u8 c = 255.0f * RPBowCtrlGetAngleRate(pState, a);
-            fn_801C3CB0(0xFF000000 | c << 16 | c << 8 | c, px - 3.0f,
-                        py - 3.0f, 3.0f + px, 3.0f + py);
+            RPUtlDrawFillRect(0xFF000000 | c << 16 | c << 8 | c, px - 3.0f,
+                              py - 3.0f, 3.0f + px, 3.0f + py);
         }
 
         // The angles at the release (dark red) and at the start of the forward
@@ -1051,12 +1054,12 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
         if (pState->pSwing->track.isReleased) {
             c = (f32)std::cos(WrapAngle(pState->pSwing->track.releaseAngle));
             s = (f32)std::sin(WrapAngle(pState->pSwing->track.releaseAngle));
-            fn_801C3B94(0xFFA00000, 16, cx, cy, 80.0f * c + cx,
-                        80.0f * s + cy);
+            RPUtlDrawLine(0xFFA00000, 16, cx, cy, 80.0f * c + cx,
+                          80.0f * s + cy);
             s = (f32)std::sin(pState->pSwing->track.topAngle);
             c = (f32)std::cos(pState->pSwing->track.topAngle);
-            fn_801C3B94(0xFFFF00FF, 16, cx, cy, 80.0f * c + cx,
-                        80.0f * s + cy);
+            RPUtlDrawLine(0xFFFF00FF, 16, cx, cy, 80.0f * c + cx,
+                          80.0f * s + cy);
         }
     }
 
@@ -1070,10 +1073,10 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
         f32 sx = 12.0f;
         f32 sy = 28.0f;
 
-        fn_801C3CB0(0xA0000000, x0 - 80.0f, y0 - h - 50.0f, x0 + w + 50.0f,
-                    y0 + 300.0f);
-        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
-        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
+        RPUtlDrawFillRect(0xA0000000, x0 - 80.0f, y0 - h - 50.0f,
+                          x0 + w + 50.0f, y0 + 300.0f);
+        RPUtlDrawLine(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
+        RPUtlDrawLine(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
 
         for (f32 col = 1.0f; col <= 16.0f; col += 1.0f) {
             f32 x;
@@ -1083,46 +1086,46 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
                 f32 t = 16.0f * (i / 16.0f);
                 y = y0 - sy * RPBowCtrlGetSpin(pState, col, t);
                 x = sx * t + x0;
-                fn_801C39CC(x, y);
+                RPUtlDrawVertex2D(x, y);
             }
-            fn_801C39E4();
+            RPUtlDrawEndLine();
             std::sprintf(buf2, "P=%3.2f", col);
-            fn_801C38B8(x, y, buf2, 0xFFFF00FF, 0, 0.7f);
+            RPUtlDrawText(x, y, buf2, 0xFFFF00FF, 0, 0.7f);
         }
 
         beginDrawLine__12RPUtlLytBaseFUliUc(0xFF80FF80, 16, 8);
         for (int i = 0; i < 16; i++) {
             f32 t = 16.0f * (i / 16.0f);
-            fn_801C39CC(sx * t + x0,
-                        y0 - sy * (10.0f * GetStraightRate(t)));
+            RPUtlDrawVertex2D(sx * t + x0,
+                              y0 - sy * (10.0f * GetStraightRate(t)));
         }
-        fn_801C39E4();
+        RPUtlDrawEndLine();
 
         if (pState->pSwing->track.isPowerReady) {
             f32 x = sx * (10.0f * pState->pSwing->track.twist) + x0;
-            fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
+            RPUtlDrawLine(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
             std::sprintf(buf3, "%3.2f", 10.0f * pState->pSwing->track.twist);
-            fn_801C38B8(sx * (10.0f * pState->pSwing->track.twist) + x0,
-                        36.0f + y0, buf3, 0xFFFF00FF, 1, 1.0f);
+            RPUtlDrawText(sx * (10.0f * pState->pSwing->track.twist) + x0,
+                          36.0f + y0, buf3, 0xFFFF00FF, 1, 1.0f);
 
             beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
                 f32 v =
                     RPBowCtrlGetSpin(pState, pState->pSwing->track.speed, t);
-                fn_801C39CC(sx * t + x0, y0 - sy * v);
+                RPUtlDrawVertex2D(sx * t + x0, y0 - sy * v);
             }
-            fn_801C39E4();
+            RPUtlDrawEndLine();
 
             f32 v = RPBowCtrlGetSpin(pState, pState->pSwing->track.speed,
                                      10.0f * pState->pSwing->track.twist);
-            fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
-                        y0 - sy * v);
+            RPUtlDrawLine(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
+                          y0 - sy * v);
             std::sprintf(buf3, "%3.2f", v);
-            fn_801C38B8(x0 - 42.0f, y0 - sy * v, buf3, 0xFFFF00FF, 1, 1.0f);
+            RPUtlDrawText(x0 - 42.0f, y0 - sy * v, buf3, 0xFFFF00FF, 1, 1.0f);
             std::sprintf(buf3, "\x83\x70\x83\x8F\x81\x5B:%3.2f",
                          pState->pSwing->track.speed);
-            fn_801C38B8(0.8f * w + x0, y0 - 30.0f, buf3, 0xFFFF00FF, 1, 1.0f);
+            RPUtlDrawText(0.8f * w + x0, y0 - 30.0f, buf3, 0xFFFF00FF, 1, 1.0f);
         }
 
         if (pState->pSwing->track.isSideReady &&
@@ -1132,15 +1135,15 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
                 "\x83\x58\x83\x67\x83\x8C\x81\x5B\x83\x67\x90\xAC\x97\xA7"
                 ":%5.2f",
                 GetStraightRate(10.0f * pState->pSwing->track.twist));
-            fn_801C38B8(w / 2.0f + x0, y0 - h / 2.0f - 80.0f, buf3, 0xFF40FF40,
-                        1, 1.0f);
+            RPUtlDrawText(w / 2.0f + x0, y0 - h / 2.0f - 80.0f, buf3,
+                          0xFF40FF40, 1, 1.0f);
             // MATCH: the steps of GetStraightRate with locals of this function
             // REVIEW: the first rate or both may be the ones without the inline
             f32 row = 10.0f * pState->pSwing->track.twist;
             int idx = (int)row;
             f32 frac = row - idx;
             f32 y = y0 - sy * (10.0f * GetStraightRateAt(idx, frac));
-            fn_801C3B94(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
+            RPUtlDrawLine(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
         }
     }
 
@@ -1153,31 +1156,31 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
         f32 sx = 12.0f;
         f32 sy = 17.0f;
 
-        fn_801C3CB0(0xA0000000, x0 - 80.0f, y0 - h - 50.0f, x0 + w + 50.0f,
-                    y0 + 45.0f);
-        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
-        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
+        RPUtlDrawFillRect(0xA0000000, x0 - 80.0f, y0 - h - 50.0f,
+                          x0 + w + 50.0f, y0 + 45.0f);
+        RPUtlDrawLine(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
+        RPUtlDrawLine(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
 
         beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 32, 8);
         for (int i = 0; i < 32; i++) {
             f32 t = 16.0f * (i / 32.0f);
-            fn_801C39CC(sx * t + x0, y0 - sy * GetSpeedValue(t));
+            RPUtlDrawVertex2D(sx * t + x0, y0 - sy * GetSpeedValue(t));
         }
-        fn_801C39E4();
+        RPUtlDrawEndLine();
 
         if (pState->pSwing->track.isReleased) {
             f32 x = sx * pState->pSwing->track.speed + x0;
-            fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
+            RPUtlDrawLine(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
             f32 speed = pState->pSwing->track.speed;
             std::sprintf(buf1, "%3.2f", speed);
-            fn_801C38B8(sx * pState->pSwing->track.speed + x0, 36.0f + y0, buf1,
-                        0xFFFF00FF, 1, 1.0f);
+            RPUtlDrawText(sx * pState->pSwing->track.speed + x0, 36.0f + y0,
+                          buf1, 0xFFFF00FF, 1, 1.0f);
 
             f32 v = GetSpeedValue(pState->pSwing->track.speed);
-            fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
-                        y0 - sy * v);
+            RPUtlDrawLine(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
+                          y0 - sy * v);
             std::sprintf(buf1, "%3.2f", v);
-            fn_801C38B8(x0 - 42.0f, y0 - sy * v, buf1, 0xFFFF00FF, 1, 1.0f);
+            RPUtlDrawText(x0 - 42.0f, y0 - sy * v, buf1, 0xFFFF00FF, 1, 1.0f);
         }
     }
 
@@ -1196,35 +1199,35 @@ void RPBowCtrlDrawDebug(RPBowAimState* pState) {
         std::sprintf(buf0,
                      "\x96\xCA\x90\xCF\x31:%3.2f  \x96\xCA\x90\xCF\x32:%3.2f",
                      sLastAreas[0], sLastAreas[1], pSwing);
-        fn_801C38B8(570.0f, 400.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
+        RPUtlDrawText(570.0f, 400.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
         f32 b = pState->pSwing->track.maxPositiveX;
         f32 a = pState->pSwing->track.maxNegativeX;
         std::sprintf(buf0, "-:%3.2f%%", a / (a + b));
-        fn_801C38B8(570.0f, 420.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
+        RPUtlDrawText(570.0f, 420.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
 
         // "Absolute right", "absolute left", "staged right", "staged left" and
         // "out by the X rate"
         if (pState->work.judge == 1) {
-            fn_801C38B8(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x89\x45",
-                        0xFFFFFFFF, 0, 1.0f);
+            RPUtlDrawText(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x89\x45",
+                          0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 2) {
-            fn_801C38B8(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x8D\xB6",
-                        0xFFFFFFFF, 0, 1.0f);
+            RPUtlDrawText(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x8D\xB6",
+                          0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 3) {
-            fn_801C38B8(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x89\x45",
-                        0xFFFFFFFF, 0, 1.0f);
+            RPUtlDrawText(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x89\x45",
+                          0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 4) {
-            fn_801C38B8(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x8D\xB6",
-                        0xFFFFFFFF, 0, 1.0f);
+            RPUtlDrawText(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x8D\xB6",
+                          0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 5) {
-            fn_801C38B8(570.0f, 440.0f,
-                        "\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
-                        "\x83\x45\x83\x67",
-                        0xFFFFFFFF, 0, 1.0f);
+            RPUtlDrawText(570.0f, 440.0f,
+                          "\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
+                          "\x83\x45\x83\x67",
+                          0xFFFFFFFF, 0, 1.0f);
         }
     }
 }

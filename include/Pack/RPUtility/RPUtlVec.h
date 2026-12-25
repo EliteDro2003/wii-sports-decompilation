@@ -10,17 +10,19 @@
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief 3D vector with a destructor
- *
- * The Baseball scene uses it for its static vectors and vector arrays. The
- * destructor is why each static vector is registered with
- * __register_global_object.
+ * @brief 3D vector with operators and a destructor
+ * @details Baseball uses it for most of its vectors. The destructor is why the
+ * game registers each static vector with __register_global_object.
  */
 class RPUtlVec3 : public nw4r::math::VEC3 {
 public:
     RPUtlVec3() {}
     RPUtlVec3(f32 fx, f32 fy, f32 fz) : VEC3(fx, fy, fz) {}
-    RPUtlVec3(const nw4r::math::VEC3& rVec) { x = rVec.x; y = rVec.y; z = rVec.z; }
+    RPUtlVec3(const nw4r::math::VEC3& rVec) {
+        x = rVec.x;
+        y = rVec.y;
+        z = rVec.z;
+    }
     ~RPUtlVec3();
 
     RPUtlVec3& operator=(const nw4r::math::VEC3& rVec) {

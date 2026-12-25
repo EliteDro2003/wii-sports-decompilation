@@ -38,7 +38,7 @@ public:
     virtual void Calculate();    // at 0x50
     virtual void Exit();         // at 0x54
 
-    virtual void VF_0xB4(); // at 0xB4
+    virtual void CalcReady(); // at 0xB4
 
     /**
      * @brief Accesses the current scene

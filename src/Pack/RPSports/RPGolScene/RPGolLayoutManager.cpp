@@ -14,8 +14,8 @@
 
 // Mounts an archive that lies inside another archive (in RPUtility, no header
 // yet)
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 // Sport for the layouts that Golf and Bowling share: 0 is Bowling, 1 is Golf.
 // It is defined in RPSportsLytPlayerChange.cpp.
@@ -107,11 +107,12 @@ void RPGolLayoutManager::Create(u8 view, u8 a5, int aC4, int aC8, u8 frontView,
 void RPGolLayoutManager::LoadResource(EGG::Archive* pLocalArchive,
                                       EGG::Archive* pStaticArchive,
                                       RPSysMessage* pMessage) {
-    fn_801C4034(pLocalArchive, "golf.arc", mpAccessors[EAccessor_Golf]);
-    fn_801C4034(pStaticArchive, "playerIntroduction.arc",
-                mpAccessors[EAccessor_PlayerIntro]);
-    fn_801C4034(pLocalArchive, "BwgGlfScorecard.arc",
-                mpAccessors[EAccessor_Scorecard]);
+    RPUtlLayoutSimpleBaseMountArchive(pLocalArchive, "golf.arc",
+                                      mpAccessors[EAccessor_Golf]);
+    RPUtlLayoutSimpleBaseMountArchive(pStaticArchive, "playerIntroduction.arc",
+                                      mpAccessors[EAccessor_PlayerIntro]);
+    RPUtlLayoutSimpleBaseMountArchive(pLocalArchive, "BwgGlfScorecard.arc",
+                                      mpAccessors[EAccessor_Scorecard]);
 
     for (int i = 0; i < ELayout_Max; i++) {
         if (i == ELayout_BwgGlfScorecard) {

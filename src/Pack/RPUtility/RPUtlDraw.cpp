@@ -13,7 +13,8 @@
 #include <revolution/GX.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// The helpers below have unknown owners, so they keep their address names.
+// Drawing helpers of Bowling, mostly for its debug displays. Colors are
+// 0xAARRGGBB. Line widths are in 1/6 pixels (see GXSetLineWidth).
 
 // Converts a 0xAARRGGBB color.
 #define ARGB_TO_COLOR(argb)                                                    \
@@ -26,7 +27,7 @@ inline void SetArgb(GXColor& rColor, u32 argb) {
     rColor.b = argb;
 }
 
-// The same body as fn_801C3B94, which the original inlines in fn_801C3D40.
+// The same body as RPUtlDrawLine, which the original inlines in RPUtlDrawRect.
 inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
     GXColor color;
     color.a = (argb >> 24) & 0xFF;
@@ -34,6 +35,7 @@ inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
     color.g = (argb >> 8) & 0xFF;
     color.b = argb & 0xFF;
 
+    // The positions need no transformation
     nw4r::math::MTX34 ident;
     ident._00 = 1.0f;
     ident._01 = 0.0f;
@@ -66,27 +68,36 @@ inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
 // initializer.
 static nw4r::math::VEC3 sUnused[2] = {nw4r::math::VEC3(), nw4r::math::VEC3()};
 
-extern "C" void fn_801C3D40(u32 argb, u8 width, f32 left, f32 top, f32 right,
-                            f32 bottom) {
+/**
+ * @brief Draws the outline of a rectangle
+ */
+extern "C" void RPUtlDrawRect(u32 argb, u8 width, f32 left, f32 top, f32 right,
+                              f32 bottom) {
     DrawLine2D(argb, width, left, top, right, top);
     DrawLine2D(argb, width, left, top, left, bottom);
     DrawLine2D(argb, width, left, bottom, right, bottom);
     DrawLine2D(argb, width, right, top, right, bottom);
 }
 
-extern "C" void fn_801C3CB0(u32 argb, f32 x1, f32 y1, f32 x2,
-                            f32 y2) {
+/**
+ * @brief Draws a filled rectangle between two corners
+ */
+extern "C" void RPUtlDrawFillRect(u32 argb, f32 x1, f32 y1, f32 x2, f32 y2) {
     RPGrpRenderer::GetCurrentScreen()->BeginDrawQuad();
     GXColor color;
     SetArgb(color, argb);
     RPGrpRenderer::GetCurrentScreen()->DrawQuad(x1, y1, x2, y2, color);
 }
 
-extern "C" void fn_801C3B94(u32 argb, u8 width, f32 x1, f32 y1, f32 x2,
-                            f32 y2) {
+/**
+ * @brief Draws a line in front of everything drawn so far
+ */
+extern "C" void RPUtlDrawLine(u32 argb, u8 width, f32 x1, f32 y1, f32 x2,
+                              f32 y2) {
     GXColor color;
     SetArgb(color, argb);
 
+    // The positions need no transformation
     nw4r::math::MTX34 ident;
     ident._00 = 1.0f;
     ident._01 = 0.0f;
@@ -115,8 +126,17 @@ extern "C" void fn_801C3B94(u32 argb, u8 width, f32 x1, f32 y1, f32 x2,
     EGG::DrawGX::DrawLine(points, 2, color, width);
 }
 
-extern "C" void fn_801C3AD0(u32 argb, int verts,
-                            EGG::DrawGX::ZMode zmode) {
+/**
+ * @brief Starts a triangle strip in one color
+ * @details The caller sends the vertices with RPUtlDrawVertex3D and then calls
+ * RPUtlDrawEndStrip.
+ *
+ * @param argb Color
+ * @param verts Number of vertices that follow
+ * @param zmode Depth test
+ */
+extern "C" void RPUtlDrawBeginStrip(u32 argb, int verts,
+                                    EGG::DrawGX::ZMode zmode) {
     GXColor color;
     SetArgb(color, argb);
     nw4r::math::MTX34 ident;
@@ -140,12 +160,27 @@ extern "C" void fn_801C3AD0(u32 argb, int verts,
     GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, verts);
 }
 
-extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z) {
+/**
+ * @brief Sends a vertex of a strip
+ */
+extern "C" void RPUtlDrawVertex3D(f32 x, f32 y, f32 z) {
     GXPosition3f32(x, y, z);
 }
 
-extern "C" void fn_801C3AB8() {}
+/**
+ * @brief Ends a strip. Nothing is left to do in the final game.
+ */
+extern "C" void RPUtlDrawEndStrip() {}
 
+/**
+ * @brief Starts a line through several points
+ * @details The caller sends the points with RPUtlDrawVertex2D and then calls
+ * RPUtlDrawEndLine.
+ *
+ * @param argb Color
+ * @param verts Number of points that follow
+ * @param width Line width in 1/6 pixels
+ */
 void RPUtlLytBase::beginDrawLine(u32 argb, int verts, u8 width) {
     GXColor color;
     SetArgb(color, argb);
@@ -172,24 +207,37 @@ void RPUtlLytBase::beginDrawLine(u32 argb, int verts, u8 width) {
     GXBegin(GX_LINESTRIP, GX_VTXFMT0, verts);
 }
 
-extern "C" void fn_801C39E4() {}
+/**
+ * @brief Ends a line. Nothing is left to do in the final game.
+ */
+extern "C" void RPUtlDrawEndLine() {}
 
-extern "C" void fn_801C39CC(f32 x, f32 y) {
+/**
+ * @brief Sends a point of a line
+ */
+extern "C" void RPUtlDrawVertex2D(f32 x, f32 y) {
     GXPosition3f32(x, y, 0.0f);
 }
 
+/**
+ * @brief The parts of RPGrpModelMaterial that this unit uses
+ */
 struct RPUtlLytColorEntry {
-    u32 flags;  // at 0x0
+    u32 flags; // at 0x0, see RPGrpModelMaterial::ESyncFlag
     char UNK_0x4[0x20 - 0x4];
-    GXColor colors[4]; // at 0x20
+    GXColor colors[4]; // at 0x20, constant colors of the TEV (K0 to K3)
 };
 
+/**
+ * @brief The parts of RPGrpModel that this unit uses
+ */
 struct RPUtlLytColorOwner {
     char UNK_0x0[0x30];
-    RPUtlLytColorEntry** ppEntries; // at 0x30
+    RPUtlLytColorEntry** ppEntries; // at 0x30, materials
     char UNK_0x34[0x44 - 0x34];
 
-    // The vtable pointer is at 0x44, after the data members.
+    // The vtable pointer is at 0x44, after the data members. The placeholders
+    // only fill the vtable up to GetEntryNum.
     virtual void VF_0x08();
     virtual void VF_0x0C();
     virtual void VF_0x10();
@@ -214,11 +262,22 @@ struct RPUtlLytColorOwner {
     virtual u16 GetEntryNum(); // at 0x5C
 };
 
-// The position comes first: RPBowScene::OnUserDraw loads x before the text, and
-// arguments are evaluated from the last to the first. The order of the other
-// parameters is a guess.
-extern "C" void fn_801C38B8(f32 x, f32 y, const char* pMsg, u32 argb,
-                            BOOL shadow, f32 scale) {
+/**
+ * @brief Prints a debug text, centered vertically on a position
+ * @note The position comes first: RPBowScene::OnUserDraw loads x before the
+ * text, and arguments are evaluated from the last to the first. The order of
+ * the other parameters is a guess.
+ *
+ * @param x X position
+ * @param y Y position
+ * @param pMsg Text
+ * @param argb Color
+ * @param centerH Whether to center the text horizontally too. Otherwise it
+ * starts at x.
+ * @param scale Scale (1 gives a font scale of 0.7)
+ */
+extern "C" void RPUtlDrawText(f32 x, f32 y, const char* pMsg, u32 argb,
+                              BOOL centerH, f32 scale) {
     RPSysTextWriter* pWriter = RPSysTextWriter::GetInstance();
     if (pWriter == NULL) {
         return;
@@ -227,7 +286,8 @@ extern "C" void fn_801C38B8(f32 x, f32 y, const char* pMsg, u32 argb,
     pWriter->Begin();
 
     u32 oldFlag = pWriter->GetDrawFlag();
-    if (!shadow) {
+    // 0x100 centers the text vertically, 0x10 horizontally
+    if (!centerH) {
         pWriter->SetDrawFlag(0x100);
     } else {
         pWriter->SetDrawFlag(0x110);
@@ -242,34 +302,59 @@ extern "C" void fn_801C38B8(f32 x, f32 y, const char* pMsg, u32 argb,
     pWriter->End();
 }
 
-extern "C" u32 fn_801C389C(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx) {
+/**
+ * @brief Gets a constant color of a material
+ *
+ * @param pOwner Model
+ * @param entry Material index
+ * @param idx Color index
+ */
+extern "C" u32 RPUtlDrawGetMatColor(RPUtlLytColorOwner* pOwner, u16 entry,
+                                    u8 idx) {
     return *reinterpret_cast<u32*>(&pOwner->ppEntries[entry]->colors[idx]);
 }
 
-extern "C" void fn_801C37EC(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx,
-                            const GXColor* pColor) {
+/**
+ * @brief Sets a constant color of one material or of all materials
+ *
+ * @param pOwner Model
+ * @param entry Material index (0xFFFF for all)
+ * @param idx Color index
+ * @param pColor New color
+ */
+extern "C" void RPUtlDrawSetMatColor(RPUtlLytColorOwner* pOwner, u16 entry,
+                                     u8 idx, const GXColor* pColor) {
     for (int i = 0; i < pOwner->GetEntryNum(); i++) {
         if (i == entry || entry == 0xFFFF) {
             RPUtlLytColorEntry* pEntry = pOwner->ppEntries[i];
             GXColor* pColors = pEntry->colors;
             pColors[idx] = *pColor;
-            pEntry->flags |= 0x10;
+            pEntry->flags |= 0x10; // ESyncFlag_ResMatTev
         }
     }
 }
 
-// An unknown object with the four side planes of a view frustum.
+/**
+ * @brief The four side planes of a view frustum: left, top, right, bottom
+ * @details RPBowObjManager owns it. The local vectors are in camera space, the
+ * others in world space.
+ */
 struct RPUtlLytClipper {
+    // From the camera to the middle of each side of the screen
     nw4r::math::VEC3 mLocalEdges[4];   // at 0x0
     nw4r::math::VEC3 mEdges[4];        // at 0x30
+    // Normals of the planes. They point into the frustum.
     nw4r::math::VEC3 mLocalNormals[4]; // at 0x60
     nw4r::math::VEC3 mNormals[4];      // at 0x90
-    nw4r::math::VEC3 mOrigin;          // at 0xC0
+    nw4r::math::VEC3 mOrigin;          // at 0xC0, position of the camera
 };
 
-extern "C" void fn_801C3574(RPUtlLytClipper* pClipper,
-                            const EGG::Frustum* pFrustum,
-                            const RPGrpCamera* pCamera) {
+/**
+ * @brief Sets the planes from a projection and a camera
+ */
+extern "C" void RPUtlDrawSetupClipper(RPUtlLytClipper* pClipper,
+                                      const EGG::Frustum* pFrustum,
+                                      const RPGrpCamera* pCamera) {
     f32 near = pFrustum->GetNearZ();
     f32 aspect = static_cast<f32>(EGG::Screen::GetSizeXMax()) /
                  static_cast<f32>(EGG::Screen::GetSizeYMax());
@@ -311,8 +396,12 @@ extern "C" void fn_801C3574(RPUtlLytClipper* pClipper,
     pClipper->mOrigin = pCamera->GetPosition();
 }
 
-extern "C" BOOL fn_801C3490(const RPUtlLytClipper* pClipper,
-                            const nw4r::math::VEC3* pPos, f32 radius) {
+/**
+ * @brief Tests whether a sphere is at least partly between the side planes
+ * @details The near plane and the far plane do not count.
+ */
+extern "C" BOOL RPUtlDrawIsInView(const RPUtlLytClipper* pClipper,
+                                  const nw4r::math::VEC3* pPos, f32 radius) {
     nw4r::math::VEC3 delta;
     nw4r::math::VEC3Sub(&delta, pPos, &pClipper->mOrigin);
 

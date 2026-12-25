@@ -22,8 +22,8 @@
 #define INPUT_WAIT_FRAME 10
 
 // Mounts an archive by name (in RPUtility, no header yet)
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 RPGolCourseSelectScene::~RPGolCourseSelectScene() {}
 
@@ -51,7 +51,7 @@ void RPGolCourseSelectScene::Configure() {
  */
 void RPGolCourseSelectScene::LoadResource() {
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
-    fn_801C4034(pLocal, "golf.arc", mpResAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pLocal, "golf.arc", mpResAccessor);
 
     mpLayout =
         RPSysLayout::create(NULL, mpResAccessor, "glfSelectCourse_00.brlyt");
@@ -423,19 +423,19 @@ void RPGolCourseSelectScene::Calculate() {
                     pButton->pPushAnm->isFinished()) {
                     // Nine holes, beginner, intermediate or expert
                     if (i == 0) {
-                        RPSportsStaticMem::instance()->SetUnkAC(0);
+                        RPSportsStaticMem::instance()->SetGolCourse(0);
                     }
                     if (i == 1) {
-                        RPSportsStaticMem::instance()->SetUnkAC(1);
+                        RPSportsStaticMem::instance()->SetGolCourse(1);
                     }
                     if (i == 2) {
-                        RPSportsStaticMem::instance()->SetUnkAC(2);
+                        RPSportsStaticMem::instance()->SetGolCourse(2);
                     }
                     if (i == 3) {
-                        RPSportsStaticMem::instance()->SetUnkAC(3);
+                        RPSportsStaticMem::instance()->SetGolCourse(3);
                     }
 
-                    RPSportsStaticMem::instance()->mUnk10 = 0;
+                    RPSportsStaticMem::instance()->mNextHole = 0;
                     RP_GET_INSTANCE(RPSysSceneCreator)
                         ->changeSceneAfterFade(
                             RPSysSceneCreator::ESceneID_RPGolScene);

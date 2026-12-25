@@ -8,6 +8,9 @@ RPSportsTitleBgModel::~RPSportsTitleBgModel() {}
 
 RPSportsTitleBgModel::RPSportsTitleBgModel() {}
 
+/**
+ * @brief Loads the model and its animations
+ */
 void RPSportsTitleBgModel::loadResource() {
     void* pFile = RPUtlGameResourceMgr::instance()->GetFile(
         "G3D/sp_titleBG_00.brres", RPUtlGameResourceMgr::EArchive_GameLocal);
@@ -20,22 +23,33 @@ void RPSportsTitleBgModel::loadResource() {
     RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
 
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, 2);
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 0, fileHandle, "sp_titleBG_00");
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 1, fileHandle, "sp_titleBG_01");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 0, fileHandle,
+                            "sp_titleBG_00");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, 1, fileHandle,
+                            "sp_titleBG_01");
 
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 2);
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, fileHandle, "sp_titleBG_00");
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 1, fileHandle, "sp_titleBG_01");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, fileHandle,
+                            "sp_titleBG_00");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 1, fileHandle,
+                            "sp_titleBG_01");
 
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 2);
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexSrt, 0, fileHandle, "sp_titleBG_00");
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexSrt, 1, fileHandle, "sp_titleBG_01");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexSrt, 0, fileHandle,
+                            "sp_titleBG_00");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexSrt, 1, fileHandle,
+                            "sp_titleBG_01");
 
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexPat, 2);
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexPat, 0, fileHandle, "sp_titleBG_00");
-    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexPat, 1, fileHandle, "sp_titleBG_01");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexPat, 0, fileHandle,
+                            "sp_titleBG_00");
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexPat, 1, fileHandle,
+                            "sp_titleBG_01");
 }
 
+/**
+ * @brief Stops at the start of the first animation
+ */
 void RPSportsTitleBgModel::initAnm() {
     RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
 
@@ -57,6 +71,10 @@ void RPSportsTitleBgModel::initAnm() {
     mState = 0;
 }
 
+/**
+ * @brief Starts the loop when the first animation has ended, then updates the
+ * model
+ */
 void RPSportsTitleBgModel::calc() {
     switch (mState) {
     case 0: {
@@ -82,6 +100,9 @@ void RPSportsTitleBgModel::calc() {
     Entry();
 }
 
+/**
+ * @brief Plays the first animation
+ */
 void RPSportsTitleBgModel::startAnm() {
     RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
 
@@ -96,6 +117,11 @@ void RPSportsTitleBgModel::startAnm() {
     pAnm->SetUpdateRate(RPGrpModelAnm::Anm_TexPat, 0, 1.0f);
 }
 
+/**
+ * @brief Tests whether the prompt of the title can appear
+ * @details True from frame 49 of the first animation, long before its end. The
+ * common archive has an unused version of the animation with 49 frames.
+ */
 bool RPSportsTitleBgModel::isAnmEnd() {
     if (mState != 0) {
         return true;

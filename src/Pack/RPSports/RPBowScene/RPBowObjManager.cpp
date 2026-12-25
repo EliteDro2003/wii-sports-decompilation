@@ -23,8 +23,9 @@
 #include <cstring>
 
 // Updates the clipper (in RPUtlDraw, which declares it with other types)
-extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
-                            RPBowCamera* pCam);
+extern "C" void RPUtlDrawSetupClipper(nw4r::math::MTX34* pMtx,
+                                      CameraProjection* pProj,
+                                      RPBowCamera* pCam);
 
 // Gets a file from the common archive
 extern "C" void* RPBowResourceManagerGetFile(RPBowResourceManager* pData,
@@ -923,7 +924,7 @@ void RPBowObjManager::resetAllEntities() {
 nw4r::math::MTX34*
 RPBowObjManager::updateClipper(CameraProjection* proj,
                                RPBowCamera* transform) {
-    fn_801C3574(pClipper, proj, transform);
+    RPUtlDrawSetupClipper(pClipper, proj, transform);
     return pClipper;
 }
 
@@ -967,7 +968,7 @@ void RPBowObjManager::renderEntities(CameraProjection* pProj,
     pMgr->pBallShadow->ResetList();
     pMgr->pPinShadow->ResetList();
 
-    fn_801C3574(pMgr->pClipper, pProj, pCam);
+    RPUtlDrawSetupClipper(pMgr->pClipper, pProj, pCam);
 
     if (pList->pField != NULL && pMgr->bDrawLane) {
         pList->pField->Draw(pMgr->pClipper);

@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalMenu.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
@@ -95,7 +96,7 @@ void RPSportsPhysicalMenuScene::LoadResource() {
 void RPSportsPhysicalMenuScene::Reset() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
     pStaticMem->Reset();
-    pStaticMem->mMode = 1; // RPSportsBaseScene::EMode_Physical
+    pStaticMem->mMode = RPSportsBaseScene::EMode_Physical;
 
     mpMenuLyt->Reset(mpScreen);
     mpMenuLyt->SetMenuFrame(mpMenuFrame);

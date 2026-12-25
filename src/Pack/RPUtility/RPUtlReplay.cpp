@@ -9,12 +9,18 @@ RPUtlMotionKeyBuffer::RPUtlMotionKeyBuffer(u16 frameNum)
 
 RPUtlMotionKeyFrames::~RPUtlMotionKeyFrames() {}
 
+/**
+ * @brief Allocates the ring, Reset must follow
+ */
 RPUtlMotionRecorder::RPUtlMotionRecorder(u16 frameNum, int keyNum)
     : mFrameNum(frameNum), mKeyNum(keyNum) {
     mpFrames = new RPUtlMotionKeyFrames(frameNum, keyNum);
     mpCurrent = new RPUtlMotionKey[keyNum];
 }
 
+/**
+ * @brief Stops and forgets all frames
+ */
 void RPUtlMotionRecorder::Reset() {
     mFrame = 0.0f;
     mSpeed = 1.0f;
@@ -25,6 +31,11 @@ void RPUtlMotionRecorder::Reset() {
     ClearCurrent();
 }
 
+/**
+ * @brief Plays or records one update
+ * @details When the ring is full, a recording either drops the oldest frame or
+ * stops and drops the new one.
+ */
 void RPUtlMotionRecorder::Update() {
     switch (mState) {
     case STATE_PLAY:
@@ -55,8 +66,19 @@ void RPUtlMotionRecorder::Update() {
     ClearCurrent();
 }
 
+/**
+ * @brief Gets the factor from a number to the fixed point format of the keys
+ */
 static inline f32 GetFixedScale() { return 64.0f; }
 
+/**
+ * @brief Adds a pose to the frame that is being recorded
+ * @details Does nothing if the recorder does not record or the frame is full.
+ *
+ * @param id Number that ApplyKey gets back, not 0xFFFF
+ * @param mtx Rotation and position, or NULL for none
+ * @param data Any other value to keep
+ */
 void RPUtlMotionRecorder::AddKey(u16 id, const Mtx mtx, u32 data) {
     if (mState == STATE_RECORD && mAddNum < mKeyNum) {
         RPUtlMotionKey* pKey = &mpCurrent[mAddNum];
@@ -82,6 +104,9 @@ void RPUtlMotionRecorder::AddKey(u16 id, const Mtx mtx, u32 data) {
     }
 }
 
+/**
+ * @brief Moves the playback to the newest frame
+ */
 void RPUtlMotionRecorder::SeekLast() {
     if (mStart == mEnd) {
         mFrame = mStart;
@@ -90,6 +115,9 @@ void RPUtlMotionRecorder::SeekLast() {
     }
 }
 
+/**
+ * @brief Whether a frame has a key with an id
+ */
 static inline bool HasKey(RPUtlMotionKey* pKeys, int num, u16 id) {
     RPUtlMotionKey* pKey = &pKeys[num - 1];
     int i = num - 1;
@@ -103,6 +131,12 @@ static inline bool HasKey(RPUtlMotionKey* pKeys, int num, u16 id) {
     return false;
 }
 
+/**
+ * @brief Moves the playback back to the last frame that has a key with an id
+ * @details The search starts at the frame before the present one.
+ *
+ * @return Whether there is one. The playback does not move otherwise.
+ */
 bool RPUtlMotionRecorder::SeekKey(u16 id) {
     if (mStart == mEnd) {
         return false;
@@ -121,10 +155,16 @@ bool RPUtlMotionRecorder::SeekKey(u16 id) {
     return false;
 }
 
+/**
+ * @brief Starts the playback at the present frame
+ */
 void RPUtlMotionRecorder::Play() {
     mState = STATE_PLAY;
 }
 
+/**
+ * @brief Starts a new recording that keeps the newest frames
+ */
 void RPUtlMotionRecorder::StartRecord() {
     Reset();
     mState = STATE_RECORD;
@@ -135,14 +175,27 @@ void RPUtlMotionRecorder::Stop() {
     mState = STATE_STOP;
 }
 
+/**
+ * @brief Whether the playback is at the newest frame
+ */
 bool RPUtlMotionRecorder::IsLastFrame() {
     return Prev(mEnd) == (u16)mFrame;
 }
 
+/**
+ * @brief Sets the speed of the playback in frames per update
+ */
 void RPUtlMotionRecorder::SetSpeed(f32 speed) {
     mSpeed = speed;
 }
 
+/**
+ * @brief Moves the playback and applies every frame that it leaves
+ * @details It stops at the newest or the oldest frame. It does not apply the
+ * newest one.
+ *
+ * @param delta Frames to move, negative to go backward
+ */
 void RPUtlMotionRecorder::Advance(f32 delta) {
     if (delta >= 0.0f) {
         u16 last = Prev(mEnd);
@@ -201,6 +254,11 @@ void RPUtlMotionRecorder::Advance(f32 delta) {
     }
 }
 
+/**
+ * @brief Moves the playback like Advance, but applies nothing
+ *
+ * @param delta Frames to move, negative to go backward
+ */
 void RPUtlMotionRecorder::Seek(f32 delta) {
     if (delta >= 0.0f) {
         u16 last = Prev(mEnd);
@@ -255,6 +313,9 @@ RPUtlMotionKey::RPUtlMotionKey() {
 
 RPUtlMotionKeyBuffer::~RPUtlMotionKeyBuffer() {}
 
+/**
+ * @brief Copies all keys of a frame
+ */
 void RPUtlMotionKeyFrames::Copy(RPUtlMotionKey** ppDst,
                                 RPUtlMotionKey** ppSrc) {
     int i = mKeyNum - 1;
@@ -263,11 +324,17 @@ void RPUtlMotionKeyFrames::Copy(RPUtlMotionKey** ppDst,
     } while (--i >= 0);
 }
 
+/**
+ * @brief The same as Copy
+ */
 void RPUtlMotionKeyFrames::Set(RPUtlMotionKey** ppDst,
                                RPUtlMotionKey** ppSrc) {
     Copy(ppDst, ppSrc);
 }
 
+/**
+ * @brief Empties all keys of a frame
+ */
 void RPUtlMotionKeyFrames::Clear(RPUtlMotionKey** ppKeys) {
     int i = mKeyNum - 1;
     do {
@@ -275,6 +342,9 @@ void RPUtlMotionKeyFrames::Clear(RPUtlMotionKey** ppKeys) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Does nothing by default, gets a pose of the frame that plays
+ */
 void RPUtlMotionRecorder::ApplyKey(u16 /* id */, Mtx /* mtx */,
                                    u32 /* data */) {}
 
@@ -282,6 +352,9 @@ static inline f32 FromFixed(int v) { return v / 64.0f; }
 
 // Not in the final game (stripped by the linker), but inlined into Advance and
 // needed to order the float constants.
+/**
+ * @brief Gets the pose as a matrix
+ */
 void RPUtlMotionKey::GetMtx(Mtx mtx) const {
     f32 x = (s16)tx / 64.0f;
     f32 y = (s16)ty / 64.0f;

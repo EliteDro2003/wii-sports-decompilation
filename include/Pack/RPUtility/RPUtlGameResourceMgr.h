@@ -36,19 +36,7 @@ public:
         return spInstance;
     }
 
-    /**
-     * @brief Gets a file from one of the archives
-     *
-     * @param pName File name
-     * @param archive Archive type
-     */
     void* GetFile(const char* pName, EArchive archive);
-
-    /**
-     * @brief Loads the current scene's archives
-     *
-     * @param pStageName Stage archive name (optional)
-     */
     void Load(const char* pStageName);
 
     /**

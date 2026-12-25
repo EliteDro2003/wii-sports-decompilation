@@ -3,10 +3,10 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-s32 RP_DEBUG_STUB_7::sUnk0 = 1;
-f32 RP_DEBUG_STUB_7::sUnk1 = 1.0f;
+s32 RP_DEBUG_STUB_7::sStepNum = 1;
+f32 RP_DEBUG_STUB_7::sStepNumInv = 1.0f;
 f32 RP_DEBUG_STUB_7::sFrameStep = 1.0f;
-f32 RP_DEBUG_STUB_7::sUnk2 = 1.0f;
+f32 RP_DEBUG_STUB_7::sFrameStepInv = 1.0f;
 
 f32 RP_DEBUG_STUB_7::sFrame;
 bool RP_DEBUG_STUB_7::sFrameTick;
@@ -15,22 +15,28 @@ RP_DEBUG_STUB_7* RP_DEBUG_STUB_7::spInstance;
 RP_DEBUG_STUB_7::RP_DEBUG_STUB_7() : unk0(0), mModelNum(0) {
     spInstance = this;
 
-    sUnk0 = 1;
-    sUnk1 = 1.0f;
+    sStepNum = 1;
+    sStepNumInv = 1.0f;
     sFrameStep = 1.0f;
-    sUnk2 = sFrameStep / sUnk1;
+    sFrameStepInv = sFrameStep / sStepNumInv;
 
     RP_DEBUG_STUB_6::spTail = NULL;
     RP_DEBUG_STUB_6::spHead = NULL;
     RP_DEBUG_STUB_6::ClearActive();
 }
 
-void RP_DEBUG_STUB_7::VF_0x2C() {
-    // Stubbed for release
+/**
+ * @brief Hook of the derived class: creates the objects
+ */
+void RP_DEBUG_STUB_7::CreateObjects() {
+    // Does nothing here
 }
 
-void RP_DEBUG_STUB_7::VF_0xC() {
-    VF_0x2C();
+/**
+ * @brief Creates the objects, then lets each one create its parts
+ */
+void RP_DEBUG_STUB_7::Create() {
+    CreateObjects();
 
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
@@ -38,20 +44,31 @@ void RP_DEBUG_STUB_7::VF_0xC() {
     }
 }
 
-void RP_DEBUG_STUB_7::VF_0x10() {
+/**
+ * @brief Lets every object load its resources
+ */
+void RP_DEBUG_STUB_7::LoadResource() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
         pIt->VF_0x10();
     }
 }
 
-void RP_DEBUG_STUB_7::VF_0x30() {
-    // Stubbed for release
+/**
+ * @brief Hook of the derived class: activates the objects that the game mode
+ * needs
+ */
+void RP_DEBUG_STUB_7::ActivateObjects() {
+    // Does nothing here
 }
 
+/**
+ * @brief Selects the active objects again, resets them and restarts the frame
+ * counter
+ */
 void RP_DEBUG_STUB_7::Reset() {
     RP_DEBUG_STUB_6::ClearActive();
-    VF_0x30();
+    ActivateObjects();
 
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
@@ -67,6 +84,9 @@ void RP_DEBUG_STUB_7::ClearModels() {
     mModelNum = 0;
 }
 
+/**
+ * @brief Advances the frame counter and updates the active objects
+ */
 void RP_DEBUG_STUB_7::Calc() {
     s32 prev = sFrame;
     sFrame += sFrameStep;
@@ -78,13 +98,20 @@ void RP_DEBUG_STUB_7::Calc() {
     }
 }
 
-void RP_DEBUG_STUB_7::VF_0x20() {
+/**
+ * @brief Updates the physics of the active objects
+ * @details It runs once per frame. The physics steps are in RPBoxObjManager.
+ */
+void RP_DEBUG_STUB_7::CalcPhysics() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
         pIt->VF_0x1C();
     }
 }
 
+/**
+ * @brief Enters the models of this frame into the scene
+ */
 void RP_DEBUG_STUB_7::Entry() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
@@ -96,6 +123,9 @@ void RP_DEBUG_STUB_7::Entry() {
     }
 }
 
+/**
+ * @brief Lets every object clean up and empties the lists
+ */
 void RP_DEBUG_STUB_7::Exit() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
@@ -108,6 +138,9 @@ void RP_DEBUG_STUB_7::Exit() {
     spInstance = NULL;
 }
 
-void RP_DEBUG_STUB_7::VF_0x34() {
-    // Stubbed for release
+/**
+ * @brief Hook of the derived class: called in every drawing pass
+ */
+void RP_DEBUG_STUB_7::Draw() {
+    // Does nothing here
 }

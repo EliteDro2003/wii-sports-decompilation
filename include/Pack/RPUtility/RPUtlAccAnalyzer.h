@@ -4,20 +4,25 @@
 
 #include <nw4r/math.h>
 
+//! @addtogroup rp_utility
+//! @{
+
 // NOTE: No official symbols exist for this translation unit. Every class,
 // function and member name below is a guess based on behavior.
 
 /**
- * @brief Fixed-size ring buffer of history samples (newest at index 0)
+ * @brief Ring buffer of history samples
+ * @details A sample is found by its age: 0 is the newest. The buffer holds
+ * mSize samples, at most as many as were allocated.
  *
  * @tparam T Sample type
  */
 template <typename T> class RPUtlRingBuffer {
 private:
-    u32 mCapacity; // at 0x0
-    u32 mSize;     // at 0x4
+    u32 mCapacity; // at 0x0, allocated samples
+    u32 mSize;     // at 0x4, samples in use
     T* mpBuffer;   // at 0x8
-    u32 mHead;     // at 0xC
+    u32 mHead;     // at 0xC, index of the newest sample
 
 public:
     /**
@@ -145,7 +150,11 @@ template <>
 void RPUtlRingBuffer<nw4r::math::VEC3>::zero(nw4r::math::VEC3* pSample);
 
 /**
- * @brief Smooths and analyzes Wii Remote accelerometer samples
+ * @brief Smooths the accelerometer samples of a Wii Remote and keeps a history
+ * of them
+ * @details Boxing derives its punch detection from it (RPBoxAccAnalyzer). The
+ * owner calls addSample for every new sample of the remote and calc once per
+ * frame. All values are in g.
  */
 class RPUtlAccAnalyzer {
 public:
@@ -153,18 +162,18 @@ public:
     static const nw4r::math::VEC3 sRestAcc;
 
 protected:
-    //! Number of samples averaged by calc
+    //! Number of the newest samples that calc averages
     u16 mAverageNum; // at 0x0
-    //! Smoothing factor for new acceleration samples
+    //! Share of a new sample in the smoothed acceleration (0 to 1)
     f32 mAccRate; // at 0x4
-    //! Smoothing factor for new acceleration deltas
+    //! Share of a new delta in the smoothed acceleration delta (0 to 1)
     f32 mDeltaRate; // at 0x8
 
     //! Smoothed acceleration history
     RPUtlRingBuffer<nw4r::math::VEC3>* mpAccBuffer; // at 0xC
     //! Smoothed acceleration delta history
     RPUtlRingBuffer<nw4r::math::VEC3>* mpDeltaBuffer; // at 0x10
-    //! Per-sample flag history
+    //! One flag per sample. It starts as 0, Boxing stores its detection result
     RPUtlRingBuffer<u8>* mpFlagBuffer; // at 0x14
 
     //! Average acceleration (this frame)
@@ -178,11 +187,6 @@ protected:
 
     // The vtable pointer follows the data members
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param history Number of past samples to keep
-     */
     RPUtlAccAnalyzer(u32 history);
 
     /**
@@ -191,29 +195,12 @@ public:
      */
     virtual ~RPUtlAccAnalyzer() {} // at 0x8
 
-    /**
-     * @brief Clears all history and resets the analysis results
-     */
     virtual void reset(); // at 0xC
-
-    /**
-     * @brief Updates the analysis results from the sample history
-     */
     virtual void calc(); // at 0x10
-
-    /**
-     * @brief Hook for derived classes, called at the end of reset
-     */
     virtual void onReset(); // at 0x14
-
-    /**
-     * @brief Records a new accelerometer sample
-     *
-     * @param x Acceleration X component
-     * @param y Acceleration Y component
-     * @param z Acceleration Z component
-     */
     void addSample(f32 x, f32 y, f32 z);
 };
+
+//! @}
 
 #endif

@@ -18,8 +18,14 @@ class RPUtlLytFrameCursor;
 // other names are guesses.
 
 /**
- * @brief Player count selection and Wii Remote registration
- * @details RPSportsPlayerSelectScene owns it. Size 0x28.
+ * @brief Input of the screen for the number of players and the Wii Remotes
+ * @details RPSysPlayerSelectScene owns it. RPSportsLytRimoconEntry is the
+ * layout. The player selects a number of players. The button "More" opens a
+ * panel, and only while it is open can more remotes connect.
+ *
+ * The buttons work with the pointer or with the directions. The cursor frame
+ * marks the button that the directions have selected. It is off while the
+ * pointer is at a button.
  */
 class RPSportsRimoconEntryMgr {
 public:
@@ -27,13 +33,13 @@ public:
         EState_None = -1,
         EState_In,         //!< The screen is opening
         EState_Select,     //!< Choosing the number of players
-        EState_PushEntry,  //!< The registration button was pressed
+        EState_PushEntry,  //!< The registration button ("More") was pressed
         EState_OpenPanel,  //!< The registration panel is opening
         EState_Entry,      //!< Registering Wii Remotes
-        EState_PushEnd,    //!< The end button was pressed
+        EState_PushEnd,    //!< The end button ("OK") was pressed
         EState_ClosePanel, //!< The registration panel is closing
-        EState_LackWindow, //!< "Not enough Wii Remotes" window
-        EState_ShareWindow, //!< "Share the Wii Remotes" window
+        EState_LackWindow, //!< Window: not enough remotes for the players
+        EState_ShareWindow, //!< Window: the players share the remotes
         EState_PushPlayer, //!< A player button was pressed
         EState_Out,        //!< The screen is closing
         EState_End,        //!< Finished
@@ -42,30 +48,13 @@ public:
     };
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param pMenuFrame Menu frame
-     * @param pCursor Button cursor
-     */
     RPSportsRimoconEntryMgr(RPSportsLytMenuFrame* pMenuFrame,
                             RPUtlLytFrameCursor* pCursor);
 
-    /**
-     * @brief Loads the layout
-     *
-     * @param pArchive Layout archive
-     * @param pMessage Common messages
-     */
     void Load(EGG::Archive* pArchive, RPSysMessage* pMessage);
 
     void Reset();
 
-    /**
-     * @brief Updates the current state
-     *
-     * @param display Whether the scene is fully displayed
-     */
     void Calc(bool display);
 
     void Draw();
@@ -79,7 +68,7 @@ public:
     }
 
     /**
-     * @brief Gets the number of registered Wii Remotes
+     * @brief Gets the number of connected Wii Remotes
      */
     int GetRemoteNum() const {
         return mRemoteNum;
@@ -87,6 +76,7 @@ public:
 
     /**
      * @brief Gets the selected number of players
+     * @details Only valid in EState_End.
      */
     int GetPlayerNum() const {
         return mButton + 1;
@@ -108,64 +98,14 @@ private:
     void CalcOut();
     void CalcPushBack();
 
-    /**
-     * @brief Selects the button that the pointer is at
-     *
-     * @param[in,out] pUseKey Cleared when the pointer is at a button
-     * @param[out] pBack Set when the pointer is at the back button
-     */
     void UpdatePointer(bool* pUseKey, bool* pBack);
-
-    /**
-     * @brief Handles the selection screen's button input
-     *
-     * @param useKey Whether the pointer is not at any button
-     * @param back Whether the pointer is at the back button
-     */
     void UpdateSelect(bool useKey, bool back);
-
-    /**
-     * @brief Handles the registration panel's button input
-     *
-     * @param pointed Whether the pointer is at the end button
-     */
     void UpdateEntry(bool pointed);
-
-    /**
-     * @brief Changes the menu frame's caption
-     *
-     * @param id Message group ID (Wii Sports uses one for each sport)
-     */
     void ChangeCaption(u32 id);
-
-    /**
-     * @brief Gets the players whose remotes play the sound effects
-     */
     u32 GetSpeakerFlag();
-
-    /**
-     * @brief Plays the sound effect of a button that cannot be pressed
-     */
     void PlayNgSe();
-
-    /**
-     * @brief Plays the button press sound effect
-     */
     void PlayDecideSe();
-
-    /**
-     * @brief Plays the cursor sound effect at the pointer
-     *
-     * @param rPos Pointer position
-     * @param isEntry Whether the pointer is at the registration button
-     */
     void PlayCursorSe(const EGG::Vector2f& rPos, bool isEntry);
-
-    /**
-     * @brief Plays the cursor sound effect at the selected button
-     *
-     * @param isEntry Whether to use the registration button's sound effect
-     */
     void PlayButtonSe(bool isEntry);
 
     bool IsEntryEnabled() const;
@@ -177,19 +117,25 @@ private:
     static bool IsFourPlayer();
 
 private:
-    //! Buttons to select from each button, per screen version and direction
+    //! Button that each direction selects, by version (two or four players),
+    //! selected button and direction (up, right, down, left)
     static const int sNextButtons[2][6][4];
 
-    u8 mIsFourPlayer;                   // at 0x0
-    int mState;                         // at 0x4
-    int mPrevRemoteNum;                 // at 0x8
-    int mRemoteNum;                     // at 0xC
-    int mButton;                        // at 0x10
-    int mPointButton;                   // at 0x14
-    RPSysMessage* mpMessage;            // at 0x18
-    RPSportsLytMenuFrame* mpMenuFrame;  // at 0x1C
-    RPUtlLytFrameCursor* mpCursor;      // at 0x20
-    RPSportsLytRimoconEntry* mpLyt;     // at 0x24
+    //! Whether the screen offers up to four players, otherwise two
+    u8 mIsFourPlayer; // at 0x0
+    int mState;       // at 0x4, see EState
+    //! Number of connected remotes in the last frame
+    int mPrevRemoteNum; // at 0x8
+    int mRemoteNum;     // at 0xC
+    //! Selected button (RPSportsLytRimoconEntry::EButton)
+    int mButton; // at 0x10
+    //! Button that the pointer was at in the last frame, 6 for the back button,
+    //! -1 for none
+    int mPointButton;                  // at 0x14
+    RPSysMessage* mpMessage;           // at 0x18, common_message.bmg
+    RPSportsLytMenuFrame* mpMenuFrame; // at 0x1C, belongs to the scene
+    RPUtlLytFrameCursor* mpCursor;     // at 0x20, belongs to the scene
+    RPSportsLytRimoconEntry* mpLyt;    // at 0x24
 };
 
 //! @}
