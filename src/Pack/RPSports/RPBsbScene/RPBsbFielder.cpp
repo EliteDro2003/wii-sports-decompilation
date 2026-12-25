@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbFielder.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
@@ -1520,7 +1521,7 @@ void RPBsbFielder::StartShock() {
  */
 void RPBsbFielder::PlayThrowSound() {
     f32 volume = 1.0f;
-    mpSound3D->StartPlayer(9, volume, 0);
+    mpSound3D->StartPlayer(SE_TR_Straight_TVSP, volume, 0);
 }
 
 /**

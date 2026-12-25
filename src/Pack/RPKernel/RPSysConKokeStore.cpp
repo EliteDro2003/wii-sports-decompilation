@@ -85,7 +85,9 @@ void RPSysConKokeStore::requestCreate() {
     if (mpCoreconDB->isErrorOccured() == TRUE) {
         mState = cState_Finish;
 
-        // @bug Bad control flow ignores errors
+        // @bug The error does not stop the function, so the state changes to
+        // cState_Create anyway. The player does not notice it: without loaded
+        // data the iterator finds no Mii, and updateCreate finishes.
 #if defined(BUG_FIX)
         return;
 #endif
@@ -205,7 +207,8 @@ void RPSysConKokeStore::calc() {
         if (mpCoreconDB->isErrorOccured() == TRUE) {
             mState = cState_Finish;
 
-            // @bug Bad control flow ignores errors
+            // @bug The error does not stop the case, so the state changes to
+            // cState_Create anyway. See requestCreate for the effect.
 #if defined(BUG_FIX)
             break;
 #endif

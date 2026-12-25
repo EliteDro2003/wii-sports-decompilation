@@ -151,7 +151,7 @@ void RPBsbLytVsGame::OnLoadResource() {
     CreateAnm(EAnm_TeamR, ANM_OFF_ON_LAMP, -1);
     CreateAnm(EAnm_PosSBO, ANM_POS_SBO, -1);
 
-    VF_0x28();
+    FindPanes();
 
     for (int i = 0; i < cTeamNum; i++) {
         mpIcons[i]->LoadResource(NULL);
@@ -506,7 +506,7 @@ void RPBsbLytVsGame::CreateIcons() {
 /**
  * @brief Finds the panes and the text boxes
  */
-void RPBsbLytVsGame::VF_0x28() {
+void RPBsbLytVsGame::FindPanes() {
     SetPane(EPane_Runner + 0, mpLayout->findPane("P_runnerOn_01"));
     SetPane(EPane_Runner + 1, mpLayout->findPane("P_runnerOn_02"));
     SetPane(EPane_Runner + 2, mpLayout->findPane("P_runnerOn_03"));

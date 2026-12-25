@@ -13,51 +13,18 @@
  */
 class RPSysParticleManager : public nw4r::ef::ParticleManager {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSysParticleManager();
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPSysParticleManager(); // at 0x20
 
-    /**
-     * @brief Prepares this particle manager for creation
-     *
-     * @param pParent Parent emitter
-     * @param pResource Emitter resource data
-     * @return Success
-     */
     virtual bool
     Initialize(nw4r::ef::Emitter* pParent,
                nw4r::ef::EmitterResource* pResource) override; // at 0x10
 
-    /**
-     * @brief Updates the particles' state and applies any modifiers
-     */
     virtual void Calc() override; // at 0x18
 
-    /**
-     * @brief Sets the life of all active particles
-     *
-     * @param life New life
-     */
-    virtual void SetParticleLife(u16 life); // at 0x24
-
-    /**
-     * @brief Sets the size of all active particles
-     *
-     * @param rSize New size
-     */
-    virtual void SetParticleSize(nw4r::math::VEC2& rSize); // at 0x28
-
-    /**
-     * @brief Sets the rotation of all active particles
-     *
-     * @param rRotate New rotation
-     */
+    virtual void SetParticleLife(u16 life);                          // at 0x24
+    virtual void SetParticleSize(nw4r::math::VEC2& rSize);           // at 0x28
     virtual void SetParticleRotate(const nw4r::math::VEC3& rRotate); // at 0x2C
 
 private:
@@ -71,9 +38,6 @@ private:
     };
 
 private:
-    /**
-     * @brief Resets all particle modifiers
-     */
     virtual void Reset(); // at 0x30
 
 private:

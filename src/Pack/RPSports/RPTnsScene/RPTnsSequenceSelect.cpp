@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceSelect.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
@@ -31,12 +32,6 @@
 //! Number of CPUs in EData_Cpu0 and in EData_NextCpu0
 static const int CPU_NUM = 4;
 
-//! Sounds, see rp_Tns_sound.h
-static const unsigned int BGM_SELECT = 0x40; //!< BGM_SelectPosition
-static const unsigned int SE_READY = 0x47;   //!< Fanfare_Set
-static const unsigned int SE_FLY_IN = 0x30;  //!< SE_TR_StartFlyIn
-static const unsigned int SE_INTRO = 0x33;   //!< SE_LV_TrainingStartENV
-
 // MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
@@ -62,12 +57,12 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
             int data = RPTnsConfig::sPlayerSelect[i];
-            pPlayerMgr->Setup(i, data, data != 0,
+            pPlayerMgr->Setup(i, data, data != RPTnsPlayerManager::EData_None,
                               RPTnsPlayerManager::EMove_Select);
         } while (--i >= 0);
 
         pPlayerMgr->SetFlag(RPTnsPlayer::EFlag_FixHead);
-        RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_SELECT);
+        RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_SelectPosition);
     }
 
     if (Wait(125, 1)) {
@@ -263,7 +258,7 @@ void RPTnsSequenceSelect::Vs::Calc() {
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->finishDpdCheck();
 
         RPSndAudioMgr::GetInstance()->stopStream(5);
-        RPSndAudioMgr::GetInstance()->startWaveSound(SE_READY);
+        RPSndAudioMgr::GetInstance()->startWaveSound(Fanfare_Set);
 
         i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
@@ -293,7 +288,8 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(391)) {
-        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                       VIEW_ALL, 1);
     }
 
     if (Wait(392, 1)) {
@@ -332,7 +328,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     }
 
     if (IsFirst(448)) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(SE_FLY_IN);
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_StartFlyIn);
 
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
             RPTnsCameraManager::ECamera_Normal, TRUE);
@@ -356,7 +352,7 @@ void RPTnsSequenceSelect::Intro::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
-    pMain->GetSystemSound()->Play(SE_INTRO);
+    pMain->GetSystemSound()->Play(SE_LV_TrainingStartENV);
 
     if (IsFirst(479)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraIntro->mpPlayer =
@@ -381,7 +377,8 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
 
     if (IsFirst(504)) {
-        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                       VIEW_ALL, 1);
     }
 
     if (Wait(505, 1)) {

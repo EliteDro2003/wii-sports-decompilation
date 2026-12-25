@@ -462,7 +462,7 @@ void RPBowNPC::update() {
 
 // Draws a debug text (in RPUtility)
 extern "C" void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color,
-                              BOOL shadow, f32 scale);
+                              BOOL centerH, f32 scale);
 
 /**
  * @brief Prints the state of the lane, such as "NPC[0(1st)] PREPARE  phy:0"

@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
@@ -20,11 +21,6 @@ static const f32 POST_POS_X = 63.95f;
 static const f32 POST_HALF_HEIGHT = 5.4f;
 //! Radius of a post
 static const f32 POST_RADIUS = 1.0f;
-
-//! Sounds of a ball that hits a post (SE_TR_HitNetPole) or the net
-//! (SE_TR_NETHIT)
-static const u32 SOUND_POST = 33;
-static const u32 SOUND_NET = 27;
 
 RPTnsNet::~RPTnsNet() {}
 
@@ -134,7 +130,7 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
         if (isHit && pBall->Collide(&normal, depth, 0.2f, 0.5f)) {
             pBall->AddHit(RPTnsBall::EHit_Other);
             if (isReal) {
-                pBall->PlaySound(SOUND_POST, pos.z >= 0.0f ? 0 : 1);
+                pBall->PlaySound(SE_TR_HitNetPole, pos.z >= 0.0f ? 0 : 1);
             }
             return;
         }
@@ -165,7 +161,7 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
     if (isReal && (pBall->mFlags & RPTnsBall::EFlag_InAir)) {
         BOOL isNear = pBall->mpPlayer->GetCourtEnd() == 0;
         int end = !isNear;
-        pBall->PlaySound(SOUND_NET, end);
+        pBall->PlaySound(SE_TR_NETHIT, end);
         StartAnm(end, 1.0f);
 
         // The replay starts the animation again. The sign of the Z position is

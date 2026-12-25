@@ -22,6 +22,8 @@ What needs a comment, and how to clean up code without breaking the match: [read
     └── RVLFaceLib: Revolution Face Library (RFL)
 ```
 
+The game code in `Pack` has its own guide: [code_map.md](code_map.md).
+
 ## File Formats
 
 Please use the following file extensions for code:

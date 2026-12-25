@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleMatch.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallScore2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
@@ -17,13 +18,6 @@
 
 //! Frames without a serve, after which the audience starts to murmur
 static const int SERVE_WAIT_TIME = 1800;
-
-//! Sounds of the audience, see rp_Tns_sound.h
-static const unsigned int SE_MURMUR = 0x34;    //!< SE_LV_ServeWait_Zawameki
-static const unsigned int SE_APPLAUSE = 0x35;  //!< SE_TR_KANSEI_HAKUSHU
-static const unsigned int SE_SURPRISE = 0x36;  //!< SE_TR_KANSEI_ODOROKI
-static const unsigned int SE_GROAN = 0x38;     //!< SE_TR_KANSEI_RAKUTAN
-static const unsigned int SE_MATCH_END = 0x39; //!< SE_TR_KANSEI_GameSet
 
 // MATCH: The functions are in reverse address order (-inline deferred).
 
@@ -71,8 +65,10 @@ void RPTnsRuleMatch::Calc() {
 
     mServeTimer--;
     if (mServeTimer < 0) {
+        // The audience starts to murmur
         mServeTimer = 0;
-        RPTnsMain::GetInstance()->GetSystemSound()->Play(SE_MURMUR);
+        RPTnsMain::GetInstance()->GetSystemSound()->Play(
+            SE_LV_ServeWait_Zawameki);
     }
 }
 
@@ -293,7 +289,8 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
     switch (event) {
     case EEvent_Out: {
         if (mState == EState_Play) {
-            PlaySystemSe(SE_SURPRISE);
+            // The audience is surprised
+            PlaySystemSe(SE_TR_KANSEI_ODOROKI);
             AddPoint(pBall, mTurnTeam);
             mBallResult = EBallResult_Out;
             ShowMiss(pBall, RPTnsMiss2D::EMessage_Out, -1);
@@ -303,7 +300,8 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_Net: {
         if (mState == EState_Play) {
-            PlaySystemSe(SE_GROAN);
+            // The audience groans
+            PlaySystemSe(SE_TR_KANSEI_RAKUTAN);
             AddPoint(pBall, mTurnTeam);
         }
         break;
@@ -311,7 +309,8 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_TwoBounce: {
         if (mState == EState_Play) {
-            PlaySystemSe(SE_APPLAUSE);
+            // Applause
+            PlaySystemSe(SE_TR_KANSEI_HAKUSHU);
             AddPoint(pBall, mTurnTeam ^ 1);
             ShowMiss(pBall, RPTnsMiss2D::EMessage_TwoBounce, -1);
         }
@@ -320,7 +319,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_Fault: {
         // The first fault only ends the ball, the second one is a point
-        PlaySystemSe(SE_GROAN);
+        PlaySystemSe(SE_TR_KANSEI_RAKUTAN);
 
         if (mFaultNum == -1) {
             mFaultNum = 1;
@@ -340,7 +339,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_Let: {
         // Never sent. The serve would be repeated without a fault
-        PlaySystemSe(SE_GROAN);
+        PlaySystemSe(SE_TR_KANSEI_RAKUTAN);
         NotifyBallEvent(pBall, EEvent_End);
         mBallResult = EBallResult_Let;
 
@@ -381,7 +380,7 @@ void RPTnsRuleMatch::AddGame(int team) {
 
             if ((setNum + 1) / 2 == mSets[team]) {
                 mResult = EResult_Match;
-                PlaySystemSe(SE_MATCH_END);
+                PlaySystemSe(SE_TR_KANSEI_GameSet);
             } else {
                 mResult = EResult_Set;
                 mSet++;

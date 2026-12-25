@@ -1,5 +1,5 @@
-#ifndef RP_UTILITY_DEBUG_STUB_7_H
-#define RP_UTILITY_DEBUG_STUB_7_H
+#ifndef RP_UTILITY_DOH_OBJ_MGR_BASE_H
+#define RP_UTILITY_DOH_OBJ_MGR_BASE_H
 #include <Pack/types_pack.h>
 
 //! @addtogroup rp_utility
@@ -8,17 +8,17 @@
 // Forward declarations
 class RPGrpModel;
 
-// NOTE: No official symbols exist for this class. The class name is a
-// placeholder, the other names are guesses.
+// NOTE: No official symbols exist for this class. The class name comes from the
+// name of the unit, the other names are guesses.
 
 /**
  * @brief Base of the object manager of Boxing (RPBoxObjManager)
- * @details It forwards the calls of the scene to all RP_DEBUG_STUB_6 objects:
+ * @details It forwards the calls of the scene to all RPUtlDohObjBase objects:
  * Create, LoadResource and Exit go to every object, the others only to the
  * active ones. It also holds the time step of the game (for the slow motion)
  * and the list of models to draw in this frame. Only one exists.
  */
-class RP_DEBUG_STUB_7 {
+class RPUtlDohObjMgrBase {
 private:
     static const int MODEL_MAX = 256;
 
@@ -27,8 +27,8 @@ private:
     RPGrpModel* mpModels[MODEL_MAX]; // at 0x8
 
 public:
-    RP_DEBUG_STUB_7();
-    virtual ~RP_DEBUG_STUB_7() {} // at 0x8
+    RPUtlDohObjMgrBase();
+    virtual ~RPUtlDohObjMgrBase() {} // at 0x8
 
     virtual void Create();          // at 0xC
     virtual void LoadResource();    // at 0x10
@@ -72,7 +72,7 @@ public:
         return sStepNumInv * sFrameStep;
     }
 
-    static RP_DEBUG_STUB_7* GetInstance() {
+    static RPUtlDohObjMgrBase* GetInstance() {
         return spInstance;
     }
 
@@ -108,7 +108,7 @@ private:
     //! Game frames since the last Reset
     static f32 sFrame;
     static bool sFrameTick;
-    static RP_DEBUG_STUB_7* spInstance;
+    static RPUtlDohObjMgrBase* spInstance;
 };
 
 //! @}

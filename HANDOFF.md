@@ -7,10 +7,12 @@ _Last updated: 2026-12-24_
 
 ## Where I left off
 
-Written on 2026-12-24, after round 8. Start here.
+Written on 2026-12-24, after the readability sweep. Start here. New to the code? Read [docs/code_map.md](docs/code_map.md) first.
 
 - **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
-- **Pushed:** rounds 6 and 7, on 2026-12-24 (`395504c1`). The owner decides about each push.
+- **Pushed:** everything up to round 8 (`a7cac984`), on 2026-12-24. The readability sweep is only on the local `master`. The owner decides about each push.
+- **Readability sweep: done for the game code** (`src/Pack` and `include/Pack`). Every function that needs a comment has one, by the rules of [docs/readability.md](docs/readability.md). `python tools/readability.py report` shows the state. The libraries were left out on purpose: they are most of the findings that the report still shows.
+- **Bugs of the original game** have a `@bug` mark that says what goes wrong, when, and what the player notices. `git grep @bug -- src/Pack include/Pack` lists them.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
 - **What is left:** nothing to match. Open work is review: guessed names and forms ("To review" below), merging upstream, and US Rev 0, which this repository does not build completely.
 - **What the 100% rests on.** A few forms are not proven to be the original source. The owner accepted `#pragma optimization_level 0` around `DBInitInterrupts`, an unused local in `LoadResourceTraining`, a dead store in `RPSportsText3DScore::Calc` and a cast in `BlendMgr::Calc`. `RPTnsTarget` links because five plain source changes, chosen by the size they add, take one function one unit over the inline limit. Earlier rounds accepted more forms like these: see "To review" below and the REVIEW marks in the source. Five files hold a pragma: `DebuggerDriver.c`, `hidd_conn.c` and `RPBowCtrl.cpp` (`dont_inline`), `g3d_resanmchr.cpp` (`fp_contract`) and `HBMGUIManager.cpp` (`opt_propagation off`). Some low-level library files hold hand-written assembly.
@@ -276,6 +278,8 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 - `RPUtlMotionKeyBuffer` has the same shape as `RPGrpModelRecorder<T>`. They may be one shared template.
 - `AccHistory` is declared in several units. It needs one header.
 - `RPUtlLytAnmSocket` is declared in its header and again in `RPBowScene.cpp`.
+- `RP_DEBUG_STUB_2` could be named `RPUtlClassBase`, after its unit. `RP_DEBUG_STUB_2.cpp` holds the class `RP_DEBUG_STUB_4`.
+- Some vtables of `RPBoxSandbag` and `RPBoxBallManager` still have `lbl_` names in `symbols.txt`.
 - Every scene of a sport must define its destructor in its own source file.
 
 ## Open decisions
@@ -289,6 +293,17 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-24 (readability sweep of the game code)**
+  - The owner asked for comments on all functions that do not explain themselves, and for code that people and LLMs can maintain. The owner chose the scope: all sports and the shared game code, without the libraries.
+  - The code was split into 79 batches. One agent cleaned up each batch, and another one checked every comment and name against the code. All of it landed in groups. Each landing passed a full build with the right hash and the report gate, with no function lost. The match is still 100%.
+  - Checker numbers for the game code, before and after: functions without a needed comment 2,390 to 0, placeholder names 4,642 to 922, long functions without a comment inside 226 to 0, lines over 80 columns 1,105 to 35.
+  - New: [docs/code_map.md](docs/code_map.md), a map of the game code. [docs/readability.md](docs/readability.md) says what a `@bug` text needs. `tools/readability.py` finds comments after an access label and skips conditions.
+  - Removed: `bowling.h`, which no file included (the owner decided it). The solved near-misses and the old table of matched units are gone from this file.
+  - Names are guesses unless a file says otherwise. Uncertain ones are marked in the source.
+  - Left as they are: members whose meaning the code does not show, and empty functions. Several structs in Bowling describe the same data. Unify them only as a step of its own.
+  - The daily sync was not run on 2026-12-24. Nothing was run in the game.
+  - Next: the owner looks over the result and decides about the push. After that, merge upstream when it moves. Many names differ from upstream now, so expect conflicts.
 
 - **2026-12-24 (round 8: complete)**
   - Matched code went from 99.51% to 100%, linked code from 99.01% to 100%. The owner asked for this round. Every landing passed the hash check and the report gate with no function lost.

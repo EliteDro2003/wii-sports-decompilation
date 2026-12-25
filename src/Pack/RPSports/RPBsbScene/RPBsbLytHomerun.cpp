@@ -80,7 +80,7 @@ void RPBsbLytHomerun::OnLoadResource() {
         CreateAnm(i + EAnm_Off, ANM_OFF, -1);
     }
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -160,7 +160,7 @@ void RPBsbLytHomerun::PlayBigHit(int idx) {
 /**
  * @brief Finds the balls and the marks
  */
-void RPBsbLytHomerun::VF_0x28() {
+void RPBsbLytHomerun::FindPanes() {
     char name[64];
 
     for (int i = 0; i < BALL_NUM; i++) {

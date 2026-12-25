@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleKabeuchi.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
@@ -17,8 +18,6 @@ static const int TARGET_NUM = 10;
 static const int HIT_NUM_MAX = 999;
 //! Frames to show the text for a second bounce
 static const int MISS_TEXT_TIME = 160;
-//! SE_TR_KANSEI_KabeUchi_CourtOut of rp_Tns_sound.h
-static const unsigned int SE_BALL_LOST = 0x3F;
 
 // MATCH: The functions are in reverse address order (-inline deferred).
 
@@ -113,7 +112,8 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         // Put the next targets closer to the middle again. The wall sends a
         // player who is close to it to a place 20 units away
         mState = EState_End;
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
+        RP_GET_INSTANCE(RPSndAudioMgr)
+            ->startSystemSe(SE_TR_KANSEI_KabeUchi_CourtOut);
         RPTnsMain::GetInstance()->GetObjManager()->mpTarget->ReduceRange();
         RPTnsMain::GetInstance()->GetObjManager()->mpWall->mIsMovePlayer = TRUE;
         mShotNum++;

@@ -14,8 +14,14 @@ void RPUtlLoadSaveDataScene::InitLoadSaveData() {
     mpSaveDataMgr->setSaveDisable(false);
 }
 
+/**
+ * @brief Does nothing. The title scene calls it first in LoadResource
+ */
 void RPUtlLoadSaveDataScene::fn_801CCB48() {}
 
+/**
+ * @brief Does nothing. The title scene calls it first in Reset
+ */
 void RPUtlLoadSaveDataScene::fn_801CCB44() {}
 
 /**
@@ -95,8 +101,14 @@ void RPUtlLoadSaveDataScene::UpdateState() {
     }
 }
 
+/**
+ * @brief Does nothing. The title scene calls it first in UserDraw
+ */
 void RPUtlLoadSaveDataScene::fn_801CCA08() {}
 
+/**
+ * @brief Does nothing. The title scene calls it last in Exit
+ */
 void RPUtlLoadSaveDataScene::fn_801CCA04() {}
 
 /**

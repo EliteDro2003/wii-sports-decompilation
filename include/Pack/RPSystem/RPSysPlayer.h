@@ -39,7 +39,8 @@ public:
      * @brief Destructor
      */
     ~RPSysPlayer() {
-        // @bug Memory leak
+        // @bug The player data is not freed. The game does not reach this:
+        // RPSysPlayerMgr, which owns the players, never deletes them.
 #if defined(BUG_FIX)
         delete mpSportsPlayerData;
         mpSportsPlayerData = NULL;

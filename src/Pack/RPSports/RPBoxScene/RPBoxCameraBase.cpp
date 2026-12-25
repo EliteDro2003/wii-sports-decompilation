@@ -7,7 +7,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxObjManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/gfxe.h>
 
@@ -288,7 +288,7 @@ void RPBoxCameraBase::Calc() {
 
         SetCameraType(ECameraType_Anm);
 
-        mMoveFrame += RP_DEBUG_STUB_7::GetFrameStep();
+        mMoveFrame += RPUtlDohObjMgrBase::GetFrameStep();
         if (mMoveFrame >= mMoveLength) {
             mIsMove = FALSE;
             mMoveFrame = mMoveLength;

@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
@@ -24,25 +25,6 @@ enum {
     ANM_STANDBY, //!< Shared with the pitcher
 
     ANM_MAX
-};
-
-/**
- * @brief IDs for RPBsbSound3DActor
- * @details Most sounds are started in pairs. What the two sounds of a pair do
- * is unknown.
- */
-enum ESound {
-    ESound_Swing0 = 4,
-    ESound_Swing1 = 5,
-    ESound_JustHit0 = 6,
-    ESound_JustHit1 = 7,
-    ESound_JustHit2 = 10,
-    ESound_JustHit3 = 11,
-    ESound_Hit0 = 12,
-    ESound_Hit1 = 13,
-    ESound_HitBack0 = 14, //!< The ball goes backwards
-    ESound_HitBack1 = 15,
-    ESound_SwingEnd = 24, //!< At the end of the Swing state
 };
 
 /**
@@ -945,8 +927,10 @@ void RPBsbBatter::CalcWait() {
 
         f32 volume = 1.0f;
         if (mIsVisible) {
-            mpSound3D->StartPlayer(ESound_Swing0, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(ESound_Swing1, volume, mRemoteFlag);
+            // From the speaker of the remote, and from the TV (_TVSP). The
+            // hits below have such pairs too
+            mpSound3D->StartPlayer(SE_TR_Swing, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(SE_TR_Swing_TVSP, volume, mRemoteFlag);
         }
 
         SetNextState(&mSwingState);
@@ -1102,7 +1086,7 @@ void RPBsbBatter::CalcSwingState() {
 
     if (mStateTimer >= sTime) {
         if (mIsVisible) {
-            mpSound3D->StartPlayer(ESound_SwingEnd, 1.0f, 0);
+            mpSound3D->StartPlayer(SE_TR_BatterStep, 1.0f, 0);
         }
 
         SetNextState(&mFollowState);
@@ -1752,33 +1736,37 @@ bool RPBsbBatter::HitBall(f32 step) {
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(ESound_JustHit0, volume, mRemoteFlag);
-                mpSound3D->StartPlayer(ESound_JustHit1, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(SE_TR_just_meet, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(SE_TR_just_meet_TVSP, volume,
+                                       mRemoteFlag);
             }
 
             if (mpBall != NULL) {
                 f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                mpSound3D->StartPlayer(ESound_JustHit2, volume, mRemoteFlag);
-                mpSound3D->StartPlayer(ESound_JustHit3, volume, mRemoteFlag);
+                mpSound3D->StartPlayer(SE_TR_BallFlyJustMeet, volume,
+                                       mRemoteFlag);
+                mpSound3D->StartPlayer(SE_TR_BallFlyJustMeet_TVSP, volume,
+                                       mRemoteFlag);
             }
 
             pCtrl->StartRumble(10);
         } else {
             static RPUtlVec3 front(1.0f, 0.0f, 1.0f);
 
+            // A ball that goes backwards has another sound
             if (nw4r::math::VEC3Dot(&front, &newVel) < 0.0f) {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(ESound_HitBack0, volume,
-                                           mRemoteFlag);
-                    mpSound3D->StartPlayer(ESound_HitBack1, volume,
+                    mpSound3D->StartPlayer(SE_TR_FaulChip, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(SE_TR_FaulChip_TVSP, volume,
                                            mRemoteFlag);
                 }
             } else {
                 if (mpBall != NULL) {
                     f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-                    mpSound3D->StartPlayer(ESound_Hit0, volume, mRemoteFlag);
-                    mpSound3D->StartPlayer(ESound_Hit1, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(SE_TR_meet, volume, mRemoteFlag);
+                    mpSound3D->StartPlayer(SE_TR_meet_TVSP, volume,
+                                           mRemoteFlag);
                 }
             }
 

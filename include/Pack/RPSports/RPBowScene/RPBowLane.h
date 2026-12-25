@@ -219,8 +219,8 @@ struct RPBowThrowSnapshot {
  * @brief One bowling lane: its pins, its ball and the physics between them
  *
  * RPBowLaneManager owns the lanes of the normal game. The training modes use
- * RPBowLaneNagitaoshi (Power Throws) and RPBowLaneChallenge (Spin Control),
- * which replace some of the virtual functions.
+ * RPBowLaneNagitaoshi (Power Throws) and RPBowLaneChallenge (Spin Control and
+ * Picking Up Spares), which replace some of the virtual functions.
  *
  * One unit of length is 10 cm. The ball rolls toward negative Z. Each frame
  * runs a few physics steps (RPBowLaneCalcFrame). A step moves the ball and the

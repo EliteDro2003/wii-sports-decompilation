@@ -18,7 +18,7 @@ class RPBoxBoxer;
 
 /**
  * @brief Camera behind a boxer
- * @details Each RPBoxBoxer owns one and calculates it in VF_0x20. The camera
+ * @details Each RPBoxBoxer owns one and calculates it in Entry. The camera
  * follows the body and the lean of the boxer. It moves back when a boxer is
  * down and at the end of a round. It also decides how transparent the boxer is,
  * so that the player can see the opponent.

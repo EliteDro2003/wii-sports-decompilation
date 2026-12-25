@@ -119,6 +119,13 @@ Not part of the original order, but needed for a complete match.
 Nothing. Every function matches and every unit links since 2026-12-24.
 <!-- endgame:end -->
 
+## Readability
+
+- [x] Comments, names and clean code in all of the game code (`src/Pack`, `include/Pack`) (2026-12-24)
+- [x] A map of the game code: [docs/code_map.md](docs/code_map.md) (2026-12-24)
+- [ ] The same for the libraries, if the owner wants it. Send nothing of it upstream without a look at their rules.
+- [ ] One set of structs for the shared Bowling data
+
 ## Risks to watch
 
 - **Upstream divergence.** The longer the spin-off goes without merging upstream, the more expensive each merge gets.

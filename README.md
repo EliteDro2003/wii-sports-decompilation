@@ -136,6 +136,7 @@ The Metrowerks CodeWarrior (MWCC) PowerPC compiler, [decomp-toolkit](https://git
 | --- | --- |
 | [Building Wii Sports from source](docs/getting_started.md) | Setup on Windows, macOS and Linux, building and diffing |
 | [Matching functions with MWCC](docs/matching.md) | How to match a function, and compiler habits found along the way |
+| [Map of the game code](docs/code_map.md) | Where things are in the game code, how it runs, and what the names mean |
 | [Contributing](docs/contributing.md) | Project structure and code style |
 | [splits.txt](docs/splits.md) and [symbols.txt](docs/symbols.md) | The decomp-toolkit configuration files |
 | [Progress report](progress/latest.md) | This fork compared with upstream and other forks |

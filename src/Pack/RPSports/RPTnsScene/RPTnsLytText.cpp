@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytText.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPSystem.h>
@@ -122,21 +123,21 @@ void RPTnsLytText::Show(EText text) {
     case EText_GamePoint: {
         group = MESSAGE_GROUP;
         index = 1;
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x61);
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_GamePoint);
         break;
     }
 
     case EText_BreakPoint: {
         group = MESSAGE_GROUP;
         index = 2;
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x60);
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_BreakPoint);
         break;
     }
 
     case EText_MatchPoint: {
         group = MESSAGE_GROUP;
         index = 3;
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x62);
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_MatchPoint);
         break;
     }
     }

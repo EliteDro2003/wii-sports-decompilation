@@ -66,7 +66,8 @@ public:
         OptionFlag_10 = 1 << 4,
         //! Mii heads: draw the translucent parts in the opaque pass
         OptionFlag_HeadXluInOpa = 1 << 5,
-        //! Calculate the materials at callback timing C, not A. Never set.
+        //! Write the materials at callback timing C, not A. Never set. It would
+        //! stop all writes, because timing C is not enabled for the materials.
         OptionFlag_LateMaterial = 1 << 6,
     };
 

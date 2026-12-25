@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_3.h>
+#include <Pack/RPUtility/RPUtlDohStateMgr.h>
 
 #include <revolution/GX.h>
 
@@ -78,7 +78,7 @@ private:
 private:
     ESplit mSplit;                   // at 0x0
     RPBoxStateMgr<EState> mStateMgr; // at 0x4
-    RP_DEBUG_STUB_3 mPhase;          // at 0x24, never read
+    RPUtlDohStateMgr mPhase;         // at 0x24, never read
     f32 mTime;                       // at 0x38, 0 in the first frame of a state
     View mViews[VIEW_MAX];           // at 0x3C, whole view or left, right
     int unk64;                       // at 0x64, never read

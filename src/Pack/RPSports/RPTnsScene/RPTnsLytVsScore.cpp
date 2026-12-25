@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytVsScore.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpRenderer.h>
@@ -106,7 +107,7 @@ void RPTnsLytVsScore::OnUpdate() {
     if ((mFlags & EFlag_ScoreBlink) && mpAnms[EAnm_ScoreBlink]->isFinished()) {
         UpdateScore();
         mFlags &= ~EFlag_ScoreBlink;
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x27);
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_ScoreDispChange);
     }
 
     if ((mFlags & EFlag_ScoreIn) && mpAnms[EAnm_ScoreIn]->isFinished()) {

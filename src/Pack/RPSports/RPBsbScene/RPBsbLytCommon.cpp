@@ -44,7 +44,7 @@ void RPBsbLytCommon::OnLoadResource() {
     CreateAnm(EAnm_Speed, ANM_SPEED, -1)->Bind("N_ballSpeed_00");
     CreateAnm(EAnm_Feet, ANM_FEET, -1)->Bind("N_feet_00");
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -171,7 +171,7 @@ void RPBsbLytCommon::SetSpeed(int speed, const u32& /* rColor */) {
 /**
  * @brief Finds the text boxes
  */
-void RPBsbLytCommon::VF_0x28() {
+void RPBsbLytCommon::FindPanes() {
     SetPane(EPane_Speed0, mpLayout->findTextBox("T_ballSpeed_00"));
     SetPane(EPane_Speed1, mpLayout->findTextBox("T_ballSpeed_01"));
     SetPane(EPane_Feet0, mpLayout->findTextBox("T_feetScore_00"));

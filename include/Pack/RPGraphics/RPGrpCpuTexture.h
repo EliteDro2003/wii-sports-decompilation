@@ -36,7 +36,8 @@ public:
     };
 
 public:
-    //! @bug Texture buffer is leaked
+    //! @bug This does not free the texture buffer. The game does not reach
+    //! this: it never creates such a texture.
     virtual ~RPGrpCpuTexture() {}                 // at 0x8
     virtual void configure();                     // at 0xC
     virtual void getTexObj(GXTexObj* pObj) const; // at 0x10

@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
@@ -36,8 +37,6 @@ static const f32 MOVE_SPEED = 0.2f;
 //! Frames in EState_Wait and in EState_Shrink
 static const int WAIT_TIME = 300;
 static const int SHRINK_TIME = 60;
-//! SE_TR_Hit_OK_Area_Pole of rp_Tns_sound.h
-static const unsigned int SE_HIT_POLE = 0x20;
 
 static const GXColor sColor = {253, 149, 70, 128};
 static const GXColor sFlashColor = {0, 64, 255, 128};
@@ -426,7 +425,8 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (isHit && pBall->Collide(&normal, depth, 0.0f, 1.0f)) {
         if (pBall->mState != RPTnsBall::EState_Dead) {
             static_cast<RPTnsSound*>(pBall->mpSoundObject)
-                ->startSound(SE_HIT_POLE, 0);
+                ->startSound(static_cast<unsigned int>(SE_TR_Hit_OK_Area_Pole),
+                             0);
             pRule->StartTimer();
         }
         pBall->AddHit(RPTnsBall::EHit_Pole);

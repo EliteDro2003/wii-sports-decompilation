@@ -231,8 +231,8 @@ void RPGrpModelScene::g_calc_background() {
 void RPGrpModelScene::DrawPrepare(const RPGrpCamera* pCamera,
                                   const RPGrpScreen* pScreen) {
 
-    mpScnRenderer->SetCurrentCamera(mCameraIdx++, pCamera->GetSavedCameraMatrix(),
-                                    *pScreen);
+    mpScnRenderer->SetCurrentCamera(
+        mCameraIdx++, pCamera->GetSavedCameraMatrix(), *pScreen);
     mpScnRenderer->CalcView();
 }
 
@@ -275,7 +275,7 @@ void RPGrpModelScene::DrawFinish() {
 }
 
 /**
- * @brief Attaches a projection object to its view
+ * @brief Attaches a projection object to the camera with its number
  *
  * @param pObject Projection object
  */
@@ -284,9 +284,9 @@ void RPGrpModelScene::AttachProjectionObject(RPGrpProjectionObject* pObject) {
 }
 
 /**
- * @brief Detaches a projection object from its view
+ * @brief Detaches the projection object of a camera
  *
- * @param pObject Projection object
+ * @param pObject Projection object with the number of the camera
  */
 void RPGrpModelScene::DetachProjectionObject(RPGrpProjectionObject* pObject) {
     mpProjectionObjects[pObject->GetCameraNo()] = NULL;

@@ -1,14 +1,10 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsDrawManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 
 #include <nw4r/snd.h>
-
-//! First of the four footstep sounds on grass (SE_TR_run_grass1)
-static const u32 SOUND_STEP_GRASS = 0x1C;
-//! First of the four footstep sounds on a hard court (SE_TR_run_HardCourt1)
-static const u32 SOUND_STEP_HARD = 0x2C;
 
 static inline bool IsSplitView() {
     return RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit == TRUE;
@@ -146,15 +142,16 @@ void RPTnsSound::PlayStep(int player, int type, f32 volume) {
     }
     mStepNum++;
 
+    // The ID counts from the first of the four sounds of the surface
     int actor = GetPlayerActor(player);
     nw4r::snd::SoundHandle* pHandle;
     if (type != RPTnsConfig::EFieldType_Training) {
-        pHandle = startSound(id + SOUND_STEP_GRASS, actor);
+        pHandle = startSound(id + SE_TR_run_grass1, actor);
         if (pHandle == NULL) {
             return;
         }
     } else {
-        pHandle = startSound(id + SOUND_STEP_HARD, actor);
+        pHandle = startSound(id + SE_TR_run_HardCourt1, actor);
         if (pHandle == NULL) {
             return;
         }

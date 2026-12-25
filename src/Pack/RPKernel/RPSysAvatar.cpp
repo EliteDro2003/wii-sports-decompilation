@@ -59,7 +59,8 @@ void RPSysAvatar::Setup() {
 
     // Guest names are not part of the character data
     if (location.GetDataSource() == RFLDataSource_Default) {
-        RP_ASSERT(std::wcslen(pKokeshiManager->GetGuestName(location.GetIndex())) <= RFL_NAME_LEN);
+        RP_ASSERT(std::wcslen(pKokeshiManager->GetGuestName(
+                      location.GetIndex())) <= RFL_NAME_LEN);
 
         std::wcscpy(mAdditionalInfo.name,
                     pKokeshiManager->GetGuestName(location.GetIndex()));

@@ -419,6 +419,8 @@ BOOL RPBsbField::IsFoulGround(const nw4r::math::VEC3& rPos) {
 
 /**
  * @brief Tests whether a ball in the air is foul, with some room for error
+ * @details Not reached: all callers of RPBsbSequenceBase::IsFoul ask for the
+ * test on the ground.
  */
 BOOL RPBsbField::IsFoulFly(const nw4r::math::VEC3& rPos) {
     static RPUtlVec3 offset(-20.0f, 0.0f, -20.0f);

@@ -9,7 +9,7 @@
 
 /**
  * @brief State counter with a frame timer, for enumerated states
- * @details Works like RP_DEBUG_STUB_3, which stores its states as u8. Each
+ * @details Works like RPUtlDohStateMgr, which stores its states as u8. Each
  * unit that uses this one has its own virtual table for it, so it is a
  * template here.
  *

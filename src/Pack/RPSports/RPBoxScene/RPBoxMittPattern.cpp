@@ -3,7 +3,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <nw4r/math.h>
 
@@ -388,7 +388,7 @@ void RPBoxMittPattern::Calc(u16 score) {
         mLevel = 1;
     }
 
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
     switch (mStateMgr.GetState()) {
@@ -418,13 +418,13 @@ void RPBoxMittPattern::Calc(u16 score) {
 
     for (int i = 0; i < SIDE_MAX; i++) {
         RPBoxMitt& rMitt = mMitts[i];
-        rMitt.mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+        rMitt.mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
         switch (rMitt.mStateMgr.GetState()) {
         case RPBoxMitt::EState_Hold: {
             // Hold the mitt out when its time is over
             if (rMitt.mTime > 0.0f) {
-                rMitt.mTime -= RP_DEBUG_STUB_7::GetFrameStep();
+                rMitt.mTime -= RPUtlDohObjMgrBase::GetFrameStep();
                 if (rMitt.mTime <= 0.0f) {
                     rMitt.mTime = 0.0f;
                     rMitt.mFlags |= RPBoxMitt::EFlag_Ready;
@@ -451,7 +451,7 @@ void RPBoxMittPattern::Calc(u16 score) {
         case RPBoxMitt::EState_Move: {
             if (!(rMitt.mFlags & RPBoxMitt::EFlag_Arrive)) {
                 rMitt.mRatio +=
-                    rMitt.mSpeed * RP_DEBUG_STUB_7::GetFrameStep();
+                    rMitt.mSpeed * RPUtlDohObjMgrBase::GetFrameStep();
                 if (rMitt.mRatio >= 1.0f) {
                     rMitt.mRatio = 1.0f;
                     rMitt.mFlags |= RPBoxMitt::EFlag_Arrive;

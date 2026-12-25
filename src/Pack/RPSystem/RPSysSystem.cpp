@@ -31,9 +31,15 @@ RPSysConfigData RPSysSystem::sConfigData(0);
 void RPSysSystem::initialize() {
     //! Buttons to press for the exception handler to display
     static const u16 PAD_INFO[] = {
-        EGG::cCORE_BUTTON_HOME, EGG::cCORE_BUTTON_A,     EGG::cCORE_BUTTON_B,
-        EGG::cCORE_BUTTON_1,    EGG::cCORE_BUTTON_2,     EGG::cCORE_BUTTON_MINUS,
-        EGG::cCORE_BUTTON_PLUS, 0};
+        EGG::cCORE_BUTTON_HOME,
+        EGG::cCORE_BUTTON_A,
+        EGG::cCORE_BUTTON_B,
+        EGG::cCORE_BUTTON_1,
+        EGG::cCORE_BUTTON_2,
+        EGG::cCORE_BUTTON_MINUS,
+        EGG::cCORE_BUTTON_PLUS,
+        0,
+    };
 
     EGG::BaseSystem::configure(&sConfigData);
     DVDInit();

@@ -7,7 +7,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxTraining.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 
 #include <nw4r/math.h>
 
@@ -37,7 +37,7 @@ class RPGrpShadowTexture;
  *
  * It also picks the motion of the trainer.
  */
-class RPBoxSandbag : public RP_DEBUG_STUB_6, public RPBoxTraining {
+class RPBoxSandbag : public RPUtlDohObjBase, public RPBoxTraining {
 public:
     class Bag;
 
@@ -64,13 +64,13 @@ public:
     RPBoxSandbag();
     virtual ~RPBoxSandbag(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual void VF_0x18(); // at 0x18
-    virtual void VF_0x1C(); // at 0x1C
-    virtual void VF_0x20(); // at 0x20
-    virtual void VF_0x24(); // at 0x24
+    virtual void Create();       // at 0xC
+    virtual void LoadResource(); // at 0x10
+    virtual void Reset();        // at 0x14
+    virtual void Calc();         // at 0x18
+    virtual void CalcPhysics();  // at 0x1C
+    virtual void Entry();        // at 0x20
+    virtual void Exit();         // at 0x24
 
     virtual void Start() { // at 0xC
         mStateMgr.ChangeState(EState_Play);
@@ -268,7 +268,7 @@ public:
             Collider(RPUtlRigidCollider* pRigid, Bag* pBag, u8 no)
                 : ColliderBase(pRigid, pBag, no) {}
 
-            virtual void VF_0xC();
+            virtual void CreateUserData();
             virtual void OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step);
         };
