@@ -93,6 +93,9 @@ public:
     // The vtable pointer follows the data members, at 0x5C
 
 public:
+    /**
+     * @brief Creates a collider without a shape, at the origin
+     */
     RPUtlCollider() : mFlags(0), unk1(1), mType(EType_None) {
         mPos.x = 0.0f;
         mPos.y = 0.0f;

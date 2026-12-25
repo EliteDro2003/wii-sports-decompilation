@@ -124,6 +124,9 @@ RPUtlLytAnm* RPUtlLyt::CreateAnm(int idx, const char* pName, int entryNum) {
     return pAnm;
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLyt::VF_0x28() {}
 
 void RPUtlLyt::SetPane(int idx, nw4r::lyt::Pane* pPane) {
