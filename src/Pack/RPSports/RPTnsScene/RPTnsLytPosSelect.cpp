@@ -855,7 +855,8 @@ void RPTnsLytPosSelect::UpdatePlayers() {
                     if (RP_GET_CORE_CTRL(rCursor.mChan)
                             ->downTrigger(EGG::cCORE_BUTTON_A)) {
                         if (rCursor.mChan == pData->GetChannel()) {
-                            pMgr->SetPlayerData(i, 0);
+                            pMgr->SetPlayerData(i,
+                                                RPTnsPlayerManager::EData_None);
                             pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Cpu);
 
                             RPSndAudioMgr::GetInstance()
@@ -871,8 +872,8 @@ void RPTnsLytPosSelect::UpdatePlayers() {
 
                             StartEffect(i, rCursor.mChan, TRUE);
                         } else {
-                            // Data 1 to 4 are the players
-                            pMgr->SetPlayerData(i, j + 1);
+                            pMgr->SetPlayerData(
+                                i, RPTnsPlayerManager::EData_Player + j);
                             pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Player);
 
                             RPSndAudioMgr::GetInstance()

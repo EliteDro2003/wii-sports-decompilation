@@ -57,7 +57,7 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
             int data = RPTnsConfig::sPlayerSelect[i];
-            pPlayerMgr->Setup(i, data, data != 0,
+            pPlayerMgr->Setup(i, data, data != RPTnsPlayerManager::EData_None,
                               RPTnsPlayerManager::EMove_Select);
         } while (--i >= 0);
 
