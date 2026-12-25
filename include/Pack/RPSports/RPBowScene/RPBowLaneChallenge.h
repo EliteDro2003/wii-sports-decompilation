@@ -10,11 +10,11 @@
 //! @{
 
 /**
- * @brief The lane of Spin Control: ten pins behind obstacles that the ball must
- * curve around
+ * @brief The lane of Spin Control and Picking Up Spares: the pins of a stage,
+ * and obstacles that the ball must curve around
  *
- * RPBowSequenceChallenge runs the training. It places the obstacles of each
- * stage through mpObstacleMgr. The ball can push them away. After the first
+ * The two games share one lane object. RPBowSequenceChallenge runs both and
+ * places the pins and obstacles of each stage through mpObstacleMgr. The ball can push them away. After the first
  * touch it slowly loses the spin around the vertical axis, which the lane alone
  * does not take away.
  *
