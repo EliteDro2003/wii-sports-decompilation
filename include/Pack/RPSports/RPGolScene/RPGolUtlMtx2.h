@@ -15,21 +15,10 @@
  */
 class RPGolUtlMtx2 {
 public:
-    /**
-     * @brief Makes a matrix at a position that faces against a direction on the
-     * ground
-     *
-     * @param rPos Position
-     * @param[out] pMtx Matrix
-     * @param sin Scale of the Y axis
-     * @param cos Scale of the X and Z axes
-     */
     static void MakeFlipMtx(const nw4r::math::VEC3& rPos,
-                            nw4r::math::MTX34* pMtx, f32 sin, f32 cos);
+                            nw4r::math::MTX34* pMtx, f32 scaleY,
+                            f32 scaleXZ);
 
-    /**
-     * @brief Applies a rotation to a matrix, but keeps its translation
-     */
     static void Rotate(const nw4r::math::MTX34& rRot, nw4r::math::MTX34* pMtx);
 };
 

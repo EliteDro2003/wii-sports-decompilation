@@ -13,30 +13,50 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
+//! Effects of EView_2D and EView_2DLeft
+static const u8 DRAW_SCENE_2D = 6;
+//! Effects of EView_2DRight
+static const u8 DRAW_SCENE_2D_RIGHT = 7;
+
+//! DrawPathXluSnap::cFlag_DrawLate, which is private
+static const u8 XLU_SNAP_DRAW_LATE = 1 << 2;
+
 RPBoxScene* RPBoxScene::spInstance = NULL;
 
+/**
+ * @brief Gets a file from the Boxing stage archive
+ */
 void* RPBoxScene::GetStageFile(const char* pName) {
     return RPSysResourceManager::GetFileFromArchive(
         RPSysResourceManager::LoadGameStageArchive("MainGame.carc"), pName,
         NULL);
 }
 
+/**
+ * @brief Gets a file from the Boxing stage archive, same as GetStageFile
+ */
 void* RPBoxScene::GetStageFile2(const char* pName) {
     return RPSysResourceManager::GetFileFromArchive(
         RPSysResourceManager::LoadGameStageArchive("MainGame.carc"), pName,
         NULL);
 }
 
+/**
+ * @brief Gets a file from the Sports common archive
+ */
 void* RPBoxScene::GetCommonFile(const char* pName) {
     return RPSysResourceManager::GetFileFromArchive(
         RPSysResourceManager::LoadGameCommonArchive(-1, NULL), pName, NULL);
 }
 
+/**
+ * @brief Turns the draw paths on or off for the view that is drawn next
+ */
 void RPBoxScene::SetDrawPath(EDrawPath path) {
     RPGrpDrawPathManager* pManager =
         RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
 
-    pManager->GetDrawPathXluSnap()->GetXluSnap()->setFlag(4);
+    pManager->GetDrawPathXluSnap()->GetXluSnap()->setFlag(XLU_SNAP_DRAW_LATE);
 
     switch (path) {
     case EDrawPath_Normal: {
@@ -90,13 +110,17 @@ void RPBoxScene::SetDrawPath(EDrawPath path) {
     }
 }
 
+/**
+ * @brief Picks the draw paths of a view before it is drawn, and lets the
+ * managers draw their own parts in every pass
+ */
 void RPBoxScene::OnUserDraw() {
     if (RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_SYSDRAW) {
         RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
 
         switch (RPGrpRenderer::GetCurrentViewID()) {
-        case EView_0:
-        case EView_1: {
+        case EView_Audience:
+        case EView_HallScreen: {
             SetDrawPath(EDrawPath_Off);
             break;
         }
@@ -121,6 +145,9 @@ void RPBoxScene::OnUserDraw() {
     mpCameraChanger->UserDraw();
 }
 
+/**
+ * @brief Gets the game speed, or the speed of the replay of a knockout
+ */
 f32 RPBoxScene::GetFrameStep() const {
     if (mpMain->IsReplay()) {
         return mpReplay->GetSpeed();
@@ -129,12 +156,22 @@ f32 RPBoxScene::GetFrameStep() const {
     return RP_DEBUG_STUB_7::GetFrameStep();
 }
 
+/**
+ * @brief Tests whether this is an even frame, the argument is not used
+ */
 BOOL RPBoxScene::IsEvenFrame(u8 /* no */) const {
     return (mFrame & 1) == 0;
 }
 
+/**
+ * @brief Does nothing. RPBoxMain calls it in the intro of a match and before
+ * the next rounds
+ */
 void RPBoxScene::Stub_802CAD10() {}
 
+/**
+ * @brief Runs one frame of every manager
+ */
 void RPBoxScene::OnCalculate() {
     mpObjManager->ClearModels();
     mpMain->Calc();
@@ -146,7 +183,9 @@ void RPBoxScene::OnCalculate() {
 
     mpObjManager->Calc();
     mpMain->VF_0x1C();
+    // Moves the objects and collides them, in steps
     mpObjManager->CalcPhysics();
+    // Records the frame, or puts the objects where the recorded frame had them
     mpReplay->Apply();
     mpObjManager->Entry();
     mpDirector->Calc();
@@ -154,14 +193,15 @@ void RPBoxScene::OnCalculate() {
     mpSound->Calc();
     mpMain->CalcLayout();
 
+    // Only one 2D view draws the effects of a scene
     if (mpCameraChanger->GetSplit() == RPBoxCameraChanger::ESplit_Whole) {
-        mpViews[EView_2D]->SetDrawScene(6);
+        mpViews[EView_2D]->SetDrawScene(DRAW_SCENE_2D);
         mpViews[EView_2DLeft]->SetDrawScene(RPGrpRenderer::DRAW_SCENE_NONE);
         mpViews[EView_2DRight]->SetDrawScene(RPGrpRenderer::DRAW_SCENE_NONE);
     } else {
         mpViews[EView_2D]->SetDrawScene(RPGrpRenderer::DRAW_SCENE_NONE);
-        mpViews[EView_2DLeft]->SetDrawScene(6);
-        mpViews[EView_2DRight]->SetDrawScene(7);
+        mpViews[EView_2DLeft]->SetDrawScene(DRAW_SCENE_2D);
+        mpViews[EView_2DRight]->SetDrawScene(DRAW_SCENE_2D_RIGHT);
     }
 
     if (mpMain->mState.GetState() == 0) {
@@ -170,6 +210,7 @@ void RPBoxScene::OnCalculate() {
         mFlags &= ~EFlag_Title;
     }
 
+    // The big screen gets a new picture in every second frame
     bool isCapture = false;
     if (!(mFlags & EFlag_Training) && mFrame % 2 == 1 &&
         mpObjManager->GetField()->IsDrawCapture()) {
@@ -177,15 +218,18 @@ void RPBoxScene::OnCalculate() {
     }
 
     if (isCapture) {
-        mpViews[EView_1]->EnableSysCalc();
+        mpViews[EView_HallScreen]->EnableSysCalc();
     } else {
-        mpViews[EView_1]->DisableSysCalc();
+        mpViews[EView_HallScreen]->DisableSysCalc();
     }
 
     mFrame++;
     unk108++;
 }
 
+/**
+ * @brief Places the halves of the split screen and resets every manager
+ */
 void RPBoxScene::OnReset() {
     RPGrpDrawPathManager* pManager =
         RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
@@ -237,6 +281,9 @@ void RPBoxScene::OnReset() {
     unk108 = 0;
 }
 
+/**
+ * @brief Loads the effects, the sounds, the layouts and the objects
+ */
 void RPBoxScene::OnLoadResource() {
     void* pEffect = GetCommonFile("Effect/sports_boxing.breff");
     void* pTexture = GetCommonFile("Effect/sports_boxing.breft");
@@ -249,6 +296,11 @@ void RPBoxScene::OnLoadResource() {
     mpObjManager->LoadResource();
 }
 
+/**
+ * @brief Creates the views and their screens
+ * @details The first two views draw textures, so their screens have a fixed
+ * size. OnReset places the halves.
+ */
 void RPBoxScene::CreateView() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();
 
@@ -260,7 +312,7 @@ void RPBoxScene::CreateView() {
         pScreen->SetFarZ(10000.0f);
 
         switch (i) {
-        case EView_0: {
+        case EView_Audience: {
             pScreen->SetPosSize(0.0f, 0.0f, 512.0f, 256.0f);
             pScreen->SetCanvasMode(EGG::Screen::CANVAS_CC);
             pScreen->SetNearZ(0.0f);
@@ -268,7 +320,7 @@ void RPBoxScene::CreateView() {
             break;
         }
 
-        case EView_1: {
+        case EView_HallScreen: {
             pScreen->SetPosSize(0.0f, 0.0f, 128.0f, 64.0f);
             pScreen->SetCanvasMode(EGG::Screen::CANVAS_CC);
             pScreen->SetVpSizeAbsolute();
@@ -302,11 +354,14 @@ void RPBoxScene::CreateView() {
         mpViews[i]->EnableCaptureEfb();
     }
 
-    mpViews[EView_0]->SetProjType(RPGrpView::EProjType_Ortho);
-    mpViews[EView_0]->DisableSysDraw();
-    mpViews[EView_1]->DisableDrawEffect();
+    mpViews[EView_Audience]->SetProjType(RPGrpView::EProjType_Ortho);
+    mpViews[EView_Audience]->DisableSysDraw();
+    mpViews[EView_HallScreen]->DisableDrawEffect();
 }
 
+/**
+ * @brief Ends the objects, the layouts and the sounds
+ */
 void RPBoxScene::OnExit() {
     mpObjManager->Exit();
     mpMain->Exit();
@@ -314,10 +369,20 @@ void RPBoxScene::OnExit() {
     spInstance = NULL;
 }
 
+/**
+ * @brief Creates the model scene, the views and the managers
+ */
 void RPBoxScene::OnConfigure() {
     spInstance = this;
 
-    RPGrpModelManager::GetCurrent()->CreateModelScene(0, 0x67, 3);
+    RPGrpModelManager::GetCurrent()->CreateModelScene(
+        0,
+        RPGrpDrawPathManager::EFlag_DrawPathLightMap |
+            RPGrpDrawPathManager::EFlag_DrawPathShadowTexture |
+            RPGrpDrawPathManager::EFlag_DrawPathXluSnap |
+            RPGrpDrawPathManager::EFlag_DrawPathBloom |
+            RPGrpDrawPathManager::EFlag_DrawPathDOF,
+        3);
     RPSysKokeshiManager::CreateLightTexture(0);
     RP_GET_INSTANCE(RPSysKokeshiManager)->SetOutputAlpha(50);
 

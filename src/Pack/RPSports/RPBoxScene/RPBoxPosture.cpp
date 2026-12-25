@@ -11,22 +11,28 @@
 #include <Pack/RPUtility/RPUtlRigid.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
-// NOTE: This unit is built with "-inline deferred", so the functions are in
+// MATCH: This unit is built with "-inline deferred", so the functions are in
 // reverse order. CalcRigid inlines CalcMtx, which comes after it in the
 // original. In address order that needs a second copy of CalcMtx.
 
+//! Hit flag of a leg: the foot touches the floor (RPBoxField sets it)
+static const u32 HIT_FLOOR = 1 << 12;
+//! Height of the rigid body while the boxer stands
+static const f32 RIGID_HEIGHT = 5.1f;
+
 //! Scale of the lean of the upper body
 const nw4r::math::_VEC3 sLeanScale = {1.5f, -1.5f, 2.0f};
-//! Range of the move of a step
+//! Move of the body in a step, for the smallest and the largest step
 const nw4r::math::_VEC3 sStepMin = {0.0f, -1.0f, 1.0f};
 const nw4r::math::_VEC3 sStepMax = {0.0f, -2.0f, 3.0f};
-//! Range of the move of the shoulders during a step
+//! Move of the shoulders in a step, in the same way
 const nw4r::math::_VEC3 sShoulderMin = {0.0f, -1.0f, 1.0f};
 const nw4r::math::_VEC3 sShoulderMax = {0.0f, -2.5f, 3.5f};
 const nw4r::math::_VEC3 sRigidSize = {2.0f, 2.0f, 2.0f};
-//! Speed that is left after a frame, linear and angular
+//! Speed that is left after a simulation step, linear and angular
 const f32 sRigidDamping[] = {0.99f, 0.95f};
 
+//! Progress of a step over its time, fast at the start
 static RPBoxCurve sStepCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.5f);
 
 inline f32 GetSign(f32 value) {
@@ -39,13 +45,16 @@ RPBoxPosture::RPBoxPosture(RPBoxBoxer* pBoxer)
     mpRigid = new RPUtlRigid;
 }
 
+/**
+ * @brief Stands still in the middle, with all of the balance
+ */
 void RPBoxPosture::Reset() {
     mpSway->Reset();
-    PSMTXIdentity(unk4);
+    PSMTXIdentity(mFeetMtx);
     PSMTXIdentity(mLeanMtx);
     PSMTXIdentity(mMoveMtx);
     PSMTXIdentity(unk94);
-    PSMTXIdentity(unk34);
+    PSMTXIdentity(mBaseMtx);
     mStateMgr.ChangeState(static_cast<EState>(-1));
     mStateMgr.Reset(EState_Stand);
     mStepFrame = -1.0f;
@@ -54,13 +63,13 @@ void RPBoxPosture::Reset() {
     mHitFrames[EHit_Push] = mHitFrames[EHit_Stagger] = -1.0f;
     mHitLengths[EHit_Push] = mHitLengths[EHit_Stagger] = 0.0f;
     mLegRatio = 1.0f;
-    unk20C = mShoulderStart = mShoulderEnd = RPUtlDohMath::VEC3_ZERO;
+    mShoulderOffset = mShoulderStart = mShoulderEnd = RPUtlDohMath::VEC3_ZERO;
     mLean = RPUtlDohMath::VEC3_ZERO;
     mPush = RPUtlDohMath::VEC3_ZERO;
     mSwayPos = RPUtlDohMath::VEC3_ZERO;
     mComplementer.Reset();
     mpRigid->init();
-    mpRigid->mPos.y = 5.1f;
+    mpRigid->mPos.y = RIGID_HEIGHT;
     mpRigid->setMass(2.0f);
     mpRigid->setBoxInertia(sRigidSize.x, sRigidSize.y, sRigidSize.z, 1.0f);
     mNextHeight = 0.0f;
@@ -80,19 +89,26 @@ void RPBoxPosture::Restart() {
     CalcMtx();
 }
 
+/**
+ * @brief Puts the feet on the floor below the rigid body
+ */
 void RPBoxPosture::CalcFeet() {
     nw4r::math::VEC3 pos = mpRigid->mPos;
     pos.y = 0.0f;
-    unk4._03 = pos.x;
-    unk4._13 = pos.y;
-    unk4._23 = pos.z;
+    mFeetMtx._03 = pos.x;
+    mFeetMtx._13 = pos.y;
+    mFeetMtx._23 = pos.z;
 }
 
+/**
+ * @brief Runs the balance, the sway, the step and the lean, once per frame
+ */
 void RPBoxPosture::Calc() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mLegRatio = pBoxer->GetLegRatio();
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
+    // Balance
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
     case EState_Stand: {
@@ -109,18 +125,19 @@ void RPBoxPosture::Calc() {
             }
         }
 
+        // The legs give way at once, then the head, the body and the arms
         mBalance -= 0.1f * (mFallSpeed * RP_DEBUG_STUB_7::GetFrameStep());
         if (mBalance <= 1.0f) {
-            mFlags |= EFlag_0;
+            mFlags |= EFlag_Legs;
         }
         if (mBalance <= 0.8f) {
-            mFlags |= EFlag_3;
+            mFlags |= EFlag_Arms;
         }
         if (mBalance <= 0.9f) {
-            mFlags |= EFlag_2;
+            mFlags |= EFlag_Head;
         }
         if (mBalance <= 0.8f) {
-            mFlags |= EFlag_1;
+            mFlags |= EFlag_Body;
         }
         if (mBalance < 0.0f) {
             mBalance = 0.0f;
@@ -140,18 +157,19 @@ void RPBoxPosture::Calc() {
             mBalance = 0.0f;
         }
 
+        // The legs and the body hold again first, then the head, then the arms
         mBalance += 0.01f * (mGetUpSpeed * RP_DEBUG_STUB_7::GetFrameStep());
         if (mBalance >= 0.1f) {
-            mFlags &= ~EFlag_0;
+            mFlags &= ~EFlag_Legs;
         }
         if (mBalance >= 0.8f) {
-            mFlags &= ~EFlag_3;
+            mFlags &= ~EFlag_Arms;
         }
         if (mBalance >= 0.6f) {
-            mFlags &= ~EFlag_2;
+            mFlags &= ~EFlag_Head;
         }
         if (mBalance >= 0.1f) {
-            mFlags &= ~EFlag_1;
+            mFlags &= ~EFlag_Body;
         }
         if (mBalance >= 1.0f) {
             mBalance = 1.0f;
@@ -167,17 +185,20 @@ void RPBoxPosture::Calc() {
     }
     }
 
+    // Up and down
     mpSway->Calc(pBoxer);
     mSwayPos = mpSway->mPos;
     mHeight = RPBoxLerp(1.0f, mHeight, mNextHeight);
 
-    if (pBoxer->IsAction(14)) {
+    // A punch ends the step, but the next one can start right away
+    if (pBoxer->IsAction(RPBoxBoxer::EBoxerIs_Punch)) {
         mStepFrame = -1.0f;
     }
     CalcStep(&pBoxer->mpWeave->mMove);
 
     CalcLean(&pBoxer->mpWeave->mLean);
 
+    // Add it all up
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mSwayPos, &mStepPos);
     pos.y += mHeight;
@@ -187,6 +208,10 @@ void RPBoxPosture::Calc() {
     mNextHeight = 0.0f;
 }
 
+/**
+ * @brief Calculates mBaseMtx from the rigid body, the lean and the move
+ * @details While the boxer falls or lies, it takes the rotation of the body.
+ */
 void RPBoxPosture::CalcMtx() {
     nw4r::math::MTX34 mtx;
     mpRigid->getMatrix(&mtx);
@@ -200,16 +225,22 @@ void RPBoxPosture::CalcMtx() {
     PSMTXCopy(mMoveMtx, mComplementer.mFrom);
     mComplementer.Calc();
     PSMTXConcat(bodyMtx, mComplementer.mMtx, bodyMtx);
-    PSMTXConcat(mpBoxer->mMtx, bodyMtx, unk34);
+    PSMTXConcat(mpBoxer->mMtx, bodyMtx, mBaseMtx);
 
-    RPBoxMtxLerpRot(&unk34, 1.0f - mStandRatio, &unk34, &mpBoxer->mpBody->mMtx);
+    RPBoxMtxLerpRot(&mBaseMtx, 1.0f - mStandRatio, &mBaseMtx,
+                    &mpBoxer->mpBody->mMtx);
 }
 
+/**
+ * @brief Moves the rigid body by one simulation step
+ */
 void RPBoxPosture::CalcRigid() {
+    // Gravity
     nw4r::math::VEC3 gravity(0.0f, -0.05f, 0.0f);
     nw4r::math::VEC3TransformNormal(&gravity, &mpBoxer->mInvMtx, &gravity);
     nw4r::math::VEC3Add(&mpRigid->mForce, &gravity, &mpRigid->mForce);
 
+    // Push it up when it is too low, like a spring with damping
     nw4r::math::VEC3 pos = mpRigid->mPos;
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 base(0.0f, 0.0f, 0.0f);
@@ -219,7 +250,7 @@ void RPBoxPosture::CalcRigid() {
     f32 length = PSVECMag(dir);
     if (length > 0.0f) {
         f32 scale = 1.0f / length;
-        f32 stretch = length - 5.1f;
+        f32 stretch = length - RIGID_HEIGHT;
         if (stretch < 0.0f) {
             f32 power = -1.0f * stretch;
             dir.x *= scale;
@@ -236,18 +267,21 @@ void RPBoxPosture::CalcRigid() {
         }
     }
 
+    // Slow it down and move it
     RPUtlRigid* pRigid = mpRigid;
     nw4r::math::VEC3Scale(&pRigid->mVel, &pRigid->mVel, sRigidDamping[0]);
-    nw4r::math::VEC3Scale(&pRigid->mAngMomentum, &pRigid->mAngMomentum, sRigidDamping[1]);
+    nw4r::math::VEC3Scale(&pRigid->mAngMomentum, &pRigid->mAngMomentum,
+                          sRigidDamping[1]);
     pRigid->integrateImpulse(RP_DEBUG_STUB_7::GetStep());
 
     f32 rate = 1.0f;
     mpRigid->mVel.x *= rate;
     mpRigid->mVel.z *= rate;
 
-    BOOL isStep = mpBoxer->mpLegs[1]->mHitFlags & 0x1000 &&
- mpBoxer->mpLegs[0]->mHitFlags & 0x1000;
+    BOOL isOnFloor = mpBoxer->mpLegs[1]->mHitFlags & HIT_FLOOR &&
+                     mpBoxer->mpLegs[0]->mHitFlags & HIT_FLOOR;
 
+    // After a hit, the body first flies away
     if (!IsHitEnd(EHit_Push)) {
         mHitFrames[EHit_Push] += rate * RP_DEBUG_STUB_7::GetFrameStep();
         if (mHitFrames[EHit_Push] >= mHitLengths[EHit_Push]) {
@@ -256,12 +290,14 @@ void RPBoxPosture::CalcRigid() {
         }
     }
 
+    // Then it stays there for a moment and turns upright. After that it comes
+    // back to the middle, with both feet on the floor
     if (IsHitEnd(EHit_Push) && mStateMgr.GetState() == EState_Stand) {
         f32 posRate = rate * (0.03f * RP_DEBUG_STUB_7::GetStep());
         f32 rotRate = rate * (0.1f * RP_DEBUG_STUB_7::GetStep());
 
         if (mHitFrames[EHit_Stagger] < 0.0f) {
-            if (!(mFlags & EFlag_0) && isStep) {
+            if (!(mFlags & EFlag_Legs) && isOnFloor) {
                 mpRigid->mPos.x = RPBoxLerp(posRate, mpRigid->mPos.x, 0.0f);
                 mpRigid->mPos.z = RPBoxLerp(posRate, mpRigid->mPos.z, 0.0f);
             }
@@ -274,18 +310,27 @@ void RPBoxPosture::CalcRigid() {
             }
         }
 
-        if (!(mFlags & EFlag_0)) {
+        if (!(mFlags & EFlag_Legs)) {
             C_QUATSlerp(mpRigid->mRot, RPUtlDohMath::QUAT_IDENT, mpRigid->mRot,
                         rotRate);
         }
     }
 
+    // No rotation while the boxer falls or lies
     C_QUATSlerp(RPUtlDohMath::QUAT_IDENT, mpRigid->mRot, mpRigid->mRot,
                 mStandRatio);
     CalcMtx();
 }
 
-
+/**
+ * @brief Pushes and turns the body after a hit
+ *
+ * @param power Strength, 20 and more is the hardest push
+ * @param linRate Scale of the push
+ * @param angRate Scale of the turn
+ * @param pPos Position, in the space of the boxer
+ * @param pForce Direction, in the space of the boxer
+ */
 void RPBoxPosture::Hit(f32 power, f32 linRate, f32 angRate,
                        const nw4r::math::VEC3* pPos,
                        const nw4r::math::VEC3* pForce) {
@@ -314,6 +359,12 @@ void RPBoxPosture::Hit(f32 power, f32 linRate, f32 angRate,
     pRigid->mForce.z += pForce->z * lin;
 }
 
+/**
+ * @brief Moves the body out of something that it touches
+ *
+ * @param pBoxer Owner of this posture
+ * @param pPush Offset in world space
+ */
 void RPBoxPosture::Push(const RPBoxBoxer* pBoxer,
                         const nw4r::math::VEC3* pPush) {
     if (mStateMgr.GetState() == EState_Down) {
@@ -333,10 +384,19 @@ void RPBoxPosture::GetRigidMtx(nw4r::math::MTX34* pMtx) const {
     mpRigid->getMatrix(pMtx);
 }
 
+/**
+ * @brief Gets the height of the rigid body while the boxer stands
+ */
 f32 RPBoxPosture::GetRigidHeight() const {
-    return 5.1f;
+    return RIGID_HEIGHT;
 }
 
+/**
+ * @brief Moves the body and the shoulders in a small step forward or back when
+ * the lean changes fast
+ *
+ * @param pMove Recent change of the lean, only Z counts
+ */
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
         mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();
@@ -356,13 +416,16 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
         mStepPos.x = RPBoxLerp(ratio, mStepStart.x, mStepEnd.x);
         mStepPos.y = RPBoxLerp(ratio, mStepStart.y, mStepEnd.y);
         mStepPos.z = RPBoxLerp(ratio, mStepStart.z, mStepEnd.z);
-        RPBoxVec3Lerp(&unk20C, ratio, mShoulderStart, mShoulderEnd);
+        RPBoxVec3Lerp(&mShoulderOffset, ratio, mShoulderStart, mShoulderEnd);
     } else {
+        // Come back slowly from the last step
         RPBoxVec3Lerp(&mStepPos, 0.05f * RP_DEBUG_STUB_7::GetFrameStep(),
                       mStepPos, RPUtlDohMath::VEC3_ZERO);
-        RPBoxVec3Lerp(&unk20C, 0.05f * RP_DEBUG_STUB_7::GetFrameStep(), unk20C,
+        RPBoxVec3Lerp(&mShoulderOffset,
+                      0.05f * RP_DEBUG_STUB_7::GetFrameStep(), mShoulderOffset,
                       RPUtlDohMath::VEC3_ZERO);
 
+        // Start a new one
         f32 amount = 0.0f;
         f32 size = nw4r::math::FAbs(pMove->z);
         if (size > 0.0f) {
@@ -383,7 +446,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
             f32 sign = GetSign(pMove->z);
             f32 y = RPBoxLerp(amount, sShoulderMin.y, sShoulderMax.y);
             f32 z = RPBoxLerp(amount, sShoulderMin.z, sShoulderMax.z);
-            mShoulderStart = unk20C;
+            mShoulderStart = mShoulderOffset;
             mShoulderEnd.x = 0.0f;
             mShoulderEnd.y = sign * y;
             mShoulderEnd.z = sign * z;
@@ -391,17 +454,21 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     }
 }
 
+/**
+ * @brief Moves the body along with the lean of the upper body
+ *
+ * @param pLean Lean, see RPBoxWeave::mLean
+ */
 void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
     f32 speed = mpBoxer->mMoveRate;
-    RPBoxVec3Lerp(&mLean,
-                  0.06f * speed * RP_DEBUG_STUB_7::GetFrameStep(),
+    RPBoxVec3Lerp(&mLean, 0.06f * speed * RP_DEBUG_STUB_7::GetFrameStep(),
                   mLean, *pLean);
     nw4r::math::VEC3 lean(4.0f * (mLean.x * sLeanScale.x),
-                          mLean.y *
-                              (mLean.y < 0.0f ? 5.0f : sLeanScale.y),
+                          mLean.y * (mLean.y < 0.0f ? 5.0f : sLeanScale.y),
                           2.0f * (mLean.z * sLeanScale.z));
     PSMTXTrans(mLeanMtx, lean.x, lean.y, lean.z);
 
+    // The ratio of 0 keeps the turn at 0
     mTurn = RPBoxLerp(0.0f, mTurn, mpBoxer->mpWeave->mOldTiltSide);
     nw4r::math::MTX34 rot;
     PSMTXRotRad(rot, 'y', NW4R_MATH_PI * mTurn);
@@ -413,6 +480,9 @@ RPBoxPosture::Sway::Sway()
       mUp(0.5f), mDown(0.5f), mUpTired(0.5f), mDownTired(0.5f), mRandom(0.2f),
       unk38(0.3f), unk3C(0.2f) {}
 
+/**
+ * @brief Starts again in the middle
+ */
 void RPBoxPosture::Sway::Reset() {
     mPhase = 0.0f;
     unk10 = 1.0f;
@@ -420,6 +490,11 @@ void RPBoxPosture::Sway::Reset() {
     unk40 = 0.0f;
 }
 
+/**
+ * @brief Moves up and down along a sine wave
+ *
+ * @param pBoxer Boxer, its knockdowns change the speed and the shape
+ */
 void RPBoxPosture::Sway::Calc(const RPBoxBoxer* pBoxer) {
     f32 tired = 1.0f - pBoxer->mpCondition->mDownRatio;
 
@@ -430,6 +505,7 @@ void RPBoxPosture::Sway::Calc(const RPBoxBoxer* pBoxer) {
         unk40 += mRandom * (2.0f * (RPUtlRandom::getF32() - 0.5f));
     }
 
+    // The first part of a cycle is above the middle, the second below
     f32 split = RPBoxLerp(tired, mSplit, mSplitTired);
     f32 phase = mPhase;
     if (phase > 1.0f) {

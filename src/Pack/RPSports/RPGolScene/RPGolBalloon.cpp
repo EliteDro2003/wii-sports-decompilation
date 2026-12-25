@@ -11,8 +11,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// NOTE: See RPGolTree.cpp about this function
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+// Limits a value to a range. Defined in RPGolTree.cpp.
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_fukidasi.brres";
 static const char* sModelNames[] = {"glf_fukidasi", "glf_fukidasi_A"};
@@ -109,9 +109,9 @@ void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     // shrinks to almost 0
     f32 scale;
     if (depth < 150.0f) {
-        scale =
-            fn_8029683C(RPGolUtlInline::Map(0.001f, 15.0f, 0.0f, 150.0f, depth),
-                        0.001f, 15.0f);
+        scale = RPGolTreeClamp(
+            RPGolUtlInline::Map(0.001f, 15.0f, 0.0f, 150.0f, depth), 0.001f,
+            15.0f);
     } else if (depth < 3000.0f) {
         scale = RPGolUtlInline::Map(180.0f, 15.0f, 3000.0f, 150.0f, depth);
     } else {

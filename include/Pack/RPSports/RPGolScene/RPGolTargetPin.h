@@ -15,6 +15,9 @@ class RPSysEffect;
 
 /**
  * @brief Pin that marks where the ball hit a target
+ * @details RPGolFieldManager owns one for each shot of a game of target
+ * practice. RPGolSequenceTarget starts it when a shot gets points. It stays
+ * until the course is reset, and moves with a target of type C.
  */
 class RPGolTargetPin : public RPGolModel {
 public:
@@ -25,28 +28,16 @@ public:
     void Reset();
     void Calc();
 
-    /**
-     * @brief Shows the pin
-     *
-     * @param rPos Position (in the space of the matrix, if there is one)
-     * @param pMtx Matrix of a moving target, or NULL
-     */
     void Start(const RPGolVec3& rPos, const nw4r::math::MTX34* pMtx);
 
-    /**
-     * @brief Draws the model
-     */
     void CalcModel();
 
-    /**
-     * @brief Gets the frame of the color animation
-     */
     int GetFrame();
 
 private:
     bool mIsActive;                 // at 0x50
-    const nw4r::math::MTX34* mpMtx; // at 0x54
-    RPGolVec3 mLocalPos;            // at 0x58
+    const nw4r::math::MTX34* mpMtx; // at 0x54, matrix of the target, or NULL
+    RPGolVec3 mLocalPos;            // at 0x58, position in that matrix
     RPSysEffect* mpLight;           // at 0x64
     RPSysEffect* mpGlow;            // at 0x68
     RPSysEffect* mpRing;            // at 0x6C

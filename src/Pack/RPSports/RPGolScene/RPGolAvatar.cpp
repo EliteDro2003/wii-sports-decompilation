@@ -19,8 +19,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// NOTE: See RPGolTree.cpp about this function
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+// Limits a value to a range. Defined in RPGolTree.cpp.
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 //! Animations of the body: swing and wait with a club, then with a putter
 static const char* sAnmNames[] = {
@@ -121,9 +121,9 @@ void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
                 rPose.pos);
         if (distSq < 900.0f) {
             f32 alpha =
-                fn_8029683C(RPGolUtlInline::Map(8.0f, 255.0f, 15.0f, 30.0f,
-                                                nw4r::math::FSqrt(distSq)),
-                            8.0f, 255.0f);
+                RPGolTreeClamp(RPGolUtlInline::Map(8.0f, 255.0f, 15.0f, 30.0f,
+                                                   nw4r::math::FSqrt(distSq)),
+                               8.0f, 255.0f);
             RPGolDrawManager::GetInstance()->LimitAlpha(alpha);
             SetDrawGroup(1);
         }
@@ -161,7 +161,8 @@ static inline void UpdateModel(RPGolModel* pModel,
                                const nw4r::math::MTX34& rMtx) {
     pModel->SetMtx(rMtx);
     pModel->UpdateMtx();
-    RPGolFieldManager::AddShadowModel(0, pModel->GetModel(), FALSE);
+    RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Player,
+                                      pModel->GetModel(), FALSE);
     pModel->Calc();
 }
 
@@ -174,7 +175,8 @@ static inline void UpdateModel(RPGolModel* pModel,
  */
 void RPGolAvatar::CalcModel(RPGolModel* pClub, BOOL mirror) {
     mpBody->UpdateMtx();
-    RPGolFieldManager::AddShadowModel(0, mpBody->GetModel(), FALSE);
+    RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Player,
+                                      mpBody->GetModel(), FALSE);
     mpBody->Calc();
 
     EGG::Matrix34f mtx;

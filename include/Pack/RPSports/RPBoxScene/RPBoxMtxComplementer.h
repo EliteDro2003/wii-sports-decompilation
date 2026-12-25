@@ -12,27 +12,22 @@
 
 /**
  * @brief Blend between two matrices
+ * @details RPBoxBoxer, RPBoxLeg and RPBoxPosture use it for parts of the body.
+ * The user sets mFrom, mTo and the ratio, then calls Calc and reads mMtx.
  */
 class RPBoxMtxComplementer {
 public:
     enum EMode {
         EMode_Lerp, //!< Blend only
-        EMode_KeepY //!< Blend, then take over the Y-axis of the start
+        EMode_KeepY //!< Blend, then take the Y axis of mFrom. Never set.
     };
 
 public:
-    /**
-     * @brief Clears the matrices and the ratio
-     */
     void Reset();
-
-    /**
-     * @brief Blends the matrices with the current ratio
-     */
     void Calc();
 
     /**
-     * @brief Blends without keeping an axis
+     * @brief Sets the ratio for Calc, which then keeps no axis
      */
     void SetLerp(f32 ratio) {
         mMode = EMode_Lerp;
@@ -41,9 +36,9 @@ public:
 
 public:
     EMode mMode;             // at 0x0
-    nw4r::math::MTX34 mTo;   // at 0x4, matrix at one
-    nw4r::math::MTX34 mFrom; // at 0x34, matrix at zero
-    f32 mRatio;              // at 0x64
+    nw4r::math::MTX34 mTo;   // at 0x4, matrix at ratio 1
+    nw4r::math::MTX34 mFrom; // at 0x34, matrix at ratio 0
+    f32 mRatio;              // at 0x64, 0 to 1
     nw4r::math::MTX34 mMtx;  // at 0x68, blended matrix
 
 public:

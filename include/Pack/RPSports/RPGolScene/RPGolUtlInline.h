@@ -72,7 +72,8 @@ public:
     }
 
     /**
-     * @brief Maps a value from one range to another along the inverse bias curve
+     * @brief Maps a value from one range to another along the inverse bias
+     * curve
      *
      * @param bias Shape of the curve
      */

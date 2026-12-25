@@ -1,10 +1,20 @@
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx2.h>
 
+/**
+ * @brief Makes a matrix that puts a model upside down at a position
+ * @details This is half a turn around the Z axis, with a scale.
+ *
+ * @param rPos Position
+ * @param[out] pMtx Matrix
+ * @param scaleY Scale of the height
+ * @param scaleXZ Scale of the width and the depth
+ */
 void RPGolUtlMtx2::MakeFlipMtx(const nw4r::math::VEC3& rPos,
-                               nw4r::math::MTX34* pMtx, f32 sin, f32 cos) {
-    pMtx->_00 = -cos;
-    pMtx->_11 = -sin;
-    pMtx->_22 = cos;
+                               nw4r::math::MTX34* pMtx, f32 scaleY,
+                               f32 scaleXZ) {
+    pMtx->_00 = -scaleXZ;
+    pMtx->_11 = -scaleY;
+    pMtx->_22 = scaleXZ;
     pMtx->_02 = 0.0f;
     pMtx->_01 = 0.0f;
     pMtx->_12 = 0.0f;
@@ -16,6 +26,9 @@ void RPGolUtlMtx2::MakeFlipMtx(const nw4r::math::VEC3& rPos,
     pMtx->_23 = rPos.z;
 }
 
+/**
+ * @brief Applies a rotation to a matrix, but keeps its translation
+ */
 void RPGolUtlMtx2::Rotate(const nw4r::math::MTX34& rRot,
                           nw4r::math::MTX34* pMtx) {
     f32 x = pMtx->_03;

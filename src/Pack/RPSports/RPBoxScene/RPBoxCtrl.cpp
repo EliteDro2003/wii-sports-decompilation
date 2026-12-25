@@ -350,18 +350,6 @@ void RPBoxCtrl::CalcPlayer() {
 }
 
 /**
- * @brief Strength of a hit, see RPBoxArm::GetHitStrength
- */
-// MATCH: CalcRumble needs an enum here.
-enum EHitStrength {
-    EHitStrength_None,
-    EHitStrength_Light,
-    EHitStrength_Middle,
-    EHitStrength_Hard,
-    EHitStrength_Counter,
-};
-
-/**
  * @brief Shakes the controller when a punch of the player touches something, or
  * when a ball hits the player
  * @details In a pattern each character is one frame, and '*' shakes. EGG skips
@@ -383,13 +371,13 @@ void RPBoxCtrl::CalcRumble() {
             if (pArm->mFlags2 & RPBoxArm::EFlag2_Contact) {
                 int result = pArm->mPunch.mResult;
                 if (result == RPBoxPunch::EResult_Glove ||
-                    result == RPBoxPunch::EResult_8) {
+                    result == RPBoxPunch::EResult_MittFoul) {
                     pCtrl->startPatternRumble("******", 0);
-                } else if (result == RPBoxPunch::EResult_7) {
+                } else if (result == RPBoxPunch::EResult_Mitt) {
                     // A mitt that was held out
                     pCtrl->startPatternRumble("******--**-**", 0);
                 } else {
-                    // One pattern for each EHitStrength
+                    // One pattern for each RPBoxHitStrength
                     const char* patterns[] = {
                         "**",
                         "*****--***--**",
@@ -397,8 +385,8 @@ void RPBoxCtrl::CalcRumble() {
                         "*********--****--*****",
                         "*********-******-***-**-*****",
                     };
-                    EHitStrength strength =
-                        static_cast<EHitStrength>(pArm->GetHitStrength());
+                    RPBoxHitStrength strength =
+                        static_cast<RPBoxHitStrength>(pArm->GetHitStrength());
                     pCtrl->startPatternRumble(patterns[strength], 0);
                 }
             }
@@ -475,15 +463,17 @@ void RPBoxCtrl::Restart() {
 
     if (boxId != -1) {
         mpCtrlCpu->mBoxId = boxId;
-        mpCtrlCpu->mLevel =
-            RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
+        mpCtrlCpu->mLevel = RPBoxScene::GetInstance()
+                                ->mpObjManager->GetMiiManager()
+                                ->mOpponentSkill;
     } else {
         // A player, who does not need it. In a new scene the CPU gets the 12
         // too, until the first round starts: RPBoxGlove::Reset sets its index
         // (unk28) after this
         mpCtrlCpu->mBoxId = 12;
-        mpCtrlCpu->mLevel =
-            RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
+        mpCtrlCpu->mLevel = RPBoxScene::GetInstance()
+                                ->mpObjManager->GetMiiManager()
+                                ->mOpponentSkill;
     }
 
     mWaitFrame = 0;

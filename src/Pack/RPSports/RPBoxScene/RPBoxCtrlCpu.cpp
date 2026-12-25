@@ -1192,7 +1192,7 @@ void RPBoxCtrlCpu::CalcMitt() {
             if (!mpMittPattern->IsStop()) {
                 mpCtrl->mPenalty += RPBoxMittPattern::sBadScore;
             }
-            mpMittPattern->unkF2 |= 1;
+            mpMittPattern->mFlags |= 1;
         }
     }
 
@@ -1201,7 +1201,7 @@ void RPBoxCtrlCpu::CalcMitt() {
         if (!mpMittPattern->IsStop()) {
             mpCtrl->mPenalty += RPBoxMittPattern::sMissScore;
         }
-        mpMittPattern->unkF2 |= 1;
+        mpMittPattern->mFlags |= 1;
     }
 
     // Points won less points lost
