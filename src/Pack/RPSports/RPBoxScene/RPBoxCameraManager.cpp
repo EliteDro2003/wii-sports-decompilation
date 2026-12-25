@@ -704,7 +704,7 @@ RPBoxCameraEvent::RPBoxCameraEvent() : RPBoxCameraDemo(0) {}
 /**
  * @brief Calculates the cameras, after everything else has moved
  */
-void RPBoxCameraManager::VF_0x20() {
+void RPBoxCameraManager::Entry() {
     mpEvent->Calc();
     mpReplay->Calc();
     mpHallScreen->Calc();
@@ -713,14 +713,14 @@ void RPBoxCameraManager::VF_0x20() {
     }
 }
 
-void RPBoxCameraManager::VF_0x1C() {}
+void RPBoxCameraManager::CalcPhysics() {}
 
-void RPBoxCameraManager::VF_0x18() {}
+void RPBoxCameraManager::Calc() {}
 
 /**
  * @brief Resets the cameras
  */
-void RPBoxCameraManager::VF_0x14() {
+void RPBoxCameraManager::Reset() {
     mpEvent->Reset();
     mpReplay->Reset();
     mpHallScreen->Reset();
@@ -729,12 +729,12 @@ void RPBoxCameraManager::VF_0x14() {
     }
 }
 
-void RPBoxCameraManager::VF_0x10() {}
+void RPBoxCameraManager::LoadResource() {}
 
 /**
  * @brief Creates the cameras
  */
-void RPBoxCameraManager::VF_0xC() {
+void RPBoxCameraManager::Create() {
     RPBoxCameraDemo* pDemo = new RPBoxCameraEvent();
     pDemo->VF_0x18();
     mpEvent = pDemo;

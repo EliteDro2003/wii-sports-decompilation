@@ -186,7 +186,7 @@ RPBoxBoxer::~RPBoxBoxer() {}
 /**
  * @brief Sets the settings and creates the parts of the boxer
  */
-void RPBoxBoxer::VF_0xC() {
+void RPBoxBoxer::Create() {
     // Hits, recovery and guard
     unk1BC = 10;
     unk1BE = 10;
@@ -337,7 +337,7 @@ void RPBoxBoxer::VF_0xC() {
 /**
  * @brief Loads the models and the effects
  */
-void RPBoxBoxer::VF_0x10() {
+void RPBoxBoxer::LoadResource() {
     mpGlove->LoadResource();
     mpEffect->LoadResource();
 }
@@ -376,7 +376,7 @@ inline void RPBoxBoxer::SetPosition(const nw4r::math::MTX34* pMtx) {
  * @brief Resets the boxer at the start of a game
  * @details The opponent, the view and the flags are set after this.
  */
-void RPBoxBoxer::VF_0x14() {
+void RPBoxBoxer::Reset() {
     mView3D = mView2D = -1;
     mIsPlayer = false;
     mpOpponent = NULL;
@@ -484,7 +484,7 @@ inline void ApproachValue(f32* pValue, f32 target, f32 rate) {
  * @details The final poses are made later, see the class. Nothing runs while
  * the replay plays.
  */
-void RPBoxBoxer::VF_0x18() {
+void RPBoxBoxer::Calc() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -631,7 +631,7 @@ extern f32 gRPBoxGravity;
  * @brief Starts the poses of the frame
  * @details Runs before the simulation steps.
  */
-void RPBoxBoxer::VF_0x1C() {
+void RPBoxBoxer::CalcPhysics() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -694,7 +694,7 @@ inline void ProjectOnPlane(nw4r::math::VEC3* pOut,
  * @details Makes the final matrices, then updates what depends on them: gloves,
  * stamina, camera, model, effects and the direction of the head.
  */
-void RPBoxBoxer::VF_0x20() {
+void RPBoxBoxer::Entry() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -747,7 +747,7 @@ void RPBoxBoxer::VF_0x20() {
 /**
  * @brief Ends the life rings when the scene ends
  */
-void RPBoxBoxer::VF_0x24() {
+void RPBoxBoxer::Exit() {
     mpEffect->Exit();
 }
 

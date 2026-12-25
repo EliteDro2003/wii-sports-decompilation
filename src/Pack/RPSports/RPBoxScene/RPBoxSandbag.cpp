@@ -807,7 +807,7 @@ BOOL RPBoxSandbag::GetBagPos(nw4r::math::VEC3* pPos) const {
 /**
  * @brief Called when the scene ends, does nothing
  */
-void RPBoxSandbag::VF_0x24() {}
+void RPBoxSandbag::Exit() {}
 
 /**
  * @brief Draws the shadows
@@ -905,7 +905,7 @@ void RPBoxSandbag::CalcCollision() {
 /**
  * @brief Adds the models of the sandbags to the frame
  */
-void RPBoxSandbag::VF_0x20() {
+void RPBoxSandbag::Entry() {
     for (int i = 0; i < BAG_MAX; i++) {
         if (mpBags[i]->IsShown()) {
             mpBags[i]->Entry();
@@ -916,7 +916,7 @@ void RPBoxSandbag::VF_0x20() {
 /**
  * @brief Called before the physics steps, does nothing
  */
-void RPBoxSandbag::VF_0x1C() {}
+void RPBoxSandbag::CalcPhysics() {}
 
 inline f32 RPBoxSandbag::Bag::GetLifeRatio() const {
     return mLife / LIFE_MAX[mArg.type];
@@ -959,7 +959,7 @@ static inline f32 GetNoPunchFrame(const RPBoxBoxer* pBoxer) {
 /**
  * @brief Runs the training: the current bag, its life ring and the trainer
  */
-void RPBoxSandbag::VF_0x18() {
+void RPBoxSandbag::Calc() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
     switch (mStateMgr.GetState()) {
@@ -1099,7 +1099,7 @@ inline void RPBoxSandbag::Bag::Reset() {
 /**
  * @brief Resets the training. RPBoxMain clears the score.
  */
-void RPBoxSandbag::VF_0x14() {
+void RPBoxSandbag::Reset() {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i]->Reset();
     }
@@ -1117,7 +1117,7 @@ void RPBoxSandbag::VF_0x14() {
 /**
  * @brief Loads the sandbags and the life ring
  */
-void RPBoxSandbag::VF_0x10() {
+void RPBoxSandbag::LoadResource() {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i]->LoadResource();
     }
@@ -1129,7 +1129,7 @@ void RPBoxSandbag::VF_0x10() {
 /**
  * @brief Called when the scene is created, does nothing
  */
-void RPBoxSandbag::VF_0xC() {}
+void RPBoxSandbag::Create() {}
 
 RPBoxSandbag::~RPBoxSandbag() {}
 

@@ -40,7 +40,7 @@ void RP_DEBUG_STUB_7::Create() {
 
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0xC();
+        pIt->Create();
     }
 }
 
@@ -50,7 +50,7 @@ void RP_DEBUG_STUB_7::Create() {
 void RP_DEBUG_STUB_7::LoadResource() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0x10();
+        pIt->LoadResource();
     }
 }
 
@@ -72,7 +72,7 @@ void RP_DEBUG_STUB_7::Reset() {
 
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x14();
+        pIt->Reset();
     }
 
     mModelNum = 0;
@@ -94,7 +94,7 @@ void RP_DEBUG_STUB_7::Calc() {
 
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x18();
+        pIt->Calc();
     }
 }
 
@@ -105,7 +105,7 @@ void RP_DEBUG_STUB_7::Calc() {
 void RP_DEBUG_STUB_7::CalcPhysics() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x1C();
+        pIt->CalcPhysics();
     }
 }
 
@@ -115,7 +115,7 @@ void RP_DEBUG_STUB_7::CalcPhysics() {
 void RP_DEBUG_STUB_7::Entry() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x20();
+        pIt->Entry();
     }
 
     for (int i = 0; i < mModelNum; i++) {
@@ -129,7 +129,7 @@ void RP_DEBUG_STUB_7::Entry() {
 void RP_DEBUG_STUB_7::Exit() {
     for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0x24();
+        pIt->Exit();
     }
 
     RP_DEBUG_STUB_6::spTail = NULL;

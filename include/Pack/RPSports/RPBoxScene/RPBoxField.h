@@ -92,13 +92,13 @@ public:
     RPBoxField();
     virtual ~RPBoxField(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual void VF_0x18(); // at 0x18
-    virtual void VF_0x1C(); // at 0x1C
-    virtual void VF_0x20(); // at 0x20
-    virtual void VF_0x24(); // at 0x24
+    virtual void Create();       // at 0xC
+    virtual void LoadResource(); // at 0x10
+    virtual void Reset();        // at 0x14
+    virtual void Calc();         // at 0x18
+    virtual void CalcPhysics();  // at 0x1C
+    virtual void Entry();        // at 0x20
+    virtual void Exit();         // at 0x24
 
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);

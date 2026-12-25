@@ -13,7 +13,11 @@
  * @brief Release-stubbed debug object kept in two intrusive lists
  * @details Every instance joins a list of all objects when constructed.
  * Activated objects also join a list that ClearActive empties. The Boxing
- * scene uses it. The hooks are all inline and empty.
+ * scene uses it.
+ *
+ * RP_DEBUG_STUB_7 calls the hooks. Create, LoadResource and Exit go to every
+ * object, the others only to the active ones. All of them do nothing here.
+ * Their names are guesses.
  */
 class RP_DEBUG_STUB_6 : public RP_DEBUG_STUB_1 {
     friend class RP_DEBUG_STUB_7;
@@ -27,13 +31,19 @@ public:
     RP_DEBUG_STUB_6();
     virtual ~RP_DEBUG_STUB_6() {} // at 0x8
 
-    virtual void VF_0xC() {}  // at 0xC
-    virtual void VF_0x10() {} // at 0x10
-    virtual void VF_0x14() {} // at 0x14
-    virtual void VF_0x18() {} // at 0x18
-    virtual void VF_0x1C() {} // at 0x1C
-    virtual void VF_0x20() {} // at 0x20
-    virtual void VF_0x24() {} // at 0x24
+    //! Creates the parts, after all objects were constructed
+    virtual void Create() {}       // at 0xC
+    virtual void LoadResource() {} // at 0x10
+    //! Runs when the manager has chosen the active objects
+    virtual void Reset() {}        // at 0x14
+    //! Updates the object. Boxing skips it during a replay
+    virtual void Calc() {}         // at 0x18
+    //! Runs after Calc and before the physics steps, in a replay too
+    virtual void CalcPhysics() {}  // at 0x1C
+    //! Runs after the physics, before the models are entered into the scene
+    virtual void Entry() {}        // at 0x20
+    //! Runs when the scene ends
+    virtual void Exit() {}         // at 0x24
 
     /**
      * @brief Appends this object to the active list

@@ -803,7 +803,7 @@ void RPBoxBallManager::CalcCollision() {
 /**
  * @brief Handles the hits of this frame and draws the balls
  */
-void RPBoxBallManager::VF_0x20() {
+void RPBoxBallManager::Entry() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->Entry();
     }
@@ -812,7 +812,7 @@ void RPBoxBallManager::VF_0x20() {
 /**
  * @brief Adds the gravity before the simulation steps
  */
-void RPBoxBallManager::VF_0x1C() {
+void RPBoxBallManager::CalcPhysics() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->AddGravity();
     }
@@ -821,7 +821,7 @@ void RPBoxBallManager::VF_0x1C() {
 /**
  * @brief Runs the trainer: pattern, motion, throw and pause
  */
-void RPBoxBallManager::VF_0x18() {
+void RPBoxBallManager::Calc() {
     mIsMotionChange = false;
     BOOL isHold = FALSE;
 
@@ -954,7 +954,7 @@ void RPBoxBallManager::VF_0x18() {
 /**
  * @brief Hides all balls and starts over at the first level
  */
-void RPBoxBallManager::VF_0x14() {
+void RPBoxBallManager::Reset() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->Reset();
     }
@@ -989,7 +989,7 @@ void RPBoxBallManager::VF_0x14() {
 /**
  * @brief Loads the models of the balls
  */
-void RPBoxBallManager::VF_0x10() {
+void RPBoxBallManager::LoadResource() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->LoadResource();
     }
@@ -998,7 +998,7 @@ void RPBoxBallManager::VF_0x10() {
 /**
  * @brief Does nothing, the constructor creates the balls
  */
-void RPBoxBallManager::VF_0xC() {}
+void RPBoxBallManager::Create() {}
 
 RPBoxBallManager::~RPBoxBallManager() {}
 

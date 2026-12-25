@@ -138,7 +138,7 @@ void RPBoxAudience::UserDraw() {
 /**
  * @brief Does nothing at the end of the scene
  */
-void RPBoxAudience::VF_0x24() {}
+void RPBoxAudience::Exit() {}
 
 /**
  * @brief Updates the excitement, the animation and the sound
@@ -147,7 +147,7 @@ void RPBoxAudience::VF_0x24() {}
  * there is no blend.
  * @note The audience never boos, see RPBoxDirector::CalcActions.
  */
-void RPBoxAudience::VF_0x20() {
+void RPBoxAudience::Entry() {
     // Calm down
     mSoundLevel -= LEVEL_FALL;
     mAnmLevel -= LEVEL_FALL;
@@ -325,12 +325,12 @@ void RPBoxAudience::VF_0x20() {
 /**
  * @brief Does nothing, the spectators have no forces
  */
-void RPBoxAudience::VF_0x1C() {}
+void RPBoxAudience::CalcPhysics() {}
 
 /**
  * @brief Clears the timers of the voices when the fight starts
  */
-void RPBoxAudience::VF_0x18() {
+void RPBoxAudience::Calc() {
     if (RPBoxScene::GetInstance()->GetDirector()->mStatus &
         RPBoxDirector::EStatus_FightStart) {
         mBooTimer = -1;
@@ -343,7 +343,7 @@ void RPBoxAudience::VF_0x18() {
  * @details It depends on the skill level of the player. With two players it is
  * always the largest one.
  */
-void RPBoxAudience::VF_0x14() {
+void RPBoxAudience::Reset() {
     mModel = EModel_Small;
 
     if (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
@@ -366,7 +366,7 @@ void RPBoxAudience::VF_0x14() {
         mModel = EModel_Large;
     }
 
-    // Another animation than the state, so that VF_0x20 starts the right one
+    // Another animation than the state, so that Entry starts the right one
     mStateMgr.Reset(EAnm_Calm);
     mAnm = EAnm_Wild;
     mSoundLevel = mVolume = 0.0f;
@@ -378,7 +378,7 @@ void RPBoxAudience::VF_0x14() {
 /**
  * @brief Loads the models, the animations and the icons
  */
-void RPBoxAudience::VF_0x10() {
+void RPBoxAudience::LoadResource() {
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
         RPBoxScene::GetStageFile2("G3D/box_avatar.brres"), 0);
@@ -411,7 +411,7 @@ void RPBoxAudience::VF_0x10() {
 /**
  * @brief Creates the Miis, their icons and the texture
  */
-void RPBoxAudience::VF_0xC() {
+void RPBoxAudience::Create() {
     RPSysMiddleDBGenInfo dbInfo;
     dbInfo.SetType(RFLMiddleDBType_HiddenNewer);
     dbInfo.SetNum(MII_MAX);
