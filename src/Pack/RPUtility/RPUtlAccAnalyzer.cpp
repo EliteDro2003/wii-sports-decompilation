@@ -35,7 +35,9 @@ RPUtlAccAnalyzer::RPUtlAccAnalyzer(u32 history)
 }
 
 /**
- * @brief Clears the history and sets the results for a remote at rest
+ * @brief Clears the history and the results
+ * @details The averages and the average change become the acceleration at rest.
+ * The length of the average becomes 0.
  */
 void RPUtlAccAnalyzer::reset() {
     mpAccBuffer->clear();

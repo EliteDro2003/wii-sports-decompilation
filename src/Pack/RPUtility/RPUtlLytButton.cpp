@@ -78,9 +78,11 @@ bool RPUtlLytButton::IsInside(const EGG::Vector2f& rPos,
 /**
  * @brief Starts an animation, unless it is already the current one
  * @bug mKeepFrame should make the new animation go on from the frame of the
- * old one. But the first loop sets every frame to 0 before the frame is read.
- * The kept frame is 0, so a button with this flag loses its look at once when
- * it is no longer selected. It does not play animation 2 or 6.
+ * old one. But the first loop sets every frame to 0 before the frame is read,
+ * so the kept frame is always 0. A button with this flag goes back to its
+ * normal look at once when it is no longer selected, and does not play
+ * animation 2 or 6. The player hardly notices: the menu buttons would shrink
+ * within 2 frames.
  *
  * @param idx Animation index
  * @param pLayout Layout of the button

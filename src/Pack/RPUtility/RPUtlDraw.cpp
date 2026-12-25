@@ -93,7 +93,7 @@ extern "C" void RPUtlDrawFillRect(u32 argb, f32 x1, f32 y1, f32 x2, f32 y2) {
  * @brief Draws a line in front of everything drawn so far
  */
 extern "C" void RPUtlDrawLine(u32 argb, u8 width, f32 x1, f32 y1, f32 x2,
-                            f32 y2) {
+                              f32 y2) {
     GXColor color;
     SetArgb(color, argb);
 

@@ -37,7 +37,7 @@ protected:
         ELoadState_NoFiles,      //!< Telling that there are too many files
         ELoadState_AskNoSave,    //!< Asking whether to go on without saving
         ELoadState_AskFormat,    //!< Asking whether to format a corrupted file
-        ELoadState_BusyError,    //!< Telling that the system memory is busy
+        ELoadState_BusyError,    //!< Telling that the data cannot be loaded now
         ELoadState_ReturnToMenu, //!< Returning to the Wii Menu
     };
 
