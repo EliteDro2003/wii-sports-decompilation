@@ -772,7 +772,9 @@ void RPSysLayout::draw() {
  * @return Success
  */
 bool RPSysLayout::changeFontColor(RPSysLytTextBox* pTextBox, u32 id) {
-    // @bug Null-pointer check occurs after usage, even in debug
+    // @bug The null check comes after the first use, so it cannot catch a
+    // missing text box. The game does not reach this: it only passes text
+    // boxes that its layouts have.
 #if defined(BUG_FIX)
     if (pTextBox == NULL) {
         return false;
@@ -787,7 +789,8 @@ bool RPSysLayout::changeFontColor(RPSysLytTextBox* pTextBox, u32 id) {
 
     if (pTextBox != NULL) {
         nw4r::lyt::Group* pGroup = findGroup(pGroupName);
-        RP_ASSERT_MSG(pGroup != NULL, "TextBox[%s]:cannot find Color Group", pGroupName);
+        RP_ASSERT_MSG(pGroup != NULL, "TextBox[%s]:cannot find Color Group",
+                      pGroupName);
 
         if (pGroup != NULL) {
             NW4R_UT_LINKLIST_FOREACH (it, pGroup->GetPaneList(), {
@@ -892,9 +895,9 @@ void RPSysLayout::drawKokeshiIcon(RPGrpScreen* pScreen, nw4r::lyt::Pane* pPane,
 }
 
 /**
- * @brief Starts playing all dynamic animations inwards
+ * @brief Moves the panes of all dynamic animations in
  *
- * @param frame Starting frame (-1 to play from the ending frame)
+ * @param frame Frame to start from (negative to skip the movement)
  */
 void RPSysLayout::startDynAnmIn(s16 frame) {
     NW4R_UT_LIST_FOREACH (RPSysLytDynamicAnm, it, mDynamicAnmList, {
@@ -903,9 +906,9 @@ void RPSysLayout::startDynAnmIn(s16 frame) {
 }
 
 /**
- * @brief Starts playing all dynamic animations outwards
+ * @brief Moves the panes of all dynamic animations out
  *
- * @param frame Starting frame (-1 to play from the ending frame)
+ * @param frame Frame to start from (negative to skip the movement)
  */
 void RPSysLayout::startDynAnmOut(s16 frame) {
     NW4R_UT_LIST_FOREACH (RPSysLytDynamicAnm, it, mDynamicAnmList, {

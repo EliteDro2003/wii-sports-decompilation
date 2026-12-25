@@ -11,7 +11,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxWeave.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/gfxe.h>
 
@@ -318,7 +318,7 @@ void RPBoxCameraNormal::CalcEvent() {
  * @brief Moves the camera with the boxer
  */
 void RPBoxCameraNormal::CalcFollow() {
-    f32 step = RP_DEBUG_STUB_7::GetFrameStep();
+    f32 step = RPUtlDohObjMgrBase::GetFrameStep();
     const ModeParam* pParam = mpParam;
 
     mFollow = RPBoxLerp(mFollowSpeed, mFollow, mFollowGoal);

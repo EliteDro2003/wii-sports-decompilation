@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
@@ -58,11 +59,6 @@ static const f32 sPlayerBounce[ESurface_Max] = {0.0f, 0.3f, 0.1f, 0.1f};
 //! the surface
 static const f32 sBallFriction[ESurface_Max] = {0.2f, 0.2f, 0.2f, 0.2f};
 
-//! Sounds of the ball on each surface, see rp_Tns_sound.h
-static const u32 SOUND_COURT = 25;  // SE_TR_BALL_BOUND
-static const u32 SOUND_GROUND = 26; // SE_TR_WALLHIT
-static const u32 SOUND_WALL = 33;   // SE_TR_HitNetPole
-
 //! The ball makes no sound below this speed into the surface
 static const f32 SOUND_SPEED_MIN = 0.01f;
 
@@ -80,17 +76,17 @@ static inline void PlayHitSound(RPTnsBall* pBall, int attribute, f32 speed,
     switch (attribute) {
     case ESurface_Court:
         if (speed > SOUND_SPEED_MIN) {
-            pBall->PlaySound(SOUND_COURT, view);
+            pBall->PlaySound(SE_TR_BALL_BOUND, view);
         }
         break;
     case ESurface_Ground:
         if (speed > SOUND_SPEED_MIN) {
-            pBall->PlaySound(SOUND_GROUND, view);
+            pBall->PlaySound(SE_TR_WALLHIT, view);
         }
         break;
     case ESurface_Wall:
         if (speed > SOUND_SPEED_MIN) {
-            pBall->PlaySound(SOUND_WALL, view);
+            pBall->PlaySound(SE_TR_HitNetPole, view);
         }
         break;
     }

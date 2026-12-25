@@ -30,7 +30,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 // NOTE: The names of the tables, helpers and local classes are guesses.
 
@@ -271,10 +271,10 @@ void RPBoxField::Rope::Calc() {
         mNodes[i].vel.y *= ROPE_DAMP.y;
         mNodes[i].vel.z *= ROPE_DAMP.z;
 
-        f32 step = RP_DEBUG_STUB_7::GetStep();
+        f32 step = RPUtlDohObjMgrBase::GetStep();
         AddScaled(&mNodes[i].vel, &forces[i], step);
 
-        step = RP_DEBUG_STUB_7::GetStep();
+        step = RPUtlDohObjMgrBase::GetStep();
         AddScaled(&mNodes[i].pos, &mNodes[i].vel, step);
     }
 }
@@ -353,7 +353,7 @@ void RPBoxField::Collider::ClearHit() {
  * @brief Creates the description of the collider that others read
  * @details Its partKind is 0 for the floor and 1 for a wall.
  */
-void RPBoxField::Collider::VF_0xC() {
+void RPBoxField::Collider::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Field;
     pInfo->no = 0;
@@ -399,7 +399,7 @@ inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
  * next movie take turns. With the split screen, the next movie follows at once.
  */
 void RPBoxField::CalcScreen() {
-    mScreenMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mScreenMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     switch (mScreenMgr.GetState()) {
     case EScreen_Capture: {
@@ -585,7 +585,7 @@ BOOL RPBoxField::IsDrawCapture() const {
 /**
  * @brief Called when the scene ends, does nothing
  */
-void RPBoxField::VF_0x24() {}
+void RPBoxField::Exit() {}
 
 /**
  * @brief Takes the ropes from the replay buffers
@@ -615,7 +615,7 @@ void RPBoxField::StoreReplay(u16 index) {
  * @brief Updates the models of the place and adds them for drawing
  * @details In the gym it also holds the noise of the gym.
  */
-void RPBoxField::VF_0x20() {
+void RPBoxField::Entry() {
     switch (mType) {
     case EType_Ring: {
         for (int i = 0; i < EModel_Gym; i++) {
@@ -623,7 +623,7 @@ void RPBoxField::VF_0x20() {
                 mpModels[i]->UpdateFrame();
                 mpModels[i]->Calc();
             }
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         for (int i = 0; i < ROPE_MAX; i++) {
             mpRopes[i]->AddModel();
@@ -634,7 +634,7 @@ void RPBoxField::VF_0x20() {
     case EType_Gym: {
         for (int i = EModel_Gym; i < EModel_Max; i++) {
             mpModels[i]->Calc();
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         RPBoxScene::GetInstance()->GetSound()->HoldGym();
         break;
@@ -764,7 +764,7 @@ end:
 /**
  * @brief Moves the floor to the height of the first boxer
  */
-void RPBoxField::VF_0x1C() {
+void RPBoxField::CalcPhysics() {
     nw4r::math::VEC3 pos(
         0.0f, RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0)->mMtx._13,
         0.0f);
@@ -774,7 +774,7 @@ void RPBoxField::VF_0x1C() {
 /**
  * @brief Updates the big screen, does nothing in the gym
  */
-void RPBoxField::VF_0x18() {
+void RPBoxField::Calc() {
     switch (mType) {
     case EType_Ring: {
         break;
@@ -790,7 +790,7 @@ void RPBoxField::VF_0x18() {
 /**
  * @brief Sets the place for the mode, with its light, fog and colliders
  */
-void RPBoxField::VF_0x14() {
+void RPBoxField::Reset() {
     RPBoxMain::EMode mode = RPBoxScene::GetInstance()->GetMain()->GetMode();
     mType = IsTraining(mode) ? EType_Gym : EType_Ring;
 
@@ -845,7 +845,7 @@ void RPBoxField::VF_0x14() {
 /**
  * @brief Loads the models and animations of both places
  */
-void RPBoxField::VF_0x10() {
+void RPBoxField::LoadResource() {
     RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
 
     RPGrpHandle handle = pResManager->CreateData(
@@ -907,13 +907,13 @@ void RPBoxField::VF_0x10() {
 /**
  * @brief Creates the colliders and the texture of the big screen
  */
-void RPBoxField::VF_0xC() {
+void RPBoxField::Create() {
     mpFloor = new Collider(this, 0);
-    mpFloor->VF_0xC();
+    mpFloor->CreateUserData();
 
     for (int i = 0; i < WALL_MAX; i++) {
         mpWalls[i] = new Collider(this, 1);
-        mpWalls[i]->VF_0xC();
+        mpWalls[i]->CreateUserData();
     }
 
     unk10 = 0.01f;

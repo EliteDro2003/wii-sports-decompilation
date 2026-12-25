@@ -2,7 +2,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxBlendParts.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 //! Rotation of a mitt that is not held out (radians), only Y is used
 static const Vec sArmRotation = {0.0f, -1.403f, 0.0f};
@@ -17,7 +17,7 @@ static inline f32 GetDiff(f32 a, f32 b) {
  * @brief Scales a step per game frame to a step per real frame
  */
 static inline f32 ScaleStep(f32 step) {
-    f32 frame = RP_DEBUG_STUB_7::GetFrameStep();
+    f32 frame = RPUtlDohObjMgrBase::GetFrameStep();
     step = frame * step;
     return step;
 }

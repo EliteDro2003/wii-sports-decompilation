@@ -39,10 +39,10 @@ public:
      * @param x Integer value
      * @param[out] pBuffer String buffer
      * @param maxLen Buffer length
-     * @param plusSign Whether to include signage for positive values
+     * @param isSign Whether to include signage for positive values
      */
     static void GetStringHalfSizeNumber(s32 x, wchar_t* pBuffer, u32 maxLen,
-                                        bool plusSign = false);
+                                        bool isSign = false);
 
     /**
      * @brief Converts the specified integer to a full-width string
@@ -50,10 +50,10 @@ public:
      * @param x Integer value
      * @param[out] pBuffer String buffer
      * @param maxLen Buffer length
-     * @param plusSign Whether to include signage for positive values
+     * @param isSign Whether to include signage for positive values
      */
     static void GetStringFullSizeNumber(s32 x, wchar_t* pBuffer, u32 maxLen,
-                                        bool plusSign = false);
+                                        bool isSign = false);
 
     /**
      * @brief Converts the specified decimal to a half-width string
@@ -63,12 +63,12 @@ public:
      * @param precision Value string precision
      * @param[out] pBuffer String buffer
      * @param maxLen Buffer length
-     * @param plusSign Whether to include signage for positive values
+     * @param isSign Whether to include signage for positive values
      * @param fillType Decimal point fill type
      */
     static void GetStringHalfSizeNumber(f32 x, s32 width, s32 precision,
                                         wchar_t* pBuffer, u32 maxLen,
-                                        bool plusSign, FillType fillType);
+                                        bool isSign, FillType fillType);
 
     /**
      * @brief Converts half-width characters in the specified string to

@@ -5,7 +5,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 namespace {
 
@@ -265,7 +265,7 @@ void RPBoxPunch::Cancel() {
  */
 void RPBoxPunch::CalcRatio(f32* pRatio, f32* pPosRatio, f32* pRotRatio,
                            f32 min) {
-    f32 step = mSpeed * mDistanceInv * RP_DEBUG_STUB_7::GetStep();
+    f32 step = mSpeed * mDistanceInv * RPUtlDohObjMgrBase::GetStep();
 
     switch (mStateMgr.GetState()) {
     case EState_Go: {
@@ -459,7 +459,7 @@ void RPBoxPunch::Start(int kind, const nw4r::math::VEC3* pTilt,
  * @brief Runs the state by one simulation step, and ends the stop after a hit
  */
 void RPBoxPunch::Calc() {
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetStep());
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {

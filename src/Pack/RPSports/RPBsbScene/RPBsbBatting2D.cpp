@@ -93,7 +93,7 @@ void RPBsbBatting2D::OnLoadResource() {
     CreateAnm(EAnm_InOutCombo, ANM_INOUT_COMBO, -1);
     CreateAnm(EAnm_Combo, ANM_COMBO, -1);
 
-    VF_0x28();
+    FindPanes();
 
     mpComboAnm->mpAnmIn = GetAnm(EAnm_InOutCombo);
     mpComboAnm->mpAnmLoop = GetAnm(EAnm_Combo);
@@ -215,7 +215,7 @@ void RPBsbBatting2D::SetHitNum(int num) {
 /**
  * @brief Finds the panes in the layout
  */
-void RPBsbBatting2D::VF_0x28() {
+void RPBsbBatting2D::FindPanes() {
     SetPane(EPane_Rest, mpLayout->findTextBox("T_rest_01"));
     SetPane(EPane_Hit, mpLayout->findTextBox("T_hit_01"));
     SetPane(EPane_HitRoot, mpLayout->findPane("N_hit_00"));

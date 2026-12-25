@@ -1,7 +1,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxWeave.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 /**
  * @brief Multiplies two vectors by component
@@ -34,7 +34,7 @@ inline f32 GetSign(f32 value) {
  * @param rate Part of the way to the new lean in this frame, 0 to 1
  */
 void RPBoxWeave::Calc(EMode mode, f32 rate) {
-    f32 paramRate = mParamRate * RP_DEBUG_STUB_7::GetFrameStep();
+    f32 paramRate = mParamRate * RPUtlDohObjMgrBase::GetFrameStep();
     nw4r::math::VEC3 sizes[SIDE_MAX];
 
     // Move the strengths to the ones of the mode
@@ -95,7 +95,7 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     MultVec(&mLean, mLeanBase, mLeanRate);
 
     // Compare the lean with the one of a few frames ago
-    if (RP_DEBUG_STUB_7::IsFrameTick()) {
+    if (RPUtlDohObjMgrBase::IsFrameTick()) {
         mpHistory->push(&mLean);
     }
 

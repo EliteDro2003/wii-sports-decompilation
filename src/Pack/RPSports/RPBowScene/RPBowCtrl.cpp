@@ -294,7 +294,7 @@ extern "C" {
 
 // Debug drawing helpers of RPUtlDraw. The colors are packed ARGB words.
 // Text
-void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL centerH,
                    f32 scale);
 // Line strip: begin, one point, end
 void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);

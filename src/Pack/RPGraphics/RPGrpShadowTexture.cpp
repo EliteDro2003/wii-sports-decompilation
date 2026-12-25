@@ -17,7 +17,9 @@ void RPGrpShadowTexture::Replace(RPGrpModel* pModel, const char* pName, ...) {
     std::va_list list;
     va_start(list, pName);
 
-    // @bug Unsafe string operations
+    // @bug The length is not checked. A name of 255 characters or more would
+    // run over the stack. The game does not reach this: all its names are
+    // short.
 #if defined(BUG_FIX)
     std::vsnprintf(buffer, sizeof(buffer), pName, list);
 #else

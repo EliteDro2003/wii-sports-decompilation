@@ -33,7 +33,7 @@
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/core.h>
 
@@ -186,7 +186,7 @@ RPBoxBoxer::~RPBoxBoxer() {}
 /**
  * @brief Sets the settings and creates the parts of the boxer
  */
-void RPBoxBoxer::VF_0xC() {
+void RPBoxBoxer::Create() {
     // Hits, recovery and guard
     unk1BC = 10;
     unk1BE = 10;
@@ -337,7 +337,7 @@ void RPBoxBoxer::VF_0xC() {
 /**
  * @brief Loads the models and the effects
  */
-void RPBoxBoxer::VF_0x10() {
+void RPBoxBoxer::LoadResource() {
     mpGlove->LoadResource();
     mpEffect->LoadResource();
 }
@@ -376,7 +376,7 @@ inline void RPBoxBoxer::SetPosition(const nw4r::math::MTX34* pMtx) {
  * @brief Resets the boxer at the start of a game
  * @details The opponent, the view and the flags are set after this.
  */
-void RPBoxBoxer::VF_0x14() {
+void RPBoxBoxer::Reset() {
     mView3D = mView2D = -1;
     mIsPlayer = false;
     mpOpponent = NULL;
@@ -465,7 +465,7 @@ void RPBoxBoxer::Restart() {
  * @brief Scales a rate per frame by the speed of the game
  */
 inline f32 GetStepRate(f32 rate) {
-    f32 stepRate = rate * RP_DEBUG_STUB_7::GetFrameStep();
+    f32 stepRate = rate * RPUtlDohObjMgrBase::GetFrameStep();
     return stepRate;
 }
 
@@ -484,7 +484,7 @@ inline void ApproachValue(f32* pValue, f32 target, f32 rate) {
  * @details The final poses are made later, see the class. Nothing runs while
  * the replay plays.
  */
-void RPBoxBoxer::VF_0x18() {
+void RPBoxBoxer::Calc() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -531,7 +531,7 @@ void RPBoxBoxer::VF_0x18() {
     mStopRatio = GetPunchArm()->mPunch.mStopRatio;
 
     if (0.0f == mPunchProgress) {
-        mNoPunchFrame += RP_DEBUG_STUB_7::GetFrameStep();
+        mNoPunchFrame += RPUtlDohObjMgrBase::GetFrameStep();
     } else {
         mNoPunchFrame = 0.0f;
     }
@@ -541,8 +541,8 @@ void RPBoxBoxer::VF_0x18() {
         GetPunchArm()->mPunch.mKind != RPBoxPunch::EKind_Show) {
         mMoveRate = 0.0f;
     } else {
-        mMoveRate =
-            RPBoxLerp(0.05f * RP_DEBUG_STUB_7::GetFrameStep(), mMoveRate, 1.0f);
+        mMoveRate = RPBoxLerp(0.05f * RPUtlDohObjMgrBase::GetFrameStep(),
+                              mMoveRate, 1.0f);
     }
 
     // Who drives the other one back
@@ -631,7 +631,7 @@ extern f32 gRPBoxGravity;
  * @brief Starts the poses of the frame
  * @details Runs before the simulation steps.
  */
-void RPBoxBoxer::VF_0x1C() {
+void RPBoxBoxer::CalcPhysics() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -694,7 +694,7 @@ inline void ProjectOnPlane(nw4r::math::VEC3* pOut,
  * @details Makes the final matrices, then updates what depends on them: gloves,
  * stamina, camera, model, effects and the direction of the head.
  */
-void RPBoxBoxer::VF_0x20() {
+void RPBoxBoxer::Entry() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -747,7 +747,7 @@ void RPBoxBoxer::VF_0x20() {
 /**
  * @brief Ends the life rings when the scene ends
  */
-void RPBoxBoxer::VF_0x24() {
+void RPBoxBoxer::Exit() {
     mpEffect->Exit();
 }
 
@@ -951,7 +951,7 @@ f32 RPBoxBoxer::GetLegRatio() const {
  * @details Sets the action, the motion and what the boxer may do (mControl).
  */
 void RPBoxBoxer::CalcMode() {
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
@@ -1090,7 +1090,7 @@ void RPBoxBoxer::CalcMode() {
  */
 void RPBoxBoxer::CalcAction() {
     BOOL isBlendEnd = TRUE;
-    mActionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mActionMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     // A new action forgets that the parts touched the floor
     f32 frame = mActionMgr.GetFrame();
@@ -1308,7 +1308,7 @@ void RPBoxBoxer::CalcGuardParam() {
  * says that some parts do not hold themselves up any more.
  */
 void RPBoxBoxer::CalcBlend() {
-    mPhysicsMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mPhysicsMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     f32 frame = mPhysicsMgr.GetFrame();
     switch (mPhysicsMgr.GetState()) {
@@ -1463,7 +1463,7 @@ void RPBoxBoxer::StoreReplay(u16 index) {
  * @brief Scales a number of frames by the speed of the game
  */
 inline f32 ToFrames(u32 num) {
-    return num * RP_DEBUG_STUB_7::GetFrameStep();
+    return num * RPUtlDohObjMgrBase::GetFrameStep();
 }
 
 /**
@@ -1859,7 +1859,7 @@ f32 RPBoxBoxer::GetFloorHeight() const {
  * @brief Gets the part of its velocity that a leg keeps in a step
  */
 f32 RPBoxBoxer::GetLegLinRate() const {
-    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+    return RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                      VEL_RATES[0]);
 }
 
@@ -1867,7 +1867,7 @@ f32 RPBoxBoxer::GetLegLinRate() const {
  * @brief Same as GetLegLinRate, for the rotation
  */
 f32 RPBoxBoxer::GetLegAngRate() const {
-    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+    return RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                      VEL_RATES[1]);
 }
 
@@ -2093,7 +2093,7 @@ void RPBoxBodyPart::Reset() {
  * @details Here it only runs mShake, which nothing starts and nothing reads.
  */
 void RPBoxBodyPart::Calc() {
-    mShakeMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mShakeMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     f32 frame = mShakeMgr.GetFrame();
 
@@ -2144,7 +2144,7 @@ void RPBoxBodyPart::CalcPose() {
     f32 frame = mBlendMgr.GetFrame();
     switch (mBlendMgr.GetState()) {
     case EBlend_Out: {
-        mBlendRate -= mBlendSpeed * RP_DEBUG_STUB_7::GetStep();
+        mBlendRate -= mBlendSpeed * RPUtlDohObjMgrBase::GetStep();
         if (mBlendRate <= 0.0f) {
             mBlendRate = 0.0f;
         }
@@ -2153,7 +2153,7 @@ void RPBoxBodyPart::CalcPose() {
     }
 
     case EBlend_In: {
-        mBlendRate += mBlendSpeed * RP_DEBUG_STUB_7::GetStep();
+        mBlendRate += mBlendSpeed * RPUtlDohObjMgrBase::GetStep();
         if (mBlendRate >= 1.0f) {
             mBlendRate = 1.0f;
         }
@@ -2219,7 +2219,7 @@ void RPBoxBodyPart::Integrate(f32 linRate, f32 angRate) {
     mpRigidBody->mAngMomentum.x *= angRate;
     mpRigidBody->mAngMomentum.y *= angRate;
     mpRigidBody->mAngMomentum.z *= angRate;
-    mpRigidBody->integrateImpulse(rate * RP_DEBUG_STUB_7::GetStep());
+    mpRigidBody->integrateImpulse(rate * RPUtlDohObjMgrBase::GetStep());
 }
 
 /**
@@ -2403,7 +2403,7 @@ void RPBoxHead::LoadResource() {
     mpSpring = new RPBoxSpring(mpRigidBody, mpBoxer->mpBody->mpRigidBody);
 
     mpCollider = new RPBoxHead::Collider(this);
-    mpCollider->VF_0xC();
+    mpCollider->CreateUserData();
 
     RPBoxRigidParam param = {
         3.0f, {3.0f, 1.5f, 1.0f}, 10.0f, 10.0f, 0.06f, 0.1f};
@@ -2493,7 +2493,7 @@ void RPBoxHead::PrepareFrame() {
     }
 
     if (mNodFrame >= 0.0f) {
-        mNodFrame += RP_DEBUG_STUB_7::GetFrameStep();
+        mNodFrame += RPUtlDohObjMgrBase::GetFrameStep();
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
@@ -2506,7 +2506,7 @@ void RPBoxHead::PrepareFrame() {
             mNod.x = RPBoxLerp(ratio, mNodStart.x, mNodEnd.x);
         }
     } else {
-        mNod.x = RPBoxLerp(mNodBackRate * RP_DEBUG_STUB_7::GetFrameStep(),
+        mNod.x = RPBoxLerp(mNodBackRate * RPUtlDohObjMgrBase::GetFrameStep(),
                            mNod.x, 0.0f);
 
         f32 amount = 0.0f;
@@ -2564,7 +2564,7 @@ void RPBoxHead::PrepareFrame() {
         nw4r::math::QUAT turn;
         MakeTurnQuat(&turn, mFront, dir,
                      mTurnScale *
-                         (mTurnRate * RP_DEBUG_STUB_7::GetFrameStep()));
+                         (mTurnRate * RPUtlDohObjMgrBase::GetFrameStep()));
         RotateVec(&mFront, turn, mFront);
     }
 
@@ -2628,9 +2628,9 @@ void RPBoxHead::CalcPose() {
     mtx._23 = neck.z;
 
     Move(&mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[1]));
     // The neck does not bend or turn further than this
     RPBoxMtxLimit(&mMtx, &mpBoxer->mpBody->mUpperMtx.mMtx, 0.8f, 0.4f);
@@ -2678,7 +2678,7 @@ void RPBoxHead::CalcMtx() {
         nw4r::math::VEC3Scale(&lastMove, &mMove, 1.0f / lastLength);
     }
 
-    f32 rate = 0.1f * RP_DEBUG_STUB_7::GetFrameStep();
+    f32 rate = 0.1f * RPUtlDohObjMgrBase::GetFrameStep();
     f32 newLength = RPBoxLerp(rate, lastLength, length);
     RPBoxVec3Lerp(&mMove, rate, lastMove, move);
 
@@ -2727,7 +2727,7 @@ BOOL RPBoxHead::IsState(int state) {
 /**
  * @brief Creates the description of the collider that others read
  */
-void RPBoxHead::Collider::VF_0xC() {
+void RPBoxHead::Collider::CreateUserData() {
     mKind = EColliderKind_Full;
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
@@ -2913,7 +2913,7 @@ void RPBoxBody::LoadResource() {
 
     for (int i = 0; i < COLLIDER_MAX; i++) {
         mpColliders[i] = new RPBoxBody::Collider(this, i);
-        mpColliders[i]->VF_0xC();
+        mpColliders[i]->CreateUserData();
     }
 
     mpBlendHit = new RPBoxMtxBlendHit();
@@ -2998,13 +2998,13 @@ void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
     // The camera follows less during a punch
-    mFollowMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mFollowMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mFollowMgr.GetFrame();
 
     switch (mFollowMgr.GetState()) {
     case EState_Guard: {
         if (frame >= mFollowWait) {
-            mCameraFollow += mFollowRise * RP_DEBUG_STUB_7::GetFrameStep();
+            mCameraFollow += mFollowRise * RPUtlDohObjMgrBase::GetFrameStep();
             if (mCameraFollow >= 1.0f) {
                 mCameraFollow = 1.0f;
             }
@@ -3013,7 +3013,7 @@ void RPBoxBody::Calc() {
     }
 
     case EState_Punch: {
-        mCameraFollow -= mFollowFall * RP_DEBUG_STUB_7::GetFrameStep();
+        mCameraFollow -= mFollowFall * RPUtlDohObjMgrBase::GetFrameStep();
         if (mCameraFollow <= mFollowMin) {
             mCameraFollow = mFollowMin;
         }
@@ -3068,7 +3068,7 @@ void RPBoxBody::Calc() {
     turnMtx._13 = 0.0f;
     turnMtx._23 = 0.25f;
 
-    RPBoxMtxLerpRot(&mHipMtx, mHipRate * RP_DEBUG_STUB_7::GetFrameStep(),
+    RPBoxMtxLerpRot(&mHipMtx, mHipRate * RPUtlDohObjMgrBase::GetFrameStep(),
                     &mHipMtx, &hipMtx);
     PSMTXConcat(mHipMtx, turnMtx, mPoseMtx);
 
@@ -3100,7 +3100,7 @@ void RPBoxBody::Calc() {
     SetAxis(&chestMtx, 2, &chestFront);
     RPUtlDohMath::MTX34Normalize(&chestMtx, &chestMtx,
                                  RPUtlDohMath::AxisOrder_YZ);
-    RPBoxMtxLerpRot(&mChestMtx, mChestRate * RP_DEBUG_STUB_7::GetFrameStep(),
+    RPBoxMtxLerpRot(&mChestMtx, mChestRate * RPUtlDohObjMgrBase::GetFrameStep(),
                     &mChestMtx, &chestMtx);
     PSMTXCopy(mChestMtx, mChestLocalMtx);
 
@@ -3177,9 +3177,9 @@ void RPBoxBody::CalcPose() {
                   pos);
 
     Move(&mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[1]));
     RPBoxMtxLimit(&mMtx, &mpBoxer->mpPosture->mBaseMtx, 0.9f, -1.0f);
     C_QUATMtx(mpRigidBody->mRot, mMtx);
@@ -3407,7 +3407,7 @@ BOOL RPBoxBody::IsState(int state) {
 /**
  * @brief Creates the description of the sphere that others read
  */
-void RPBoxBody::Sphere::VF_0xC() {
+void RPBoxBody::Sphere::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
     pInfo->no = mpBody->mpBoxer->mSlot;
@@ -3487,7 +3487,7 @@ void RPBoxArm::LoadResource() {
     mpRigidBody->init();
 
     mpCollider = new RPBoxArm::Collider(this);
-    mpCollider->VF_0xC();
+    mpCollider->CreateUserData();
 
     mpBlendLoop = new RPBoxMtxBlendLoop();
     mpBlendLoop->LoadResource();
@@ -3662,7 +3662,7 @@ void RPBoxArm::Calc() {
     }
 
     // Where the tilt comes from
-    mTiltMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mTiltMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mTiltMgr.GetFrame();
 
     switch (mTiltMgr.GetState()) {
@@ -3827,8 +3827,9 @@ void RPBoxArm::Calc() {
     CalcGuardPose(&pose);
     RPBoxLerpPose(
         &mLocalPose, &mLocalPose, &pose,
-        mPosRate * (pBoxer->mGuardPosRate * RP_DEBUG_STUB_7::GetFrameStep()),
-        mRotRate * (pBoxer->mGuardRotRate * RP_DEBUG_STUB_7::GetFrameStep()));
+        mPosRate * (pBoxer->mGuardPosRate * RPUtlDohObjMgrBase::GetFrameStep()),
+        mRotRate *
+            (pBoxer->mGuardRotRate * RPUtlDohObjMgrBase::GetFrameStep()));
 
     nw4r::math::MTX34Mult(&mGuardPose.mtx, &mpBoxer->mpPosture->mBaseMtx,
                           &mLocalPose.mtx);
@@ -3850,7 +3851,7 @@ void RPBoxArm::PrepareFrame() {
     mFrameHitFlags = 0;
     mFlags &= ~(EFlag_Hit | EFlag_HitBall);
     mFlags &= ~EFlag_FloorFirst;
-    mActionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mActionMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     f32 frame = mActionMgr.GetFrame();
 
@@ -4031,7 +4032,7 @@ void RPBoxArm::CalcSpring() {
     f32 length = mBlendMgr.GetState() == EBlend_In ? pBoxer->mFreeArmLength
                                                    : mpSpring->GetLength();
     mpSpring->SetRestLength(
-        RPBoxLerp(pBoxer->mArmLengthRate * RP_DEBUG_STUB_7::GetStep(),
+        RPBoxLerp(pBoxer->mArmLengthRate * RPUtlDohObjMgrBase::GetStep(),
                   mpSpring->GetLength(), length));
     mpSpring->Calc(pBoxer->mArmParam.spring, pBoxer->mArmParam.damping,
                    pBoxer->mArmParam.spring, pBoxer->mArmParam.damping, 1.0f,
@@ -4042,7 +4043,7 @@ void RPBoxArm::CalcSpring() {
  * @brief Moves the arm into EPunch_Cross or out of it
  */
 inline void RPBoxArm::CalcCrossRatio() {
-    f32 step = RP_DEBUG_STUB_7::GetStep();
+    f32 step = RPUtlDohObjMgrBase::GetStep();
     RPBoxBoxer* pBoxer = mpBoxer;
 
     if (mPunchMgr.GetState() == EPunch_CrossIn) {
@@ -4089,7 +4090,7 @@ void RPBoxArm::CalcPose() {
         }
     }
 
-    mPunchMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mPunchMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mPunchMgr.GetFrame();
 
     switch (mPunchMgr.GetState()) {
@@ -4250,9 +4251,9 @@ void RPBoxArm::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
     Move(&mPose.mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+         RPBoxLerp(RPUtlDohObjMgrBase::GetFrameStep(), SLOW_VEL_RATES[0],
                    VEL_RATES[1]));
     SetColliderKind(EColliderKind_Boxer);
 
@@ -4987,7 +4988,7 @@ void RPBoxArm::Integrate(f32 linRate, f32 angRate) {
     mpRigidBody->mAngMomentum.x *= angRate;
     mpRigidBody->mAngMomentum.y *= angRate;
     mpRigidBody->mAngMomentum.z *= angRate;
-    mpRigidBody->integrateImpulse(rate * RP_DEBUG_STUB_7::GetStep());
+    mpRigidBody->integrateImpulse(rate * RPUtlDohObjMgrBase::GetStep());
 }
 
 /**
@@ -5035,7 +5036,7 @@ f32 RPBoxArm::GetBlendArmRatio() const {
 /**
  * @brief Creates the description of the collider that others read
  */
-void RPBoxArm::Collider::VF_0xC() {
+void RPBoxArm::Collider::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
     pInfo->no = mpArm->mpBoxer->mSlot;
@@ -5311,7 +5312,7 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // registers of case EMotion_Punch.
 void RPBoxBlendMgr::Calc() {
     // A new motion starts from its first frame
-    mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mMotionMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
         if (mMotionMgr.GetState() == EMotion_None) {
             mPrevMotion = 0;
@@ -5324,7 +5325,7 @@ void RPBoxBlendMgr::Calc() {
         mLength = -1;
         mRatio = 0.0f;
     }
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     // Fades, length and speed of each motion
     BOOL isFixed = FALSE;
@@ -5469,7 +5470,7 @@ void RPBoxBlendMgr::Calc() {
     case EState_Play: {
         if (!isFixed) {
             mRatio = 1.0f;
-            mFrame += mSpeed * RP_DEBUG_STUB_7::GetFrameStep();
+            mFrame += mSpeed * RPUtlDohObjMgrBase::GetFrameStep();
             if (frame < mFadeIn && mFadeIn > 0) {
                 mRatio = frame / mFadeIn;
             } else if (length != -1) {

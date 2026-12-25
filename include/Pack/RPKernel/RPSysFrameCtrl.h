@@ -62,9 +62,6 @@ public:
     }
 
     /**
-     * @brief Tests whether this animation has finished
-     */
-    /**
      * @brief Tests whether this animation has looped at least once
      */
     bool isLooped() const {
@@ -85,6 +82,9 @@ public:
         mState = state;
     }
 
+    /**
+     * @brief Tests whether this animation has finished
+     */
     bool isFinished() const {
         return mFlags & cFlag_Finished;
     }

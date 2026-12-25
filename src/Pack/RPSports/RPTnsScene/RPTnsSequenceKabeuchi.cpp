@@ -186,8 +186,8 @@ void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
         }
 
         if (IsFirst(303)) {
-            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
-                           0);
+            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                           VIEW_ALL, 0);
         }
 
         if (Wait(304, 1)) {

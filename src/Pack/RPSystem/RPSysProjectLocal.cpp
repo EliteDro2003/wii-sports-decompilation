@@ -84,7 +84,8 @@ void RPSysProjectLocal::appendLocalDirectory(char* pPath, const char* pSuffix) {
     }
     }
 
-    // @bug The default argument is an empty string, not NULL
+    // @bug The default argument is an empty string, not NULL, so this check
+    // has no effect for it. It changes nothing: an empty string adds nothing.
     if (pSuffix != NULL) {
         std::strcat(pPath, pSuffix);
     }

@@ -10,8 +10,8 @@
 //! @{
 
 // NOTE: All names are guesses.
-// This comes before RPTnsBall, because the original has the vtable after the one of
-// RPTnsBall.
+// This comes before RPTnsBall, because the original has the vtable after the
+// one of RPTnsBall.
 
 /**
  * @brief State of a ball that is recorded for the replay

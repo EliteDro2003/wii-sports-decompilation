@@ -24,7 +24,8 @@ class RPGrpScreen;
  */
 class RPGrpModelScene {
 public:
-    //! Maximum number of projection objects (one for each renderer view)
+    //! Maximum number of projection objects (one for each camera of the G3D
+    //! scene)
     static const int MAX_PROJECTION = 32;
 
 private:
@@ -93,7 +94,7 @@ private:
     //! Draw path manager
     RPGrpDrawPathManager* mpDrawPathManager; // at 0x14
 
-    //! Projection objects
+    //! Projection objects, by the number of their camera
     RPGrpProjectionObject* mpProjectionObjects[MAX_PROJECTION]; // at 0x18
 
     //! NW4R scene root
@@ -172,21 +173,9 @@ public:
      */
     void g_calc_background();
 
-    /**
-     * @brief Calculates this scene for a renderer view
-     *
-     * @param pCamera View camera
-     * @param pScreen View screen
-     */
     void DrawPrepare(const RPGrpCamera* pCamera, const RPGrpScreen* pScreen);
 
-    /**
-     * @brief Attaches a projection object to its view
-     */
     void AttachProjectionObject(RPGrpProjectionObject* pObject);
-    /**
-     * @brief Detaches a projection object from its view
-     */
     void DetachProjectionObject(RPGrpProjectionObject* pObject);
 
     /**

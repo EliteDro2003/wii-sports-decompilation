@@ -12,7 +12,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <nw4r/math.h>
 
@@ -327,7 +327,7 @@ inline void RPBoxCtrlCpu::CalcSway() {
     value *= mSwayWidth;
     mSway.x = value;
     mSwayPhase = Wrap(mSwayPhase + mSwaySpeed * GetRandomScale() *
-                                       RP_DEBUG_STUB_7::GetFrameStep());
+                                       RPUtlDohObjMgrBase::GetFrameStep());
     mSwayRatio = 1.0f;
 }
 
@@ -1298,11 +1298,11 @@ void RPBoxCtrlCpu::Calc() {
     for (int i = 0; i < HAND_MAX; i++) {
         mShakePhase[i].x =
             Wrap(mShakePhase[i].x +
-                 sShakeSpeed.x * (RP_DEBUG_STUB_7::GetFrameStep() *
+                 sShakeSpeed.x * (RPUtlDohObjMgrBase::GetFrameStep() *
                                   RPUtlRandom::getF32()));
         mShakePhase[i].y =
             Wrap(mShakePhase[i].y +
-                 sShakeSpeed.y * (RP_DEBUG_STUB_7::GetFrameStep() *
+                 sShakeSpeed.y * (RPUtlDohObjMgrBase::GetFrameStep() *
                                   RPUtlRandom::getF32()));
     }
 
@@ -1367,7 +1367,7 @@ void RPBoxCtrlCpu::Calc() {
         tilt.y = nw4r::math::FSqrt(1.0f - length * length);
 
         // Follow the new tilt with a small delay
-        f32 rate = 0.95f * RP_DEBUG_STUB_7::GetFrameStep();
+        f32 rate = 0.95f * RPUtlDohObjMgrBase::GetFrameStep();
         mpInputs[i].tilt.x =
             RPBoxLerp(rate, mpLastInputs[i].tilt.x, tilt.x);
         mpInputs[i].tilt.y =

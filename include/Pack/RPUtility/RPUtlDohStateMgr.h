@@ -1,12 +1,12 @@
-#ifndef RP_UTILITY_DEBUG_STUB_3_H
-#define RP_UTILITY_DEBUG_STUB_3_H
+#ifndef RP_UTILITY_DOH_STATE_MGR_H
+#define RP_UTILITY_DOH_STATE_MGR_H
 #include <Pack/types_pack.h>
 
 //! @addtogroup rp_utility
 //! @{
 
-// NOTE: No official symbols exist for this class. The class name is a
-// placeholder, and the member names are guesses.
+// NOTE: No official symbols exist for this class. The class name comes from the
+// name of the unit, the other names are guesses.
 
 /**
  * @brief State number with a frame timer
@@ -15,7 +15,7 @@
  * for a state with ChangeState and calls Calc once per frame. The new state
  * starts there, with the timer at 0.
  */
-class RP_DEBUG_STUB_3 {
+class RPUtlDohStateMgr {
 private:
     u8 mState;      // at 0x0
     u8 mNextState;  // at 0x1, STATE_NONE if there is no request
@@ -33,13 +33,13 @@ public:
     /**
      * @brief Starts without a state
      */
-    RP_DEBUG_STUB_3() : mNextState(STATE_NONE) {
+    RPUtlDohStateMgr() : mNextState(STATE_NONE) {
         mState = mLastState = mPrevState = STATE_NONE;
         mFrame = mLastFrame = 0.0f;
         mStep = 0;
     }
 
-    virtual ~RP_DEBUG_STUB_3() {} // at 0x8
+    virtual ~RPUtlDohStateMgr() {} // at 0x8
 
     /**
      * @brief Forgets the past states and rewinds the timer

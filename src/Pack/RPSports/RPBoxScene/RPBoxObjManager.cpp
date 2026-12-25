@@ -111,7 +111,7 @@ void RPBoxObjManager::ActivateObjects() {
  * never uses this mode.
  */
 void RPBoxObjManager::Reset() {
-    RP_DEBUG_STUB_7::Reset();
+    RPUtlDohObjMgrBase::Reset();
     mpPosition->Reset();
 
     u16 flags;
@@ -254,14 +254,14 @@ void RPBoxObjManager::Calc() {
     }
     }
 
-    RP_DEBUG_STUB_7::Calc();
+    RPUtlDohObjMgrBase::Calc();
 }
 
 /**
  * @brief Runs the simulation steps of the frame: motion and collision
  */
 void RPBoxObjManager::CalcPhysics() {
-    RP_DEBUG_STUB_7::CalcPhysics();
+    RPUtlDohObjMgrBase::CalcPhysics();
 
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -349,7 +349,7 @@ void RPBoxObjManager::CalcPhysics() {
 }
 
 void RPBoxObjManager::Entry() {
-    RP_DEBUG_STUB_7::Entry();
+    RPUtlDohObjMgrBase::Entry();
 
     // MATCH: The original has code after the call that compiles to nothing.
     // What it tested is a guess.
@@ -359,7 +359,7 @@ void RPBoxObjManager::Entry() {
 }
 
 void RPBoxObjManager::Exit() {
-    RP_DEBUG_STUB_7::Exit();
+    RPUtlDohObjMgrBase::Exit();
 }
 
 /**

@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxCondition.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 namespace {
 
@@ -109,7 +109,7 @@ void RPBoxCondition::Calc(f32 count) {
     case EState_Normal: {
         mDizzyRecover = RPBoxLerp(0.008f, mDizzyRecover, 1.0f);
         mDizzy -= RPBoxLerp(mDizzyRecover, 0.0f, 0.012f) *
-                  RP_DEBUG_STUB_7::GetFrameStep();
+                  RPUtlDohObjMgrBase::GetFrameStep();
         if (mDizzy <= 0.0f) {
             mDizzy = 0.0f;
         }

@@ -489,7 +489,10 @@ void RPSysCursorDrawMgr::postUpdatePlayer() {
 
     s32 playerNum = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
 
-    // @bug Undefined behavior
+    // @bug Only the first playerNum entries are set below, but the index is a
+    // remote channel. The entry of a higher channel would not be initialized.
+    // The game does not reach this: RPSysPlayerMgr::setRemoteNum never gives a
+    // player a channel above his own index.
 #if defined(BUG_FIX)
     bool update[cPlayer_Max] = {};
 #else

@@ -20,6 +20,9 @@ void RPUtlLytAnmSocket::Register(s32 /* arg0 */, const char* /* pName */,
     // Stubbed for release
 }
 
+/**
+ * @brief Always returns FALSE. No call is known
+ */
 BOOL RPUtlLytAnmSocket::VF_0x14() {
     return FALSE;
 }

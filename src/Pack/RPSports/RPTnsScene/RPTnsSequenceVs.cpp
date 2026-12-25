@@ -34,8 +34,6 @@
 
 #include <nw4r/math.h>
 
-//! View for the transitions, which cover the whole screen
-static const u8 VIEW_ALL = 7;
 //! Views for the "Win" and "Lose" texts: one per half of a split screen.
 //! Without a split screen only the first one is used
 static const u8 VIEW_HALF0 = 4;

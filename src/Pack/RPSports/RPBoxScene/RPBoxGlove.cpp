@@ -30,7 +30,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 // NOTE: The names of the tables, enumerations and helpers are guesses.
 
@@ -824,7 +824,7 @@ void RPBoxGlove::Calc() {
     // Close the eyes when the boxer is hit or down
     if (!RPBoxScene::GetInstance()->GetMain()->IsReplay()) {
         if (mFaceTimer > 0.0f) {
-            mFaceTimer -= RP_DEBUG_STUB_7::GetFrameStep();
+            mFaceTimer -= RPUtlDohObjMgrBase::GetFrameStep();
             if (mFaceTimer <= 0.0f) {
                 mpFaceChanger->SetExpression(RFLExp_Normal);
                 mFaceTimer = 0.0f;
@@ -862,13 +862,13 @@ void RPBoxGlove::Calc() {
     SetModelMtx(mpModels[EModel_Body], &mpBoxer->mMtx);
     mpModels[EModel_Body]->SetCallbackJointIndex(sJointIds[EJoint_Root]);
     mpModels[EModel_Body]->Calc();
-    RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Body]);
+    RPUtlDohObjMgrBase::AddModel(mpModels[EModel_Body]);
 
     // Head, on a joint of the body
     SetModelMtx(mpModels[EModel_Head], mpModels[EModel_Body]->GetWorldMtxPtr(
                                            sJointIds[EJoint_Head] + 1));
     mpModels[EModel_Head]->Calc();
-    RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Head]);
+    RPUtlDohObjMgrBase::AddModel(mpModels[EModel_Head]);
 
     // Hands, on the wrists of the body
     switch (mType) {
@@ -881,7 +881,7 @@ void RPBoxGlove::Calc() {
             mpModels[i]->SetBaseScale(1.0f);
             mpModels[i]->Calc();
             mpShadowTexture->AddModel(mpModels[i], 1.0f);
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         break;
 
@@ -892,7 +892,7 @@ void RPBoxGlove::Calc() {
             SetModelMtx(mpModels[i], &mtx);
             mpModels[i]->Calc();
             mpShadowTexture->AddModel(mpModels[i], 1.0f);
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         break;
     }

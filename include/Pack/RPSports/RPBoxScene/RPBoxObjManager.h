@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_OBJ_MANAGER_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 //! @addtogroup rp_box
 //! @{
@@ -31,7 +31,7 @@ class RPBoxTraining;
  * In a match the opponents are boxers 0 and 1. In a training boxer 0 is the
  * player and boxer 1 is the trainer.
  */
-class RPBoxObjManager : public RP_DEBUG_STUB_7 {
+class RPBoxObjManager : public RPUtlDohObjMgrBase {
 public:
     //! Boxers in the ring
     static const int BOXER_MAX = 2;

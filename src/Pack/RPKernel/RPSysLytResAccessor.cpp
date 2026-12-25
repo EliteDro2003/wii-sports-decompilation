@@ -87,7 +87,8 @@ RPSysLytResAccessor* RPSysLytResAccessor::create(EGG::Heap* pHeap) {
 bool RPSysLytResAccessor::mountArchive(void* pBinary, const char* pRootDir) {
     RP_ASSERT(pBinary != NULL);
     RP_ASSERT(mpNWAccessor != NULL);
-    RP_ASSERT_MSG(!mpNWAccessor->IsAttached(), "This Archive is already mounted!!");
+    RP_ASSERT_MSG(!mpNWAccessor->IsAttached(),
+                  "This Archive is already mounted!!");
 
     bool success = false;
 

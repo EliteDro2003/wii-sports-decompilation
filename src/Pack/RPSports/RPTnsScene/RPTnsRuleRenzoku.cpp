@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleRenzoku.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.h>
@@ -20,11 +21,6 @@ static const int MISS_TEXT_TIME = 160;
 //! Balls until the player changes the place
 static const int BASELINE_BALL_NUM = 10;
 static const int NET_BALL_NUM = 5;
-
-//! Sounds for a lost ball, see rp_Tns_sound.h: SE_TR_RenzokuReturn_CourtOut and
-//! the audience, SE_TR_KANSEI_RenzokuReturn_CourtOut
-static const unsigned int SE_BALL_LOST = 0x26;
-static const unsigned int SE_BALL_LOST_AUDIENCE = 0x3D;
 
 // MATCH: The functions are in reverse address order (-inline deferred).
 
@@ -140,8 +136,10 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_End: {
         pBall->mState = RPTnsBall::EState_Dead;
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST_AUDIENCE);
+        RP_GET_INSTANCE(RPSndAudioMgr)
+            ->startSystemSe(SE_TR_RenzokuReturn_CourtOut);
+        RP_GET_INSTANCE(RPSndAudioMgr)
+            ->startSystemSe(SE_TR_KANSEI_RenzokuReturn_CourtOut);
 
         if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mMissNum++;

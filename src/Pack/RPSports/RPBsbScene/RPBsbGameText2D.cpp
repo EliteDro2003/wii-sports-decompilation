@@ -203,7 +203,7 @@ void RPBsbGameText2D::OnLoadResource() {
     CreateAnm(EAnm_Game, ANM_GAME, -1);
     CreateAnm(EAnm_Advise, ANM_ADVISE, -1);
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -321,7 +321,7 @@ void RPBsbGameText2D::OnExit() {
 /**
  * @brief Finds the text boxes
  */
-void RPBsbGameText2D::VF_0x28() {
+void RPBsbGameText2D::FindPanes() {
     SetPane(EPane_Batting0, mpLayout->findTextBox("T_batting_00"));
     SetPane(EPane_Batting1, mpLayout->findTextBox("T_batting_01"));
     SetPane(EPane_Pitching0, mpLayout->findTextBox("T_pitching_00"));

@@ -1,9 +1,11 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpShadowTexture.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbField.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbSound3DActor.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
 #include <Pack/RPUtility/RPUtlMath.h>
@@ -32,17 +34,6 @@ static f32 sFlyCurveY = 0.002f;
 static f32 sRotateScale = 0.5f;
 //! Height from which a high ball makes a sound
 static f32 sHighBall = 130.0f;
-
-/**
- * @brief IDs for RPBsbSound3DActor
- */
-enum ESound {
-    ESound_HighBall = 0,
-    ESound_Mitt = 16,
-    ESound_Glove = 17,
-    ESound_RollGrass = 25,
-    ESound_RollGround = 26,
-};
 
 //! Rotation and size of the cylinder that draws the shadow
 static EGG::Matrix34f sShadowMtx;
@@ -507,17 +498,16 @@ void RPBsbBall::CalcView() {
         f32 velY = mpPhysics->GetVel().y;
         if (velY < 0.05f) {
             f32 volume = mpPhysics->GetSpeedRatio();
-            // The attributes are the same as in StartBoundEffect
             switch (mpHit->attribute) {
-            case 3:
-            case 4: {
-                mpSound3D->HoldRoll(ESound_RollGround, volume);
+            case RPBsbField::EAttribute_Dirt:
+            case RPBsbField::EAttribute_FoulDirt: {
+                mpSound3D->HoldRoll(SE_LV_BallRollDirt, volume);
                 break;
             }
 
-            case 6:
-            case 7: {
-                mpSound3D->HoldRoll(ESound_RollGrass, volume);
+            case RPBsbField::EAttribute_Grass:
+            case RPBsbField::EAttribute_FoulGrass: {
+                mpSound3D->HoldRoll(SE_LV_BallRollGrass, volume);
                 break;
             }
             }
@@ -529,7 +519,7 @@ void RPBsbBall::CalcView() {
 
     if (mHighBallSound < 0 && pos.y > sHighBall) {
         mHighBallSound = 0;
-        mpSound3D->StartBall(ESound_HighBall, mpPhysics->GetSpeedRatio(), 0);
+        mpSound3D->StartBall(SE_TR_BallFall, mpPhysics->GetSpeedRatio(), 0);
     }
 }
 
@@ -566,20 +556,20 @@ void RPBsbBall::CalcEffectMtx() {
  * @brief Plays the sound of the ball in the mitt of the catcher
  */
 void RPBsbBall::PlayMittSound() {
-    mpSound3D->StartBall(ESound_Mitt, mpPhysics->GetSpeedRatio(), 0);
+    mpSound3D->StartBall(SE_TR_CatcherCatch, mpPhysics->GetSpeedRatio(), 0);
 }
 
 /**
  * @brief Plays the sound of the ball in the glove of a fielder
  */
 void RPBsbBall::PlayGloveSound() {
-    mpSound3D->StartBall(ESound_Glove, mpPhysics->GetSpeedRatio(), 0);
+    mpSound3D->StartBall(SE_TR_FieldPlayerCatch, mpPhysics->GetSpeedRatio(), 0);
 }
 
 /**
  * @brief Starts the smoke or the grass of a bounce
  *
- * @param attribute Collision attribute of what the ball hits
+ * @param attribute RPBsbField::EAttribute of what the ball hits
  */
 void RPBsbBall::StartBoundEffect(int attribute) {
     // A ball that only predicts the flight has no effects
@@ -591,10 +581,10 @@ void RPBsbBall::StartBoundEffect(int attribute) {
     pos.y -= mRadius;
 
     switch (attribute) {
-    case 1:
-    case 2:
-    case 3:
-    case 4: {
+    case RPBsbField::EAttribute_HomeBase:
+    case RPBsbField::EAttribute_Base:
+    case RPBsbField::EAttribute_Dirt:
+    case RPBsbField::EAttribute_FoulDirt: {
         RPSysEffect effect("Bsb_bound_smoke01", 0, 0);
         effect.create();
         effect.setPos(pos);
@@ -602,8 +592,8 @@ void RPBsbBall::StartBoundEffect(int attribute) {
         break;
     }
 
-    case 6:
-    case 7: {
+    case RPBsbField::EAttribute_Grass:
+    case RPBsbField::EAttribute_FoulGrass: {
         RPSysEffect effect("Bsb_bound_grass01", 0, 0);
         effect.create();
         effect.setPos(pos);

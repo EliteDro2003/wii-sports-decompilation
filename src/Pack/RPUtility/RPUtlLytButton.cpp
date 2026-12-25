@@ -21,12 +21,24 @@ RPUtlLytButton::RPUtlLytButton() {
     mResetFrame = 0;
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLytButton::VF_0x8() {}
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLytButton::VF_0xC() {}
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLytButton::VF_0x10() {}
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLytButton::VF_0x14() {}
 
 /**
@@ -240,4 +252,7 @@ void RPUtlLytButton::SetVisible(bool visible) {
     mpPane->SetVisible(visible);
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPUtlLytButton::VF_0x18() {}

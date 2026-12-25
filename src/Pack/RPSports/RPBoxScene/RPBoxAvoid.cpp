@@ -3,7 +3,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 //! Frames in EState_Wait before the next dodge, see RPBoxAvoid::Calc
 static const f32 WAIT_FRAME = 30.0f;
@@ -71,7 +71,7 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
         }
     }
 
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
@@ -114,5 +114,5 @@ void RPBoxAvoid::Reset() {
 
 RPBoxAvoid::RPBoxAvoid() : mpCollider(NULL) {
     mpCollider = new RPBoxAvoidCollider(this);
-    mpCollider->VF_0xC();
+    mpCollider->CreateUserData();
 }

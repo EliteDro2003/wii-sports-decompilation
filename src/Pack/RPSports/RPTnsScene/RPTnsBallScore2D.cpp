@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsBallScore2D.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
@@ -14,9 +15,11 @@ inline void RPTnsBallScore2DItem::UpdateCount() {
         mFlags |= EFlag_BallIn;
 
         if (mSide == 0) {
-            RPSndAudioMgr::GetInstance()->startSystemSe(0x29);
+            RPSndAudioMgr::GetInstance()->startSystemSe(
+                SE_TR_WinGameDispChange_L);
         } else {
-            RPSndAudioMgr::GetInstance()->startSystemSe(0x2A);
+            RPSndAudioMgr::GetInstance()->startSystemSe(
+                SE_TR_WinGameDispChange_R);
         }
     }
 }

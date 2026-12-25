@@ -75,7 +75,7 @@ void RPBsbLytPlayerInfo::OnLoadResource() {
     CreateAnm(EAnm_FirstBat, ANM_FIRST_BAT, -1);
     CreateAnm(EAnm_Bat, ANM_BAT, -1);
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -256,7 +256,7 @@ void RPBsbLytPlayerInfo::CalcLed() {
 /**
  * @brief Finds the panes and the text boxes
  */
-void RPBsbLytPlayerInfo::VF_0x28() {
+void RPBsbLytPlayerInfo::FindPanes() {
     SetPane(EPane_Root, mpLayout->findPane("N_pI_00"));
     SetPane(EPane_Base, mpLayout->findPane("W_base_00"));
     SetPane(EPane_FirstBat, mpLayout->findPane("N_firstBat_00"));

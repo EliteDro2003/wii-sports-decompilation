@@ -299,7 +299,7 @@ void RPBoxMain::VF_0x1C() {}
 
 void RPBoxMain::CalcLayout() {
     RPBoxLayoutManager::GetInstance()->SetFrameStep(
-        RP_DEBUG_STUB_7::GetFrameStep());
+        RPUtlDohObjMgrBase::GetFrameStep());
     RPBoxLayoutManager::GetInstance()->Calc();
 }
 
@@ -758,7 +758,7 @@ BOOL RPBoxMain::IsReplay() const {
  * starts these events, so the phase stays 0.
  */
 void RPBoxMain::CalcFight() {
-    mTime -= RP_DEBUG_STUB_7::GetFrameStep();
+    mTime -= RPUtlDohObjMgrBase::GetFrameStep();
     int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
@@ -1427,7 +1427,7 @@ void RPBoxMain::CalcTrainingPlay() {
     }
 
     RPBoxPosition* pPosition = GetObjManager()->GetPosition();
-    mTime -= RP_DEBUG_STUB_7::GetFrameStep();
+    mTime -= RPUtlDohObjMgrBase::GetFrameStep();
     if (mTime <= 0.0f) {
         mTime = 0.0f;
     }

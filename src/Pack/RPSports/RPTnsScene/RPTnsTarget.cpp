@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
@@ -546,8 +547,9 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
  * @param pBall Ball that hit the target
  */
 void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
-    static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(0u, 0);
-    RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3B);
+    static_cast<RPTnsSound*>(pBall->mpSoundObject)
+        ->startSound(static_cast<unsigned int>(SE_TR_TARGET_CRUSH), 0);
+    RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_TR_KANSEI_TARGET_CRUSH);
 
     mState = EState_Break;
     mTimer = 20;

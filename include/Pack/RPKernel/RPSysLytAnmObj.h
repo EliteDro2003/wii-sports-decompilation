@@ -102,9 +102,6 @@ public:
     }
 
     /**
-     * @brief Gets this animation's starting frame
-     */
-    /**
      * @brief Tests whether this animation has looped at least once
      */
     bool isLooped() const {
@@ -125,6 +122,9 @@ public:
         mFrameCtrl.setEnabled(state);
     }
 
+    /**
+     * @brief Gets this animation's starting frame
+     */
     s16 getStartFrame() const {
         return mFrameCtrl.getStartFrame();
     }

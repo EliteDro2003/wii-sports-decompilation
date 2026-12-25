@@ -9,7 +9,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/gfxe.h>
 #include <egg/math.h>
@@ -112,9 +112,9 @@ void RPBoxCameraHallScreen::CalcScene(u16 no, f32 frame) {
             }
         }
 
-        mShotMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+        mShotMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
-        f32 ratio = 0.5f * RP_DEBUG_STUB_7::GetFrameStep();
+        f32 ratio = 0.5f * RPUtlDohObjMgrBase::GetFrameStep();
         f32 shotFrame = mShotMgr.GetFrame();
 
         if (shotFrame == 0.0f) {
@@ -719,7 +719,7 @@ RPBoxCameraEvent::RPBoxCameraEvent() : RPBoxCameraDemo(0) {}
 /**
  * @brief Calculates the cameras, after everything else has moved
  */
-void RPBoxCameraManager::VF_0x20() {
+void RPBoxCameraManager::Entry() {
     mpEvent->Calc();
     mpReplay->Calc();
     mpHallScreen->Calc();
@@ -729,19 +729,19 @@ void RPBoxCameraManager::VF_0x20() {
 }
 
 /**
- * @brief Does nothing. VF_0x20 updates the cameras later in the frame
+ * @brief Does nothing. Entry updates the cameras later in the frame
  */
-void RPBoxCameraManager::VF_0x1C() {}
+void RPBoxCameraManager::CalcPhysics() {}
 
 /**
- * @brief Does nothing. VF_0x20 updates the cameras later in the frame
+ * @brief Does nothing. Entry updates the cameras later in the frame
  */
-void RPBoxCameraManager::VF_0x18() {}
+void RPBoxCameraManager::Calc() {}
 
 /**
  * @brief Resets the cameras
  */
-void RPBoxCameraManager::VF_0x14() {
+void RPBoxCameraManager::Reset() {
     mpEvent->Reset();
     mpReplay->Reset();
     mpHallScreen->Reset();
@@ -753,12 +753,12 @@ void RPBoxCameraManager::VF_0x14() {
 /**
  * @brief Does nothing. The cameras have no resources to load
  */
-void RPBoxCameraManager::VF_0x10() {}
+void RPBoxCameraManager::LoadResource() {}
 
 /**
  * @brief Creates the cameras
  */
-void RPBoxCameraManager::VF_0xC() {
+void RPBoxCameraManager::Create() {
     RPBoxCameraDemo* pDemo = new RPBoxCameraEvent();
     pDemo->VF_0x18();
     mpEvent = pDemo;

@@ -9,7 +9,7 @@
 
 // Draws a line of debug text
 extern "C" void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color,
-                              BOOL shadow, f32 scale);
+                              BOOL centerH, f32 scale);
 
 /**
  * @brief Blends the positions and angles of two nodes into a third

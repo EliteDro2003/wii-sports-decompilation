@@ -190,7 +190,9 @@ u32 RPSysEffectMgr::createMemoryManager(EffectArg* pArg) {
         pArg->maxParticle,                                   //
         RPSysEffectDefine::cGroupIDMax);
 
-    // @bug Member variable was hidden by accident, leaking the work buffer
+    // @bug This local variable hides the member with the same name, which stays
+    // NULL. So the destructor does not free the work buffer. The player does
+    // not notice it: the buffer is created once, when the game starts.
 #if defined(BUG_FIX)
     mpResourceHeap = EGG::Heap::alloc(workSize + 32, 32, pArg->pHeap);
 #else

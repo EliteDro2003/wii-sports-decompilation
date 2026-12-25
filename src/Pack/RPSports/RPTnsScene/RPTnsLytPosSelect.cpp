@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytPosSelect.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
@@ -18,18 +19,6 @@ static const int KEY_FRAMES = 90;
 
 //! Index of the chosen game button in RPTnsConfig::sPlayerSelect
 static const int SELECT_GAME = 4;
-
-//! Sounds of this screen, SE_TR_PositionCursol to SE_TR_StartGame_TVSP in
-//! rp_Tns_sound.h. The first one of each pair goes to the remote of the player,
-//! the second one (_TVSP) is for the TV
-static const unsigned int SOUND_HOVER = 0x11;
-static const unsigned int SOUND_HOVER_TV = 0x12;
-static const unsigned int SOUND_TAKE = 0x13;
-static const unsigned int SOUND_TAKE_TV = 0x14;
-static const unsigned int SOUND_RELEASE = 0x15;
-static const unsigned int SOUND_RELEASE_TV = 0x16;
-static const unsigned int SOUND_START = 0x17;
-static const unsigned int SOUND_START_TV = 0x18;
 
 RPTnsLytPosSelect::Name::~Name() {}
 
@@ -343,10 +332,13 @@ void RPTnsLytPosSelect::OnCalculate() {
             RP_GET_CORE_CTRL(mCursors[i].mChan)
                 ->rumble(RPSysCoreController::cRumblePattern_Cursor);
 
+            // The first sound of each pair goes to the remote of the player,
+            // the second one (_TVSP) is for the TV
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-                SOUND_HOVER, 1 << mCursors[i].mChan);
+                static_cast<unsigned int>(SE_TR_PositionCursol),
+                1 << mCursors[i].mChan);
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-                SOUND_HOVER_TV, 0xF);
+                static_cast<unsigned int>(SE_TR_PositionCursol_TVSP), 0xF);
         }
     } while (--i >= 0);
 }
@@ -742,10 +734,14 @@ void RPTnsLytPosSelect::UpdateButtons() {
                                     "SE_TR_Common_Sports_Cancel_TVSP", 0xF);
                         } else {
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_START,
-                                                          1 << rCursor.mChan);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(SE_TR_StartGame),
+                                    1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_START_TV, 0xF);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(
+                                        SE_TR_StartGame_TVSP),
+                                    0xF);
 
                             // UpdatePlayers does not do this any more
                             int k = PLAYER_MAX - 1;
@@ -859,27 +855,37 @@ void RPTnsLytPosSelect::UpdatePlayers() {
                     if (RP_GET_CORE_CTRL(rCursor.mChan)
                             ->downTrigger(EGG::cCORE_BUTTON_A)) {
                         if (rCursor.mChan == pData->GetChannel()) {
-                            pMgr->SetPlayerData(i, 0);
+                            pMgr->SetPlayerData(i,
+                                                RPTnsPlayerManager::EData_None);
                             pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Cpu);
 
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_RELEASE,
-                                                          1 << rCursor.mChan);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(
+                                        SE_TR_PositionCancel),
+                                    1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_RELEASE_TV,
-                                                          0xF);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(
+                                        SE_TR_PositionCancel_TVSP),
+                                    0xF);
 
                             StartEffect(i, rCursor.mChan, TRUE);
                         } else {
-                            // Data 1 to 4 are the players
-                            pMgr->SetPlayerData(i, j + 1);
+                            pMgr->SetPlayerData(
+                                i, RPTnsPlayerManager::EData_Player + j);
                             pMgr->SetCtrl(i, RPTnsPlayerManager::ECtrl_Player);
 
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_TAKE,
-                                                          1 << rCursor.mChan);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(
+                                        SE_TR_PositionSelect),
+                                    1 << rCursor.mChan);
                             RPSndAudioMgr::GetInstance()
-                                ->startSystemSeWithRemote(SOUND_TAKE_TV, 0xF);
+                                ->startSystemSeWithRemote(
+                                    static_cast<unsigned int>(
+                                        SE_TR_PositionSelect_TVSP),
+                                    0xF);
 
                             StartEffect(i, rCursor.mChan, FALSE);
                         }

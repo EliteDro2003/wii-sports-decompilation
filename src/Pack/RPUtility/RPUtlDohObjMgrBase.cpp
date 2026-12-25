@@ -3,16 +3,16 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-s32 RP_DEBUG_STUB_7::sStepNum = 1;
-f32 RP_DEBUG_STUB_7::sStepNumInv = 1.0f;
-f32 RP_DEBUG_STUB_7::sFrameStep = 1.0f;
-f32 RP_DEBUG_STUB_7::sFrameStepInv = 1.0f;
+s32 RPUtlDohObjMgrBase::sStepNum = 1;
+f32 RPUtlDohObjMgrBase::sStepNumInv = 1.0f;
+f32 RPUtlDohObjMgrBase::sFrameStep = 1.0f;
+f32 RPUtlDohObjMgrBase::sFrameStepInv = 1.0f;
 
-f32 RP_DEBUG_STUB_7::sFrame;
-bool RP_DEBUG_STUB_7::sFrameTick;
-RP_DEBUG_STUB_7* RP_DEBUG_STUB_7::spInstance;
+f32 RPUtlDohObjMgrBase::sFrame;
+bool RPUtlDohObjMgrBase::sFrameTick;
+RPUtlDohObjMgrBase* RPUtlDohObjMgrBase::spInstance;
 
-RP_DEBUG_STUB_7::RP_DEBUG_STUB_7() : unk0(0), mModelNum(0) {
+RPUtlDohObjMgrBase::RPUtlDohObjMgrBase() : unk0(0), mModelNum(0) {
     spInstance = this;
 
     sStepNum = 1;
@@ -20,37 +20,37 @@ RP_DEBUG_STUB_7::RP_DEBUG_STUB_7() : unk0(0), mModelNum(0) {
     sFrameStep = 1.0f;
     sFrameStepInv = sFrameStep / sStepNumInv;
 
-    RP_DEBUG_STUB_6::spTail = NULL;
-    RP_DEBUG_STUB_6::spHead = NULL;
-    RP_DEBUG_STUB_6::ClearActive();
+    RPUtlDohObjBase::spTail = NULL;
+    RPUtlDohObjBase::spHead = NULL;
+    RPUtlDohObjBase::ClearActive();
 }
 
 /**
  * @brief Hook of the derived class: creates the objects
  */
-void RP_DEBUG_STUB_7::CreateObjects() {
+void RPUtlDohObjMgrBase::CreateObjects() {
     // Does nothing here
 }
 
 /**
  * @brief Creates the objects, then lets each one create its parts
  */
-void RP_DEBUG_STUB_7::Create() {
+void RPUtlDohObjMgrBase::Create() {
     CreateObjects();
 
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0xC();
+        pIt->Create();
     }
 }
 
 /**
  * @brief Lets every object load its resources
  */
-void RP_DEBUG_STUB_7::LoadResource() {
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
+void RPUtlDohObjMgrBase::LoadResource() {
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0x10();
+        pIt->LoadResource();
     }
 }
 
@@ -58,7 +58,7 @@ void RP_DEBUG_STUB_7::LoadResource() {
  * @brief Hook of the derived class: activates the objects that the game mode
  * needs
  */
-void RP_DEBUG_STUB_7::ActivateObjects() {
+void RPUtlDohObjMgrBase::ActivateObjects() {
     // Does nothing here
 }
 
@@ -66,13 +66,13 @@ void RP_DEBUG_STUB_7::ActivateObjects() {
  * @brief Selects the active objects again, resets them and restarts the frame
  * counter
  */
-void RP_DEBUG_STUB_7::Reset() {
-    RP_DEBUG_STUB_6::ClearActive();
+void RPUtlDohObjMgrBase::Reset() {
+    RPUtlDohObjBase::ClearActive();
     ActivateObjects();
 
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x14();
+        pIt->Reset();
     }
 
     mModelNum = 0;
@@ -80,21 +80,21 @@ void RP_DEBUG_STUB_7::Reset() {
     sFrameTick = false;
 }
 
-void RP_DEBUG_STUB_7::ClearModels() {
+void RPUtlDohObjMgrBase::ClearModels() {
     mModelNum = 0;
 }
 
 /**
  * @brief Advances the frame counter and updates the active objects
  */
-void RP_DEBUG_STUB_7::Calc() {
+void RPUtlDohObjMgrBase::Calc() {
     s32 prev = sFrame;
     sFrame += sFrameStep;
     sFrameTick = prev < static_cast<s32>(sFrame);
 
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x18();
+        pIt->Calc();
     }
 }
 
@@ -102,20 +102,20 @@ void RP_DEBUG_STUB_7::Calc() {
  * @brief Updates the physics of the active objects
  * @details It runs once per frame. The physics steps are in RPBoxObjManager.
  */
-void RP_DEBUG_STUB_7::CalcPhysics() {
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
+void RPUtlDohObjMgrBase::CalcPhysics() {
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x1C();
+        pIt->CalcPhysics();
     }
 }
 
 /**
  * @brief Enters the models of this frame into the scene
  */
-void RP_DEBUG_STUB_7::Entry() {
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spActiveHead; pIt != NULL;
+void RPUtlDohObjMgrBase::Entry() {
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spActiveHead; pIt != NULL;
          pIt = pIt->mpNextActive) {
-        pIt->VF_0x20();
+        pIt->Entry();
     }
 
     for (int i = 0; i < mModelNum; i++) {
@@ -126,21 +126,21 @@ void RP_DEBUG_STUB_7::Entry() {
 /**
  * @brief Lets every object clean up and empties the lists
  */
-void RP_DEBUG_STUB_7::Exit() {
-    for (RP_DEBUG_STUB_6* pIt = RP_DEBUG_STUB_6::spHead; pIt != NULL;
+void RPUtlDohObjMgrBase::Exit() {
+    for (RPUtlDohObjBase* pIt = RPUtlDohObjBase::spHead; pIt != NULL;
          pIt = pIt->mpNext) {
-        pIt->VF_0x24();
+        pIt->Exit();
     }
 
-    RP_DEBUG_STUB_6::spTail = NULL;
-    RP_DEBUG_STUB_6::spHead = NULL;
-    RP_DEBUG_STUB_6::ClearActive();
+    RPUtlDohObjBase::spTail = NULL;
+    RPUtlDohObjBase::spHead = NULL;
+    RPUtlDohObjBase::ClearActive();
     spInstance = NULL;
 }
 
 /**
  * @brief Hook of the derived class: called in every drawing pass
  */
-void RP_DEBUG_STUB_7::Draw() {
+void RPUtlDohObjMgrBase::Draw() {
     // Does nothing here
 }

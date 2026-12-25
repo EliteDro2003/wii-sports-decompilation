@@ -2,7 +2,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSlowManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 namespace {
 
@@ -119,7 +119,7 @@ void RPBoxSlowManager::Calc() {
 }
 
 void RPBoxSlowManager::SetFrameStep(f32 step) {
-    RP_DEBUG_STUB_7::SetFrameStep(step);
+    RPUtlDohObjMgrBase::SetFrameStep(step);
 }
 
 /**
@@ -132,7 +132,7 @@ void RPBoxSlowManager::Reset() {
 }
 
 void RPBoxSlowManager::SetStepNum(int num) {
-    RP_DEBUG_STUB_7::SetStepNum(num);
+    RPUtlDohObjMgrBase::SetStepNum(num);
 }
 
 RPBoxSlowManager::RPBoxSlowManager() {}

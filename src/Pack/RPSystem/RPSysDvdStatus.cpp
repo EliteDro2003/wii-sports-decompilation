@@ -248,7 +248,9 @@ void RPSysDvdStatus::draw() {
 
         std::strcpy(mpErrorMessage, pLanguage[0]);
 
-        // @bug Same comparison twice
+        // @bug The two sides are the same. It changes nothing: this status
+        // stands for a missing and for a wrong disc, and the message for the
+        // other error does not need the name of the disc.
         if (mErrorStatus == EErrorStatus_NoOrWrongDisk ||
             mErrorStatus == EErrorStatus_NoOrWrongDisk) {
 

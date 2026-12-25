@@ -9,7 +9,7 @@
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPUtility/RPUtlRigid.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 // MATCH: This unit is built with "-inline deferred", so the functions are in
 // reverse order. CalcRigid inlines CalcMtx, which comes after it in the
@@ -106,7 +106,7 @@ void RPBoxPosture::CalcFeet() {
 void RPBoxPosture::Calc() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mLegRatio = pBoxer->GetLegRatio();
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     // Balance
     f32 frame = mStateMgr.GetFrame();
@@ -126,7 +126,7 @@ void RPBoxPosture::Calc() {
         }
 
         // The legs give way at once, then the head, the body and the arms
-        mBalance -= 0.1f * (mFallSpeed * RP_DEBUG_STUB_7::GetFrameStep());
+        mBalance -= 0.1f * (mFallSpeed * RPUtlDohObjMgrBase::GetFrameStep());
         if (mBalance <= 1.0f) {
             mFlags |= EFlag_Legs;
         }
@@ -158,7 +158,7 @@ void RPBoxPosture::Calc() {
         }
 
         // The legs and the body hold again first, then the head, then the arms
-        mBalance += 0.01f * (mGetUpSpeed * RP_DEBUG_STUB_7::GetFrameStep());
+        mBalance += 0.01f * (mGetUpSpeed * RPUtlDohObjMgrBase::GetFrameStep());
         if (mBalance >= 0.1f) {
             mFlags &= ~EFlag_Legs;
         }
@@ -272,7 +272,7 @@ void RPBoxPosture::CalcRigid() {
     nw4r::math::VEC3Scale(&pRigid->mVel, &pRigid->mVel, sRigidDamping[0]);
     nw4r::math::VEC3Scale(&pRigid->mAngMomentum, &pRigid->mAngMomentum,
                           sRigidDamping[1]);
-    pRigid->integrateImpulse(RP_DEBUG_STUB_7::GetStep());
+    pRigid->integrateImpulse(RPUtlDohObjMgrBase::GetStep());
 
     f32 rate = 1.0f;
     mpRigid->mVel.x *= rate;
@@ -283,7 +283,7 @@ void RPBoxPosture::CalcRigid() {
 
     // After a hit, the body first flies away
     if (!IsHitEnd(EHit_Push)) {
-        mHitFrames[EHit_Push] += rate * RP_DEBUG_STUB_7::GetFrameStep();
+        mHitFrames[EHit_Push] += rate * RPUtlDohObjMgrBase::GetFrameStep();
         if (mHitFrames[EHit_Push] >= mHitLengths[EHit_Push]) {
             mHitFrames[EHit_Push] = -1.0f;
             mHitLengths[EHit_Push] = -1.0f;
@@ -293,8 +293,8 @@ void RPBoxPosture::CalcRigid() {
     // Then it stays there for a moment and turns upright. After that it comes
     // back to the middle, with both feet on the floor
     if (IsHitEnd(EHit_Push) && mStateMgr.GetState() == EState_Stand) {
-        f32 posRate = rate * (0.03f * RP_DEBUG_STUB_7::GetStep());
-        f32 rotRate = rate * (0.1f * RP_DEBUG_STUB_7::GetStep());
+        f32 posRate = rate * (0.03f * RPUtlDohObjMgrBase::GetStep());
+        f32 rotRate = rate * (0.1f * RPUtlDohObjMgrBase::GetStep());
 
         if (mHitFrames[EHit_Stagger] < 0.0f) {
             if (!(mFlags & EFlag_Legs) && isOnFloor) {
@@ -302,7 +302,8 @@ void RPBoxPosture::CalcRigid() {
                 mpRigid->mPos.z = RPBoxLerp(posRate, mpRigid->mPos.z, 0.0f);
             }
         } else {
-            mHitFrames[EHit_Stagger] += rate * RP_DEBUG_STUB_7::GetFrameStep();
+            mHitFrames[EHit_Stagger] +=
+                rate * RPUtlDohObjMgrBase::GetFrameStep();
             mpRigid->mPos.x = pos.x;
             mpRigid->mPos.z = pos.z;
             if (mHitFrames[EHit_Stagger] >= mHitLengths[EHit_Stagger]) {
@@ -399,7 +400,7 @@ f32 RPBoxPosture::GetRigidHeight() const {
  */
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
-        mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();
+        mStepFrame += RPUtlDohObjMgrBase::GetFrameStep();
         if (mStepFrame >= mStepLength) {
             mStepFrame = -1.0f;
             return;
@@ -419,11 +420,11 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
         RPBoxVec3Lerp(&mShoulderOffset, ratio, mShoulderStart, mShoulderEnd);
     } else {
         // Come back slowly from the last step
-        RPBoxVec3Lerp(&mStepPos, 0.05f * RP_DEBUG_STUB_7::GetFrameStep(),
+        RPBoxVec3Lerp(&mStepPos, 0.05f * RPUtlDohObjMgrBase::GetFrameStep(),
                       mStepPos, RPUtlDohMath::VEC3_ZERO);
         RPBoxVec3Lerp(&mShoulderOffset,
-                      0.05f * RP_DEBUG_STUB_7::GetFrameStep(), mShoulderOffset,
-                      RPUtlDohMath::VEC3_ZERO);
+                      0.05f * RPUtlDohObjMgrBase::GetFrameStep(),
+                      mShoulderOffset, RPUtlDohMath::VEC3_ZERO);
 
         // Start a new one
         f32 amount = 0.0f;
@@ -461,7 +462,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
  */
 void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
     f32 speed = mpBoxer->mMoveRate;
-    RPBoxVec3Lerp(&mLean, 0.06f * speed * RP_DEBUG_STUB_7::GetFrameStep(),
+    RPBoxVec3Lerp(&mLean, 0.06f * speed * RPUtlDohObjMgrBase::GetFrameStep(),
                   mLean, *pLean);
     nw4r::math::VEC3 lean(4.0f * (mLean.x * sLeanScale.x),
                           mLean.y * (mLean.y < 0.0f ? 5.0f : sLeanScale.y),
@@ -499,7 +500,7 @@ void RPBoxPosture::Sway::Calc(const RPBoxBoxer* pBoxer) {
     f32 tired = 1.0f - pBoxer->mpCondition->mDownRatio;
 
     mPhase += RPBoxLerp(tired, mSpeed, mSpeedTired) *
-              RP_DEBUG_STUB_7::GetFrameStep();
+              RPUtlDohObjMgrBase::GetFrameStep();
     if (mPhase > 2.0f) {
         mPhase -= 2.0f;
         unk40 += mRandom * (2.0f * (RPUtlRandom::getF32() - 0.5f));

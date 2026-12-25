@@ -57,7 +57,7 @@ void RPBoxPosition::SetTraining() {
  * push
  */
 void RPBoxPosition::CalcMove() {
-    f32 step = RP_DEBUG_STUB_7::GetFrameStep();
+    f32 step = RPUtlDohObjMgrBase::GetFrameStep();
     f32 lean = 0.0f;
     f32 push = 0.0f;
     f32 condition = 1.0f;
@@ -70,7 +70,7 @@ void RPBoxPosition::CalcMove() {
 
     // MATCH: The second read leaves no load, but it decides the order and the
     // registers
-    f32 rate = 0.1f * RP_DEBUG_STUB_7::GetFrameStep();
+    f32 rate = 0.1f * RPUtlDohObjMgrBase::GetFrameStep();
     mCondition = RPBoxLerp(rate, mCondition, condition);
 
     f32 angleRate = mAngleRatio * mAngleRate;

@@ -22,7 +22,7 @@ static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３�
 extern "C" {
 
 // Draws a debug text (in RPUtlDraw). The color is packed ARGB
-void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL centerH,
                    f32 scale);
 // Shows or hides a layout
 void RPBowLayoutManagerShow(RPBowLayoutManager* pSet, int idx, bool show);

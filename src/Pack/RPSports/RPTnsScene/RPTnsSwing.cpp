@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCtrl.h>
@@ -24,12 +25,6 @@ static const f32 REST_REACH = 12.5f;
 static const f32 SWING_SPEED = 0.07f;
 //! Turn of the racket between two swings, in radians per ball step
 static const f32 REST_SPEED = 0.02f;
-
-//! Swing sounds (SE_TR_RACKET_FURU of rp_Tns_sound.h). A human's swing uses the
-//! first two, on the remote and on the TV
-static const u32 SOUND_SWING_REMOTE = 11;
-static const u32 SOUND_SWING_TV = 12;
-static const u32 SOUND_SWING_CPU = 13;
 
 /**
  * @brief Destructor
@@ -137,12 +132,13 @@ void RPTnsSwing::Calc() {
     RPTnsSound* pSound = mpPlayer->mpSoundObject;
     if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         pSound->setRemoteFlag(mpPlayer->mpData->GetChannelMask());
-        pSound->PlayRacket(SOUND_SWING_REMOTE, mpPlayer->mIndex,
+        // From the speaker of the remote, and from the TV
+        pSound->PlayRacket(SE_TR_RACKET_FURU, mpPlayer->mIndex,
                            mpPlayer->mpCtrl->mPower);
-        pSound->PlayRacket(SOUND_SWING_TV, mpPlayer->mIndex,
+        pSound->PlayRacket(SE_TR_RACKET_FURU_TVSP, mpPlayer->mIndex,
                            mpPlayer->mpCtrl->mPower);
     } else {
-        pSound->PlayRacket(SOUND_SWING_CPU, mpPlayer->mIndex,
+        pSound->PlayRacket(SE_TR_RACKET_FURU_CPU, mpPlayer->mIndex,
                            mpPlayer->mpCtrl->mPower);
     }
 }
