@@ -25,7 +25,7 @@ RPBsbMain::~RPBsbMain() {}
 /**
  * @brief Creates the settings and the other objects
  */
-void RPBsbMain::VF_0xC() {
+void RPBsbMain::OnConfigure() {
     mpConfig = new RPBsbConfig();
     mpConfig->InitSkill();
     InitConfig(mpConfig);
@@ -37,7 +37,7 @@ void RPBsbMain::VF_0xC() {
 
     RPBsbGameText2D::CreateInstance();
     mpGameText = RPBsbGameText2D::GetInstance();
-    mpGameText->VF_0xC();
+    mpGameText->OnConfigure();
 
     mpSequenceManager = new RPBsbSequenceManager();
     mpSequenceManager->Setup(mpConfig);
@@ -46,50 +46,50 @@ void RPBsbMain::VF_0xC() {
 /**
  * @brief Loads the resources of the other objects
  */
-void RPBsbMain::VF_0x10() {
+void RPBsbMain::OnLoadResource() {
     if (mpSequenceManager != NULL) {
-        mpSequenceManager->VF_0x10();
+        mpSequenceManager->OnLoadResource();
     }
 
     if (mpGameText != NULL) {
-        mpGameText->VF_0x10();
+        mpGameText->OnLoadResource();
     }
 
     if (unk30 != NULL) {
-        unk30->VF_0x10();
+        unk30->OnLoadResource();
     }
 }
 
 /**
  * @brief Connects the camera data to the views, and resets the other objects
  */
-void RPBsbMain::VF_0x14() {
+void RPBsbMain::OnReset() {
     mStep = EStep_Insert;
 
     const RPUtlObjectConfig& rConfig = GetConfig();
     mpCameraData[0]->SetView(
-        reinterpret_cast<RPGrpCamera*>(rConfig.unk0.value),
-        reinterpret_cast<RPGrpScreen*>(rConfig.unk8));
-    mpCameraData[1]->SetView(reinterpret_cast<RPGrpCamera*>(rConfig.unk4),
-                             reinterpret_cast<RPGrpScreen*>(rConfig.unkC));
+        reinterpret_cast<RPGrpCamera*>(rConfig.mainCamera.value),
+        reinterpret_cast<RPGrpScreen*>(rConfig.mainScreen));
+    mpCameraData[1]->SetView(reinterpret_cast<RPGrpCamera*>(rConfig.subCamera),
+                             reinterpret_cast<RPGrpScreen*>(rConfig.subScreen));
 
     if (mpSequenceManager != NULL) {
-        mpSequenceManager->VF_0x14();
+        mpSequenceManager->OnReset();
     }
 
     if (mpGameText != NULL) {
-        mpGameText->VF_0x14();
+        mpGameText->OnReset();
     }
 
     if (unk30 != NULL) {
-        unk30->VF_0x14();
+        unk30->OnReset();
     }
 }
 
 /**
  * @brief Puts the other objects into the list, in the first update
  */
-BOOL RPBsbMain::VF_0x18() {
+BOOL RPBsbMain::OnCalculate() {
     switch (mStep) {
     case EStep_Insert: {
         mpSequenceManager->Insert(0x4000, NULL);
@@ -109,26 +109,26 @@ BOOL RPBsbMain::VF_0x18() {
 /**
  * @brief Has nothing to draw
  */
-BOOL RPBsbMain::VF_0x20() {
+BOOL RPBsbMain::OnDebugDraw() {
     return FALSE;
 }
 
 /**
  * @brief Ends the other objects and takes this one out of the list
  */
-void RPBsbMain::VF_0x24() {
+void RPBsbMain::OnExit() {
     if (mpGameText != NULL) {
-        mpGameText->VF_0x24();
+        mpGameText->OnExit();
     }
 
     RPBsbGameText2D::DestroyInstance();
 
     if (mpSequenceManager != NULL) {
-        mpSequenceManager->VF_0x24();
+        mpSequenceManager->OnExit();
     }
 
     if (unk30 != NULL) {
-        unk30->VF_0x24();
+        unk30->OnExit();
     }
 
     Remove();

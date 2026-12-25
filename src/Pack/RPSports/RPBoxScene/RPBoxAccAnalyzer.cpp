@@ -7,8 +7,8 @@
 extern "C" {
 
 // Both in RPUtl_801C72A0
-void fn_801C72A0(void* pTracker);
-void fn_801C72E8(void* pTracker, int arg);
+void RPBoxAccTrackerClear(void* pTracker);
+void RPBoxAccTrackerInit(void* pTracker, int arg);
 }
 
 //! Rise of the acceleration that counts as a movement or a straight, in g
@@ -562,7 +562,7 @@ void RPBoxAccAnalyzer::onReset() {
     mWaitFrame = 100;
     mPower = 0.0f;
     mFrame = 0;
-    fn_801C72A0(mpTracker);
+    RPBoxAccTrackerClear(mpTracker);
 
     unk96 = 0;
     mCloseFrame = 0;
@@ -602,5 +602,5 @@ RPBoxAccAnalyzer::RPBoxAccAnalyzer(u32 flags, u16 history, u8 side)
     mSmoothParam.step = 0.1f;
 
     mpTracker = new RPBoxAccTracker();
-    fn_801C72E8(mpTracker, 0);
+    RPBoxAccTrackerInit(mpTracker, 0);
 }

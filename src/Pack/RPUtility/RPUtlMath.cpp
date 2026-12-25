@@ -20,6 +20,11 @@ const nw4r::math::MTX34 RPUtlDirMath::MTX34_IDENTITY(1.0f, 0.0f, 0.0f, 0.0f,
 u32 RPUtlRand::sLcgState;
 u32 RPUtlRand::sLfsrState;
 
+/**
+ * @brief Normalizes a 3D vector
+ *
+ * @return False if the length is zero. The output does not change then.
+ */
 bool RPUtlDirMath::Normalize(nw4r::math::VEC3* pOut,
                              const nw4r::math::VEC3& rVec) {
     f32 len = nw4r::math::VEC3Len(&rVec);
@@ -34,6 +39,11 @@ bool RPUtlDirMath::Normalize(nw4r::math::VEC3* pOut,
     return true;
 }
 
+/**
+ * @brief Normalizes a 2D vector
+ *
+ * @return False if the length is zero. The output does not change then.
+ */
 bool RPUtlDirMath::Normalize(nw4r::math::VEC2* pOut,
                              const nw4r::math::VEC2& rVec) {
     f32 len = nw4r::math::VEC2Len(&rVec);
@@ -47,6 +57,9 @@ bool RPUtlDirMath::Normalize(nw4r::math::VEC2* pOut,
     return true;
 }
 
+/**
+ * @brief Makes a matrix from a translation and orientation
+ */
 void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
                            const nw4r::math::VEC3& rPos, const RPUtlDir& rDir) {
     pOut->_00 = rDir.x.x;
@@ -66,6 +79,9 @@ void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
     pOut->_23 = rPos.z;
 }
 
+/**
+ * @brief Makes a matrix from a translation, orientation and scale
+ */
 void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
                            const nw4r::math::VEC3& rPos, const RPUtlDir& rDir,
                            const nw4r::math::VEC3& rScale) {
@@ -86,6 +102,11 @@ void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
     pOut->_23 = rPos.z;
 }
 
+/**
+ * @brief Inverts a matrix that has only a rotation and a translation
+ *
+ * @param[out] pOut Must not be rMtx itself
+ */
 void RPUtlDirMath::InverseRigid(nw4r::math::MTX34* pOut,
                                 const nw4r::math::MTX34& rMtx) {
     pOut->_00 = rMtx._00;
@@ -108,9 +129,11 @@ void RPUtlDirMath::InverseRigid(nw4r::math::MTX34* pOut,
                   rMtx._23 * rMtx._22);
 }
 
-
+/**
+ * @brief Rotates an orientation around its own axes (rDir * rMtx)
+ */
 void RPUtlDirMath::MultLocal(RPUtlDir* pOut, const RPUtlDir& rDir,
-                        const nw4r::math::MTX34& rMtx) {
+                             const nw4r::math::MTX34& rMtx) {
     RPUtlDir dir;
 
     dir.x.x = rDir.x.x * rMtx._00 + rDir.y.x * rMtx._10 + rDir.z.x * rMtx._20;
@@ -128,6 +151,9 @@ void RPUtlDirMath::MultLocal(RPUtlDir* pOut, const RPUtlDir& rDir,
     *pOut = dir;
 }
 
+/**
+ * @brief Rotates an orientation around the world axes (rMtx * rDir)
+ */
 void RPUtlDirMath::Mult(RPUtlDir* pOut, const RPUtlDir& rDir,
                         const nw4r::math::MTX34& rMtx) {
     RPUtlDir dir;
@@ -147,6 +173,15 @@ void RPUtlDirMath::Mult(RPUtlDir* pOut, const RPUtlDir& rDir,
     *pOut = dir;
 }
 
+/**
+ * @brief Interpolates between two orientations
+ * @details It blends the X and Y axes and makes the Z axis from them. The Y
+ * axis keeps its direction. If the blended axes are zero or parallel, the
+ * result is meant to be the identity.
+ *
+ * @param t 0 for rFrom to 1 for rTo
+ * @bug The identity lacks its last value: z.z stays 0 or as it was before.
+ */
 void RPUtlDirMath::Lerp(RPUtlDir* pOut, const RPUtlDir& rFrom,
                         const RPUtlDir& rTo, f32 t) {
     f32 s = 1.0f - t;
@@ -168,7 +203,7 @@ void RPUtlDirMath::Lerp(RPUtlDir* pOut, const RPUtlDir& rFrom,
         }
     }
 
-    // @bug The Z axis is left partly unset
+    // Identity, without z.z
     f32 zero = 0.0f;
     f32 one = 1.0f;
     pOut->x.z = zero;
@@ -181,6 +216,9 @@ void RPUtlDirMath::Lerp(RPUtlDir* pOut, const RPUtlDir& rFrom,
     pOut->z.x = zero;
 }
 
+/**
+ * @brief Turns a vector from the space of the orientation to world space
+ */
 void RPUtlDirMath::LocalToWorld(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
                                 const nw4r::math::VEC3& rVec) {
     pOut->x = rDir.x.x * rVec.x + rDir.y.x * rVec.y + rDir.z.x * rVec.z;
@@ -188,6 +226,9 @@ void RPUtlDirMath::LocalToWorld(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
     pOut->z = rDir.x.z * rVec.x + rDir.y.z * rVec.y + rDir.z.z * rVec.z;
 }
 
+/**
+ * @brief Turns a vector from world space to the space of the orientation
+ */
 void RPUtlDirMath::WorldToLocal(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
                                 const nw4r::math::VEC3& rVec) {
     pOut->x = rDir.x.x * rVec.x + rDir.x.y * rVec.y + rDir.x.z * rVec.z;
@@ -195,6 +236,10 @@ void RPUtlDirMath::WorldToLocal(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
     pOut->z = rDir.z.x * rVec.x + rDir.z.y * rVec.y + rDir.z.z * rVec.z;
 }
 
+/**
+ * @brief Makes the axes perpendicular and of length 1
+ * @details The X axis keeps its direction. The Z axis of rDir is not used.
+ */
 void RPUtlDirMath::Orthonormalize(RPUtlDir* pOut, const RPUtlDir& rDir) {
     nw4r::math::VEC3Normalize(&pOut->x, &rDir.x);
     nw4r::math::VEC3Cross(&pOut->z, &pOut->x, &rDir.y);
@@ -202,6 +247,9 @@ void RPUtlDirMath::Orthonormalize(RPUtlDir* pOut, const RPUtlDir& rDir) {
     nw4r::math::VEC3Cross(&pOut->y, &pOut->z, &pOut->x);
 }
 
+/**
+ * @brief Splits a matrix into its translation and orientation
+ */
 void RPUtlDirMath::FromMtx(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                            const nw4r::math::MTX34& rMtx) {
     pPos->x = rMtx._03;
@@ -221,6 +269,16 @@ void RPUtlDirMath::FromMtx(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     pDir->z.z = rMtx._22;
 }
 
+/**
+ * @brief Gets a point on a cubic Hermite curve
+ *
+ * @param[out] pOut Point on the curve
+ * @param rP0 Start point
+ * @param rP1 End point
+ * @param rT0 Start tangent
+ * @param rT1 End tangent
+ * @param t 0 at the start to 1 at the end
+ */
 void RPUtlDirMath::Hermite(nw4r::math::VEC3* pOut,
                            const nw4r::math::VEC3& rP0,
                            const nw4r::math::VEC3& rP1,

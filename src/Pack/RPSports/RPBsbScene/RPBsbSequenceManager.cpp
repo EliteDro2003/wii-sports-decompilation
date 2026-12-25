@@ -84,7 +84,7 @@ void RPBsbSequenceManager::Setup(RPBsbConfig* pConfig) {
 /**
  * @brief Loads the stadium and the sequence, and creates the sun
  */
-void RPBsbSequenceManager::VF_0x10() {
+void RPBsbSequenceManager::OnLoadResource() {
     mpField->LoadResource();
     mpSequence->LoadResource();
 
@@ -101,7 +101,7 @@ void RPBsbSequenceManager::VF_0x10() {
 /**
  * @brief Resets everything and goes back to the first state
  */
-void RPBsbSequenceManager::VF_0x14() {
+void RPBsbSequenceManager::OnReset() {
     mpField->Reset();
     mpSequence->Reset();
     mpSun->Reset();
@@ -116,7 +116,7 @@ void RPBsbSequenceManager::VF_0x14() {
 /**
  * @brief Updates the current state
  */
-BOOL RPBsbSequenceManager::VF_0x18() {
+BOOL RPBsbSequenceManager::OnCalculate() {
     Calc();
     return FALSE;
 }
@@ -126,10 +126,10 @@ BOOL RPBsbSequenceManager::VF_0x18() {
  * @details Each pass of the renderer has its own function in the sequence. They
  * run in the main and in the sub view.
  */
-BOOL RPBsbSequenceManager::VF_0x1C() {
+BOOL RPBsbSequenceManager::OnUserDraw() {
     u8 view = RPGrpRenderer::GetCurrentViewID();
 
-    if (view == GetConfig().unk10 || view == GetConfig().unk11) {
+    if (view == GetConfig().mainView || view == GetConfig().subView) {
         switch (RPGrpRenderer::sRenderPass) {
         case RPGrpRenderer::RENDERPASS_SYSDRAW: {
             mpSequence->SysDraw();
@@ -143,7 +143,7 @@ BOOL RPBsbSequenceManager::VF_0x1C() {
 
         case RPGrpRenderer::RENDERPASS_DRAW: {
             // Only in the sub view: capture the picture for the screen
-            if (view == GetConfig().unk11) {
+            if (view == GetConfig().subView) {
                 mpField->Draw();
             }
             break;
@@ -174,11 +174,11 @@ BOOL RPBsbSequenceManager::VF_0x1C() {
  * @brief Calls DrawSubView of the sequence in the opaque pass of the main and
  * the sub view
  */
-BOOL RPBsbSequenceManager::VF_0x20() {
+BOOL RPBsbSequenceManager::OnDebugDraw() {
     u8 view = RPGrpRenderer::GetCurrentViewID();
 
-    if (view != GetConfig().unk12 &&
-        (view == GetConfig().unk10 || view == GetConfig().unk11) &&
+    if (view != GetConfig().mainLayoutView &&
+        (view == GetConfig().mainView || view == GetConfig().subView) &&
         RPGrpRenderer::sRenderPass == RPGrpRenderer::RENDERPASS_3DOPA) {
         mpSequence->DrawSubView();
     }
@@ -189,7 +189,7 @@ BOOL RPBsbSequenceManager::VF_0x20() {
 /**
  * @brief Cleans up the sequence and takes this object out of the list
  */
-void RPBsbSequenceManager::VF_0x24() {
+void RPBsbSequenceManager::OnExit() {
     mpSequence->Exit();
     Remove();
 }

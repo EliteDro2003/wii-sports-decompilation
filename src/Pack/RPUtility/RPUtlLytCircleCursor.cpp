@@ -9,9 +9,9 @@ extern "C" void RPUtlLayoutSimpleBaseMountArchive(
     EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 // Size, scale and position of the cursor after a reset
-static nw4r::math::VEC2 sDefaultVec2A(1000.0f, 1000.0f);
-static nw4r::math::VEC2 sDefaultVec2B(1.0f, 1.0f);
-static nw4r::math::VEC3 sDefaultVec3(100.0f, 100.0f, 0.0f);
+static nw4r::math::VEC2 sDefaultSize(1000.0f, 1000.0f);
+static nw4r::math::VEC2 sDefaultScale(1.0f, 1.0f);
+static nw4r::math::VEC3 sDefaultTrans(100.0f, 100.0f, 0.0f);
 
 // Not in the final game (stripped by the linker), but needed to put 1.0f before
 // 1000.0f in .sdata2. The name and body are guesses.
@@ -59,24 +59,24 @@ void RPUtlLytFrameCursorCircle::Reset() {
     SetEnable(false);
     SetFrame(0);
 
-    mCurrent.mSize.width = sDefaultVec2A.x;
-    mCurrent.mSize.height = sDefaultVec2A.y;
-    mCurrent.mScale.x = sDefaultVec2B.x;
-    mCurrent.mScale.y = sDefaultVec2B.y;
-    mCurrent.mTrans.x = sDefaultVec3.x;
-    mCurrent.mTrans.y = sDefaultVec3.y;
-    mCurrent.mTrans.z = sDefaultVec3.z;
-    unk244 = 0;
-    unk248 = 35;
+    mCurrent.mSize.width = sDefaultSize.x;
+    mCurrent.mSize.height = sDefaultSize.y;
+    mCurrent.mScale.x = sDefaultScale.x;
+    mCurrent.mScale.y = sDefaultScale.y;
+    mCurrent.mTrans.x = sDefaultTrans.x;
+    mCurrent.mTrans.y = sDefaultTrans.y;
+    mCurrent.mTrans.z = sDefaultTrans.z;
+    mPulseFrame = 0;
+    mPulseEnd = 35;
     mPrevEnable = 0;
-    unk14 = 1;
+    mFadeEnable = 1;
 
     mTargets[0].mIsValid = false;
     std::strcpy(mTargets[0].mName, "?????");
     mTargets[1].mIsValid = false;
     std::strcpy(mTargets[1].mName, "?????");
 
-    mState = EState_1;
+    mState = EState_Steady;
     mTimer = 0;
     nw4r::ut::Color color;
     color.Set(255, 255, 255, 255);
@@ -99,18 +99,18 @@ void RPUtlLytFrameCursorCircle::Calc() {
         return;
     }
 
-    if (unk14 == 1) {
+    if (mFadeEnable == 1) {
         if (mPrevEnable == 1 && mEnable == 0) {
-            mState = EState_Appear;
+            mState = EState_FadeOut;
             mTimer = 0;
         } else if (mEnable == 1 && mPrevEnable == 0) {
-            mState = EState_Disappear;
+            mState = EState_FadeIn;
             mTimer = 0;
         }
     }
 
-    if (mEnable == 1 || mState == EState_Appear ||
-        mState == EState_Disappear) {
+    if (mEnable == 1 || mState == EState_FadeOut ||
+        mState == EState_FadeIn) {
         UpdateFrame(mFrame);
     }
 
@@ -127,7 +127,7 @@ void RPUtlLytFrameCursorCircle::Draw() {
         return;
     }
 
-    if (mEnable == 1 || mState == EState_Appear) {
+    if (mEnable == 1 || mState == EState_FadeOut) {
         mpLayout->draw();
     }
 }
@@ -175,14 +175,14 @@ void RPUtlLytFrameCursorCircle::SetTarget(const nw4r::lyt::Pane* pPane) {
     x1.mIsValid = false;
     x2.mIsValid = false;
 
-    if (mEnable != 1 && mState != EState_Appear) {
+    if (mEnable != 1 && mState != EState_FadeOut) {
         return;
     }
 
-    if (unk14 == 1) {
+    if (mFadeEnable == 1) {
         // The cursor was turned off: stay at the old target
         Target cur = GetTarget(1);
-        if (cur.mIsValid && mState == EState_Appear) {
+        if (cur.mIsValid && mState == EState_FadeOut) {
             mTargets[2].Set(pPane);
             Target prev = GetTarget(1);
             mCurrent.Copy(prev);
@@ -199,13 +199,13 @@ void RPUtlLytFrameCursorCircle::SetTarget(const nw4r::lyt::Pane* pPane) {
                 mTargets[1].Set(pPane);
                 Target from = GetTarget(0);
                 mCurrent.Copy(from);
-                mState = EState_1;
+                mState = EState_Steady;
                 return;
             }
         }
 
         // The same pane, or the first one: follow it
-        if (mState == EState_1) {
+        if (mState == EState_Steady) {
             mTargets[1].Set(pPane);
             if (mTimer > 0) {
                 if (IsTargetValid(mTargets[0])) {
@@ -219,7 +219,7 @@ void RPUtlLytFrameCursorCircle::SetTarget(const nw4r::lyt::Pane* pPane) {
 
         // The cursor was just turned on: go straight to the pane
         Target cur3 = GetTarget(1);
-        if (cur3.mIsValid && mState == EState_Disappear) {
+        if (cur3.mIsValid && mState == EState_FadeIn) {
             mCurrent.Set(pPane);
             mTargets[1].Set(pPane);
             mTargets[2].Set(pPane);
@@ -242,21 +242,21 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
     nw4r::math::VEC2 base;
 
     // Count up to half of unk248 and back to 0
-    if (++unk244 < 0 || unk244 > unk248) {
-        unk244 = 0;
+    if (++mPulseFrame < 0 || mPulseFrame > mPulseEnd) {
+        mPulseFrame = 0;
     }
 
-    int half = unk248 / 2;
-    int count = unk244;
+    int half = mPulseEnd / 2;
+    int count = mPulseFrame;
     if (count > half) {
-        count = unk248 - count;
+        count = mPulseEnd - count;
     }
 
     // Unused here, but the original still converts both values to float.
     f32 rate = static_cast<f32>(count) / half;
     (void)rate;
 
-    if (unk14 == 1) {
+    if (mFadeEnable == 1) {
         mpFramePanes[idx]->SetAlpha(CalcAlpha());
     }
 
@@ -309,7 +309,7 @@ static inline u8 CalcFade(int num, int den) {
  * always 255, and EState_Appear and EState_Disappear end at once.
  */
 u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
-    if (mState == EState_1) {
+    if (mState == EState_Steady) {
         u8 alpha = 255;
 
         if (mTimer > 0) {
@@ -323,7 +323,7 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
         return alpha;
     }
 
-    if (mState == EState_Appear) {
+    if (mState == EState_FadeOut) {
         u8 alpha = 255;
 
         if (mTimer > 0) {
@@ -331,8 +331,8 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
             alpha = CalcFade(mTimer, den);
             mTimer--;
         } else {
-            mState = EState_1;
-            unk14 = 1;
+            mState = EState_Steady;
+            mFadeEnable = 1;
             mTargets[0].mIsValid = false;
             std::strcpy(mTargets[0].mName, "?????");
             mTargets[1].mIsValid = false;
@@ -342,7 +342,7 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
         return alpha;
     }
 
-    if (mState == EState_Disappear) {
+    if (mState == EState_FadeIn) {
         u8 alpha = 255;
 
         if (mTimer < 0) {
@@ -350,7 +350,7 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
             alpha = CalcFade(mTimer, den);
             mTimer++;
         } else {
-            mState = EState_1;
+            mState = EState_Steady;
             mTimer = 0;
             Target target = mTargets[2];
             mTargets[1].Copy(target);

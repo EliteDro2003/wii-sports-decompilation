@@ -95,7 +95,7 @@ void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg);
 // MATCH: calculates a position that nothing uses
 void RPBoxLeg::Collider::OnHit(RPUtlCollider* /* pOther */,
                                const RPUtlColliderHit* pHit, f32 /* step */) {
-    nw4r::math::VEC3 pos = mPos + *pHit->pPush;
+    nw4r::math::VEC3 pos = mPos + *pHit->pContactPos;
 }
 
 void RPBoxLeg::Collider::ClearHit() {

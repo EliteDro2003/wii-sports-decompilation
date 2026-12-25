@@ -24,19 +24,19 @@ RPBsbSpeed2D::~RPBsbSpeed2D() {}
 /**
  * @brief Has nothing to create
  */
-void RPBsbSpeed2D::VF_0xC() {}
+void RPBsbSpeed2D::OnConfigure() {}
 
 /**
  * @brief Has nothing to load
  */
-void RPBsbSpeed2D::VF_0x10() {}
+void RPBsbSpeed2D::OnLoadResource() {}
 
 /**
  * @brief Goes back to the start and sets the units
  * @details It also sets the unit of the distance, which RPBsbFeet2D shows in
  * the same layout.
  */
-void RPBsbSpeed2D::VF_0x14() {
+void RPBsbSpeed2D::OnReset() {
     mStep = 0;
     mTimer = 0;
     mAlpha = 0.0f;
@@ -95,7 +95,7 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
  * @brief Shows the layout, hides it after the time is over, then leaves the
  * list
  */
-BOOL RPBsbSpeed2D::VF_0x18() {
+BOOL RPBsbSpeed2D::OnCalculate() {
     //! Change of mAlpha per frame
     static f32 ALPHA_STEP = 0.1f;
 
@@ -141,13 +141,13 @@ BOOL RPBsbSpeed2D::VF_0x18() {
 /**
  * @brief Has nothing to draw, the layout does it
  */
-BOOL RPBsbSpeed2D::VF_0x1C() {
+BOOL RPBsbSpeed2D::OnUserDraw() {
     return FALSE;
 }
 
 /**
  * @brief Takes the object out of the list
  */
-void RPBsbSpeed2D::VF_0x24() {
+void RPBsbSpeed2D::OnExit() {
     Remove();
 }

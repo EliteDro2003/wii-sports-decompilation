@@ -137,7 +137,7 @@ void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 push;
-    nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Add(&pos, &mPos, pHit->pContactPos);
     nw4r::math::VEC3Scale(&push, &pHit->normal, step);
 
     switch (pInfo->kind) {

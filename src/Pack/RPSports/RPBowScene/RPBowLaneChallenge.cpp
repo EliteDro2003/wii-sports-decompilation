@@ -180,7 +180,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
                 // The fastest contact decides about the sound and the effect
                 f32 speed = -nw4r::math::VEC3Dot(
-                    &pObstacle->triangles[j].cross[0], &pBall->GetVec1C());
+                    &pObstacle->triangles[j].cross[0], &pBall->GetVelocity());
                 f32 absSpeed = static_cast<f32>(std::fabs(speed));
                 if (maxSpeed < absSpeed) {
                     maxSpeed = absSpeed;
@@ -309,7 +309,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
         if (!pThrow->isBackWallSoundPlayed &&
             hits[i].type == RPBowLaneHit::EType_BackWall) {
-            f32 volume = (-pBall->GetVec1C().z - pData->backWallMinSpeed) /
+            f32 volume = (-pBall->GetVelocity().z - pData->backWallMinSpeed) /
                          (pData->backWallMaxSpeed - pData->backWallMinSpeed);
             if (volume > 0.0f) {
                 void* pSound = pSoundObject;
@@ -351,10 +351,10 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
     // Slow down a dropped ball
     if (pThrow->isDropped) {
-        nw4r::math::VEC3 vel = pBall->GetVec1C();
+        nw4r::math::VEC3 vel = pBall->GetVelocity();
         vel.x *= 0.98f;
         vel.z *= 0.98f;
-        pBall->SetVec1C(RPBowVector(vel));
+        pBall->SetVelocity(RPBowVector(vel));
     }
 
     // Move the ball away from the player while the sweeper is out. This never
@@ -394,20 +394,20 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
             response, NULL, 1);
 
         f32 volume;
-        f32 velY = pBall->GetVec1C().y;
+        f32 velY = pBall->GetVelocity().y;
         pBall->SetPos(BALL_POS + response[0]);
-        pBall->SetVec1C(BALL_VEL + response[1]);
+        pBall->SetVelocity(BALL_VEL + response[1]);
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
         // Keep a ball that rolls forward above the minimum speed
         if (RPBowLaneIsMinSpeedZone(this, &pBall->GetPos(), pData) &&
-            !pThrow->isDropped && pBall->GetVec1C().z < 0.0f &&
+            !pThrow->isDropped && pBall->GetVelocity().z < 0.0f &&
             pThrow->stopTimer == 0) {
-            f32 speed = nw4r::math::VEC3Len(&pBall->GetVec1C());
+            f32 speed = nw4r::math::VEC3Len(&pBall->GetVelocity());
             if (0.0f != speed && speed < pData->ballMinSpeed) {
                 nw4r::math::VEC3 dir;
-                nw4r::math::VEC3Normalize(&dir, &pBall->GetVec1C());
-                pBall->SetVec1C(RPBowVector(dir * pData->ballMinSpeed));
+                nw4r::math::VEC3Normalize(&dir, &pBall->GetVelocity());
+                pBall->SetVelocity(RPBowVector(dir * pData->ballMinSpeed));
             }
         }
 
@@ -460,7 +460,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                 }
             } else {
                 // The ball rolls. Below this height it is in the gutter.
-                volume = nw4r::math::VEC3Len(&pBall->GetVec1C()) /
+                volume = nw4r::math::VEC3Len(&pBall->GetVelocity()) /
                          pData->rollMaxSpeed;
                 if (pBall->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {

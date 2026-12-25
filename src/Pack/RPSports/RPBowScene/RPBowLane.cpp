@@ -132,8 +132,8 @@ typedef f32 (*RPBowMtxPtr)[4];
 extern "C" RPBowMtxPtr RPBowLaneGetMtxPtr(RPBowMtxPtr p);
 
 // Multiplies a vector by a matrix (in RPUtility)
-extern "C" EGG::Vector3f fn_801C3250(const nw4r::math::MTX34* pMtx,
-                                     const nw4r::math::VEC3* pVec);
+extern "C" EGG::Vector3f RPUtlMathLibRotate(const nw4r::math::MTX34* pMtx,
+                                            const nw4r::math::VEC3* pVec);
 
 extern "C" void RPBowLaneSetAllPinBits(RPBowPinBits* p, int count);
 extern "C" bool RPBowLaneIsPinActive(PinPhysicsBody* pBody);
@@ -535,7 +535,7 @@ extern "C" inline RPBowMtxPtr RPBowLaneSetIdentity(RPBowMtxPtr p) {
  * @brief Gets the ball's spin in world space
  */
 extern "C" inline EGG::Vector3f RPBowLaneGetWorldSpin(u8* pBall) {
-    return fn_801C3250(
+    return RPUtlMathLibRotate(
         reinterpret_cast<const nw4r::math::MTX34*>(pBall + 0x80),
         reinterpret_cast<const nw4r::math::VEC3*>(pBall + 0xE0));
 }
@@ -740,7 +740,7 @@ inline RPBowSoundObject::RPBowSoundObject()
  */
 extern "C" inline void RPBowLaneSetWorldSpin(u8* pBall,
                                              const EGG::Vector3f& rSpin) {
-    EGG::Vector3f local = fn_801C3250(
+    EGG::Vector3f local = RPUtlMathLibRotate(
         reinterpret_cast<const nw4r::math::MTX34*>(pBall + 0xB0), &rSpin);
     *reinterpret_cast<EGG::Vector3f*>(pBall + 0xE0) = local;
 }
@@ -1301,7 +1301,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     if (pThrow->throwState == ThrowContext::EState_Rolling &&
         pLane->GetBallPos().z < pData->laneEndZ) {
         pThrow->throwState = ThrowContext::EState_Impact;
-        pThrow->impactVelocity = pLane->pBall->GetVec1C();
+        pThrow->impactVelocity = pLane->pBall->GetVelocity();
     }
 
     // End the throw when no pin moves or none stands. It takes more than 60
@@ -1316,7 +1316,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
         if (pThrow->impactFrames > 60 &&
             (RPBowLaneGetLength(reinterpret_cast<Vec*>(
-                 &pLane->pBall->GetVec1C())) < 0.1f ||
+                 &pLane->pBall->GetVelocity())) < 0.1f ||
              pLane->GetBallPos().z < end) &&
             pLane->GetBallPos().z < -10.0f) {
             // Fallen pins may move more and more and still count as settled
@@ -1513,7 +1513,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 void RPBowLane::UpdateBallState() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
-    THROW_VEC(this, velocity) = pBall->GetVec1C();
+    THROW_VEC(this, velocity) = pBall->GetVelocity();
     THROW_VEC(this, spin) = *reinterpret_cast<nw4r::math::VEC3*>(
         RPBowLaneGetLocalSpin(reinterpret_cast<u8*>(pBall)));
     throwContext.ballMtx = nw4r::math::MTX34(
@@ -1603,7 +1603,7 @@ void RPBowLane::ThrowBall(nw4r::math::VEC3* pVel, u8 isDropped) {
     pBall->SetAxisX(EGG::Vector3f(GetBallAxisX()));
     pBall->SetAxisY(EGG::Vector3f(GetBallAxisY()));
     pBall->SetAxisZ(EGG::Vector3f(GetBallAxisZ()));
-    pBall->SetVec1C(EGG::Vector3f(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)));
+    pBall->SetVelocity(EGG::Vector3f(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)));
     RPBowLaneSetLocalSpin(reinterpret_cast<u8*>(pBall),
                           EGG::Vector3f(nw4r::math::VEC3(0.0f, 0.0f, 0.0f)));
     pBall->UpdateMtx();
@@ -1639,7 +1639,7 @@ extern "C" void RPBowLaneStartImpact(RPBowLane* pLane) {
 
     pLane->throwContext.throwState = ThrowContext::EState_Impact;
     THROW_VEC(pLane, impactVelocity) =
-        pLane->pBall->GetVec1C();
+        pLane->pBall->GetVelocity();
 
     nw4r::math::VEC3 start(pLane->throwContext.throwVelocity.x, 0.0f,
                            pLane->throwContext.throwVelocity.z);

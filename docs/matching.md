@@ -834,7 +834,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 ### Operand order of `fmuls` and `fadds`
 
 - **`x / 2.0f` keeps `x` first, `x * 0.5f` puts the constant first.** Both compile to a multiply. The first operand also loads first. The same goes for `x / 4.0f` and `x * 0.25f`. `i / 32.0f` gives `fmuls f0, f0, fK`, as `RPBowCtrlDrawDebug` needed; `i * 0.03125f` loads the constant first.
-- `t * 3.1415927f` compiles with the constant first (`fmuls f1, f0, f1`). `t * EGG::Math<f32>::pi()` keeps `t` first, as `fn_801C32BC` in `RPUtlLytBase` needed.
+- `t * 3.1415927f` compiles with the constant first (`fmuls f1, f0, f1`). `t * EGG::Math<f32>::pi()` keeps `t` first, as `RPUtlMathLibEase` in `RPUtlMathLib` needed.
 - `x = a; x *= b;` instead of `x = a * b;` fixes operand order and registers. `x *= c;` as its own statement flips the operands. `x *= a; x += b;` differs from one expression.
 - **Commutative float products compile the same either way.** `(a * b) * (c * d)` and `(c * d) * (a * b)` give identical code.
 - **Hermite operand order.** `p.x * h00` instead of `h00 * p.x` fixed the `fmadds` operand order (`RPUtl_801C67B8`).

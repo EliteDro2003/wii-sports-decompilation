@@ -12,27 +12,35 @@
 // NOTE: No official symbols exist for these classes. Every name below is a
 // guess based on behavior.
 
-/**
- * @brief Collision sphere shared with the collision checker
- */
+// Forward declarations
 struct RPUtlKclPrism;
 struct RPUtlKclHeader;
 struct RPUtlKclOwner;
 
 /**
- * @brief Result of the last collider test
+ * @brief Result of a collider test, passed to OnHit of both colliders
  */
 struct RPUtlColliderHit {
-    BOOL hit;                   // at 0x0
-    nw4r::math::VEC3 diff;      // at 0x4
-    nw4r::math::VEC3 normal;    // at 0x10
-    nw4r::math::VEC3* pPush;    // at 0x1C
+    //! Whether they touch
+    BOOL hit; // at 0x0
+    //! Vector to the other collider
+    nw4r::math::VEC3 diff; // at 0x4
+    //! Push that moves the first collider out, not a unit vector
+    nw4r::math::VEC3 normal; // at 0x10
+    //! Contact point relative to the center of the own sphere, 0 for a plane
+    nw4r::math::VEC3* pContactPos; // at 0x1C
 };
 
+/**
+ * @brief Shape for the collision tests of Boxing
+ * @details Collide tests two of them and gives each its share of the push. The
+ * parts of the boxers, the sandbags, the balls and the ring derive from it to
+ * react in OnHit.
+ */
 class RPUtlCollider {
 public:
     enum EFlag {
-        EFlag_FixedExtent = 1 << 0,
+        EFlag_FixedExtent = 1 << 0, // SetRadius keeps the extent
     };
 
     enum EState {
@@ -48,23 +56,8 @@ public:
     };
 
 public:
-    /**
-     * @brief Tests two colliders against each other
-     *
-     * @param pA First collider
-     * @param pB Second collider
-     * @param step Time step
-     * @return Test result (1 on a hit)
-     */
     static int Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step);
 
-    /**
-     * @brief Tests the sphere against a KCL collision model
-     *
-     * @param rPos Position (negated before the test)
-     * @param rRadius Sphere radius
-     * @param pOwner Object that holds the collision model
-     */
     void CollideKcl(const nw4r::math::VEC3& rPos, const f32& rRadius,
                     RPUtlKclOwner* pOwner);
 
@@ -84,18 +77,18 @@ public:
     }
 
 public:
-    u8 mFlags;                    // at 0x0
-    u8 unk1;                      // at 0x1
-    s32 mType;                    // at 0x4
-    nw4r::math::VEC3 mPos;        // at 0x8
-    nw4r::math::VEC3 mExtent;     // at 0x14
-    s32 mState;                   // at 0x20
-    nw4r::math::VEC3 mPush;       // at 0x24
-    nw4r::math::VEC3 mPushOther;  // at 0x30
-    char unk3C[0x40 - 0x3C];      // at 0x3C
-    void* mpUserData;             // at 0x40
-    f32 mRadius;                  // at 0x44
-    char unk48[0x5C - 0x48];      // at 0x48
+    u8 mFlags;                   // at 0x0, see EFlag
+    u8 unk1;                     // at 0x1, set to 1 and never used
+    s32 mType;                   // at 0x4, see EType
+    nw4r::math::VEC3 mPos;       // at 0x8
+    nw4r::math::VEC3 mExtent;    // at 0x14, half size of the bounding box
+    s32 mState;                  // at 0x20, see EState
+    nw4r::math::VEC3 mPush;      // at 0x24, strongest push to the negative side
+    nw4r::math::VEC3 mPushOther; // at 0x30, the same to the positive side
+    char unk3C[0x40 - 0x3C];     // at 0x3C, never used
+    void* mpUserData;            // at 0x40
+    f32 mRadius;                 // at 0x44, see GetPlaneNormal
+    char unk48[0x5C - 0x48];     // at 0x48, holds the rest of the plane normal
 
     // The vtable pointer follows the data members, at 0x5C
 
@@ -113,6 +106,10 @@ public:
     }
     virtual ~RPUtlCollider(); // at 0x8
 
+    /**
+     * @brief Hook of the derived class: creates the user data, called once
+     * after the creation
+     */
     virtual void VF_0xC() {} // at 0xC
 
     /**
@@ -122,11 +119,6 @@ public:
     virtual void OnSeparate(nw4r::math::VEC3* pDiff,
                             nw4r::math::VEC3* pGap); // at 0x14
 
-    /**
-     * @brief Called for each prism the sphere touches
-     *
-     * @return 0 or 2 to count the push, 2 or 3 to stop the search
-     */
     virtual int OnKclHit(RPUtlKclOwner* pOwner, RPUtlKclPrism* pPrism,
                          nw4r::math::VEC3* pNormal, f32 depth); // at 0x18
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
@@ -142,7 +134,7 @@ public:
     }
 
     /**
-     * @brief Clears the hit state like ClearHit, but inline (guess)
+     * @brief The same as ClearHit, but inline
      */
     void ResetHit() {
         mState = EState_None;
@@ -159,6 +151,10 @@ public:
         pPush->z = mPush.z + mPushOther.z;
     }
 
+    /**
+     * @brief Adds a push, but keeps only the strongest one per axis and
+     * direction
+     */
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
         mState = EState_Hit;
         f32 z = pNormal->z * scale;
@@ -191,7 +187,10 @@ public:
 inline RPUtlCollider::~RPUtlCollider() {}
 
 /**
- * @brief Rigid body that carries a set of collision spheres
+ * @brief Rigid body with a set of collision spheres
+ * @details The body moves the spheres with UpdateSpheres. After the tests,
+ * CalcPush gives the push of all of them together. The legs, bodies and
+ * sandbags of Boxing use it.
  */
 class RPUtlRigidCollider : public RPUtlRigid {
 public:
@@ -201,7 +200,7 @@ public:
     struct Sphere {
         //! Collider used for the tests
         RPUtlCollider* pCollider; // at 0x0
-        //! Position when the sphere was set
+        //! Position of the last SetSphere (body space)
         nw4r::math::VEC3 basePos; // at 0x4
         //! Position (body space)
         nw4r::math::VEC3 localPos; // at 0x10
@@ -232,11 +231,6 @@ public:
      */
     void SetSphere(int idx, const nw4r::math::VEC3& rPos, f32 radius);
 
-    /**
-     * @brief Moves the spheres with the body
-     *
-     * @param rMtx Body matrix
-     */
     void UpdateSpheres(const nw4r::math::MTX34& rMtx);
 
     /**
@@ -248,7 +242,7 @@ public:
      * @brief Tests every sphere against one collider
      *
      * @param pCollider Collider to test against
-     * @param step Time step
+     * @param step Share of the push that this body takes, 0 to 1
      * @return Whether any sphere hit
      */
     bool Collide(RPUtlCollider* pCollider, f32 step);
@@ -257,17 +251,11 @@ public:
      * @brief Tests every sphere against every sphere of another body
      *
      * @param pOther Body to test against
-     * @param step Time step
+     * @param step Share of the push that this body takes, 0 to 1
      * @return Whether any sphere hit
      */
     bool Collide(RPUtlRigidCollider* pOther, f32 step);
 
-    /**
-     * @brief Gathers the pushes from the last hits
-     *
-     * @param pPush Combined push
-     * @return Whether any sphere was hit
-     */
     bool CalcPush(nw4r::math::VEC3* pPush);
 
     void ResetPushScale(int idx);
@@ -300,7 +288,6 @@ public:
         }
     }
 
-    // NOTE: Name is a guess (RPBoxSandbag).
     /**
      * @brief Creates the collider of every sphere
      *
@@ -325,11 +312,11 @@ public:
     }
 
 public:
-    u8 mSphereNum;            // at 0xE8
-    Sphere* mpSpheres;        // at 0xEC
+    u8 mSphereNum;             // at 0xE8
+    Sphere* mpSpheres;         // at 0xEC
     nw4r::math::VEC3 mPushMin; // at 0xF0
     nw4r::math::VEC3 mPushMax; // at 0xFC
-    bool mIsHit;              // at 0x108
+    bool mIsHit;               // at 0x108
 };
 
 template <typename TCollider, typename TOwner>

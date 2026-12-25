@@ -15,9 +15,9 @@ RPUtlLyt::RPUtlLyt()
 
 RPUtlLyt::~RPUtlLyt() {}
 
-void RPUtlLyt::VF_0xC() {}
+void RPUtlLyt::OnConfigure() {}
 
-void RPUtlLyt::VF_0x10() {}
+void RPUtlLyt::OnLoadResource() {}
 
 /**
  * @brief Loads a layout from an archive that is a file of the scene's local
@@ -39,12 +39,12 @@ void RPUtlLyt::Load(const char* pArcName, const char* pLytName) {
     mpLayout = pLayout;
 }
 
-void RPUtlLyt::VF_0x14() {}
+void RPUtlLyt::OnReset() {}
 
 /**
  * @brief Updates the layout
  */
-BOOL RPUtlLyt::VF_0x18() {
+BOOL RPUtlLyt::OnCalculate() {
     if (mpLayout != NULL) {
         mpLayout->calc();
     }
@@ -55,15 +55,15 @@ BOOL RPUtlLyt::VF_0x18() {
 /**
  * @brief Marks this object for removal
  */
-void RPUtlLyt::VF_0x24() {
+void RPUtlLyt::OnExit() {
     Remove();
 }
 
 /**
  * @brief Draws the layout in the 2D pass of the view from the settings
  */
-BOOL RPUtlLyt::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPUtlLyt::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
         mpLayout != NULL) {
         mpLayout->draw();

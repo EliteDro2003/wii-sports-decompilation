@@ -389,7 +389,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
 
     // Report the hit to both sides and share out the push
     if (gColliderHit.hit == TRUE) {
-        gColliderHit.pPush = &gColliderContactPos[0];
+        gColliderHit.pContactPos = &gColliderContactPos[0];
         pA->OnHit(pB, &gColliderHit, step);
         if (step != 0.0f) {
             pA->AddPush(&gColliderHit.normal, step);
@@ -398,7 +398,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
         gColliderHit.diff.x *= -1.0f;
         gColliderHit.diff.y *= -1.0f;
         gColliderHit.diff.z *= -1.0f;
-        gColliderHit.pPush = &gColliderContactPos[1];
+        gColliderHit.pContactPos = &gColliderContactPos[1];
         pB->OnHit(pA, &gColliderHit, step - 1.0f);
         if (step - 1.0f != 0.0f) {
             pB->AddPush(&gColliderHit.normal, step - 1.0f);

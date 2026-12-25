@@ -26,7 +26,7 @@ extern "C" void RPUtlLayoutSimpleBaseMountArchive(
     EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 //! Bends a ratio from 0 to 1. Type 1 is a sine, fast at first
 //! (RPUtlMathLib.cpp)
-extern "C" f32 fn_801C32BC(int type, f32 t);
+extern "C" f32 RPUtlMathLibEase(int type, f32 t);
 //! Gets the screen position of a pane (RPSportsLytBackButton.cpp)
 extern "C" EGG::Vector2f
 RPSportsLytBackButtonGetPanePos(nw4r::lyt::Pane* pPane);
@@ -390,7 +390,7 @@ void RPSportsLytMenuFrame::CalcFrameIn() {
 
     for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
-        f32 move = sFrameMove * (1.0f - fn_801C32BC(1, t));
+        f32 move = sFrameMove * (1.0f - RPUtlMathLibEase(1, t));
         move = i == EBar_Up ? move : -move;
         nw4r::math::VEC3 pos(mFramePos[i].x, move + mFramePos[i].y,
                              mFramePos[i].z);
@@ -421,7 +421,7 @@ void RPSportsLytMenuFrame::CalcFrameOut() {
 
     for (int i = 0; i < EBar_Max; i++) {
         nw4r::lyt::Pane* pPane = mpLayout->findPane(sFramePaneNames[i]);
-        f32 move = sFrameMove * fn_801C32BC(1, t);
+        f32 move = sFrameMove * RPUtlMathLibEase(1, t);
         move = i == EBar_Up ? move : -move;
         nw4r::math::VEC3 pos(mFramePos[i].x, move + mFramePos[i].y,
                              mFramePos[i].z);

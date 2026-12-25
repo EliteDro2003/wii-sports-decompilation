@@ -206,16 +206,16 @@ void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
     pBall->mScale.z = 1.0f;
 
     mpLytAreaHit = new RPBsbLytAreaHit();
-    mpLytAreaHit->VF_0xC();
+    mpLytAreaHit->OnConfigure();
 
     mpAreaHit2D = new RPBsbAreaHit2D();
-    mpAreaHit2D->VF_0xC();
+    mpAreaHit2D->OnConfigure();
     mpAreaHit2D->mpLyt = mpLytAreaHit;
 
     mpLytResult = new RPBsbLytResult();
 
     mpResult2D = new RPBsbResult2D();
-    mpResult2D->VF_0xC();
+    mpResult2D->OnConfigure();
     mpResult2D->mpLyt = mpLytResult;
 
     for (int i = 0; i < EModel_Max; i++) {
@@ -229,8 +229,8 @@ void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
 void RPBsbSequenceUchiwake::LoadResource() {
     RPBsbSequenceBase::LoadResource();
 
-    mpResult2D->VF_0x10();
-    mpAreaHit2D->VF_0x10();
+    mpResult2D->OnLoadResource();
+    mpAreaHit2D->OnLoadResource();
     mpBall->LoadResource();
 
     for (int i = 0; i < cBatterNum; i++) {
@@ -241,7 +241,7 @@ void RPBsbSequenceUchiwake::LoadResource() {
 
     mpLytResult->Load(RPUtlResourceManager::instance()->GetArchive(
         RPUtlResourceManager::EArchive_GameLocal));
-    mpLytAreaHit->VF_0x10();
+    mpLytAreaHit->OnLoadResource();
 
     // Labels: "arrow", "stick", "area A", "area B" and "area C"
     mpModels[EModel_Arrow]->Load(ARROW_A_FILE, ARROW_A_MODEL,
@@ -270,9 +270,9 @@ void RPBsbSequenceUchiwake::Reset() {
 
     mpPitcher->Reset();
 
-    mpAreaHit2D->VF_0x14();
-    mpResult2D->VF_0x14();
-    mpLytAreaHit->VF_0x14();
+    mpAreaHit2D->OnReset();
+    mpResult2D->OnReset();
+    mpLytAreaHit->OnReset();
     mpLytResult->Reset();
 
     mArea = -1;
@@ -353,9 +353,9 @@ void RPBsbSequenceUchiwake::DrawShadow() {
 void RPBsbSequenceUchiwake::Exit() {
     RPBsbSequenceBase::Exit();
 
-    mpAreaHit2D->VF_0x24();
-    mpResult2D->VF_0x24();
-    mpLytAreaHit->VF_0x24();
+    mpAreaHit2D->OnExit();
+    mpResult2D->OnExit();
+    mpLytAreaHit->OnExit();
 }
 
 /**
@@ -722,7 +722,7 @@ void RPBsbSequenceUchiwake::CalcFinish() {
 void RPBsbSequenceUchiwake::Setup() {
     StartPlay();
 
-    mpLytAreaHit->VF_0x14();
+    mpLytAreaHit->OnReset();
     mpLytAreaHit->Insert(0x3FFE, NULL);
 
     SetPitcherPos(mpPitcher);

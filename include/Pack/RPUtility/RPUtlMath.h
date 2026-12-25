@@ -13,7 +13,8 @@
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Vector, matrix and random number helpers
+ * @brief Vector, matrix and random number helpers (RPUtlMath.cpp and
+ * RPUtlVec.cpp)
  */
 class RPUtlMath {
 public:
@@ -26,108 +27,52 @@ public:
                          const nw4r::math::QUAT& rQuat);
     static void Identity(nw4r::math::MTX34* pOut);
 
-    /**
-     * @brief Random float in [0, max]
-     */
     static f32 RandF(f32 max);
 
-    /**
-     * @brief Random integer in [0, max)
-     */
     static int RandI(int max);
 
     static RPUtlVec3 GetColumn(const nw4r::math::MTX34& rMtx, int col);
     static RPUtlVec3 MultVec(const nw4r::math::MTX34& rMtx,
                              const nw4r::math::VEC3& rVec);
 
-    /**
-     * @brief Limits one component of a unit vector, keeping it unit length
-     *
-     * @param pVec Vector to clamp
-     * @param axis Component index
-     * @param sign Positive to limit from above, otherwise from below
-     * @param limit Component limit
-     * @return Whether the vector was clamped
-     */
     static bool ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
                                f32 limit);
 
-    /**
-     * @brief Interpolates two matrices and rebuilds an orthonormal basis
-     *
-     * @param pOut Output matrix
-     * @param rFrom Start matrix
-     * @param rTo End matrix
-     * @param axis0 First axis to rebuild
-     * @param axis1 Second axis to rebuild
-     * @param axis2 Axis to keep
-     * @param t Interpolation factor
-     */
     static void LerpBasis(nw4r::math::MTX34* pOut,
                           nw4r::math::MTX34& rFrom,
                           nw4r::math::MTX34& rTo, int axis0, int axis1,
                           int axis2, f32 t);
 
-    /**
-     * @brief Spherically interpolates rotation and linearly interpolates
-     * translation
-     */
     static void SlerpMtx(nw4r::math::MTX34* pOut,
                          nw4r::math::MTX34& rFrom,
                          nw4r::math::MTX34& rTo, f32 t);
 
-    /**
-     * @brief Builds the shortest rotation from one direction to another
-     */
     static void MakeVectorRotation(nw4r::math::QUAT* pOut,
                                    const nw4r::math::VEC3& rFrom,
                                    const nw4r::math::VEC3& rTo);
 
-    /**
-     * @brief Intersects a segment with a plane
-     *
-     * @param pOut Intersection point
-     * @param rPoint Point on the plane
-     * @param rNormal Plane normal
-     * @param rStart Segment start
-     * @param rEnd Segment end
-     * @return Whether the segment crosses the plane
-     */
     static bool IntersectSegmentPlane(nw4r::math::VEC3* pOut,
                                       const RPUtlVec3& rPoint,
                                       const RPUtlVec3& rNormal,
                                       const RPUtlVec3& rStart,
                                       const RPUtlVec3& rEnd);
 
-    /**
-     * @brief Projects a vector onto an axis
-     * @return Projection factor along the axis
-     */
     static f32 Project(const RPUtlVec3& rVec,
                        const RPUtlVec3& rAxis,
                        nw4r::math::VEC3* pOut);
 
-    /**
-     * @brief Projects a vector onto an axis
-     */
     static RPUtlVec3 Project(const RPUtlVec3& rVec,
                                     const RPUtlVec3& rAxis);
 
-    /**
-     * @brief Tests whether a segment comes within a distance of a point
-     *
-     * @param rStart Segment start
-     * @param rEnd Segment end
-     * @param rPoint Point to test
-     * @param pDist Distance from the point to the segment
-     * @param radius Distance limit
-     */
     static bool IsSegmentNear(const RPUtlVec3& rStart,
                               const RPUtlVec3& rEnd,
                               const RPUtlVec3& rPoint, f32* pDist,
                               f32 radius);
 
 private:
+    /**
+     * @brief Gets a random integer in [0, RANDF_MAX]
+     */
     static u16 RandU16() {
         u16 rnd = static_cast<u16>(RPUtlRandom::RANDF_MAX &
                                    (RPUtlRandom::getU32() >>

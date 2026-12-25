@@ -480,17 +480,17 @@ RPBsbCamera::~RPBsbCamera() {}
 /**
  * @brief Does nothing (called after the constructor)
  */
-void RPBsbCamera::VF_0xC() {}
+void RPBsbCamera::OnConfigure() {}
 
 /**
  * @brief Does nothing (called when the sequence loads its resources)
  */
-void RPBsbCamera::VF_0x10() {}
+void RPBsbCamera::OnLoadResource() {}
 
 /**
  * @brief Resets the camera. It does not move until the next SetMode.
  */
-void RPBsbCamera::VF_0x14() {
+void RPBsbCamera::OnReset() {
     mStep = 0;
     mTimer = 0.0f;
     mRiseRate = 0.0f;
@@ -613,7 +613,7 @@ bool RPBsbCamera::IsTurnEnd() const {
 /**
  * @brief Moves the camera and applies the view, once SetMode has set a state
  */
-BOOL RPBsbCamera::VF_0x18() {
+BOOL RPBsbCamera::OnCalculate() {
     Calc();
 
     if (!IsInitState()) {
@@ -630,14 +630,14 @@ BOOL RPBsbCamera::VF_0x18() {
 /**
  * @brief Does nothing (debug draw)
  */
-BOOL RPBsbCamera::VF_0x20() {
+BOOL RPBsbCamera::OnDebugDraw() {
     return FALSE;
 }
 
 /**
  * @brief Takes the camera out of the list of objects
  */
-void RPBsbCamera::VF_0x24() {
+void RPBsbCamera::OnExit() {
     Remove();
 }
 
