@@ -9,7 +9,7 @@ _Last updated: 2026-12-24_
 
 Written on 2026-12-24, after the readability sweep. Start here. New machine or fresh clone? Follow [Set up and build](#set-up-and-build). New to the code? Read [docs/code_map.md](docs/code_map.md) first.
 
-- **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
+- **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right, and the owner played the build in Dolphin on 2026-12-24. 2026-12-23 started at 71.66% and 55.71%.
 - **Pushed:** everything up to the readability sweep (`1aa81522`), on 2026-12-24. The owner decides about each push.
 - **Readability sweep: done for the game code** (`src/Pack` and `include/Pack`). Every function that needs a comment has one, by the rules of [docs/readability.md](docs/readability.md). `python tools/readability.py report` shows the state. The libraries were left out on purpose: they are most of the findings that the report still shows.
 - **Bugs of the original game** have a `@bug` mark that says what goes wrong, when, and what the player notices. `git grep @bug -- src/Pack include/Pack` lists them.
@@ -353,6 +353,9 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (Dolphin test)**
+  - The owner ran and played a build from this repository in Dolphin, and it worked. This is the first test in the game; older entries say that nothing was run. Which modes were played is not recorded.
+  - The README says so now.
 - **2026-12-24 (daily sync)**
   - `master` at `af5f026c` builds with the right hash: 100% matched and linked. Upstream is at 36.29% matched, kiwi515 at 36.32%, alex9303 at 35.39%.
   - Nothing was merged. `upstream/master` (1 new commit, `ee7e1f25`, "RPKernel OK") and `kiwi515/master` (that commit and 8 more) both conflict in many files of RP Kernel, Graphics and Audio. progress/latest.md lists the first 15. The conflicts were not resolved.

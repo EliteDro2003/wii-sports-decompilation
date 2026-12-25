@@ -7,7 +7,7 @@ This is an independent, AI-assisted spin-off of [doldecomp/ogws](https://github.
 It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the libraries the game is built on.
 
 **Status: finished and tested.** Every function matches and every source file is linked.
-The test is a full rebuild: the executable built from this source has the same SHA-1 hash as the one on the original disc.
+The executable built from this source has the same SHA-1 hash as the one on the original disc, and the build was tested and played in the [Dolphin](https://dolphin-emu.org) emulator.
 
 [Progress](#progress) · [Build it](#getting-started) · [FAQ](#faq) · [Documentation](#documentation) · [Contributing](#contributing) · [Credits](#credits)
 
@@ -117,7 +117,7 @@ No. You need a disc image dumped from your own copy of Wii Sports. The build rea
 ### Is the Wii Sports decompilation finished?
 
 Yes. All of the code in the US Revision 1 executable is decompiled, 100% matched and 100% linked.
-It is tested by rebuilding the executable and comparing its SHA-1 hash with the original.
+It is tested by rebuilding the executable and comparing its SHA-1 hash with the original, and by playing the build in Dolphin.
 Many names are still guesses, so work on readability can go on.
 
 ### Can I play Wii Sports on PC with this?
