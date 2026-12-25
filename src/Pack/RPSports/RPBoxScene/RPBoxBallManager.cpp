@@ -11,7 +11,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <nw4r/math.h>
 
@@ -170,7 +170,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
 /**
  * @brief Does nothing, the constructor has done everything
  */
-void RPBoxBallManager::BallCollider::VF_0xC() {}
+void RPBoxBallManager::BallCollider::CreateUserData() {}
 
 /**
  * @brief Puts the ball in a hand of the trainer, still invisible
@@ -216,7 +216,7 @@ void RPBoxBallManager::Ball::CalcCollision() {
 
     mpRigid->mVel *= !mWasHit ? 0.99f : BALL_PARAMS[mType].linDamp;
     mpRigid->mAngMomentum *= BALL_PARAMS[mType].angDamp;
-    mpRigid->integrateImpulse(RP_DEBUG_STUB_7::GetStep());
+    mpRigid->integrateImpulse(RPUtlDohObjMgrBase::GetStep());
 
     mpCollider->SetPos(mpRigid->mPos);
     mpCollider->ClearHit();
@@ -323,13 +323,13 @@ void RPBoxBallManager::Ball::Entry() {
         shadowMtx._23 = mtx._23;
 
         mpModel->Calc();
-        RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpModel);
+        RPUtlDohObjMgrBase::GetInstance()->EntryModel(mpModel);
 
         f32 radius = BALL_PARAMS[mType].radius;
         mpShadow->SetBaseScale(radius, 1.0f, radius);
         SetModelMtx(mpShadow, shadowMtx);
         mpShadow->Calc();
-        RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpShadow);
+        RPUtlDohObjMgrBase::GetInstance()->EntryModel(mpShadow);
 
         if (mCanCollide) {
             RPSysEffect* pTail = mpTail;
@@ -384,7 +384,7 @@ inline f32 GetGridPos(int cell, f32 half, f32 size, const f32& base) {
  * @brief Holds the ball in the hand, throws it and finds out when it is dodged
  */
 void RPBoxBallManager::Ball::Calc() {
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
     switch (mStateMgr.GetState()) {
@@ -825,7 +825,7 @@ void RPBoxBallManager::Calc() {
     mIsMotionChange = false;
     BOOL isHold = FALSE;
 
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
     switch (mStateMgr.GetState()) {
@@ -880,7 +880,7 @@ void RPBoxBallManager::Calc() {
         } else {
             f32 showFrame = SHOW_FRAMES[mMotion] / mSpeed;
 
-            if (frame - RP_DEBUG_STUB_7::GetFrameStep() <= showFrame &&
+            if (frame - RPUtlDohObjMgrBase::GetFrameStep() <= showFrame &&
                 showFrame < frame) {
                 for (int i = 0; i < HAND_MAX; i++) {
                     if (mpHandBalls[i] != NULL) {

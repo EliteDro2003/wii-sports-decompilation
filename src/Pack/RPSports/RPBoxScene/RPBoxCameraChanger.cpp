@@ -9,7 +9,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxObjManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 /**
  * @brief Gets the default color
@@ -261,7 +261,7 @@ void RPBoxCameraChanger::CalcCamera() {
 void RPBoxCameraChanger::Calc() {
     mStateMgr.Calc();
     mTime = static_cast<int>(mStateMgr.GetFrame()) *
-            RP_DEBUG_STUB_7::GetFrameStep();
+            RPUtlDohObjMgrBase::GetFrameStep();
 
     if (mTime == 0.0f) {
         mPhase.Reset(0);

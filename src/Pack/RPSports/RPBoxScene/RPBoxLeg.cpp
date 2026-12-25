@@ -9,7 +9,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxWeave.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 //! Set in the hit flags of a part that touches the floor
 static const u32 HIT_FLOOR = 1 << 12;
@@ -109,7 +109,7 @@ void RPBoxLeg::Collider::ClearHit() {
  *
  * The number of the boxer (no) stays unset.
  */
-void RPBoxLeg::Collider::VF_0xC() {
+void RPBoxLeg::Collider::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
     pInfo->partKind = 1; // leg, see ESidePart_Leg in RPBoxBoxer.cpp
@@ -422,7 +422,7 @@ void RPBoxLeg::CalcPose() {
     RPBoxMtxGetAxes(&mpBoxer->mpPosture->mBaseMtx, &baseX, &baseY, &baseZ);
 
     nw4r::math::VEC3 front = mKneeDir;
-    RPBoxVec3Lerp(&mFront, 0.1f * RP_DEBUG_STUB_7::GetStep(), mFront, front);
+    RPBoxVec3Lerp(&mFront, 0.1f * RPUtlDohObjMgrBase::GetStep(), mFront, front);
     nw4r::math::VEC3Normalize(&mFront, &mFront);
 
     nw4r::math::VEC3 shin;
@@ -432,7 +432,7 @@ void RPBoxLeg::CalcPose() {
     baseY.y = baseX.y * tilt + baseY.y;
     baseY.z = baseX.z * tilt + baseY.z;
     nw4r::math::VEC3Normalize(&baseY, &baseY);
-    RPBoxVec3Lerp(&mUp, 0.1f * RP_DEBUG_STUB_7::GetStep(), mUp, baseY);
+    RPBoxVec3Lerp(&mUp, 0.1f * RPUtlDohObjMgrBase::GetStep(), mUp, baseY);
     nw4r::math::VEC3Normalize(&mUp, &mUp);
 
     RPBoxMtxSetAxes(&mtx, NULL, &mUp, &mFront);
@@ -456,7 +456,7 @@ void RPBoxLeg::CalcPose() {
     }
 
     mLegFlags |= ELegFlag_CanStep;
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetStep());
 
     f32 frame = mStateMgr.GetFrame();
     BOOL land = FALSE;
@@ -544,7 +544,7 @@ void RPBoxLeg::CalcPose() {
             mBodyRise = 0.0f;
         }
 
-        mStepRatio += mStepSpeed * RP_DEBUG_STUB_7::GetStep();
+        mStepRatio += mStepSpeed * RPUtlDohObjMgrBase::GetStep();
         // The rigid body took over. mBodyRise keeps its value until the next
         // step.
         if (mBlendMgr.GetState() == EBlend_In) {
@@ -804,10 +804,10 @@ void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg) {
     for (int i = 0; i < pRigid->mSphereNum; i++) {
         pRigid->mpSpheres[i].pCollider =
             new RPBoxLeg::Collider(pRigid, pLeg, i);
-        // VF_0xC replaces the user data
+        // CreateUserData replaces the user data
         pRigid->mpSpheres[i].pCollider->mpUserData =
             reinterpret_cast<void*>(i);
-        pRigid->mpSpheres[i].pCollider->VF_0xC();
+        pRigid->mpSpheres[i].pCollider->CreateUserData();
         pRigid->SetSphere(static_cast<u8>(i),
                           nw4r::math::VEC3(0.0f, 0.0f, 0.0f), 0.0f);
     }

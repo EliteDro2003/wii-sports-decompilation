@@ -8,7 +8,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlAccAnalyzer.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 
 #include <nw4r/math.h>
 
@@ -139,7 +139,7 @@ struct RPBoxPose {
  * simulation step CalcCollision, ClearHits, the collision tests and
  * ApplyCollision, and last Entry (matrices, camera, model and effects).
  */
-class RPBoxBoxer : public RP_DEBUG_STUB_6, public RPBoxHitTarget {
+class RPBoxBoxer : public RPUtlDohObjBase, public RPBoxHitTarget {
 public:
     class BodyPart;
     class Head;
@@ -832,7 +832,7 @@ public:
             Collider(Head* pHead) : mpHead(pHead) {}
             virtual ~Collider(); // at 0x8
 
-            virtual void VF_0xC();
+            virtual void CreateUserData();
             virtual void OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step);
 
@@ -989,7 +989,7 @@ public:
                 : SphereBase(pRigid, pBody, no) {}
             virtual ~Sphere(); // at 0x8
 
-            virtual void VF_0xC();
+            virtual void CreateUserData();
             virtual void ClearHit();
             virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
                                     nw4r::math::VEC3* /* pGap */) {}
@@ -1333,7 +1333,7 @@ public:
             Collider(Arm* pArm) : mpArm(pArm) {}
             virtual ~Collider(); // at 0x8
 
-            virtual void VF_0xC();
+            virtual void CreateUserData();
             virtual void OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step);
 

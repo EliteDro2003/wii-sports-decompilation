@@ -99,7 +99,7 @@ void RPBoxReplay::Calc() {
             mRecordFrame = 0.0f;
         } else if (IsFlag(EFlag_Record)) {
             int prev = mRecordFrame;
-            mRecordFrame += RP_DEBUG_STUB_7::GetFrameStep();
+            mRecordFrame += RPUtlDohObjMgrBase::GetFrameStep();
             int now = mRecordFrame;
 
             if (now > prev) {

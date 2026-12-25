@@ -1,5 +1,5 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxBlend.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 /**
  * @brief Moves the ratio
@@ -7,7 +7,7 @@
  * @param step Change per game frame
  */
 void RPBoxMtxBlend::Calc(f32 step) {
-    mRatio += step * RP_DEBUG_STUB_7::GetFrameStep();
+    mRatio += step * RPUtlDohObjMgrBase::GetFrameStep();
 
     switch (mMode) {
     case EMode_Clamp: {

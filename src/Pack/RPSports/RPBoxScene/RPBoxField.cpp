@@ -30,7 +30,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 // NOTE: The names of the tables, helpers and local classes are guesses.
 
@@ -271,10 +271,10 @@ void RPBoxField::Rope::Calc() {
         mNodes[i].vel.y *= ROPE_DAMP.y;
         mNodes[i].vel.z *= ROPE_DAMP.z;
 
-        f32 step = RP_DEBUG_STUB_7::GetStep();
+        f32 step = RPUtlDohObjMgrBase::GetStep();
         AddScaled(&mNodes[i].vel, &forces[i], step);
 
-        step = RP_DEBUG_STUB_7::GetStep();
+        step = RPUtlDohObjMgrBase::GetStep();
         AddScaled(&mNodes[i].pos, &mNodes[i].vel, step);
     }
 }
@@ -353,7 +353,7 @@ void RPBoxField::Collider::ClearHit() {
  * @brief Creates the description of the collider that others read
  * @details Its partKind is 0 for the floor and 1 for a wall.
  */
-void RPBoxField::Collider::VF_0xC() {
+void RPBoxField::Collider::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Field;
     pInfo->no = 0;
@@ -399,7 +399,7 @@ inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
  * next movie take turns. With the split screen, the next movie follows at once.
  */
 void RPBoxField::CalcScreen() {
-    mScreenMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mScreenMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     switch (mScreenMgr.GetState()) {
     case EScreen_Capture: {
@@ -623,7 +623,7 @@ void RPBoxField::Entry() {
                 mpModels[i]->UpdateFrame();
                 mpModels[i]->Calc();
             }
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         for (int i = 0; i < ROPE_MAX; i++) {
             mpRopes[i]->AddModel();
@@ -634,7 +634,7 @@ void RPBoxField::Entry() {
     case EType_Gym: {
         for (int i = EModel_Gym; i < EModel_Max; i++) {
             mpModels[i]->Calc();
-            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+            RPUtlDohObjMgrBase::AddModel(mpModels[i]);
         }
         RPBoxScene::GetInstance()->GetSound()->HoldGym();
         break;
@@ -909,11 +909,11 @@ void RPBoxField::LoadResource() {
  */
 void RPBoxField::Create() {
     mpFloor = new Collider(this, 0);
-    mpFloor->VF_0xC();
+    mpFloor->CreateUserData();
 
     for (int i = 0; i < WALL_MAX; i++) {
         mpWalls[i] = new Collider(this, 1);
-        mpWalls[i]->VF_0xC();
+        mpWalls[i]->CreateUserData();
     }
 
     unk10 = 0.01f;

@@ -8,8 +8,8 @@
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <nw4r/math.h>
 
@@ -26,7 +26,7 @@ class RPGrpCaptureTexture;
 /**
  * @brief Boxing ring in its hall, or the gym of the training modes
  * @details RPBoxObjManager owns it and calls the virtual functions (see
- * RP_DEBUG_STUB_6). The field loads both places, and the mode decides which one
+ * RPUtlDohObjBase). The field loads both places, and the mode decides which one
  * is used.
  *
  * It owns the colliders of the floor and of the walls of the gym. The ropes of
@@ -34,7 +34,7 @@ class RPGrpCaptureTexture;
  * ring the field also runs the big screen of the hall, which shows movies and a
  * live picture of the ring in turns.
  */
-class RPBoxField : public RP_DEBUG_STUB_6 {
+class RPBoxField : public RPUtlDohObjBase {
 public:
     /**
      * @brief Place of the match
@@ -152,8 +152,8 @@ public:
             : mpField(pField), mKind(kind) {}
         virtual ~Collider() {} // at 0x8
 
-        virtual void VF_0xC();   // at 0xC
-        virtual void ClearHit(); // at 0x10
+        virtual void CreateUserData(); // at 0xC
+        virtual void ClearHit();       // at 0x10
         virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                            f32 step); // at 0x1C
 
@@ -270,7 +270,7 @@ public:
                 if (nw4r::math::VEC3Len(&push) > 0.0f) {
                     nw4r::math::VEC3Add(&mNodes[i].pos, &mNodes[i].pos, &push);
 
-                    f32 rate = -0.004f * RP_DEBUG_STUB_7::GetFrameStep();
+                    f32 rate = -0.004f * RPUtlDohObjMgrBase::GetFrameStep();
                     push.x += up.x * rate;
                     push.y += up.y * rate;
                     push.z += up.z * rate;
@@ -298,7 +298,7 @@ public:
         void AddModel() {
             for (int i = 0; i < MODEL_MAX; i++) {
                 mpModels[i]->Calc();
-                RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+                RPUtlDohObjMgrBase::AddModel(mpModels[i]);
             }
         }
 

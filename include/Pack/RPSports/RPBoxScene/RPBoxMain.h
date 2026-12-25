@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_MAIN_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RP_DEBUG_STUB_3.h>
+#include <Pack/RPUtility/RPUtlDohStateMgr.h>
 
 //! @addtogroup rp_box
 //! @{
@@ -102,8 +102,8 @@ public:
 
 public:
     EMode mMode;                // at 0x0
-    RP_DEBUG_STUB_3 mState;     // at 0x4
-    RP_DEBUG_STUB_3 mPhase;     // at 0x18, step inside of mState
+    RPUtlDohStateMgr mState;    // at 0x4
+    RPUtlDohStateMgr mPhase;    // at 0x18, step inside of mState
     f32 mTime;                  // at 0x2C, remaining game frames
     f32 mTimeRatio;             // at 0x30, mTime over its start value, not read
     u16 unk34;                  // at 0x34, never used

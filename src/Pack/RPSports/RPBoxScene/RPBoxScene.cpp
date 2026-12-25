@@ -11,7 +11,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
 #include <Pack/RPSports/RPSportsCommon.h>
 #include <Pack/RPSystem.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 //! Effects of EView_2D and EView_2DLeft
 static const u8 DRAW_SCENE_2D = 6;
@@ -153,7 +153,7 @@ f32 RPBoxScene::GetFrameStep() const {
         return mpReplay->GetSpeed();
     }
 
-    return RP_DEBUG_STUB_7::GetFrameStep();
+    return RPUtlDohObjMgrBase::GetFrameStep();
 }
 
 /**

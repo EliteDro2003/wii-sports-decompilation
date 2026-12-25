@@ -2,7 +2,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStamina.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 bool RPBoxStamina::IsEmpty() const {
     return mValue <= 0.01f;
@@ -96,7 +96,7 @@ void RPBoxStamina::Calc(bool enable, bool refill) {
     enable &= RPBoxScene::GetInstance()->GetDirector()->IsFlag(
         RPBoxDirector::EFlag_Stamina);
     if (enable) {
-        mValue += mDelta * RP_DEBUG_STUB_7::GetFrameStep();
+        mValue += mDelta * RPUtlDohObjMgrBase::GetFrameStep();
         if (mValue < 0.0f) {
             mValue = 0.0f;
         } else if (mValue > 1.0f) {
@@ -130,7 +130,7 @@ void RPBoxStamina::Calc(bool enable, bool refill) {
     }
 
     mSmooth =
-        RPBoxLerp(0.1f * RP_DEBUG_STUB_7::GetFrameStep(), mSmooth, target);
+        RPBoxLerp(0.1f * RPUtlDohObjMgrBase::GetFrameStep(), mSmooth, target);
     mSmoothSq = mSmooth * mSmooth;
     mDelta = 0.0f;
     mFlags = 0;

@@ -17,7 +17,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/gfxe.h>
 
@@ -270,7 +270,7 @@ void RPBoxAudience::Entry() {
     }
 
     // Choose the animation
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     switch (mStateMgr.GetState()) {
     case EAnm_Calm:
@@ -317,7 +317,7 @@ void RPBoxAudience::Entry() {
                                               EAnm_Wild, mFrame);
     mpModels[mModel]->UpdateFrame();
     mpModels[mModel]->Calc();
-    RP_DEBUG_STUB_7::AddModel(mpModels[mModel]);
+    RPUtlDohObjMgrBase::AddModel(mpModels[mModel]);
 
     RPBoxScene::GetInstance()->GetSound()->HoldCheer(mModel, mVolume);
 }

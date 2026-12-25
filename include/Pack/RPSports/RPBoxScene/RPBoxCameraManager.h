@@ -4,7 +4,7 @@
 
 #include <Pack/RPSports/RPBoxScene/RPBoxCameraBase.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 
 #include <nw4r/math.h>
 
@@ -147,7 +147,7 @@ private:
  * @details RPBoxObjManager owns it. The cameras behind the boxers are
  * RPBoxCameraNormal.
  */
-class RPBoxCameraManager : public RP_DEBUG_STUB_6 {
+class RPBoxCameraManager : public RPUtlDohObjBase {
 public:
     RPBoxCameraManager();
     virtual ~RPBoxCameraManager() {} // at 0x8

@@ -12,7 +12,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxSpring.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <nw4r/math.h>
 
@@ -177,7 +177,7 @@ void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
  * it is 0, like the floor. When two sandbags touch, OnHit plays the sound of
  * the floor.
  */
-void RPBoxSandbag::Bag::Collider::VF_0xC() {
+void RPBoxSandbag::Bag::Collider::CreateUserData() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Sandbag;
     pInfo->no = mpBag->mNo;
@@ -457,7 +457,7 @@ void RPBoxSandbag::Bag::CalcCollision() {
 
     mpRigid->mVel *= 0.992f;
     mpRigid->mAngMomentum *= 0.94f;
-    mpRigid->integrateImpulse(RP_DEBUG_STUB_7::GetStep());
+    mpRigid->integrateImpulse(RPUtlDohObjMgrBase::GetStep());
 
     nw4r::math::MTX34 mtx;
     mpRigid->getMatrix(&mtx);
@@ -643,7 +643,7 @@ void RPBoxSandbag::Bag::Entry() {
         }
     }
 
-    RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpModels[mArg.type][mModel]);
+    RPUtlDohObjMgrBase::GetInstance()->EntryModel(mpModels[mArg.type][mModel]);
     mpShadow->ResetList();
     mpShadow->AddModel(mpModels[mArg.type][mModel], 1.0f);
 }
@@ -654,7 +654,7 @@ void RPBoxSandbag::Bag::Entry() {
  * normal speed and downFrame is at least 200, so it has no effect.
  */
 void RPBoxSandbag::Bag::Calc() {
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
     switch (mStateMgr.GetState()) {
@@ -678,7 +678,7 @@ void RPBoxSandbag::Bag::Calc() {
         if (0.0f == frame) {
             mpShadow->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Enable;
         } else if (frame <= mArg.downFrame) {
-            mHeight -= 0.02f * RP_DEBUG_STUB_7::GetFrameStep();
+            mHeight -= 0.02f * RPUtlDohObjMgrBase::GetFrameStep();
             if (mHeight < 0.0f) {
                 mHeight = 0.0f;
             }
@@ -960,7 +960,7 @@ static inline f32 GetNoPunchFrame(const RPBoxBoxer* pBoxer) {
  * @brief Runs the training: the current bag, its life ring and the trainer
  */
 void RPBoxSandbag::Calc() {
-    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mStateMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     switch (mStateMgr.GetState()) {
     case EState_Wait:
@@ -1050,7 +1050,7 @@ void RPBoxSandbag::Calc() {
         }
     }
 
-    mTrainerMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    mTrainerMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
     switch (mTrainerMgr.GetState()) {
     case ETrainer_Wait: {

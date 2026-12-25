@@ -11,7 +11,7 @@
  * @brief Rigid body of Boxing: head, arms, sandbag and balls, among others
  * @details Forces and torques add up until integrate or integrateImpulse moves
  * the body by a step and clears them. One step is a part of a frame, see
- * RP_DEBUG_STUB_7.
+ * RPUtlDohObjMgrBase.
  */
 class RPUtlRigid {
 public:

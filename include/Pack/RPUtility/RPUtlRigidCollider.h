@@ -110,10 +110,12 @@ public:
     virtual ~RPUtlCollider(); // at 0x8
 
     /**
-     * @brief Hook of the derived class: creates the user data, called once
-     * after the creation
+     * @brief Hook of the derived class: creates the user data
+     * @details The owner calls it once, right after the constructor. Some
+     * classes create the data in the constructor instead. The balls are one of
+     * them, and nothing calls it for them.
      */
-    virtual void VF_0xC() {} // at 0xC
+    virtual void CreateUserData() {} // at 0xC
 
     /**
      * @brief Clears the hit state from the last test
@@ -327,7 +329,7 @@ void RPUtlRigidCollider::CreateColliders(TOwner* pOwner) {
     for (int i = 0; i < mSphereNum; i++) {
         mpSpheres[i].pCollider = new TCollider(this, pOwner, i);
         mpSpheres[i].pCollider->mpUserData = reinterpret_cast<void*>(i);
-        mpSpheres[i].pCollider->VF_0xC();
+        mpSpheres[i].pCollider->CreateUserData();
         SetSphere(static_cast<u8>(i), nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
                   0.0f);
     }

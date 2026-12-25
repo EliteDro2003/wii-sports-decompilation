@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxTraining.h>
 
@@ -31,7 +31,7 @@ class RPSysEffect;
  * the score. Most throws aim at the place to which the player leans. A dodged
  * ball gives a point, a ball that hits the player takes one.
  */
-class RPBoxBallManager : public RP_DEBUG_STUB_6, public RPBoxTraining {
+class RPBoxBallManager : public RPUtlDohObjBase, public RPBoxTraining {
 public:
     class Ball;
     class BallCollider;
@@ -266,7 +266,7 @@ public:
     public:
         BallCollider(Ball* pBall);
 
-        virtual void VF_0xC();
+        virtual void CreateUserData();
         virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                            f32 step);
 

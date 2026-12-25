@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_AUDIENCE_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 
 //! @addtogroup rp_box
@@ -26,7 +26,7 @@ class RPSysMiddleDB;
  * In a match, hits, blocks and knockdowns raise the excitement, which falls
  * again over time. It chooses the animation and the volume of the cheering.
  */
-class RPBoxAudience : public RP_DEBUG_STUB_6 {
+class RPBoxAudience : public RPUtlDohObjBase {
 public:
     RPBoxAudience();
     virtual ~RPBoxAudience(); // at 0x8

@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_MII_MANAGER_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPUtility/RPUtlDohObjBase.h>
 
 //! @addtogroup rp_box
 //! @{
@@ -24,7 +24,7 @@ class RPSysMiddleDB;
  * trainer. The better the player, the better the opponent. RPBoxGlove takes the
  * models of its boxer from here.
  */
-class RPBoxMiiManager : public RP_DEBUG_STUB_6 {
+class RPBoxMiiManager : public RPUtlDohObjBase {
 public:
     //! Number of characters, the first ones are the players
     static const int ENTRY_MAX = 6;
@@ -74,7 +74,7 @@ public:
     }
 
 public:
-    RPSysMiddleDB* mpMiddleDB; // at 0x10, Miis of the CPU characters
+    RPSysMiddleDB* mpMiddleDB;     // at 0x10, Miis of the CPU characters
     Character mEntries[ENTRY_MAX]; // at 0x14
     //! Motion of two bodies for the replay
     RPGrpModelRecord* mpRecords[2]; // at 0x74

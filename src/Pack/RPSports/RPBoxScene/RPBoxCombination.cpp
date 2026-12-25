@@ -1,5 +1,5 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxCombination.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 /**
  * @brief Counts a punch and restarts the time limit
@@ -43,7 +43,7 @@ void RPBoxCombination::Clear(int side) {
  * @brief Runs the time limit down and ends the combination after it
  */
 void RPBoxCombination::Calc() {
-    mTimer -= RP_DEBUG_STUB_7::GetFrameStep();
+    mTimer -= RPUtlDohObjMgrBase::GetFrameStep();
     if (mTimer < 0.0f) {
         mTimer = 0.0f;
     }

@@ -9,7 +9,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+#include <Pack/RPUtility/RPUtlDohObjMgrBase.h>
 
 #include <egg/gfxe.h>
 #include <egg/math.h>
@@ -112,9 +112,9 @@ void RPBoxCameraHallScreen::CalcScene(u16 no, f32 frame) {
             }
         }
 
-        mShotMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+        mShotMgr.Calc(RPUtlDohObjMgrBase::GetFrameStep());
 
-        f32 ratio = 0.5f * RP_DEBUG_STUB_7::GetFrameStep();
+        f32 ratio = 0.5f * RPUtlDohObjMgrBase::GetFrameStep();
         f32 shotFrame = mShotMgr.GetFrame();
 
         if (shotFrame == 0.0f) {

@@ -125,8 +125,8 @@ public:
             : SphereCollider(pRigid, pLeg, no) {}
         // Implicit destructor, at 0x8
 
-        virtual void VF_0xC();   // at 0xC
-        virtual void ClearHit(); // at 0x10
+        virtual void CreateUserData(); // at 0xC
+        virtual void ClearHit();       // at 0x10
         virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                            f32 step); // at 0x1C
     };

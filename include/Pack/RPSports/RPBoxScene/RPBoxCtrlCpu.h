@@ -4,7 +4,7 @@
 
 #include <Pack/RPSports/RPBoxScene/RPBoxMittPattern.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_3.h>
+#include <Pack/RPUtility/RPUtlDohStateMgr.h>
 
 #include <nw4r/math.h>
 
@@ -159,7 +159,7 @@ public:
     RPBoxMittPattern* mpMittPattern;  // at 0xC, only for the trainer
     RPBoxStateMgr<EState> mStateMgr;  // at 0x10
     RPBoxStateMgr<EMotion> mMotionMgr; // at 0x30
-    RP_DEBUG_STUB_3 mStepMgr;         // at 0x50, steps of mStateMgr
+    RPUtlDohStateMgr mStepMgr;        // at 0x50, steps of mStateMgr
     RPBoxCpuParam mParam;             // at 0x64
     RPBoxCpuStyle mStyle;             // at 0x77
     f32 mRhythmPhase;                 // at 0x7C, -1 to 1, decides attacks
