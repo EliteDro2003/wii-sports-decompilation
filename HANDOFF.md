@@ -10,7 +10,7 @@ _Last updated: 2026-12-24_
 Written on 2026-12-24, after the readability sweep. Start here. New to the code? Read [docs/code_map.md](docs/code_map.md) first.
 
 - **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
-- **Pushed:** everything up to round 8 (`a7cac984`), on 2026-12-24. The readability sweep is only on the local `master`. The owner decides about each push.
+- **Pushed:** everything up to the readability sweep (`3dee00a9`), on 2026-12-24. The owner decides about each push.
 - **Readability sweep: done for the game code** (`src/Pack` and `include/Pack`). Every function that needs a comment has one, by the rules of [docs/readability.md](docs/readability.md). `python tools/readability.py report` shows the state. The libraries were left out on purpose: they are most of the findings that the report still shows.
 - **Bugs of the original game** have a `@bug` mark that says what goes wrong, when, and what the player notices. `git grep @bug -- src/Pack include/Pack` lists them.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
@@ -303,7 +303,7 @@ Newest first. One entry per working session: what changed, what's next.
   - Names are guesses unless a file says otherwise. Uncertain ones are marked in the source.
   - Left as they are: members whose meaning the code does not show, and empty functions. Several structs in Bowling describe the same data. Unify them only as a step of its own.
   - The daily sync was not run on 2026-12-24. Nothing was run in the game.
-  - Next: the owner looks over the result and decides about the push. After that, merge upstream when it moves. Many names differ from upstream now, so expect conflicts.
+  - Pushed on 2026-12-24, as the owner asked. Next: the owner looks over the result. After that, merge upstream when it moves. Many names differ from upstream now, so expect conflicts.
 
 - **2026-12-24 (round 8: complete)**
   - Matched code went from 99.51% to 100%, linked code from 99.01% to 100%. The owner asked for this round. Every landing passed the hash check and the report gate with no function lost.
