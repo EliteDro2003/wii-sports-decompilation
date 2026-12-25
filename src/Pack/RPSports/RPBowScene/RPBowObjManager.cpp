@@ -4,7 +4,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowAudience.h>
 #include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 #include <Pack/RPSports/RPBowScene/RPBowCamera.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowField.h>
 #include <Pack/RPSports/RPBowScene/RPBowGate.h>
 #include <Pack/RPSports/RPBowScene/RPBowNPCBall.h>
@@ -37,24 +37,24 @@ namespace {
 // SceneEntities with every entity as its base class
 struct RPBowEntityView {
     void* vtable;                       // at 0x0
-    RPBowDebugObject* pField;           // at 0x4
-    RPBowDebugObject* pPlayer;          // at 0x8
-    RPBowDebugObject* pThrowLine;       // at 0xC
-    RPBowDebugObject* pPins91;          // at 0x10
-    RPBowDebugObject* pPins[7];         // at 0x14
-    RPBowDebugObject* balls[7];         // at 0x30
-    RPBowDebugObject* npcs[18];         // at 0x4C
-    RPBowDebugObject* pWaitPlayers[4];  // at 0x94
-    RPBowDebugObject* setters[7];       // at 0xA4
-    RPBowDebugObject* pGates[64];       // at 0xC0
-    RPBowDebugObject* pBallRacks[4];    // at 0x1C0
-    RPBowDebugObject* pAudiences[4];    // at 0x1D0
+    RPBowSceneObject* pField;           // at 0x4
+    RPBowSceneObject* pPlayer;          // at 0x8
+    RPBowSceneObject* pThrowLine;       // at 0xC
+    RPBowSceneObject* pPins91;          // at 0x10
+    RPBowSceneObject* pPins[7];         // at 0x14
+    RPBowSceneObject* balls[7];         // at 0x30
+    RPBowSceneObject* npcs[18];         // at 0x4C
+    RPBowSceneObject* pWaitPlayers[4];  // at 0x94
+    RPBowSceneObject* setters[7];       // at 0xA4
+    RPBowSceneObject* pGates[64];       // at 0xC0
+    RPBowSceneObject* pBallRacks[4];    // at 0x1C0
+    RPBowSceneObject* pAudiences[4];    // at 0x1D0
 };
 
 // The same, as one array
 struct RPBowEntityList {
     void* vtable;                    // at 0x0
-    RPBowDebugObject* entities[120]; // at 0x4
+    RPBowSceneObject* entities[120]; // at 0x4
 };
 
 } // namespace
@@ -249,7 +249,7 @@ extern "C" void RPBowObjManagerCreate(RPBowObjManager* pMgr, void* pArg,
         RPSysKokeshi* pWaitReflection = new RPSysKokeshi(&info);
 
         RPBowWaitPlayer* pWait = new RPBowWaitPlayer();
-        pWait->init(pWaitReal, pWaitReflection, i);
+        pWait->Init(pWaitReal, pWaitReflection, i);
         pMgr->entities.pWaitPlayers[i] = pWait;
     }
 
@@ -785,11 +785,11 @@ extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
     pMgr->entities.pThrowLine = pLine;
     RPGrpModel* pArrow0 = RPGrpModel::Construct(hLine, "bwg_arrow_00", 1, 0, 0);
     RPGrpModel* pArrow1 = RPGrpModel::Construct(hLine, "bwg_arrow_01", 1, 0, 0);
-    pLine->setMainModels(pArrow1, pArrow0);
+    pLine->SetArrowModels(pArrow1, pArrow0);
     for (int i = 0; i < 16; i++) {
         RPGrpModel* pDot =
             RPGrpModel::Construct(hLine, "bwg_throwline", 1, 0, 0);
-        pLine->setDotModel(i, pDot);
+        pLine->SetDotModel(i, pDot);
         SetPriority(pDot, 14);
     }
 
@@ -894,7 +894,7 @@ void RPBowObjManager::setPlayerHand(int playerIdx, u8 isRightHanded) {
     pHolder->mIsRightHand[playerIdx] = isRightHanded;
 }
 
-void RPBowDebugObject::Reset() {}
+void RPBowSceneObject::Reset() {}
 
 /**
  * @brief Resets every scene object, and the flags of the mode
@@ -927,7 +927,7 @@ RPBowObjManager::updateClipper(CameraProjection* proj,
     return pClipper;
 }
 
-void RPBowDebugObject::Draw(nw4r::math::MTX34* /* pViewMtx */) {}
+void RPBowSceneObject::Draw(nw4r::math::MTX34* /* pViewMtx */) {}
 
 /**
  * @brief Gets the X position of a ball
@@ -1038,7 +1038,7 @@ void RPBowObjManager::renderEntities(CameraProjection* pProj,
     }
 }
 
-void RPBowDebugObject::Update() {}
+void RPBowSceneObject::Update() {}
 
 /**
  * @brief Runs Update of every scene object
@@ -1053,9 +1053,9 @@ void RPBowObjManager::updateAllEntities() {
     }
 }
 
-void RPBowDebugObject::SetVisible(bool /* visible */) {}
+void RPBowSceneObject::SetVisible(bool /* visible */) {}
 
-void RPBowDebugObject::SetDrawGroup(u8 /* group */) {}
+void RPBowSceneObject::SetDrawGroup(u8 /* group */) {}
 
 /**
  * @brief Shows or hides the scene objects, and fades the player and its ball
@@ -1115,4 +1115,4 @@ void RPBowObjManager::updateVisibility(u32 state, f32 playerAlpha) {
 }
 
 // No object overrides it, and nothing calls it: the purpose is unknown.
-void RPBowDebugObject::fn_80316418() {}
+void RPBowSceneObject::fn_80316418() {}

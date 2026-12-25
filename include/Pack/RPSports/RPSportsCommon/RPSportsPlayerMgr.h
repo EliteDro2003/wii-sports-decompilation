@@ -10,45 +10,39 @@ class RPSportsPlayerList;
 //! @addtogroup rp_sports
 //! @{
 
-// NOTE: Only the class name is official (from the unit name). The rest are
-// guesses based on behavior.
+// NOTE: Only the class name is official (from the unit name). The other names
+// are guesses.
 
 /**
- * @brief Sports Pack player manager singleton
- * (RPSportsPlayerMgr.cpp)
+ * @brief Gives the sports access to their players and scores
+ * @details RPSportsBaseScene creates the only instance for each sport scene.
+ * The class wraps an RPSportsPlayerList. For each player number the list has a
+ * player with the save data (GetPlayer) and a record with the score of the game
+ * being played (GetRecord).
  *
- * Wraps an RPSportsPlayerList. A negative player index means the current
- * player; an index at or past RPSysPlayerMgr's player count becomes 0.
- * The list's saved players (array at 0x8) are returned by
- * GetPlayer; its current-game records (array at 0xC, GetRecord) hold the
- * score of the game being played.
- *
- * Functions are listed in address order; the source defines them in reverse.
+ * In GetPlayer, SetScore and GetBestScore a negative number means the current
+ * player. A number from the player count on becomes 0.
  */
 class RPSportsPlayerMgr {
 public:
-    bool IsSaveFinish();                  // 0x801F9090
-    void Save();                          // 0x801F9098
-    void SetCurrentPlayer(int idx);       // 0x801F90D0
-    void SetSport(int sport);             // 0x801F90D8
-    // 0x801F90E0: best score of the current-game record.
+    bool IsSaveFinish();
+    void Save();
+    void SetCurrentPlayer(int idx);
+    void SetSport(int sport);
     RPSportsScore GetBestScore(int idx);
-    // 0x801F9150: stores a score in the current-game record, compares it with
-    // the saved best, and sets the saved player's new-record and new-medal
-    // flags.
     void SetScore(const RPSportsScore& rScore, int idx);
-    void IncTrainingPlayCount();          // 0x801F935C
-    const wchar_t* GetProString(f32 skill); // 0x801F938C
-    RPSportsPlayer* GetPlayer(int idx);   // 0x801F9390
-    s32 GetChannel(int idx);              // 0x801F93C4
-    s32 GetCurrentPlayer();               // 0x801F93FC
-    s32 GetRemoteNum();                   // 0x801F9404
-    s32 GetPlayerNum();                   // 0x801F9410
-    void LoadIcons();                     // 0x801F941C
-    void CreateIcons();                   // 0x801F9430
-    virtual ~RPSportsPlayerMgr();         // at 0x8 (0x801F9444)
-    static void DestroyInstance();        // 0x801F9484
-    static void CreateInstance();         // 0x801F94C8
+    void IncTrainingPlayCount();
+    const wchar_t* GetProString(f32 skill);
+    RPSportsPlayer* GetPlayer(int idx);
+    s32 GetChannel(int idx);
+    s32 GetCurrentPlayer();
+    s32 GetRemoteNum();
+    s32 GetPlayerNum();
+    void LoadIcons();
+    void CreateIcons();
+    virtual ~RPSportsPlayerMgr(); // at 0x8
+    static void DestroyInstance();
+    static void CreateInstance();
 
     static RPSportsPlayerMgr* GetInstance() {
         return spInstance;

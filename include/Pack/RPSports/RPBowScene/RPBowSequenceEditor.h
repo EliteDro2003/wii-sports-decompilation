@@ -42,7 +42,7 @@ public:
                            u8 allStrike, int stage, int limit,
                            bool training);
     virtual BOOL Update();
-    virtual void DebugAction(u32 state, int action);
+    virtual void UserDraw(u32 view, int pass);
     virtual void EndGame();
 };
 

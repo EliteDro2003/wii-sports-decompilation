@@ -100,7 +100,7 @@ struct ThrowContext {
     u8 pad_0x59[0x3];                   // offset 0x59, size 0x3
     int impactFrames;                   // offset 0x5C, size 0x4 (since the
                                         // impact started)
-    ThrowPosState_A contact;            // offset 0x60, size 0x20 (copied into
+    RPBowBallContact contact;           // offset 0x60, size 0x20 (copied into
                                         // every contact of the ball)
 
     // The ball's RPSportsUtlModelRigidParam

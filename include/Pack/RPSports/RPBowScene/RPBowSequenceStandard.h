@@ -6,18 +6,11 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 
-struct ControllerWrapper;
-struct ControllerWrapperManager;
 class RPBowCamera;
-class RPBowChallengeDataManager;
-struct RPBowGameModeState;
-class RPBowLane;
 class RPBowLaneManager;
 class RPBowNPCManager;
 class RPBowObjManager;
 class RPBowPlayer;
-class RPBowScoreManager;
-struct UnkModeVal5;
 
 class RPBowGameScore;
 class RPBowSequenceActor;
@@ -26,263 +19,93 @@ class RPSportsBaseScene;
 struct RPBowSequenceAim;
 struct RPBowSequenceControllers;
 struct RPBowSequenceUi;
-struct RPBowSoundView;
 
 //! @addtogroup rp_bow
 //! @{
 
-enum BowlingGameStates {
-    BOWLING_GAME_STATE_START_GAME_CAMERA_DEMO = 0,  // Initial camera demo at the start of the game
-    BOWLING_GAME_STATE_PLAYER_SCORE_VIEW = 1,       // Displaying player scores
-    BOWLING_GAME_STATE_MAIN_BOWLING_VIEW = 2,       // Active bowling gameplay (adjusting shot, throwing)
-    BOWLING_GAME_STATE_FAILED_BOWL_MESSAGE = 3,     // "Failed to bowl properly" error message
-    BOWLING_GAME_STATE_REPLAY = 4,                  // Ball rolling replay
-    BOWLING_GAME_STATE_END_GAME_CAMERA_DEMO = 5,    // Final camera demo at the end of the game
-    BOWLING_GAME_STATE_UNUSED_6 = 6,                // Unused
-    BOWLING_GAME_STATE_SKILL_LEVEL_SCREEN = 7,      // Skill level screen
-    BOWLING_GAME_STATE_UNUSED_8 = 8,                // Unused
-    BOWLING_GAME_STATE_GAME_FINISHED = 9,           // Game finished screen
-};
-
-struct SwingHistoryBuffer {
-    // total size: 0x1B8. Confirmed by RPBowAccAnalyzerInit in tu5
-    float unkFloats_0x0[96];    // offset 0x0, size 0x180
-    int field_0x180;            // offset 0x180, size 0x4
-    int field_0x184;            // offset 0x184, size 0x4
-    int field_0x188;            // offset 0x188, size 0x4
-    int unkCounter_0x18C;       // offset 0x18C, size 0x4
-    int unkCounterLimit_0x190;  // offset 0x190, size 0x4
-    void* unkPtr_0x198;         // offset 0x194, size 0x4
-    int field_0x198;            // offset 0x198, size 0x4
-    int field_0x19C;            // offset 0x19C, size 0x4
-    int field_0x1A0;            // offset 0x1A0, size 0x4
-    float unkFloats_0x1A4[5];   // offset 0x1A4, size 0x14
-
-    SwingHistoryBuffer(int param);
-};
-
-struct BowlingSwing {
-    // total size: 0xDC
-    u8 field_0x0;             // offset 0x0, size 0x1
-    u8 field_0x1;             // offset 0x1, size 0x1
-    u8 field_0x2;             // offset 0x2, size 0x1
-    u8 field_0x3;             // offset 0x3, size 0x1
-    int field_0x4;            // offset 0x4, size 0x4
-    u8 pad_0x8[0x4];          // offset 0x8, size 0x4
-    int field_0xC;            // offset 0xC, size 0x4
-    int counter_0x10;         // offset 0x10, size 0x4
-    float field_0x14;         // offset 0x14, size 0x4
-    float field_0x18;         // offset 0x18, size 0x4
-    float field_0x1C;         // offset 0x1C, size 0x4
-    float field_0x20;         // offset 0x20, size 0x4
-    float field_0x24;         // offset 0x24, size 0x4
-    float field_0x28;         // offset 0x28, size 0x4
-    u8 field_0x2C;            // offset 0x2C, size 0x1
-    u8 pad_0x2D[0x3];         // offset 0x2D, size 0x3
-    float field_0x30;         // offset 0x30, size 0x4
-    u8 pad_0x34[0x4];         // offset 0x34, size 0x4
-    int counter_0x38;         // offset 0x38, size 0x4
-    float field_0x3C;         // offset 0x3C, size 0x4
-    float field_0x40;         // offset 0x40, size 0x4
-    float field_0x44;         // offset 0x44, size 0x4
-    float field_0x48;         // offset 0x48, size 0x4
-    float field_0x4C;         // offset 0x4C, size 0x4
-    int int_0x50;             // offset 0x50, size 0x4
-    u8 isSwinging;            // offset 0x54, size 0x1
-    u8 pad_0x55[0x3];         // offset 0x55, size 0x3
-    int field_0x58;           // offset 0x58, size 0x4
-    int field_0x5C;           // offset 0x5C, size 0x4
-    float field_0x60;         // offset 0x60, size 0x4
-    int field_0x64;           // offset 0x64, size 0x4
-    int field_0x68;           // offset 0x68, size 0x4
-    int field_0x6C;           // offset 0x6C, size 0x4
-    u8 pad_0x70[0x14];        // offset 0x70, size 0x14
-    float field_0x84;         // offset 0x84, size 0x4
-    float field_0x88;         // offset 0x88, size 0x4
-    int counter_0x8C;         // offset 0x8C, size 0x4
-    float field_0x90;         // offset 0x90, size 0x4
-    float field_0x94;         // offset 0x94, size 0x4
-    float field_0x98;         // offset 0x98, size 0x4
-    float field_0x9C;         // offset 0x9C, size 0x4
-    float field_0xA0;         // offset 0xA0, size 0x4
-    int counter_0xA4;         // offset 0xA4, size 0x4
-    int counter_0xA4_Result;  // offset 0xA8, size 0x4
-    u8 pad_0xAC[0x4];         // offset 0xAC, size 0x4
-    int counter_0xB0;         // offset 0xB0, size 0x4
-    float field_0xB4;         // offset 0xB4, size 0x4
-    float field_0xB8;         // offset 0xB8, size 0x4
-    float field_0xBC;         // offset 0xBC, size 0x4
-    float field_0xC0;         // offset 0xC0, size 0x4
-    float field_0xC4;         // offset 0xC4, size 0x4
-    float field_0xC8;         // offset 0xC8, size 0x4
-    u8 pad_0xCC[0x4];         // offset 0xCC, size 0x4
-    float field_0xD0;         // offset 0xD0, size 0x4
-    float field_0xD4;         // offset 0xD4, size 0x4
-    float field_0xD8;         // offset 0xD8, size 0x4
-};
-
-struct BowlingSwingContext {
-    // total size: 0x14C
-    void* vtable;                      // offset 0x0, size 0x4
-    void* unkPtr_0x4;                  // offset 0x4, size 0x4
-    SwingHistoryBuffer* swingHistory;  // offset 0x8, size 0x4
-    u8 byte_0x0C;                      // offset 0xC, size 0x1
-    u8 pad_0xD[0x03];                  // offset 0xD, size 0x3
-    BowlingSwing swing;                // offset 0x10, size 0xDC
-    float field_0xEC;                  // offset 0xEC, size 0x4
-    float field_0xF0;                  // offset 0xF0, size 0x4
-    float field_0xF4;                  // offset 0xF4, size 0x4
-    float field_0xF8;                  // offset 0xF8, size 0x4
-    int field_0xFC;                    // offset 0xFC, size 0x4
-    float field_0x100;                 // offset 0x100, size 0x4
-    float field_0x104;                 // offset 0x104, size 0x4
-    int field_0x108;                   // offset 0x108, size 0x4
-    int field_0x10C;                   // offset 0x10C, size 0x4
-    int field_0x110;                   // offset 0x110, size 0x4
-    bool byte_0x114;                   // offset 0x114, size 0x1
-    u8 pad_0x115[3];                   // offset 0x115, size 0x3
-    float field_0x118;                 // offset 0x118, size 0x4
-    int int_0x11C;                     // offset 0x11C, size 0x4
-    int int_0x120;                     // offset 0x120, size 0x4
-    int pad_0x124;                     // offset 0x124, size 0x4
-    int field_0x128;                   // offset 0x128, size 0x4
-    float field_0x12C;                 // offset 0x12C, size 0x4
-    int field_0x130;                   // offset 0x130, size 0x4
-    float field_0x134;                 // offset 0x134, size 0x4
-    float field_0x138;                 // offset 0x138, size 0x4
-    int field_0x13C;                   // offset 0x13C, size 0x4
-    float field_0x140;                 // offset 0x140, size 0x4
-    float field_0x144;                 // offset 0x144, size 0x4
-    int field_0x148;                   // offset 0x148, size 0x4
-};
-
-struct BowlerState {
-    // total size: 0x2C
-    float field_0x0;           // offset 0x0, size 0x4
-    float playerLaneRotation;  // offset 0x4, size 0x4
-    float playerLanePosition;  // offset 0x8, size 0x4
-    int playInRotationMode;    // offset 0xC, size 0x4
-    u8 field_0x10;             // offset 0x10, size 0x1
-    u8 field_0x11;             // offset 0x11, size 0x1
-    u8 field_0x12;             // offset 0x12, size 0x1
-    u8 field_0x13;             // offset 0x13, size 0x1
-    u8 field_0x14;             // offset 0x14, size 0x1
-    u8 field_0x15;             // offset 0x15, size 0x1
-    u8 field_0x16;             // offset 0x16, size 0x1
-    u8 field_0x17;             // offset 0x17, size 0x1
-    float field_0x18;          // offset 0x18, size 0x4
-    int field_0x1C;            // offset 0x1C, size 0x4
-    int unkLaneSideToggle;     // offset 0x20, size 0x4 - Determines whether the ball will have left or right spin based off playerLaneRotation and playerLanePosition.
-    u8 pad_0x24[0x4];          // offset 0x24, size 0x4
-    int unkCounter_0x28;       // offset 0x28, size 0x4
-    u8 pad_0x2C[0x4];          // offset 0x2C, size 0x4
-};
-
-struct BowlerContext {
-    // total size: 0x528
-    void* vtable;                       // offset 0x0, size 0x4
-    float field_0x04;                   // offset 0x4, size 0x4
-    float field_0x08;                   // offset 0x8, size 0x4
-    float field_0x0C;                   // offset 0xC, size 0x4
-    u8 pad_0x10[0x488];                 // offset 0x10, size 0x488
-    u8 field_0x498;                     // offset 0x498, size 0x1
-    u8 pad_0x499[0x13];                 // offset 0x499, size 0x13
-    int field_0x4AC;                    // offset 0x4AC, size 0x4
-    u8 pad_0x4B0[0x4];                  // offset 0x4B0, size 0x4
-    float releaseAngleDeg_Neg_LerpMin;  // offset 0x4B4, size 0x4
-    float releaseAngleDeg_Neg_LerpMax;  // offset 0x4B8, size 0x4
-    float ballPowerFactor_Neg_Min;      // offset 0x4BC, size 0x4
-    float ballPowerFactor_Neg_Max;      // offset 0x4C0, size 0x4
-    float releaseAngleDeg_Pos_LerpMin;  // offset 0x4C4, size 0x4
-    float releaseAngleDeg_Pos_LerpMax;  // offset 0x4C8, size 0x4
-    float ballPowerFactor_Pos_Min;      // offset 0x4CC, size 0x4
-    float ballPowerFactor_Pos_Max;      // offset 0x4D0, size 0x4
-    u8 pad_0x4D4[0x14];                 // offset 0x4D4, size 0x14
-    BowlerState bowlerState;            // offset 0x4E8, size 0x30
-    BowlingSwingContext* swingCtx;      // offset 0x518, size 0x4
-    RPBowLane* laneContext;           // offset 0x51C, size 0x4
-    RPBowPlayer* laneData;      // offset 0x520, size 0x4
-    ControllerWrapper* controller;      // offset 0x524, size 0x4
-};
-
-struct unkFrameScore {
-    // total size: 0x4c
-    PinStatus firstThrowPins;   // 0x00, size: 0x14
-    PinStatus secondThrowPins;  // 0x14, size: 0x14
-    u8 padding[0x24];           // 0x28 -> 0x4c
-};
-
-struct unkPlayerScore {
-    // total size: 0x344
-    unkFrameScore frames[11];  // 11 frames * 0x4c = 0x344
-};
-
-struct unkGameState_8032E2C4 {
-    u8 pad00[0x8];
-    s32 currentFrame;           // 0x08
-    s32 currentThrow;           // 0x0C (0 = None, 1 = First, 2 = Second)
-    u32 currentPlayer;          // 0x10
-    u8 pad14[0x4];
-    s32 targetFrame;            // 0x18
-    u8 pad1C[0x58];             // Padding to reach 0x74
-
-    unkPlayerScore players[4];  // 0x74, Array of players
-};
-
 /**
- * @brief The standard Bowling game flow
+ * @brief The normal Bowling game, for one to four players
+ * @details RPBowScene owns one and calls Update every frame while the game
+ * runs. The players take turns, one frame of the score card each. The first
+ * frame of a mode has timer 0.
+ *
+ * mode says which part of the game runs, and timer counts its frames. The
+ * camera, the director, the lanes, the aim and the player do the work. This
+ * class tells them what comes next, and works out the score.
  */
 class RPBowSequenceStandard : public IRPBowSequence {
 public:
-    virtual void StartGame(int playerNum, u8 debugStop, u8* pPositions,
+    //! Parts of the game. The comments say what follows
+    enum EMode {
+        EMode_Intro,       //!< Opening demo. Then NextPlayer
+        EMode_NextPlayer,  //!< Scores, and whose turn it is. Then Throw
+        EMode_Throw,       //!< Aim and throw. Then Replay or FailedThrow
+        EMode_FailedThrow, //!< Shows how to throw. Then Throw
+        //! Replay and result of the throw. Then Throw at the pins that are
+        //! left, NextPlayer, Perfect or GameOver
+        EMode_Replay,
+        EMode_Result,      //!< Closing demo with scorecard. Then SkillLevel
+        EMode_Perfect,     //!< Perfect game banner. Then NextPlayer or GameOver
+        EMode_SkillLevel,  //!< Starts the result of the scene, and stays
+        EMode_End,         //!< Update says that the game has ended. Not used
+        EMode_GameOver     //!< Game over text. Then Result
+    };
+
+    virtual void StartGame(int playerNum, u8 debugStop, u8* pIsRightHanded,
                            u8 allStrike, int stage, int limit,
                            bool training);           // at 0x8
     virtual BOOL Update();                           // at 0xC
-    virtual void DebugAction(u32 state, int action); // at 0x10
+    virtual void UserDraw(u32 view, int pass); // at 0x10
     virtual void EndGame();                          // at 0x14
 
-    RPBowSequenceUi* pUi;                   // at 0x4
+    RPBowSequenceUi* pUi;                   // at 0x4, an RPBowGameModeState
     RPBowObjManager* pObjMgr;               // at 0x8
     RPBowPlayer* pPlayer;                   // at 0xC
     RPBowCamera* pCamera;                   // at 0x10
     RPBowGameScore* pScore;                 // at 0x14
     RPBowSequenceAim* pAim;                 // at 0x18
     RPBowLaneManager* pLanes;               // at 0x1C
-    void* pSwing;                           // at 0x20
+    void* pSwing;                           // at 0x20, an RPBowAccAnalyzer
     RPBowNPCManager* pNpcs;                 // at 0x24
     RPBowSequenceControllers* pControllers; // at 0x28
     RPSportsBaseScene* pScene;              // at 0x2C
-    RPBowSequenceActor* pActor;             // at 0x30
-    RPBowSoundObject* pSound;               // at 0x34
-    u8 field_0x38;                          // at 0x38
-    int mode;                               // at 0x3C
-    int timer;                              // at 0x40
-    int rollCount;                          // at 0x44
-    int rollTimer;                          // at 0x48
-    u8 field_0x4C;                          // at 0x4C
-    const u8* pPositions;                   // at 0x50
-    u8 field_0x54;                          // at 0x54
-    u8 field_0x55;                          // at 0x55
-    u8 field_0x56;                          // at 0x56
-    u8 field_0x57;                          // at 0x57
-    f32 aimPosition;                        // at 0x58
-    f32 aimRotation;                        // at 0x5C
-    int idleCount;                          // at 0x60
-    u8 field_0x64;                          // at 0x64
-    int outroType;                          // at 0x68
-    int skipCount;                          // at 0x6C
-    u8 field_0x70;                          // at 0x70
-    u8 isSplit;                             // at 0x71
-    u8 field_0x72;                          // at 0x72
-    int exitTimer;                          // at 0x74
+    RPBowSequenceActor* pActor;             // at 0x30, noise of the alley
+    RPBowSoundObject* pSound;               // at 0x34, voices of the audience
+    //! The gutter or laugh sound played in this throw. No other sound for a
+    //! miss follows it
+    u8 isMissSoundPlayed;                   // at 0x38
+    int mode;                               // at 0x3C, EMode
+    int timer;                              // at 0x40, frames in the mode
+    //! Replays that are over. After the last one it goes on counting frames
+    int replayCount;                        // at 0x44
+    int replayTimer;                        // at 0x48, frames in the replay
+    u8 isDebugStop;           // at 0x4C, only A ends the replay
+    const u8* pIsRightHanded; // at 0x50, one for each player
+    //! A wipe led to the replay, so another one follows it
+    u8 isWipeStarted;         // at 0x54
+    // Cheers that played in this throw
+    u8 isManyPinsSoundPlayed; // at 0x55, for 7 pins or more
+    u8 isStrikeSoundPlayed;   // at 0x56
+    u8 isLaughPlayed;         // at 0x57, the ball was beside the lane
+    // The aim. It stays after a failed throw, else it goes back to the middle
+    f32 aimPosition;          // at 0x58, X
+    f32 aimRotation;          // at 0x5C, in radians
+    int idleCount;            // at 0x60, frames without an input while aiming
+    u8 isResultShown;         // at 0x64, the replay showed the result at once
+    int introType;            // at 0x68, view of the opening demo, 0 to 2
+    int skipCount;            // at 0x6C, presses of A that close the tutorial
+    //! The ball rolled back to the player, or never left
+    u8 isBallReturned;        // at 0x70
+    bool isSplit;             // at 0x71, the last throw picked up a split
+    u8 isFacingPins;          // at 0x72, what SetView shows
+    int exitTimer;            // at 0x74, frames since the end of the text, or 0
 
     void ChangeMode(int next) {
         mode = next;
-        timer = -1;
+        timer = -1; // Update adds 1 before the first frame
     }
 
-    inline int CountMovingPins();
-    inline RPBowSoundView* GetSound();
+    inline int CountFallenPins();
     // total size: 0x78
 };
 

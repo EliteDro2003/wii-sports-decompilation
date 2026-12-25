@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowModelPair.h>
 
 //! @addtogroup rp_bow
@@ -16,7 +16,7 @@
  * sequence sets the place every frame. The sequence sets the kind and the
  * opacity of ball 0, and RPBowNPC sets the kind of the others.
  */
-class RPBowBallModel : public RPBowDebugObject {
+class RPBowBallModel : public RPBowSceneObject {
 public:
     // total size: 0x88
     virtual ~RPBowBallModel();          // offset 0x0, size 0x4

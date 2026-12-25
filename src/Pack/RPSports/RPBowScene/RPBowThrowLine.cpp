@@ -1,61 +1,49 @@
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 
-/**
- * @brief Destructor
- */
+// NOTE: No official symbols exist for this unit. Names are guesses.
+
 RPBowThrowLine::~RPBowThrowLine() {}
 
-/**
- * @brief Sets the main directional indicator models for the trajectory guide
- *
- * @param pMainModel Primary guide model
- * @param pUnkModel Secondary guide model
- */
-void RPBowThrowLine::setMainModels(RPGrpModel* pMainModel, RPGrpModel* pUnkModel) {
-    mpMainModel = pMainModel;
-    mpUnkModel = pUnkModel;
+void RPBowThrowLine::SetArrowModels(RPGrpModel* pTurnArrow,
+                                    RPGrpModel* pMoveArrow) {
+    mpTurnArrow = pTurnArrow;
+    mpMoveArrow = pMoveArrow;
 }
 
-/**
- * @brief Assigns a dot model to a specific index in the guide path
- *
- * @param index Index of the dot model
- * @param pDotModel Point model along the trajectory
- */
-void RPBowThrowLine::setDotModel(u32 index, RPGrpModel* pDotModel) {
+void RPBowThrowLine::SetDotModel(u32 index, RPGrpModel* pDotModel) {
     mpDotModels[index] = pDotModel;
 }
 
 /**
- * @brief Initializes the trajectory guide state upon scene startup
+ * @brief Hides the line and clears the aim
  */
 void RPBowThrowLine::Reset() {
     mActiveModelIndex = 0;
     mIsVisible = 0;
     mStartX = 0.0f;
     mAngle = 0.0f;
-    unk_0x60 = 0;
+    field_0x60 = 0;
     mLimitWidth = 0.0f;
     mLimitCenter = 0.0f;
 }
 
 /**
- * @brief Resets the trajectory guide state for a new shot
+ * @brief Does the same as Reset. The game modes call it before each throw.
  */
-void RPBowThrowLine::reset() {
+void RPBowThrowLine::Clear() {
     mActiveModelIndex = 0;
     mIsVisible = 0;
     mStartX = 0.0f;
     mAngle = 0.0f;
-    unk_0x60 = 0;
+    field_0x60 = 0;
     mLimitWidth = 0.0f;
     mLimitCenter = 0.0f;
 }
 
 /**
- * @brief Renders the trajectory guide
- * @details Computes transforms and pushes both the main indicator (arrow) and
- * the individual path dots to the renderer to visually represent the player's aim.
+ * @brief Places the arrow and the dots on the lane and submits them for drawing
+ * @details The dots start at the player and lie 6 units apart. The arrow
+ * does not turn with the aim.
  */
 void RPBowThrowLine::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     if (mIsVisible == 0) return;
@@ -64,51 +52,56 @@ void RPBowThrowLine::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     f32 nCosAngle = -cosAngle;
     f32 sinAngle = std::sin(mAngle);
 
-    nw4r::math::VEC3 vecB(sinAngle, 0.0f, nCosAngle);
-    nw4r::math::VEC3 vecA(0.0f, -1.0f, 0.0f);
-    nw4r::math::VEC3 vecCross;
-    nw4r::math::VEC3Cross(&vecCross, &vecB, &vecA);
+    // Axes of the dots. The throw goes toward -Z
+    nw4r::math::VEC3 dir(sinAngle, 0.0f, nCosAngle);
+    nw4r::math::VEC3 down(0.0f, -1.0f, 0.0f);
+    nw4r::math::VEC3 side;
+    nw4r::math::VEC3Cross(&side, &dir, &down);
 
-    nw4r::math::VEC3 vecBase(mStartX, 0.0f, 20.0f);
+    // Everything is a little above the lane
+    nw4r::math::VEC3 startPos(mStartX, 0.0f, 20.0f);
 
-    nw4r::math::MTX34 mtx(
-        1.0f, 0.0f, 0.0f, vecBase.x,
-        0.0f, 1.0f, 0.0f, vecBase.y + 0.03f,
-        0.0f, 0.0f, 1.0f, vecBase.z
+    nw4r::math::MTX34 arrowMtx(
+        1.0f, 0.0f, 0.0f, startPos.x,
+        0.0f, 1.0f, 0.0f, startPos.y + 0.03f,
+        0.0f, 0.0f, 1.0f, startPos.z
     );
 
-    if (nw4r::g3d::ScnObj* pScnObj1 = (&mpMainModel)[mActiveModelIndex]->GetScnObj()) {
-        pScnObj1->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
+    if (nw4r::g3d::ScnObj* pArrowObj =
+            (&mpTurnArrow)[mActiveModelIndex]->GetScnObj()) {
+        pArrowObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &arrowMtx);
     }
 
-    (&mpMainModel)[mActiveModelIndex]->UpdateFrame();
-    (&mpMainModel)[mActiveModelIndex]->Calc();
-    (&mpMainModel)[mActiveModelIndex]->Entry();
+    (&mpTurnArrow)[mActiveModelIndex]->UpdateFrame();
+    (&mpTurnArrow)[mActiveModelIndex]->Calc();
+    (&mpTurnArrow)[mActiveModelIndex]->Entry();
 
-    nw4r::math::MTX34 mtx2(
-        vecCross.x, vecA.x, vecB.x, 0.0f,
-        vecCross.y, vecA.y, vecB.y, 0.0f,
-        vecCross.z, vecA.z, vecB.z, 0.0f
+    nw4r::math::MTX34 dotMtx(
+        side.x, down.x, dir.x, 0.0f,
+        side.y, down.y, dir.y, 0.0f,
+        side.z, down.z, dir.z, 0.0f
     );
 
     for (int i = 0; i < 16; i++) {
-        nw4r::math::VEC3 vecFinal = vecBase + ((vecB * 6.0f) * static_cast<f32>(i));
+        nw4r::math::VEC3 dotPos =
+            startPos + ((dir * 6.0f) * static_cast<f32>(i));
 
+        // Leave out the dots beside the lane
         f32 width = mLimitWidth;
-        f32 diffX = vecFinal.x - mLimitCenter;
+        f32 diffX = dotPos.x - mLimitCenter;
 
         if (diffX < -width || diffX > width) {
-            if (vecFinal.z < -6.0f) {
+            if (dotPos.z < -6.0f) {
                 continue;
             }
         }
 
-        mtx2._03 = vecFinal.x;
-        mtx2._13 = vecFinal.y + 0.03f;
-        mtx2._23 = vecFinal.z;
+        dotMtx._03 = dotPos.x;
+        dotMtx._13 = dotPos.y + 0.03f;
+        dotMtx._23 = dotPos.z;
 
-        if (nw4r::g3d::ScnObj* pScnObj2 = mpDotModels[i]->GetScnObj()) {
-            pScnObj2->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx2);
+        if (nw4r::g3d::ScnObj* pDotObj = mpDotModels[i]->GetScnObj()) {
+            pDotObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &dotMtx);
         }
 
         mpDotModels[i]->UpdateFrame();
@@ -117,9 +110,6 @@ void RPBowThrowLine::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
 }
 
-/**
- * @brief Unknown stub (vtable slot 0x14)
- */
 void RPBowThrowLine::Update() {
     ;
 }

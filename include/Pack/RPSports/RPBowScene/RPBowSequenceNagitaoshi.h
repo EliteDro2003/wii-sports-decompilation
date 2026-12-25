@@ -49,7 +49,7 @@ public:
                            u8 allStrike, int stage, int limit,
                            bool training);           // at 0x8
     virtual BOOL Update();                           // at 0xC
-    virtual void DebugAction(u32 state, int action); // at 0x10
+    virtual void UserDraw(u32 view, int pass); // at 0x10
     virtual void EndGame();                          // at 0x14
 
     RPBowSequenceUi* pUi;                   // at 0x4

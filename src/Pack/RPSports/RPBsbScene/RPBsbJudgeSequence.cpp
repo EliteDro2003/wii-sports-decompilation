@@ -20,6 +20,9 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 
+//! View of RPBsbDrawManager
+enum { EView_Layout2 = 5 };
+
 // NOTE: The names of the static variables are guesses. All are in frames.
 
 //! From the start of the change of sides to the text "Change"
@@ -775,7 +778,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
     // Start the fade
     case 1: {
         if (mTimer < 0.0f) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(EView_Layout2, 1, GetWhite());
             mStep++;
         }
         break;
