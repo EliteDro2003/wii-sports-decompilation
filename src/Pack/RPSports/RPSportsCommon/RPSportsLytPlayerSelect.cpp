@@ -224,7 +224,7 @@ void RPSportsLytPlayerSelect::SetButtonState(int button, int state,
     if (button >= EButton_ArrowR) {
         SetFaceButtonState(button, state);
     } else {
-        SetBottomButtonState(button, state, force);
+        SetTabButtonState(button, state, force);
     }
 }
 
@@ -536,8 +536,8 @@ void RPSportsLytPlayerSelect::SetFaceButtonState(int button, int state) {
  * @param state New state
  * @param force Whether to restart the current state
  */
-void RPSportsLytPlayerSelect::SetBottomButtonState(int button, int state,
-                                                   bool force) {
+void RPSportsLytPlayerSelect::SetTabButtonState(int button, int state,
+                                                bool force) {
     if (force || (state != mButtonStates[button] &&
                   state + EButtonState_Idle2 != mButtonStates[button])) {
         bool isFirst = false;

@@ -33,9 +33,10 @@ public:
      */
     enum EButton {
         // Tabs above the Miis
-        EButton_0,      //!< B_button_00: Miis of the console
-        EButton_1,      //!< B_button_01: guest Miis
-        EButton_2,      //!< B_button_02: Miis of the remote
+        EButton_Console, //!< B_button_00: Miis of the console
+        EButton_Guest,   //!< B_button_01: guest Miis
+        EButton_Remote,  //!< B_button_02: Miis of the remote
+
         EButton_ArrowR, //!< B_arrowR_00
         EButton_ArrowL, //!< B_arrowL_00
         EButton_Face,   //!< B_face_00 (first of ten)
@@ -230,7 +231,7 @@ public:
     EGG::Vector2f GetFacePos(int button);
 
 private:
-    void SetBottomButtonState(int button, int state, bool force);
+    void SetTabButtonState(int button, int state, bool force);
     void SetFaceButtonState(int button, int state);
     void SetDrawGroup(int group);
     void StartIn();

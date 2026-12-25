@@ -595,9 +595,11 @@ void RPSportsWipeText3D::StartSlide(u8 targetNo, u8 viewL, u8 viewR) {
 
 /**
  * @brief Slides the versus screen out
- * @note The condition sets the flag, where it should test it. So this always
- * uses the first view. It does no harm: the versus screen is the first wipe of
- * a match, so it is in the first view.
+ * @bug The condition sets the flag of the versus screen (|=) where it should
+ * test it (&). It is always true, so the slide always goes to the first view.
+ * If the versus screen were in another view, it would leave that view at once.
+ * The game never reaches this case: the versus screen is the first object that
+ * a match of Baseball or Boxing starts, so FindView gives it the first view.
  */
 void RPSportsWipeText3D::EndSlide() {
     for (int i = 0; i < VIEW_MAX; i++) {

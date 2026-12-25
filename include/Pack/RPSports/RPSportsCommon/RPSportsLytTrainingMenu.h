@@ -78,12 +78,10 @@ public:
 
 public:
     virtual void Create();  // at 0x8
-    // Empty, and no call is known
     virtual void VF_0xC();  // at 0xC
     virtual void Reset();   // at 0x10
     virtual void Calc();    // at 0x14
     virtual void Draw();    // at 0x18
-    // Empty, and no call is known
     virtual void VF_0x1C(); // at 0x1C
 
     void Load(EGG::Archive* pLocal, EGG::Archive* pStaticLocal,

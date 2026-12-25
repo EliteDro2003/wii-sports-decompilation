@@ -143,8 +143,8 @@ inline bool RPSportsPlayerSelectMgr::IsTaken(int button) {
 inline void RPSportsPlayerSelectMgr::UpdateCursorCircle(bool hide) {
     if (hide) {
         mpCursorCircle->SetEnable(false);
-    } else if (mButton >= RPSportsLytPlayerSelect::EButton_0 &&
-               mButton <= RPSportsLytPlayerSelect::EButton_2) {
+    } else if (mButton >= RPSportsLytPlayerSelect::EButton_Console &&
+               mButton <= RPSportsLytPlayerSelect::EButton_Remote) {
         mpCursorCircle->SetEnable(true);
     } else {
         mpCursorCircle->SetEnable(false);
@@ -451,8 +451,8 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         mpCursor->SetTarget(mpLayout->GetButtonPane(mCursorButton));
     }
 
-    if (mButton >= RPSportsLytPlayerSelect::EButton_0 &&
-        mButton <= RPSportsLytPlayerSelect::EButton_2) {
+    if (mButton >= RPSportsLytPlayerSelect::EButton_Console &&
+        mButton <= RPSportsLytPlayerSelect::EButton_Remote) {
         mpCursorCircle->SetTarget(mpLayout->GetButtonPane(mButton));
     }
 }
@@ -630,13 +630,13 @@ void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
                 i, RPSportsLytPlayerSelect::EButtonState_Idle, false);
         }
 
-        if (mButton == RPSportsLytPlayerSelect::EButton_0) {
+        if (mButton == RPSportsLytPlayerSelect::EButton_Console) {
             if (mpGroups[mButton].num > 0) {
                 mState = EState_TabFadeInInit;
             } else {
                 OpenWindow(EWindow_NoWiiMii);
             }
-        } else if (mButton == RPSportsLytPlayerSelect::EButton_1) {
+        } else if (mButton == RPSportsLytPlayerSelect::EButton_Guest) {
             mState = EState_TabFadeInInit;
         } else {
             int group = RP_GET_CORE_CTRL(mChannel)->getChannelID() +
@@ -1010,7 +1010,8 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
 
                     if (mpGroups[group].isValid) {
                         if (mpGroups[group].num == 0) {
-                            if (mButton == RPSportsLytPlayerSelect::EButton_0) {
+                            if (mButton ==
+                                RPSportsLytPlayerSelect::EButton_Console) {
                                 OpenWindow(EWindow_NoWiiMii);
                             } else {
                                 OpenWindow(EWindow_NoRemoteMii);
@@ -1235,13 +1236,13 @@ void RPSportsPlayerSelectMgr::SelectStartTab() {
  * @param button Button (EButton)
  */
 bool RPSportsPlayerSelectMgr::IsUsableButton(int button) {
-    if (button == RPSportsLytPlayerSelect::EButton_0) {
+    if (button == RPSportsLytPlayerSelect::EButton_Console) {
         return true;
     }
-    if (button == RPSportsLytPlayerSelect::EButton_1) {
+    if (button == RPSportsLytPlayerSelect::EButton_Guest) {
         return true;
     }
-    if (button == RPSportsLytPlayerSelect::EButton_2) {
+    if (button == RPSportsLytPlayerSelect::EButton_Remote) {
         return true;
     }
     if (button < RPSportsLytPlayerSelect::EButton_ArrowR) {

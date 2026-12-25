@@ -515,10 +515,10 @@ void RPSportsMailMgr::PostList(MailList* pList, RPSportsPlayer* pPlayer,
         // Rare mails have a higher daily limit
         const s32 rareTitles[] = {EMail_AllGold, EMail_AllPlatinum, EMail_Feat};
         RPSportsNwc24Manager::EMailType type =
-            RPSportsNwc24Manager::EMailType_0;
+            RPSportsNwc24Manager::EMailType_Normal;
         for (int j = 0; j < ARRAY_SIZE(rareTitles); j++) {
             if (pMail->title == rareTitles[j]) {
-                type = RPSportsNwc24Manager::EMailType_1;
+                type = RPSportsNwc24Manager::EMailType_Rare;
             }
         }
 

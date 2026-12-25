@@ -23,8 +23,9 @@ public:
      * @brief Kind of mail, which selects the daily limit
      */
     enum EMailType {
-        EMailType_0, //!< Normal: posted up to 20 mails on a day
-        EMailType_1, //!< Rare (all gold medals, for example): up to 30 mails
+        // All kinds count as mails of the day
+        EMailType_Normal,    //!< Posted if the day has fewer than 20 mails
+        EMailType_Rare,      //!< All gold medals, for example: fewer than 30
         EMailType_Unlimited, //!< Always posted
     };
 

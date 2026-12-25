@@ -18,6 +18,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytHandSelect.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayAdvice.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPTMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerNumSelectMgr.h>
@@ -140,7 +141,7 @@ void RPSysPlayerSelectScene::Configure() {
     mPlayer = 0;
     mPack = RP_GET_INSTANCE(RPSysProjectLocal)->getPack();
     mDisconnectTimer = 0;
-    mSkipAdvice = -1;
+    mAdvice = -1;
     mpMessage = NULL;
     mpBgModel = NULL;
     mpLogoModel = NULL;
@@ -257,7 +258,7 @@ void RPSysPlayerSelectScene::Reset() {
 
     mNextState = EState_None;
     mDisconnectTimer = 0;
-    mSkipAdvice = -1;
+    mAdvice = -1;
 
     if (mpBgModel != NULL) {
         mpBgModel->initCamera();
@@ -759,24 +760,23 @@ inline void RPSysPlayerSelectScene::StartConfirm() {
     }
 
     if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
-        // mSkipAdvice is an RPSportsLytPlayAdvice::EAdvice: 0 Break, 1 Range
         if (sLastConfirmTime == 0) {
-            mSkipAdvice = 1;
+            mAdvice = RPSportsLytPlayAdvice::EAdvice_Range;
         } else if (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
                    RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
-            mSkipAdvice = 1;
+            mAdvice = RPSportsLytPlayAdvice::EAdvice_Range;
         } else if (static_cast<u32>(OS_TICKS_TO_SEC(OSGetTime())) -
                        sLastConfirmTime <
                    ADVICE_INTERVAL) {
-            mSkipAdvice = 1;
+            mAdvice = RPSportsLytPlayAdvice::EAdvice_Range;
         } else {
-            mSkipAdvice = 0;
+            mAdvice = RPSportsLytPlayAdvice::EAdvice_Break;
         }
     } else {
-        mSkipAdvice = -1;
+        mAdvice = -1;
     }
 
-    arg.advice = mSkipAdvice;
+    arg.advice = mAdvice;
     arg.isABPress = IsABPressScene();
 
     RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
@@ -830,7 +830,8 @@ void RPSysPlayerSelectScene::CalcConfirm() {
         s32 result = RPSportsPlayerNumSelectMgr::GetInstance()->GetResult();
 
         if (mIsSaved && result == RPSportsPlayerNumSelectMgr::EResult_Decide) {
-            if (sLastConfirmTime == 0 || mSkipAdvice == 0) {
+            if (sLastConfirmTime == 0 ||
+                mAdvice == RPSportsLytPlayAdvice::EAdvice_Break) {
                 sLastConfirmTime = OS_TICKS_TO_SEC(OSGetTime());
             }
 

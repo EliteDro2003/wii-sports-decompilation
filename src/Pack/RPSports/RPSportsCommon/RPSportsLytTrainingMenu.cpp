@@ -135,6 +135,9 @@ static const MsgId sGameMsgs[RPSportsLytTrainingMenu::BUTTON_NUM + 1] = {
     {0x727E, 0}, // ???
 };
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPSportsLytTrainingMenu::VF_0xC() {}
 
 /**
@@ -954,6 +957,9 @@ void RPSportsLytTrainingMenu::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPSportsLytTrainingMenu::VF_0x1C() {}
 
 /**

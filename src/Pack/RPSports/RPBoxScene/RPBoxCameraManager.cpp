@@ -208,6 +208,9 @@ void RPBoxCameraHallScreen::Reset() {
     mShotMgr.Reset(EShot_Both);
 }
 
+/**
+ * @brief Does nothing. RPBoxCameraManager calls it after the constructor
+ */
 void RPBoxCameraHallScreen::VF_0x18() {}
 
 /**
@@ -254,6 +257,9 @@ void RPBoxCameraSplit::Reset() {
     ResetDemo();
 }
 
+/**
+ * @brief Does nothing. RPBoxCameraManager calls it after the constructor
+ */
 void RPBoxCameraSplit::VF_0x18() {}
 
 /**
@@ -470,6 +476,9 @@ void RPBoxCameraReplay::Reset() {
         EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_STD ? 32.0f : 28.0f;
 }
 
+/**
+ * @brief Does nothing. RPBoxCameraManager calls it after the constructor
+ */
 void RPBoxCameraReplay::VF_0x18() {}
 
 /**
@@ -668,6 +677,9 @@ void RPBoxCameraEvent::Reset() {
     SetTarget(0.0f, 8.0f, -1.0f);
 }
 
+/**
+ * @brief Does nothing. RPBoxCameraManager calls it after the constructor
+ */
 void RPBoxCameraEvent::VF_0x18() {}
 
 /**
@@ -689,6 +701,9 @@ void RPBoxCameraDemo::Reset() {
     ResetDemo();
 }
 
+/**
+ * @brief Does nothing, and every class replaces it
+ */
 void RPBoxCameraDemo::VF_0x18() {}
 
 RPBoxCameraDemo::RPBoxCameraDemo(u8 boxer) : mBoxer(boxer), mSceneFlags(0) {}
@@ -713,8 +728,14 @@ void RPBoxCameraManager::VF_0x20() {
     }
 }
 
+/**
+ * @brief Does nothing. VF_0x20 updates the cameras later in the frame
+ */
 void RPBoxCameraManager::VF_0x1C() {}
 
+/**
+ * @brief Does nothing. VF_0x20 updates the cameras later in the frame
+ */
 void RPBoxCameraManager::VF_0x18() {}
 
 /**
@@ -729,6 +750,9 @@ void RPBoxCameraManager::VF_0x14() {
     }
 }
 
+/**
+ * @brief Does nothing. The cameras have no resources to load
+ */
 void RPBoxCameraManager::VF_0x10() {}
 
 /**
