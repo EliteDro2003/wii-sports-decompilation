@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wii Sports Decomp: 100% Complete Matching Decompilation</title>
+<meta name="description" content="The Wii Sports decomp is finished: C and C++ source code that builds the original US Revision 1 executable byte for byte. Bring your own copy of the game.">
+<link rel="canonical" href="https://elitedro2003.github.io/wii-sports-decompilation/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wii Sports Decomp: 100% Complete Matching Decompilation">
+<meta property="og:description" content="C and C++ source code that builds the original Wii Sports executable byte for byte.">
+<meta property="og:url" content="https://elitedro2003.github.io/wii-sports-decompilation/">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1d2529;
+    --muted: #566268;
+    --line: #d5dcdf;
+    --accent: #00698c;
+    --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14191c;
+      --text: #e6ebed;
+      --muted: #a0acb2;
+      --line: #333d42;
+      --accent: #6cc7e6;
+      --on-accent: #0c1a20;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main, footer { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem; }
+  main { padding-top: clamp(2.5rem, 8vw, 5rem); }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; margin: 0 0 1rem; text-wrap: balance; }
+  h2 { font-size: 1.375rem; line-height: 1.3; margin: 3rem 0 0.75rem; }
+  h3 { font-size: 1.0625rem; margin: 1.5rem 0 0.25rem; }
+  p { margin: 0 0 1rem; }
+  .lead { font-size: 1.1875rem; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .button {
+    display: inline-block;
+    margin: 0.5rem 0 0;
+    padding: 0.7rem 1.25rem;
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.5rem 0 0.5rem 1rem; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  thead th { color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
+  tbody th { font-weight: 400; }
+  tfoot th, tfoot td { font-weight: 700; border-bottom: 0; }
+  footer { margin-top: 3.5rem; padding-bottom: 3rem; color: var(--muted); font-size: 0.9375rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wii Sports decomp</h1>
+  <p class="lead">A finished, 100% complete matching decompilation of Wii Sports for the Nintendo Wii. The C and C++ source code builds the original game executable, byte for byte.</p>
+  <a class="button" href="https://github.com/EliteDro2003/wii-sports-decompilation">Get the source on GitHub</a>
+
+  <h2>Progress</h2>
+  <table>
+    <thead><tr><th scope="col">Part of the game</th><th scope="col">Functions</th><th scope="col">Matched</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Tennis</th><td>1,045</td><td>100%</td></tr>
+      <tr><th scope="row">Baseball</th><td>1,271</td><td>100%</td></tr>
+      <tr><th scope="row">Bowling</th><td>628</td><td>100%</td></tr>
+      <tr><th scope="row">Golf</th><td>994</td><td>100%</td></tr>
+      <tr><th scope="row">Boxing</th><td>884</td><td>100%</td></tr>
+      <tr><th scope="row">Shared code and libraries</th><td>9,298</td><td>100%</td></tr>
+    </tbody>
+    <tfoot><tr><th scope="row">Whole game</th><td>14,120</td><td>100%</td></tr></tfoot>
+  </table>
+
+  <h2>Questions</h2>
+
+  <h3>Where can I download it?</h3>
+  <p>From <a href="https://github.com/EliteDro2003/wii-sports-decompilation">the GitHub repository</a>. You get source code, not a playable game. To build it, you need your own copy of Wii Sports, US Revision 1. The <a href="https://github.com/EliteDro2003/wii-sports-decompilation/blob/master/docs/getting_started.md">build guide</a> has the steps.</p>
+
+  <h3>Does the build work?</h3>
+  <p>Yes. The executable has the same SHA-1 hash as the one on the original disc. It was also played in the Dolphin emulator.</p>
+
+  <h3>Can I play Wii Sports on PC with this?</h3>
+  <p>No. It rebuilds the original Wii executable. It is not a PC port or an emulator.</p>
+
+  <h3>Was AI used?</h3>
+  <p>Yes. The project started from <a href="https://github.com/doldecomp/ogws">doldecomp/ogws</a>, which people have decompiled by hand for years. Claude, an AI model, wrote most of the code added since then, directed by a person. The <a href="https://github.com/EliteDro2003/wii-sports-decompilation#credits">credits</a> list everyone whose work it builds on.</p>
+</main>
+<footer>
+  <p>This is an unofficial fan project. It is not affiliated with or endorsed by Nintendo. Wii and Wii Sports are trademarks of Nintendo. No game files are included.</p>
+</footer>
+</body>
+</html>
