@@ -17,8 +17,8 @@
 // MATCH: The functions are written in reverse address order (-inline deferred).
 
 //! Mounts an archive inside pArchive (RPUtlLayoutSimpleBase.cpp)
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 namespace {
 
@@ -72,7 +72,7 @@ RPSportsLytBackButton::~RPSportsLytBackButton() {}
  * @param pArchive Archive holding backCommon.arc
  */
 void RPSportsLytBackButton::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, sArcName, mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, sArcName, mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, sLytName);
 
     for (u8 i = 0; i < EAnm_Max; i++) {

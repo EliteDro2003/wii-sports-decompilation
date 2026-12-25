@@ -13,6 +13,8 @@
 
 /**
  * @brief Corners and face normals of an oriented box
+ * @details The wall of the Tennis target training uses it for its flying
+ * blocks (RPTnsWall). BOX_EDGES connects the corners and the normals.
  */
 struct RPUtlBoxShape {
 public:
@@ -35,34 +37,18 @@ public:
 public:
     RPUtlBoxShape();
 
-    /**
-     * @brief Builds the corners and face normals
-     *
-     * @param rCenter Box center
-     * @param rDir Box axes
-     * @param rHalf Box half extents
-     */
     void Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
              const nw4r::math::VEC3& rHalf);
 
-    /**
-     * @brief Tests whether a point is inside an oriented box, and if so finds
-     * the nearest face
-     *
-     * @param rPoint Point to test
-     * @param rCenter Box center
-     * @param rDir Box axes
-     * @param rHalf Box half extents
-     * @param[out] pOut Nearest face normal (world space) and distance to it
-     * @return Whether the point is inside the box
-     */
     static bool TestPoint(const nw4r::math::VEC3& rPoint,
                           const nw4r::math::VEC3& rCenter,
                           const RPUtlDir& rDir, const nw4r::math::VEC3& rHalf,
                           PushOut* pOut);
 
 public:
+    //! The first four lie on the +Y face, the others on the -Y face (see Set)
     nw4r::math::VEC3 corners[8]; // at 0x0
+    //! In the order +Y, +Z, +X, -X, -Z, -Y
     nw4r::math::VEC3 normals[6]; // at 0x60
 };
 

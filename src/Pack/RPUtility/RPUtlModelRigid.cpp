@@ -10,13 +10,13 @@ inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
 inline RPSportsUtlModelRigidParam::RPSportsUtlModelRigidParam() {
     unk10 = FLT_EPSILON;
-    unk14 = FLT_EPSILON;
-    unk18 = 0.0f;
+    restSpeed = FLT_EPSILON;
+    drag = 0.0f;
     unk1C = 0.0f;
 }
 
 inline RPSportsUtlModelRigidVecPair::RPSportsUtlModelRigidVecPair()
-    : first(EGG::Vector3f::zero), second(EGG::Vector3f::zero) {}
+    : min(EGG::Vector3f::zero), max(EGG::Vector3f::zero) {}
 
 namespace {
 inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3& rX,
@@ -102,14 +102,14 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
     const RPSportsUtlModelRigidParam& rParam) {
     mParam.unk0 = rParam.unk0;
     mParam.mass = rParam.mass;
-    mParam.unk8 = rParam.unk8;
+    mParam.gravity = rParam.gravity;
     mParam.radius = rParam.radius;
     mParam.unk10 = rParam.unk10;
-    mParam.unk14 = rParam.unk14;
-    mParam.unk18 = rParam.unk18;
+    mParam.restSpeed = rParam.restSpeed;
+    mParam.drag = rParam.drag;
     mParam.unk1C = rParam.unk1C;
 
-    mVecE0 = EGG::Vector3f::zero;
+    mSpin = EGG::Vector3f::zero;
     mInertia = 0.4f * mParam.mass * mParam.radius * mParam.radius;
 
     mPos = EGG::Vector3f::zero;
@@ -126,29 +126,29 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
 
     Transpose(&mInvMtx, &mMtx);
 
-    mpPair0 = new RPSportsUtlModelRigidVecPair();
-    mpPair1 = new RPSportsUtlModelRigidVecPair();
-    mpPair2 = new RPSportsUtlModelRigidVecPair();
+    mpPushRange = new RPSportsUtlModelRigidVecPair();
+    mpVelocityRange = new RPSportsUtlModelRigidVecPair();
+    mpSpinRange = new RPSportsUtlModelRigidVecPair();
 }
 
 void RPSportsUtlModelRigid::Step() {
     mPrevPos = AsVec(mPos);
 
     bool rest;
-    if (AsVec(mVec1C).length() > mParam.unk14) {
+    if (AsVec(mVec1C).length() > mParam.restSpeed) {
         rest = false;
     } else {
-        rest = !(mVecE0.length() > mParam.unk14 / mParam.mass);
+        rest = !(mSpin.length() > mParam.restSpeed / mParam.mass);
     }
 
     if (rest) {
         AsVec(mVec1C) = EGG::Vector3f::zero;
-        mVecE0 = EGG::Vector3f::zero;
+        mSpin = EGG::Vector3f::zero;
     }
 
-    AsVec(mVec1C) -= AsVec(mVec1C) * mParam.unk18;
-    mVecE0 -= mVecE0 * mParam.unk18;
-    mVec1C.y -= mParam.unk8;
+    AsVec(mVec1C) -= AsVec(mVec1C) * mParam.drag;
+    mSpin -= mSpin * mParam.drag;
+    mVec1C.y -= mParam.gravity;
     AsVec(mPos) += AsVec(mVec1C);
 
     EGG::Matrix34f mtx;
@@ -157,7 +157,7 @@ void RPSportsUtlModelRigid::Step() {
     mtx.setBase(2, AsVec(mAxisZ));
 
     EGG::Matrix34f rot;
-    EGG::Vector3f axis = fn_801C3250(mtx, mVecE0);
+    EGG::Vector3f axis = fn_801C3250(mtx, mSpin);
     f32 angle = axis.normalise();
     if (angle > FLT_EPSILON) {
         EGG::Vector3f newX;
@@ -210,14 +210,14 @@ void RPSportsUtlModelRigid::Collide(int num,
                                     RPSportsUtlModelRigidHit* pHits,
                                     int noBounce) {
     f32 zero = 0.0f;
-    mpPair0->Reset(EGG::Vector3f::zero);
-    mpPair1->Reset(EGG::Vector3f::zero);
-    mpPair2->Reset(EGG::Vector3f::zero);
+    mpPushRange->Reset(EGG::Vector3f::zero);
+    mpVelocityRange->Reset(EGG::Vector3f::zero);
+    mpSpinRange->Reset(EGG::Vector3f::zero);
 
     const RPSportsUtlModelRigidContact* pContact = pContacts;
     RPSportsUtlModelRigidHit* pHit = pHits;
     for (int i = 0; i < num; i++) {
-        mpPair0->Extend(pContact->normal * pContact->depth);
+        mpPushRange->Extend(pContact->normal * pContact->depth);
 
         // NOTE: Not AsVec, which makes MWCC test num before it enters the loop
         if (static_cast<EGG::Vector3f&>(mVec1C).dot(pContact->normal) < zero) {
@@ -228,7 +228,7 @@ void RPSportsUtlModelRigid::Collide(int num,
             EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
             int state = GetContactState(pContact->normal, NULL);
             EGG::Vector3f arm = -pContact->normal * mParam.radius;
-            EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+            EGG::Vector3f spin = fn_801C3250(mMtx, mSpin);
             EGG::Vector3f spinVel = spin.cross(arm);
             f32 spinSpeed = spinVel.length();
             EGG::Vector3f vel = slideVel + spinVel;
@@ -298,11 +298,11 @@ void RPSportsUtlModelRigid::Collide(int num,
             }
 
             EGG::Vector3f localNormal = fn_801C3250(mInvMtx, pContact->normal);
-            EGG::Vector3f normSpin = localNormal * mVecE0.dot(localNormal);
+            EGG::Vector3f normSpin = localNormal * mSpin.dot(localNormal);
             if (state == 0) {
                 dLin += pContact->normal * AsVec(mVec1C).dot(pContact->normal) -
                         AsVec(mVec1C);
-                dAngLocal = normSpin - mVecE0;
+                dAngLocal = normSpin - mSpin;
             }
 
             EGG::Vector3f spinDir = normSpin;
@@ -314,8 +314,8 @@ void RPSportsUtlModelRigid::Collide(int num,
 
             linVel += dLin;
             angVel += dAngLocal;
-            mpPair1->Extend(linVel);
-            mpPair2->Extend(angVel);
+            mpVelocityRange->Extend(linVel);
+            mpSpinRange->Extend(angVel);
 
             if (pHits != NULL) {
                 pHit->hit = true;
@@ -329,13 +329,13 @@ void RPSportsUtlModelRigid::Collide(int num,
         pHit++;
     }
 
-    pResponse[0] = fn_801C32B4(mpPair0);
-    pResponse[1] = fn_801C32B4(mpPair1);
-    pResponse[2] = fn_801C32B4(mpPair2);
+    pResponse[0] = fn_801C32B4(mpPushRange);
+    pResponse[1] = fn_801C32B4(mpVelocityRange);
+    pResponse[2] = fn_801C32B4(mpSpinRange);
 
     if (noBounce) {
         f32 y = mVec1C.y + pResponse[1].y;
-        if (y > 0.0f && y <= mParam.unk8) {
+        if (y > 0.0f && y <= mParam.gravity) {
             pResponse[1].y = -mVec1C.y;
         }
     }
@@ -346,7 +346,7 @@ int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
     EGG::Plane3f plane(rNormal, EGG::Vector3f::zero);
     EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
     EGG::Vector3f arm = -rNormal * mParam.radius;
-    EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+    EGG::Vector3f spin = fn_801C3250(mMtx, mSpin);
     EGG::Vector3f spinVel = spin.cross(arm);
     EGG::Vector3f vel = slideVel + spinVel;
 
@@ -356,13 +356,13 @@ int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
 
     f32 slideSpeed = slideVel.length();
     f32 spinSpeed = spinVel.length();
-    if (slideSpeed <= mParam.unk14 && spinSpeed <= mParam.unk14) {
+    if (slideSpeed <= mParam.restSpeed && spinSpeed <= mParam.restSpeed) {
         return 0;
     }
 
     f32 speed = vel.length();
-    if (slideSpeed > mParam.unk14 && spinSpeed > mParam.unk14 &&
-        speed <= mParam.unk14) {
+    if (slideSpeed > mParam.restSpeed && spinSpeed > mParam.restSpeed &&
+        speed <= mParam.restSpeed) {
         return 2;
     }
 
@@ -377,7 +377,7 @@ void RPSportsUtlModelRigid::ApplyContact(const EGG::Vector3f& rPoint,
     EGG::Vector3f angVel;
     CalcContact(&linVel, &angVel, rPoint, rVel, linRate, angRate, friction);
     AsVec(mVec1C) += linVel;
-    mVecE0 += angVel;
+    mSpin += angVel;
 }
 
 void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
@@ -417,6 +417,6 @@ RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) const {
     nw4r::math::MTX34 mtx;
     const EGG::Vector3f& z0 = EGG::Vector3f::zero;
     SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
-    EGG::Vector3f spin = fn_801C3250(mtx, mVecE0);
+    EGG::Vector3f spin = fn_801C3250(mtx, mSpin);
     return spin.cross(rOffset);
 }

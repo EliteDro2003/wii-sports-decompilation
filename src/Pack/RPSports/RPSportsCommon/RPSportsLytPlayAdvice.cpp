@@ -10,8 +10,8 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 //! Message groups in common_message.bmg
 static const int MSG_RANGE = 900; //!< Use the remote jacket, keep enough room
@@ -49,7 +49,7 @@ RPSportsLytPlayAdvice::RPSportsLytPlayAdvice() {
  * @param pArchive Layout archive
  */
 void RPSportsLytPlayAdvice::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "playAdvice.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "playAdvice.arc", mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "playAdvice_00.brlyt");
 
     const char* anmNames[EAnm_Max] = {

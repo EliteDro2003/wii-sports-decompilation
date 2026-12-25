@@ -85,11 +85,12 @@ extern s32 gRPBowIdleAnmActionCount;
 // These two are in RPUtlDraw, which declares them with other types.
 extern "C" {
 // Tests whether a sphere is in view
-BOOL fn_801C3490(nw4r::math::MTX34* pViewMtx, const nw4r::math::VEC3* pPos,
-                 f32 radius);
+BOOL RPUtlDrawIsInView(nw4r::math::MTX34* pViewMtx,
+                       const nw4r::math::VEC3* pPos, f32 radius);
 
 // Sets a color of a material
-void fn_801C37EC(RPGrpModel* pModel, int material, int color, GXColor* pColor);
+void RPUtlDrawSetMatColor(RPGrpModel* pModel, int material, int color,
+                          GXColor* pColor);
 }
 
 // Z where a throw starts and ends. The animation covers the way between them,
@@ -444,7 +445,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
             color.a = static_cast<s8>(60.0f * (1.0f - fade));
             GXColor modelColor = color;
-            fn_801C37EC(mpShadowModel, 0, 0, &modelColor);
+            RPUtlDrawSetMatColor(mpShadowModel, 0, 0, &modelColor);
         }
 
         // The body of a left-handed Mii is mirrored, so mirror its other parts
@@ -515,8 +516,8 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
             if (currentAnm == NPC_ANM_THROW && j == 0) {
                 isThrowing = true;
             }
-            if (fn_801C3490(pViewMtx, &rSphere.center,
-                            rSphere.r * (isThrowing ? 3.0f : 1.0f))) {
+            if (RPUtlDrawIsInView(pViewMtx, &rSphere.center,
+                                  rSphere.r * (isThrowing ? 3.0f : 1.0f))) {
                 pModel->Entry();
             }
         }

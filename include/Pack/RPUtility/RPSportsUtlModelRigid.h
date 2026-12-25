@@ -15,56 +15,60 @@
 
 /**
  * @brief Construction parameters for a rigid model (used by Bowling's ball)
+ * @details All rates are per physics step.
  */
 struct RPSportsUtlModelRigidParam {
     RPSportsUtlModelRigidParam();
 
-    u32 unk0;   // at 0x0
-    f32 mass;   // at 0x4
-    f32 unk8;   // at 0x8
-    f32 radius; // at 0xC
-    f32 unk10;  // at 0x10
-    f32 unk14;  // at 0x14
-    f32 unk18;  // at 0x18
-    f32 unk1C;  // at 0x1C
+    u32 unk0;      // at 0x0, copied but never read
+    f32 mass;      // at 0x4
+    f32 gravity;   // at 0x8, subtracted from the Y velocity per step
+    f32 radius;    // at 0xC
+    f32 unk10;     // at 0x10, copied but never read
+    f32 restSpeed; // at 0x14, a slower body counts as resting
+    f32 drag;      // at 0x18, share of velocity and spin lost per step
+    f32 unk1C;     // at 0x1C, copied but never read
 };
 
 /**
- * @brief Pair of vectors allocated by the rigid model
+ * @brief Range of a vector: the lowest and the highest value per axis
+ * @details The rigid model collects the effects of all contacts of a step in
+ * such ranges. A range starts at zero, so the sum of both ends adds the
+ * strongest effect in each direction instead of adding up every contact.
  */
 struct RPSportsUtlModelRigidVecPair {
     RPSportsUtlModelRigidVecPair();
 
     void Reset(const EGG::Vector3f& rVec) {
-        second = rVec;
+        max = rVec;
         for (int i = 0; i < 3; i++) {
-            first(i) = second(i);
+            min(i) = max(i);
         }
     }
 
     void Extend(const EGG::Vector3f& rVec) {
-        if (rVec.x < first.x) {
-            first.x = rVec.x;
+        if (rVec.x < min.x) {
+            min.x = rVec.x;
         }
-        if (rVec.y < first.y) {
-            first.y = rVec.y;
+        if (rVec.y < min.y) {
+            min.y = rVec.y;
         }
-        if (rVec.z < first.z) {
-            first.z = rVec.z;
+        if (rVec.z < min.z) {
+            min.z = rVec.z;
         }
-        if (rVec.x > second.x) {
-            second.x = rVec.x;
+        if (rVec.x > max.x) {
+            max.x = rVec.x;
         }
-        if (rVec.y > second.y) {
-            second.y = rVec.y;
+        if (rVec.y > max.y) {
+            max.y = rVec.y;
         }
-        if (rVec.z > second.z) {
-            second.z = rVec.z;
+        if (rVec.z > max.z) {
+            max.z = rVec.z;
         }
     }
 
-    EGG::Vector3f first;  // at 0x0 (minimum)
-    EGG::Vector3f second; // at 0xC (maximum)
+    EGG::Vector3f min; // at 0x0
+    EGG::Vector3f max; // at 0xC
 };
 
 /**
@@ -75,21 +79,25 @@ struct RPSportsUtlModelRigidContact {
     f32 staticFriction;   // at 0x4
     f32 kineticFriction;  // at 0x8
     EGG::Vector3f normal; // at 0xC
-    f32 depth;            // at 0x18
-    f32 spinFriction;     // at 0x1C
+    f32 depth;            // at 0x18, how far the body is inside
+    f32 spinFriction;     // at 0x1C, spin around the normal lost per contact
 };
 
 /**
  * @brief Per-contact result of RPSportsUtlModelRigid::Collide
+ * @details Without a hit, only the flag is set.
  */
 struct RPSportsUtlModelRigidHit {
-    bool hit;          // at 0x0
-    EGG::Vector3f pos; // at 0x4
-    f32 impulse;       // at 0x10
+    bool hit;          // at 0x0, whether the body moved against the plane
+    EGG::Vector3f pos; // at 0x4, contact point
+    f32 impulse;       // at 0x10, mass * velocity change
 };
 
 /**
- * @brief Model that moves as a rigid body (sphere inertia)
+ * @brief Model that moves as a rigid sphere: the ball of Bowling
+ * @details The owner calls Step once per physics step, finds the contacts
+ * itself, passes them to Collide and applies the response. The base class holds
+ * the position, the axes and the velocity (mVec1C).
  */
 class RPSportsUtlModelRigid : public RPSportsUtlModel {
 public:
@@ -105,6 +113,7 @@ public:
 
     /**
      * @brief Computes the velocity changes from a contact
+     * @details The outputs stay unset when rVel is about zero.
      *
      * @param[out] pLinVel Linear velocity change
      * @param[out] pAngVel Angular velocity change
@@ -135,16 +144,18 @@ public:
      *
      * @param num Number of contacts
      * @param pContacts Contacts
-     * @param[out] pResponse Push-out, linear and angular velocity changes
+     * @param[out] pResponse Three vectors: push-out, velocity change and spin
+     * change (around the axes of the body). The body itself does not change.
      * @param[out] pHits Per-contact results (optional)
-     * @param noBounce Whether to cancel small upward bounces
+     * @param noBounce Whether to cancel a bounce that is not faster than one
+     * step of gravity
      */
     void Collide(int num, const RPSportsUtlModelRigidContact* pContacts,
                  EGG::Vector3f* pResponse, RPSportsUtlModelRigidHit* pHits,
                  int noBounce);
 
     /**
-     * @brief Advances the body by one frame
+     * @brief Advances the body by one physics step
      */
     void Step();
 
@@ -154,15 +165,20 @@ public:
     void UpdateMtx();
 
 protected:
-    RPSportsUtlModelRigidParam mParam;     // at 0x60
-    nw4r::math::MTX34 mMtx;               // at 0x80
-    nw4r::math::MTX34 mInvMtx;            // at 0xB0
-    EGG::Vector3f mVecE0;                 // at 0xE0
-    f32 mInertia;                         // at 0xEC
-    EGG::Vector3f mPrevPos;               // at 0xF0
-    RPSportsUtlModelRigidVecPair* mpPair0; // at 0xFC
-    RPSportsUtlModelRigidVecPair* mpPair1; // at 0x100
-    RPSportsUtlModelRigidVecPair* mpPair2; // at 0x104
+    RPSportsUtlModelRigidParam mParam; // at 0x60
+    //! Rotation only, without the position
+    nw4r::math::MTX34 mMtx;    // at 0x80
+    nw4r::math::MTX34 mInvMtx; // at 0xB0
+    //! Rotation per step around the axes of the body, in radians
+    EGG::Vector3f mSpin; // at 0xE0
+    f32 mInertia;        // at 0xEC
+    //! Position before the last Step
+    EGG::Vector3f mPrevPos; // at 0xF0
+
+    // Ranges that Collide collects over all contacts
+    RPSportsUtlModelRigidVecPair* mpPushRange;     // at 0xFC
+    RPSportsUtlModelRigidVecPair* mpVelocityRange; // at 0x100
+    RPSportsUtlModelRigidVecPair* mpSpinRange;     // at 0x104
 };
 
 //! @}

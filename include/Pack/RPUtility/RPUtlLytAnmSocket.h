@@ -13,18 +13,21 @@ class RPSysLytAnmObj;
 // NOTE: No official symbols exist for these classes. Names are guesses.
 
 /**
- * @brief Intermediate host I/O socket base with an inline destructor
+ * @brief Adds an inline destructor to the host I/O socket
  */
 class RPUtlHostIOSocketBase : public IRPSysHostIOSocket {
 public:
     virtual ~RPUtlHostIOSocketBase() {} // at 0x8
 };
 
-
 /**
- * @brief Host I/O socket that rewinds a layout animation on first use
- * @details RPUtlLytBase and the Bowling scene use it. Its debug parts are
- * stubbed for release.
+ * @brief Host I/O socket of two units
+ * @details This declaration covers two classes that are probably separate in
+ * the original:
+ * - RPUtlExcelDataHostIO.cpp defines a class without members. Bowling
+ *   registers its data files with it.
+ * - RPUtlLayoutSimpleAnm.cpp defines Start. It starts a layout animation once,
+ *   for RPUtlLayoutSimpleInOut.
  */
 class RPUtlLytAnmSocket : public RPUtlHostIOSocketBase {
 public:
@@ -33,9 +36,6 @@ public:
 
     virtual BOOL VF_0x14(); // at 0x14
 
-    /**
-     * @brief Registers a debug value (stubbed for release)
-     */
     void Register(s32 arg0, const char* pName, void* pValue, s32 arg3);
 
     /**
@@ -45,9 +45,9 @@ public:
     void Start();
 
 private:
-    u32 unk4;                // at 0x4
-    BOOL mIsStarted;         // at 0x8
-    u32 unkC;                // at 0xC
+    u32 unk4;                 // at 0x4
+    BOOL mIsStarted;          // at 0x8
+    u32 unkC;                 // at 0xC
     RPSysLytAnmObj* mpAnmObj; // at 0x10
 };
 
