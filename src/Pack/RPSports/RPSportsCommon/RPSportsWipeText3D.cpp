@@ -597,7 +597,7 @@ void RPSportsWipeText3D::StartSlide(u8 targetNo, u8 viewL, u8 viewR) {
  * @brief Slides the versus screen out
  * @bug The condition sets the flag of the versus screen (|=) where it should
  * test it (&). It is always true, so the slide always goes to the first view.
- * If the versus screen were in another view, it would leave that view at once.
+ * If the versus screen were in another view, it would jump to the first one.
  * The game never reaches this case: the versus screen is the first object that
  * a match of Baseball or Boxing starts, so FindView gives it the first view.
  */
