@@ -353,6 +353,10 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (project page)**
+  - New page in `site/index.html`, live at https://elitedro2003.github.io/wii-sports-decompilation/. GitHub Pages serves the branch `gh-pages`, which holds only that page, so the docs and notes are not web pages.
+  - After a change to the page, copy it to `gh-pages` as `index.html` and push both branches.
+  - Next: the owner adds the page to Google Search Console.
 - **2026-12-24 (search wording)**
   - The repository is public now. The README and the GitHub description say "Wii Sports decomp" and "100% complete", because people search for those words. New FAQ entry about downloading.
   - Google had not indexed the repository yet.
