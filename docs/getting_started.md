@@ -37,7 +37,7 @@ When running under WSL, [objdiff](#diffing) is unable to get filesystem notifica
 
   ```sh
   git clone https://github.com/EliteDro2003/wii-sports-decompilation.git
-  cd wii-sports-decomp
+  cd wii-sports-decompilation
   ```
 
 - Copy your game's disc image to `orig/RSPE01_01`.

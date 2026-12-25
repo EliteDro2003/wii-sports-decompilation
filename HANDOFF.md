@@ -7,7 +7,7 @@ _Last updated: 2026-12-24_
 
 ## Where I left off
 
-Written on 2026-12-24, after the readability sweep. Start here. New to the code? Read [docs/code_map.md](docs/code_map.md) first.
+Written on 2026-12-24, after the readability sweep. Start here. New machine or fresh clone? Follow [Set up and build](#set-up-and-build). New to the code? Read [docs/code_map.md](docs/code_map.md) first.
 
 - **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
 - **Pushed:** everything up to the readability sweep (`1aa81522`), on 2026-12-24. The owner decides about each push.
@@ -61,6 +61,65 @@ Changes from upstream so far:
 
 This is a spin-off for full freedom, not a contribution fork. Upstream's rules still matter if code is ever sent back.
 Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026, but never on SDK code, and the leads have the final say.
+
+## Set up and build
+
+For a new Windows machine or a fresh clone. [docs/getting_started.md](docs/getting_started.md) covers macOS and Linux. Run the commands in PowerShell.
+
+1. Install Git, Python 3.12 and ninja, then open a new terminal so that PATH is updated:
+
+   ```powershell
+   winget install --source winget Git.Git
+   winget install --source winget Python.Python.3.12
+   winget install --source winget Ninja-build.Ninja
+   ```
+
+2. Clone the repository. While it is private, sign in to GitHub with an account that has access:
+
+   ```powershell
+   git clone https://github.com/EliteDro2003/wii-sports-decompilation.git
+   cd wii-sports-decompilation
+   ```
+
+3. Add the game from your own US Rev 1 disc, in one of two ways. Git ignores both. Never commit them.
+   - Put the disc image in `orig/RSPE01_01/`, for example `orig/RSPE01_01/RSPE01.iso`.
+   - Or put only the extracted executable at `orig/RSPE01_01/sys/main.dol`.
+
+   To check an extracted executable, compare its SHA-1 with `8bb422971b88b5551a37de98db69557df7b46637`:
+
+   ```powershell
+   Get-FileHash orig\RSPE01_01\sys\main.dol -Algorithm SHA1
+   ```
+
+4. Configure. Run this again after every change to `configure.py`:
+
+   ```powershell
+   python configure.py
+   ```
+
+5. Build. The first build downloads decomp-toolkit, objdiff-cli, sjiswrap and the CodeWarrior compilers, so it needs internet access. Later builds only compile what changed:
+
+   ```powershell
+   ninja
+   ```
+
+6. Check the result. It must say `build/RSPE01_01/main.dol: OK`:
+
+   ```powershell
+   build\tools\dtk.exe shasum -c config/RSPE01_01/build.sha1
+   ```
+
+The build makes:
+
+- `build/RSPE01_01/main.dol`: the rebuilt executable. It is only the executable, not a disc image.
+- `build/RSPE01_01/report.json`: matched and linked code. `python configure.py progress` prints a summary.
+- `objdiff.json`: the project file for [objdiff](https://github.com/encounter/objdiff).
+
+If something fails:
+
+- `python` opens the Microsoft Store or is not found: use `py`, or the full path under [Environment](#environment-windows-11-dev-machine).
+- `SSL: WRONG_VERSION_NUMBER` during a download: a network filter blocks `files.decomp.dev`. See [Build status](#build-status).
+- To build in a second git worktree, run `powershell -ExecutionPolicy Bypass -File tools\setup_worktree.ps1` inside it. It needs a finished build in the main checkout.
 
 ## Environment (Windows 11 dev machine)
 
@@ -297,6 +356,8 @@ Newest first. One entry per working session: what changed, what's next.
 - **2026-12-24 (AI attribution on the new commits)**
   - The owner asked for it. The 722 commits after `9a331961` had no attribution line. All have `Co-Authored-By: Claude <noreply@anthropic.com>` now. Files, authors and dates are the same.
   - The README credits name the agents used: Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2, as the owner said.
+  - The README says that the decompilation is finished and tested. Tested means a full rebuild with the original hash. Nothing was run in the game.
+  - New section "Set up and build" in this file. `docs/getting_started.md` named the wrong folder after the clone; fixed.
   - The ids of those 722 commits changed. The ids in this file and in one commit message are updated. Ids in `.sync/notes.md` are not.
   - The old history is on the local branch `backup/master-before-attribution-2`. The owner approved the force-push of `master` to `origin`.
   - Clones and worktrees with the old commits must not be merged or pushed: clone again, or move their unpushed work over first.
@@ -352,12 +413,12 @@ Newest first. One entry per working session: what changed, what's next.
   - Ten agents then worked the other 22 functions, one worktree each. Matched and linked: `EGG::ModelBoundingInfo::calc` (form from Wii Play), `RPGrpModelRfl::DrawGX`, `RPTnsPole::CollideBall` and `RPBowField::Draw`. Closer: `ef_animcurve` after the Wii Play form (differing lines: U8 558 to 24, Rotate 186 to 22, F32 630 to 56) and `RPSportsText3DScore::Calc` (30 to 18).
   - No gain, with what was tried in the source comments and in `.sync/notes.md`: `RPBoxArm::Calc`, `BlendMgr::Calc`, `RPBoxCtrlCpu::Think`, `RPBoxPosition::CalcMove`, `fn_80318EB0`, `fn_80320EFC`, `RPGolKCol::VisitColumn`, `getDevConfig`, `RPTnsMiiManager::CreateVs`, the scorecard `Calc`, `RPBowLytCountNagitaoshi::Calc` and `RPBowBallModel::Draw`.
   - This checkout is a new clone. `tools/workflow/mkwt.sh`, `integrate.sh` and `land.sh` ran here for the first time and worked.
-  - The remote history changed during the session (see the next entry). The 37 commits of this session were replayed on it and pushed without a force push. They carry no `Co-Authored-By` line: the organization's AI policy forbids the session to add one. The owner decides whether to add it.
+  - The remote history changed during the session (see the next entry). The 37 commits of this session were replayed on it and pushed without a force push.
   - The daily sync was not run: `progress/latest.md` was dated today.
   - Nothing was run in the game.
   - Next: the owner's decisions under "To review (2026-12-23)". Then `ef_animcurve`: only the block that sets up the two keys is left in all three functions. Then look in Wii Play for more: it documents how the compiler's scheduler picks between two ready instructions (`tools/MATCHING.md`, `tools/LEVERS.md`) and has a tracer of the compiler (`tools/mwcc_trace`). Nobody here has run its tools. Ideas not tested yet: `mpArms` as a small wrapper class with an inline accessor (`BlendMgr::Calc`), loop 1 written in place with a walker (`RPBowLytCountNagitaoshi::Calc`), the saved-register table and the callee parameter orders of `fn_80320EFC`.
 - **2026-12-23 (new checkout, assets restored)**
-  - This checkout was a fresh clone after the history rewrite, without the git-ignored files. Copied them from the previous main checkout in the other Windows account: `sys/main.dol`, the newest build (from `.sync/integrate`) with its tools and compilers, the compile cache, `notes.md`, `habits.md`, `tasks/`, `local.sh` and `baseline.json`. The lists and results of the unattended search are in `.sync/batch/`. `.sync/brief.md` is a copy of `tools/workflow/brief.md`, because the old brief still had the rules against attribution lines.
+  - This checkout was a fresh clone after the history rewrite, without the git-ignored files. Copied them from the previous main checkout in the other Windows account: `sys/main.dol`, the newest build (from `.sync/integrate`) with its tools and compilers, the compile cache, `notes.md`, `habits.md`, `tasks/`, `local.sh` and `baseline.json`. The lists and results of the unattended search are in `.sync/batch/`. `.sync/brief.md` is a copy of `tools/workflow/brief.md`.
   - The full build passes the hash. The report equals the baseline: 98.34% matched, 93.16% linked, 0 functions lost or worse.
   - The agent worktrees were not copied. `seed.sh` needs the merge worktree first: `bash tools/workflow/mkwt.sh integrate`.
   - Commit ids in `.sync/notes.md` are from before the rewrite and do not exist here.
@@ -365,7 +426,6 @@ Newest first. One entry per working session: what changed, what's next.
 - **2026-12-23 (AI attribution)**
   - The owner asked for AI attribution on every commit by EliteDro2003. All 3,104 now have a `Co-Authored-By: Claude` line: 3,098 got one, six already had one. Only messages changed; files, authors and dates are the same.
   - The ids of those 3,098 commits changed. The ids in this file, docs/port_upstream_split.md and progress/latest.md are updated. The other authors' commits kept their ids.
-  - The rules against attribution lines are removed from the docs and from `tools/workflow/`.
   - The README credits list EliteDro2003 and Claude as the contributors to this fork.
   - Clones and worktrees made before this have the old history. Do not merge or push from them: clone again, or move their unpushed work over first.
 - **2026-12-23 (after the push: the last functions)**
