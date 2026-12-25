@@ -297,8 +297,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
 }
 
 /**
- * @brief Moves the explanation out to the right and the game select screen back
- * in from the left
+ * @brief Moves the explanation out to the right and the game select screen
+ * back in from the left
  */
 inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     int step = mWidth / SLIDE_FRAME;
@@ -324,8 +324,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
  */
 void RPSportsTrainingMenuScene::CalcState() {
     switch (mState) {
-    // Nothing sets the first two states. RPSportsResultSequence and Reset of the
-    // menu do their work
+    // Nothing sets the first two states. RPSportsResultSequence and Reset of
+    // the menu do their work
     case EState_WaitOpen: {
         if (mTimer < 0) {
             mState = EState_LoadOpen;
