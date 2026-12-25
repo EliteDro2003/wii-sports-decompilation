@@ -19,7 +19,7 @@
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
 // Limits a value to a range. Defined in RPGolTree.cpp.
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_pin1.brres";
 static const char* sModelName = "glf_pin1";
@@ -52,9 +52,6 @@ static const f32 FADE_SPEED = 0.02f;
 static const f32 GROW_DEPTH_MIN = 1000.0f;
 //! Distance from the camera at which the pin has its largest size
 static const f32 GROW_DEPTH_MAX = 2000.0f;
-
-//! Shadow texture of the pin (RPGolFieldManager::EShadow_Pin, a private name)
-static const int SHADOW_PIN = 2;
 
 //! Half length of the sides of the plate that stands for the flag
 static const f32 FLAG_HALF_SIZE = 2.8f;
@@ -170,7 +167,7 @@ void RPGolPin::Calc() {
 
     UpdateFrame();
 
-    f32 depth = fn_8029683C(
+    f32 depth = RPGolTreeClamp(
         RPGolCameraManager::GetInstance()->GetCurrent()->GetDepth(*mpPos),
         GROW_DEPTH_MIN, GROW_DEPTH_MAX);
     f32 size =
@@ -209,8 +206,10 @@ void RPGolPin::CalcModel() {
                                      (1.0f - mAlpha) * mMaxFrame);
     UpdateMtx();
 
-    RPGolFieldManager::AddShadowModel(SHADOW_PIN, mpModel, FALSE);
-    RPGolFieldManager::SetShadowAlpha(SHADOW_PIN, 1.375f * mAlpha);
+    RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Pin, mpModel,
+                                      FALSE);
+    RPGolFieldManager::SetShadowAlpha(RPGolFieldManager::EShadow_Pin,
+                                      1.375f * mAlpha);
 
     RPGolModel::Calc();
     mpModel->SetCallbackJointIndex(mFlagJoint1);

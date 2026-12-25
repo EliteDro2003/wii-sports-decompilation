@@ -26,7 +26,7 @@ static const char* sMoveAnmNames[RPGolTarget::EType_Max] = {
 //! Letters of the target types in the model names
 static const char sTypeLetters[RPGolTarget::EType_Max] = {'A', 'B', 'C', 'D'};
 
-//! Points of every ring, from the inside
+//! Points of every ring, from the inside. A 0 ends the target
 static const int sRingScores[RPGolTarget::EType_Max][RING_NUM] = {
     {100, 50, 25, 10},
     {50, 25, 10, 0},
@@ -34,9 +34,9 @@ static const int sRingScores[RPGolTarget::EType_Max][RING_NUM] = {
     {10, 0, 0, 0},
 };
 
-//! Height of the targets
+//! Height of the targets, at a scale of 1
 static f32 sHeight = RPGolUtlUnit::FromYard(2.0f);
-//! Radius of every ring
+//! Radius of every ring, at a scale of 1
 static f32 sRingRadii[RING_NUM] = {
     RPGolUtlUnit::FromYard(5.0f),
     RPGolUtlUnit::FromYard(15.0f),
@@ -46,12 +46,19 @@ static f32 sRingRadii[RING_NUM] = {
 
 RPGolTarget::RPGolTarget() {
     mpModel = new RPGolModel();
-    mpSubModel = new RPGolModel();
+    mpMapModel = new RPGolModel();
     mpWater = NULL;
     mpWave = NULL;
-    mpSubWave = NULL;
+    mpMapWave = NULL;
 }
 
+/**
+ * @brief Creates the models
+ *
+ * @param pPlacement Placement in the map data
+ * @param unused Unused
+ * @param type Target type (EType)
+ */
 void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
                          int type) {
     mHandle = RPGolResourceManager::createModel(
@@ -59,10 +66,10 @@ void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
 
     const char* pName =
         RPGolString::GetInstance()->Format("glf_mato_%c", sTypeLetters[type]);
-    const char* pWaterName =
-        RPGolString::GetInstance()->Format("glf_matoWATER_%c", sTypeLetters[type]);
-    const char* pWaveName =
-        RPGolString::GetInstance()->Format("glf_matoWAVE_%c", sTypeLetters[type]);
+    const char* pWaterName = RPGolString::GetInstance()->Format(
+        "glf_matoWATER_%c", sTypeLetters[type]);
+    const char* pWaveName = RPGolString::GetInstance()->Format(
+        "glf_matoWAVE_%c", sTypeLetters[type]);
 
     mpModel->Construct(pPlacement, unused, mHandle, pName, 0, 0, 1, 0, 0);
     if (type != EType_A) {
@@ -87,42 +94,51 @@ void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
         mpWater->GetModel()->SetPriorityXlu(RPGolDrawManager::XLU_TARGET_WATER);
     }
 
-    mpSubModel->Construct(pPlacement, unused, mHandle, pName, 0, 1, 1, 0, 0);
+    mpMapModel->Construct(pPlacement, unused, mHandle, pName, 0, 1, 1, 0, 0);
     if (type != EType_A) {
-        mpSubModel->RegistAnim(mHandle, RPGrpModelAnm::Anm_Chr, pName, true);
+        mpMapModel->RegistAnim(mHandle, RPGrpModelAnm::Anm_Chr, pName, true);
     } else {
-        mpSubModel->GetPos() =
-            mpSubModel->GetPos() + RPGolVec3(0.0f, 100.0f, 0.0f);
-        mpSubModel->UpdateMtx();
+        // Raise the model for the map by ten meters
+        mpMapModel->GetPos() =
+            mpMapModel->GetPos() + RPGolVec3(0.0f, 100.0f, 0.0f);
+        mpMapModel->UpdateMtx();
     }
 
     if (type != EType_A) {
-        mpSubWave = new RPGolModel();
-        mpSubWave->Construct(pPlacement, unused, mHandle, pWaveName, 0, 1, 1, 0,
+        mpMapWave = new RPGolModel();
+        mpMapWave->Construct(pPlacement, unused, mHandle, pWaveName, 0, 1, 1, 0,
                              0);
-        mpSubWave->RegistAnim(mHandle, RPGrpModelAnm::Anm_TexSrt, pWaveName,
+        mpMapWave->RegistAnim(mHandle, RPGrpModelAnm::Anm_TexSrt, pWaveName,
                               true);
     }
 
     mType = type;
 }
 
-void RPGolTarget::CalcModel(BOOL mainOnly) {
+/**
+ * @brief Updates the models (also while the game is stopped)
+ *
+ * @param isMapHidden Whether to leave out the models for the map
+ */
+void RPGolTarget::CalcModel(BOOL isMapHidden) {
     mpModel->Calc();
-    if (!mainOnly) {
-        mpSubModel->Calc();
+    if (!isMapHidden) {
+        mpMapModel->Calc();
     }
 
     if (mType != EType_A) {
         mpWave->Calc();
-        if (!mainOnly) {
-            mpSubWave->Calc();
+        if (!isMapHidden) {
+            mpMapWave->Calc();
         }
 
         mpWater->Calc();
     }
 }
 
+/**
+ * @brief Moves a floating target
+ */
 void RPGolTarget::Calc() {
     if (mType == EType_A) {
         return;
@@ -131,8 +147,8 @@ void RPGolTarget::Calc() {
     mpModel->UpdateFrame();
     mpWave->UpdateFrame();
     mpWater->UpdateFrame();
-    mpSubModel->UpdateFrame();
-    mpSubWave->UpdateFrame();
+    mpMapModel->UpdateFrame();
+    mpMapWave->UpdateFrame();
 
     f32 frame = mpModel->GetModel()->GetModelAnm()->GetFrame(
         RPGrpModelAnm::Anm_Chr, 0);
@@ -146,8 +162,23 @@ const RPGolVec3& RPGolTarget::GetPos() const {
     return mpModel->GetPos();
 }
 
+/**
+ * @brief Tests a ball against the target
+ * @details A ball below the top, inside the rings with points, counts as a hit.
+ * In the outer one of these rings it hits the side, if it is deeper in the
+ * target than away from the edge.
+ *
+ * @param rPos Ball position
+ * @param radius Ball radius
+ * @param[out] pNormal Direction out of the target
+ * @param[out] pDepth Depth of the hit
+ * @param[out] pScore Points, 0 for the side
+ * @param[out] pLocalPos Position in the space of the target. Not set for
+ * type A
+ */
 BOOL RPGolTarget::TestHit(const RPGolVec3& rPos, f32 radius, RPGolVec3* pNormal,
                           f32* pDepth, int* pScore, RPGolVec3* pLocalPos) {
+    // Position in the space of the target
     RPGolVec3 rel = rPos - mpModel->GetPos();
     f32 scaleX = mpModel->GetScale().x;
     f32 scaleY = mpModel->GetScale().y;
@@ -176,6 +207,7 @@ BOOL RPGolTarget::TestHit(const RPGolVec3& rPos, f32 radius, RPGolVec3* pNormal,
         return FALSE;
     }
 
+    // Find the ring
     RPGolVec2 xz(rel.x, rel.z);
     f32 dist = nw4r::math::FSqrt(xz.LenSq());
 
@@ -219,6 +251,11 @@ BOOL RPGolTarget::TestHit(const RPGolVec3& rPos, f32 radius, RPGolVec3* pNormal,
     return TRUE;
 }
 
+/**
+ * @brief Converts a position in the space of the target to world space
+ *
+ * @param[out] pPos World position. Not set for type A
+ */
 void RPGolTarget::GetWorldPos(const RPGolVec3& rLocalPos, RPGolVec3* pPos) {
     if (mType != EType_A) {
         PSMTXMultVec(mMtx, rLocalPos, *pPos);
