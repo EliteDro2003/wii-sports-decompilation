@@ -278,6 +278,8 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 - `RPUtlMotionKeyBuffer` has the same shape as `RPGrpModelRecorder<T>`. They may be one shared template.
 - `AccHistory` is declared in several units. It needs one header.
 - `RPUtlLytAnmSocket` is declared in its header and again in `RPBowScene.cpp`.
+- `RP_DEBUG_STUB_2` could be named `RPUtlClassBase`, after its unit. `RP_DEBUG_STUB_2.cpp` holds the class `RP_DEBUG_STUB_4`.
+- Some vtables of `RPBoxSandbag` and `RPBoxBallManager` still have `lbl_` names in `symbols.txt`.
 - Every scene of a sport must define its destructor in its own source file.
 
 ## Open decisions
@@ -295,7 +297,7 @@ Newest first. One entry per working session: what changed, what's next.
 - **2026-12-24 (readability sweep of the game code)**
   - The owner asked for comments on all functions that do not explain themselves, and for code that people and LLMs can maintain. The owner chose the scope: all sports and the shared game code, without the libraries.
   - The code was split into 79 batches. One agent cleaned up each batch, and another one checked every comment and name against the code. All of it landed in groups. Each landing passed a full build with the right hash and the report gate, with no function lost. The match is still 100%.
-  - Checker numbers for the game code, before and after: functions without a needed comment 2,390 to 0, placeholder names 4,642 to @PH@, long functions without a comment inside 226 to @LB@, lines over 80 columns 1,105 to @LL@.
+  - Checker numbers for the game code, before and after: functions without a needed comment 2,390 to 0, placeholder names 4,642 to 922, long functions without a comment inside 226 to 0, lines over 80 columns 1,105 to 35.
   - New: [docs/code_map.md](docs/code_map.md), a map of the game code. [docs/readability.md](docs/readability.md) says what a `@bug` text needs. `tools/readability.py` finds comments after an access label and skips conditions.
   - Removed: `bowling.h`, which no file included (the owner decided it). The solved near-misses and the old table of matched units are gone from this file.
   - Names are guesses unless a file says otherwise. Uncertain ones are marked in the source.

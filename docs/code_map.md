@@ -267,15 +267,15 @@ Some things have no real name yet. Rename them only when the code shows what the
 | `fn_8033082C`, `lbl_...`, `Stub_802CAD10` | Function, data and empty function, named after their address |
 | `RP_DEBUG_STUB_n` | See below |
 
-The `RP_DEBUG_STUB_n` classes are mostly what is left of debug code that the release build made empty. Their names are placeholders. There is no number 5.
+The `RP_DEBUG_STUB_n` classes are what is left of debug code that the release build made empty. Their names are placeholders. Numbers 3, 6 and 7 turned out to be real classes and have names now. There is no number 5.
 
 | Class | What is left |
 | --- | --- |
 | [`RP_DEBUG_STUB_0`](../include/Pack/RPKernel/RP_DEBUG_STUB_0.h) | Singleton that every scene calls. Its functions are empty |
 | [`RP_DEBUG_STUB_1`](../include/Pack/RPKernel/RP_DEBUG_STUB_1.h), [`RP_DEBUG_STUB_2`](../include/Pack/RPUtility/RP_DEBUG_STUB_2.h) | Empty base classes of many other classes. You can ignore them |
-| [`RP_DEBUG_STUB_3`](../include/Pack/RPUtility/RP_DEBUG_STUB_3.h) | **Not empty**: a state with a frame timer, which Boxing uses for its flow |
+| [`RPUtlDohStateMgr`](../include/Pack/RPUtility/RPUtlDohStateMgr.h) (was number 3) | **Not empty**: a state with a frame timer, which Boxing uses for its flow |
 | [`RP_DEBUG_STUB_4`](../include/Pack/RPUtility/RP_DEBUG_STUB_4.h) | Singleton that Bowling creates. Its functions are empty |
-| [`RP_DEBUG_STUB_6`](../include/Pack/RPUtility/RP_DEBUG_STUB_6.h), [`RP_DEBUG_STUB_7`](../include/Pack/RPUtility/RP_DEBUG_STUB_7.h) | **Not empty**: base classes of the Boxing objects and of their manager. The manager keeps the objects in lists, updates them, and has the speed of the game |
+| [`RPUtlDohObjBase`](../include/Pack/RPUtility/RPUtlDohObjBase.h), [`RPUtlDohObjMgrBase`](../include/Pack/RPUtility/RPUtlDohObjMgrBase.h) (were numbers 6 and 7) | **Not empty**: base classes of the Boxing objects and of their manager. The manager keeps the objects in lists, updates them, and has the speed of the game |
 
 ### Marks in comments
 
