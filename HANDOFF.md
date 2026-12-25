@@ -10,7 +10,7 @@ _Last updated: 2026-12-24_
 Written on 2026-12-24, after the readability sweep. Start here. New to the code? Read [docs/code_map.md](docs/code_map.md) first.
 
 - **State: complete.** Every function of US Rev 1 matches (14,120 of 14,120) and every unit links (1,181 of 1,181). The hash of the built game is right. 2026-12-23 started at 71.66% and 55.71%.
-- **Pushed:** everything up to the readability sweep (`3dee00a9`), on 2026-12-24. The owner decides about each push.
+- **Pushed:** everything up to the readability sweep (`1aa81522`), on 2026-12-24. The owner decides about each push.
 - **Readability sweep: done for the game code** (`src/Pack` and `include/Pack`). Every function that needs a comment has one, by the rules of [docs/readability.md](docs/readability.md). `python tools/readability.py report` shows the state. The libraries were left out on purpose: they are most of the findings that the report still shows.
 - **Bugs of the original game** have a `@bug` mark that says what goes wrong, when, and what the player notices. `git grep @bug -- src/Pack include/Pack` lists them.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
@@ -220,7 +220,7 @@ Added in round 8 (2026-12-24):
 Added in round 7 (2026-12-24). Decided by the session while the owner was away:
 
 - `BlendMgr::Calc`: settled. The owner accepted the cast on 2026-12-24. It matches with `static_cast<BlendMgr*>(this)->mpBoxer->unk3CC`, and the cast does nothing in C++. It has a REVIEW comment. This yes is for this function only.
-- `RPBowCtrlDrawDebug`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `7a7ff671` and `4764ce16`.
+- `RPBowCtrlDrawDebug`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `5026a6ba` and `e4dc3523`.
 - `RPBoxCtrlCpu::Think` reads the two leans in place instead of through the getters used elsewhere in the unit.
 - `RPGolKCol::VisitColumn`: the name of the local `childShift` is a guess.
 - `RPBoxPosition::CalcMove` reads the frame step a second time after its loop. The original has no second load. The read is inferred from the order and the registers. It is plain code with a comment.
@@ -238,7 +238,7 @@ Added in round 6 (2026-12-24). The owner was away and told the session to decide
 
 Added in round 5 (2026-12-23, evening):
 
-- **The rule about other projects.** The brief for agents says "do not search the web for this game's source or for library sources" (`tools/workflow/brief.md`). Round 5 used this rule instead, in `.sync/round5.md` only: public matching-decompilation projects are allowed as a lead, leaked source and game files never. The owner has not confirmed this. The commits that use such a form name the project. If the old rule should hold, revert `b62fd2d0`, `e2a73af8` and `157d4de4`, the `eggModelBoundingInfo` commits `a1c81ca7` and `46083bec`, and the `ef_animcurve` commits `defc2b67` and `10d5f9e0`. If the new rule holds, change the brief.
+- **The rule about other projects.** The brief for agents says "do not search the web for this game's source or for library sources" (`tools/workflow/brief.md`). Round 5 used this rule instead, in `.sync/round5.md` only: public matching-decompilation projects are allowed as a lead, leaked source and game files never. The owner has not confirmed this. The commits that use such a form name the project. If the old rule should hold, revert `88027612`, `16b11ace` and `d38f4c94`, the `eggModelBoundingInfo` commits `51998e60` and `d90bd785`, and the `ef_animcurve` commits `97fd47c5` and `fe4c4f21`. If the new rule holds, change the brief.
 - `ef_disc` and `ef_cylinder`: the second random draw is written out with a local seed (`GetSeed`, the step, `Srand`, `SeedToFloat`), as in Forecast. No line does nothing, but the original wording is unknown.
 - `__strtold` now follows the MSL source form as Forecast has it. `SHRT_MIN` in `include/MSL/limits.h` was -32767 and is -32768 now. Check the other minimum values in that header.
 - `Window::DrawFrame`: the top-left corner is written out in the function instead of calling `GetLTTexCoord`, as in Forecast.
@@ -268,7 +268,7 @@ Added later on 2026-12-23:
 
 ### Older points that are still open
 
-Checked on 2026-12-24. The older lists of near-misses and the table of matched units are gone, because every unit matches and links now. Commit `673f10f7` still has them.
+Checked on 2026-12-24. The older lists of near-misses and the table of matched units are gone, because every unit matches and links now. Commit `6f36afd1` still has them.
 
 - Three copies of the state machine template (`RPSportsStateMachine.h`, `RPSportsMgrStateMachine.h`, `RPSportsFrameStateMachine.h`) differ only in the order of their members. Look for the original cause and merge them.
 - `RPSportsTrainingMenuScene`: `CalcSlideIn` and `CalcSlideOut` have a value that is never used (marked in the source). Find the real source.
@@ -294,6 +294,13 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (AI attribution on the new commits)**
+  - The owner asked for it. The 722 commits after `9a331961` had no attribution line. All have `Co-Authored-By: Claude <noreply@anthropic.com>` now. Files, authors and dates are the same.
+  - The README credits name the agents used: Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2, as the owner said.
+  - The ids of those 722 commits changed. The ids in this file and in one commit message are updated. Ids in `.sync/notes.md` are not.
+  - The old history is on the local branch `backup/master-before-attribution-2`. The owner approved the force-push of `master` to `origin`.
+  - Clones and worktrees with the old commits must not be merged or pushed: clone again, or move their unpushed work over first.
+  - Next: end every new commit message with an attribution line, also in agent work and merges.
 - **2026-12-24 (readability sweep of the game code)**
   - The owner asked for comments on all functions that do not explain themselves, and for code that people and LLMs can maintain. The owner chose the scope: all sports and the shared game code, without the libraries.
   - The code was split into 79 batches. One agent cleaned up each batch, and another one checked every comment and name against the code. All of it landed in groups. Each landing passed a full build with the right hash and the report gate, with no function lost. The match is still 100%.
@@ -349,6 +356,12 @@ Newest first. One entry per working session: what changed, what's next.
   - The daily sync was not run: `progress/latest.md` was dated today.
   - Nothing was run in the game.
   - Next: the owner's decisions under "To review (2026-12-23)". Then `ef_animcurve`: only the block that sets up the two keys is left in all three functions. Then look in Wii Play for more: it documents how the compiler's scheduler picks between two ready instructions (`tools/MATCHING.md`, `tools/LEVERS.md`) and has a tracer of the compiler (`tools/mwcc_trace`). Nobody here has run its tools. Ideas not tested yet: `mpArms` as a small wrapper class with an inline accessor (`BlendMgr::Calc`), loop 1 written in place with a walker (`RPBowLytCountNagitaoshi::Calc`), the saved-register table and the callee parameter orders of `fn_80320EFC`.
+- **2026-12-23 (new checkout, assets restored)**
+  - This checkout was a fresh clone after the history rewrite, without the git-ignored files. Copied them from the previous main checkout in the other Windows account: `sys/main.dol`, the newest build (from `.sync/integrate`) with its tools and compilers, the compile cache, `notes.md`, `habits.md`, `tasks/`, `local.sh` and `baseline.json`. The lists and results of the unattended search are in `.sync/batch/`. `.sync/brief.md` is a copy of `tools/workflow/brief.md`, because the old brief still had the rules against attribution lines.
+  - The full build passes the hash. The report equals the baseline: 98.34% matched, 93.16% linked, 0 functions lost or worse.
+  - The agent worktrees were not copied. `seed.sh` needs the merge worktree first: `bash tools/workflow/mkwt.sh integrate`.
+  - Commit ids in `.sync/notes.md` are from before the rewrite and do not exist here.
+  - No source was changed. Next: see Where I left off.
 - **2026-12-23 (AI attribution)**
   - The owner asked for AI attribution on every commit by EliteDro2003. All 3,104 now have a `Co-Authored-By: Claude` line: 3,098 got one, six already had one. Only messages changed; files, authors and dates are the same.
   - The ids of those 3,098 commits changed. The ids in this file, docs/port_upstream_split.md and progress/latest.md are updated. The other authors' commits kept their ids.

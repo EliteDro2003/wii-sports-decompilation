@@ -50,7 +50,7 @@ It regularly merges their new work.
 Contributors to this fork:
 
 - [EliteDro2003](https://github.com/EliteDro2003), who directs the work and reviews the results
-- [Claude](https://github.com/claude), Anthropic's AI model, which wrote most of this fork's own changes as a coding agent
+- [Claude](https://github.com/claude), Anthropic's AI model, which wrote most of this fork's own changes as a coding agent. The specific agents used were Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2
 
 Thank you to everyone who has contributed to ogws:
 
