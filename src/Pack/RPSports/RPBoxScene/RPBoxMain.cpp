@@ -8,6 +8,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxDirector.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxGlove.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxLayoutManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxLytExplain.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxLytJudge.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMain.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMiiManager.h>
@@ -52,14 +53,6 @@ static const u8 RESULT_TEXTS[2][4] = {
      RPSportsText3D::EType_Lose, RPSportsText3D::EType_Tie},
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
      RPSportsText3D::EType_Win, RPSportsText3D::EType_Tie}};
-
-/**
- * @brief First page of the explanation, for the right and the left main hand
- */
-enum EPage {
-    EPage_Right = RPBoxLayoutArg::EExplainCommand_OpenRight,
-    EPage_Left = RPBoxLayoutArg::EExplainCommand_OpenLeft,
-};
 
 static void SetFadeColor(f32 ratio, BOOL isBlack,
                          RPGrpView::ScreenEffect* pEffect);
@@ -630,24 +623,33 @@ inline BOOL RPBoxMain::IsSkipAny() const {
  * the Minus button.
  */
 void RPBoxMain::CalcExplain() {
+    typedef RPBoxLayoutArg Arg;
+    typedef RPBoxLytExplain Lyt;
+
     switch (mPhase.GetState()) {
     case 0: {
         int frame = mPhase.GetFrame();
         BOOL isEnd = FALSE;
 
         // The step of the phase counts the pages. Open the next one when the
-        // last one has closed. A command is the one for the first page
-        // (RPBoxLayoutArg::EExplainCommand) plus the number of the page.
+        // last one has closed
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
             int commands[6] = {
-                isRight ? 5 : 17,                   // Stance
-                isRight ? EPage_Right : EPage_Left, // Guard the face
-                isRight ? 1 : 13,                   // Punch the face
-                isRight ? 2 : 14,                   // Guard the body
-                isRight ? 3 : 15,                   // Punch the body
-                isRight ? 4 : 16,                   // Dodge
+                isRight ? Arg::EExplainCommand_OpenRight + Lyt::cPage_Stance
+                        : Arg::EExplainCommand_OpenLeft + Lyt::cPage_Stance,
+                // MATCH: cPage_GuardFace (0) is left out, a sum adds code here
+                isRight ? Arg::EExplainCommand_OpenRight
+                        : Arg::EExplainCommand_OpenLeft,
+                isRight ? Arg::EExplainCommand_OpenRight + Lyt::cPage_PunchFace
+                        : Arg::EExplainCommand_OpenLeft + Lyt::cPage_PunchFace,
+                isRight ? Arg::EExplainCommand_OpenRight + Lyt::cPage_GuardBody
+                        : Arg::EExplainCommand_OpenLeft + Lyt::cPage_GuardBody,
+                isRight ? Arg::EExplainCommand_OpenRight + Lyt::cPage_PunchBody
+                        : Arg::EExplainCommand_OpenLeft + Lyt::cPage_PunchBody,
+                isRight ? Arg::EExplainCommand_OpenRight + Lyt::cPage_Dodge
+                        : Arg::EExplainCommand_OpenLeft + Lyt::cPage_Dodge,
             };
 
             if (mPhase.GetStep() >= 6) {
@@ -667,12 +669,18 @@ void RPBoxMain::CalcExplain() {
             // Close the open page and go on
             BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
             int commands[6] = {
-                isRight ? 11 : 23,                  // Stance
-                isRight ? 6 : 18,                   // Guard the face
-                isRight ? 7 : 19,                   // Punch the face
-                isRight ? 8 : 20,                   // Guard the body
-                isRight ? 9 : 21,                   // Punch the body
-                isRight ? 10 : 22,                  // Dodge
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_Stance
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_Stance,
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_GuardFace
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_GuardFace,
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_PunchFace
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_PunchFace,
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_GuardBody
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_GuardBody,
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_PunchBody
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_PunchBody,
+                isRight ? Arg::EExplainCommand_CloseRight + Lyt::cPage_Dodge
+                        : Arg::EExplainCommand_CloseLeft + Lyt::cPage_Dodge,
             };
 
             RPBoxLayoutArg arg;

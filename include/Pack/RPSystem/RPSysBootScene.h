@@ -35,8 +35,8 @@ private:
     RPSysProjectLocal* mpProjectLocal; // at 0x44
     RPSysLayout* mpLayout;             // at 0x48
     RPSysLytAnmObj* mpAnmObj;          // at 0x4C
-    s32 mState;                        // at 0x50
-    s32 mTimer;                        // at 0x54
+    s32 mState; // at 0x50, STATE_* in RPSportsPackBootScene.cpp
+    s32 mTimer; // at 0x54, frames in the state
 };
 
 //! @}

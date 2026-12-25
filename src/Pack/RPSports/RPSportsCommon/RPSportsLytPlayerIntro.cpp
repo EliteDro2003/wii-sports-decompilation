@@ -8,6 +8,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytABPress.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerIntro.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsMedalScoreData.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
@@ -43,8 +44,6 @@ struct RecordMsg {
 
 } // namespace
 
-//! Medal value of a platinum medal (0 is no medal)
-static const int MEDAL_PLATINUM = 4;
 //! Length of a score string
 static const int SCORE_LEN = 32;
 //! Message group of the player's name: "Pro" (or nothing) and the name
@@ -206,7 +205,7 @@ void RPSportsLytPlayerIntro::Calc() {
             int medal = RPSportsPlayerMgr::GetInstance()
                             ->GetPlayer(-1)
                             ->GetTrainingMedal();
-            if (medal == MEDAL_PLATINUM) {
+            if (medal == RPSportsMedalScoreData::EMedal_Platinum) {
                 for (int i = 0; i < EFFECT_MAX; i++) {
                     mpEffects[i]->create();
                 }
@@ -380,7 +379,7 @@ void RPSportsLytPlayerIntro::UpdateColor() {
  */
 void RPSportsLytPlayerIntro::UpdateRecord() {
     s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
-    s32 game = RPSportsStaticMem::instance()->mUnkC;
+    s32 game = RPSportsStaticMem::instance()->mGame;
     RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 

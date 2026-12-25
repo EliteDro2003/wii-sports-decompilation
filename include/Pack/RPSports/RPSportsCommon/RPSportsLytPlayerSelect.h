@@ -32,9 +32,11 @@ public:
      * @brief Buttons of the layout
      */
     enum EButton {
-        EButton_0,      //!< B_button_00
-        EButton_1,      //!< B_button_01
-        EButton_2,      //!< B_button_02
+        // Tabs above the Miis
+        EButton_Console, //!< B_button_00: Miis of the console
+        EButton_Guest,   //!< B_button_01: guest Miis
+        EButton_Remote,  //!< B_button_02: Miis of the remote
+
         EButton_ArrowR, //!< B_arrowR_00
         EButton_ArrowL, //!< B_arrowL_00
         EButton_Face,   //!< B_face_00 (first of ten)
@@ -50,7 +52,7 @@ public:
         EButtonState_Active, //!< Pointed at
         EButtonState_Push,   //!< Pressed
 
-        // The bottom buttons play their "_01" animations in these states
+        // The tab buttons play their "_01" animations in these states
         EButtonState_Idle2,
         EButtonState_Active2,
         EButtonState_Push2,
@@ -195,12 +197,7 @@ public:
      */
     void ShowArrow(int side, bool show, bool force);
 
-    /**
-     * @brief Shows or hides the message text
-     *
-     * @param out Whether to hide the text
-     */
-    void StartText(bool out);
+    void StartText(bool in);
 
     /**
      * @brief Starts moving the message text
@@ -234,7 +231,7 @@ public:
     EGG::Vector2f GetFacePos(int button);
 
 private:
-    void SetBottomButtonState(int button, int state, bool force);
+    void SetTabButtonState(int button, int state, bool force);
     void SetFaceButtonState(int button, int state);
     void SetDrawGroup(int group);
     void StartIn();

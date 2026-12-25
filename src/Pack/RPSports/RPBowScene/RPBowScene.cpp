@@ -685,7 +685,7 @@ void RPBowScene::OnReset() {
             }
 
             // Event of the training
-            switch (RPSportsStaticMem::instance()->mUnkC) {
+            switch (RPSportsStaticMem::instance()->mGame) {
             case 0:
                 ChangeSequence(ESequence_Trial);
                 break;

@@ -20,30 +20,16 @@ class RPGrpScreen;
  */
 class RPSportsTitleBgCamera : public RP_DEBUG_STUB_2 {
 public:
-    /**
-     * @brief Creates the screens, the views and the camera
-     */
     RPSportsTitleBgCamera();
     virtual ~RPSportsTitleBgCamera(); // at 0x8
 
-    /**
-     * @brief Resets the camera (does nothing)
-     */
     void Reset();
-
-    /**
-     * @brief Updates the camera matrix and the screen scale
-     */
     void Calc();
-
-    /**
-     * @brief Draws the title layout during the 2D pass of view 1
-     */
     void Draw();
 
 private:
     RPGrpCamera* mpCamera; // at 0x4
-    RPGrpScreen* mpScreen; // at 0x8
+    RPGrpScreen* mpScreen; // at 0x8, screen of the model view
 };
 
 //! @}

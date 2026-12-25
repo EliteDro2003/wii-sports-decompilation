@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingExplain.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
@@ -23,7 +24,6 @@
 
 #include <egg/math.h>
 
-
 namespace {
 
 //! Number of frames it takes to slide between the two screens
@@ -33,43 +33,35 @@ const int SLIDE_FRAME = 16;
 const int GAME_NUM = 3;
 
 /**
- * @brief Sport IDs used by RPSportsStaticMem
- */
-enum ESport {
-    ESport_Bsb,
-    ESport_Tns,
-    ESport_Gol,
-    ESport_Box,
-    ESport_Bow,
-};
-
-/**
- * @brief Game started by a menu button
+ * @brief Game that a button of the menu starts
  */
 struct GameInfo {
-    s32 sport;         // at 0x0
-    s32 game;          // at 0x4
-    const char* pName; // at 0x8
+    s32 sport;         // at 0x0, RPSportsBaseScene::ESport
+    s32 game;          // at 0x4, training game of the sport
+    const char* pName; // at 0x8, Japanese name, not used
 };
 
 } // namespace
 
+/**
+ * @brief Games in the order of RPSportsLytTrainingMenu
+ */
 static const GameInfo sGameInfos[] = {
-    {ESport_Tns, 0, "テニス ： 連続リターン"},
-    {ESport_Tns, 1, "テニス ： ねらい打ち"},
-    {ESport_Tns, 2, "テニス ： かべ打ち"},
-    {ESport_Bsb, 0, "野球 ： ホームラン"},
-    {ESport_Bsb, 1, "野球 ： 打ち分け"},
-    {ESport_Bsb, 2, "野球 ： 連続バッティング"},
-    {ESport_Bow, 0, "ボウリング ： スペアゲット"},
-    {ESport_Bow, 1, "ボウリング ： なぎ倒し"},
-    {ESport_Bow, 2, "ボウリング ： かべよけ"},
-    {ESport_Gol, 0, "ゴルフ ： ワンパット"},
-    {ESport_Gol, 1, "ゴルフ ： ニアピン"},
-    {ESport_Gol, 2, "ゴルフ ： ターゲット"},
-    {ESport_Box, 0, "ボクシング ： サンドバック"},
-    {ESport_Box, 1, "ボクシング ： 球よけ"},
-    {ESport_Box, 2, "ボクシング ： ミット打ち"},
+    {RPSportsBaseScene::ESport_Tns, 0, "テニス ： 連続リターン"},
+    {RPSportsBaseScene::ESport_Tns, 1, "テニス ： ねらい打ち"},
+    {RPSportsBaseScene::ESport_Tns, 2, "テニス ： かべ打ち"},
+    {RPSportsBaseScene::ESport_Bsb, 0, "野球 ： ホームラン"},
+    {RPSportsBaseScene::ESport_Bsb, 1, "野球 ： 打ち分け"},
+    {RPSportsBaseScene::ESport_Bsb, 2, "野球 ： 連続バッティング"},
+    {RPSportsBaseScene::ESport_Bow, 0, "ボウリング ： スペアゲット"},
+    {RPSportsBaseScene::ESport_Bow, 1, "ボウリング ： なぎ倒し"},
+    {RPSportsBaseScene::ESport_Bow, 2, "ボウリング ： かべよけ"},
+    {RPSportsBaseScene::ESport_Gol, 0, "ゴルフ ： ワンパット"},
+    {RPSportsBaseScene::ESport_Gol, 1, "ゴルフ ： ニアピン"},
+    {RPSportsBaseScene::ESport_Gol, 2, "ゴルフ ： ターゲット"},
+    {RPSportsBaseScene::ESport_Box, 0, "ボクシング ： サンドバック"},
+    {RPSportsBaseScene::ESport_Box, 1, "ボクシング ： 球よけ"},
+    {RPSportsBaseScene::ESport_Box, 2, "ボクシング ： ミット打ち"},
 };
 
 RPSportsTrainingMenuScene* RPSportsTrainingMenuScene::spInstance;
@@ -77,32 +69,40 @@ RPSportsTrainingMenuScene* RPSportsTrainingMenuScene::spInstance;
 RPSportsTrainingMenuScene::~RPSportsTrainingMenuScene() {}
 
 /**
- * @brief Opens the game after the one that was just played
+ * @brief Marks the game after the last played one as open in the save data
+ * @details RPSportsResultSequence calls it after a training game. The mark
+ * belongs to one game only. RPSportsLytTrainingMenu::UpdateGameOpen reads it
+ * later and then remembers that the game can be played. After the third game of
+ * a sport it marks that same game.
+ *
+ * The parameter has no use.
  */
 void RPSportsTrainingMenuScene::UnlockNextGame(bool) {
-    if (RPSportsStaticMem::instance()->mMode != 0) {
+    if (RPSportsStaticMem::instance()->mMode !=
+        RPSportsBaseScene::EMode_Training) {
         return;
     }
 
     RPSysSaveDataMgr* pSaveMgr = RP_GET_INSTANCE(RPSysSaveDataMgr);
-    int sport = RPSportsStaticMem::instance()->mUnk4;
-    int game = RPSportsStaticMem::instance()->mUnkC;
+    int sport = RPSportsStaticMem::instance()->mSport;
+    int game = RPSportsStaticMem::instance()->mGame;
     RPSportsSystemData data = pSaveMgr->getSportsSystemData();
 
+    // Column of the sport in the menu
     switch (sport) {
-    case ESport_Bsb:
+    case RPSportsBaseScene::ESport_Bsb:
         sport = 1;
         break;
-    case ESport_Tns:
+    case RPSportsBaseScene::ESport_Tns:
         sport = 0;
         break;
-    case ESport_Gol:
+    case RPSportsBaseScene::ESport_Gol:
         sport = 3;
         break;
-    case ESport_Box:
+    case RPSportsBaseScene::ESport_Box:
         sport = 4;
         break;
-    case ESport_Bow:
+    case RPSportsBaseScene::ESport_Bow:
         sport = 2;
         break;
     }
@@ -123,6 +123,11 @@ void RPSportsTrainingMenuScene::UnlockNextGame(bool) {
     pSaveMgr->setSportsSystemData(data);
 }
 
+/**
+ * @brief Creates the views, the models and the layouts
+ * @details View 0 shows the background model, view 1 the layouts, view 2 the
+ * logo model and view 3 the effects of draw scene 2.
+ */
 void RPSportsTrainingMenuScene::Configure() {
     spInstance = this;
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();
@@ -159,6 +164,9 @@ void RPSportsTrainingMenuScene::Configure() {
     pRenderer->Configure();
 }
 
+/**
+ * @brief Loads the layouts and the models
+ */
 void RPSportsTrainingMenuScene::LoadResource() {
     EGG::Archive* pCommon = RPSysResourceManager::LoadGameCommonArchive();
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
@@ -183,16 +191,22 @@ void RPSportsTrainingMenuScene::LoadResource() {
     mpBgLayout = RPSysLayout::create(NULL, pAccessor, "menuBg_00.brlyt");
 }
 
+/**
+ * @brief Gets the current TV mode
+ */
 EGG::Screen::TVMode RPSportsTrainingMenuScene::GetTVMode() {
     return EGG::Screen::GetTVMode();
 }
 
+/**
+ * @brief Starts with the game select screen
+ */
 void RPSportsTrainingMenuScene::Reset() {
     mpMenuFrame->Reset();
     mpMenu->Reset();
     mpExplain->Reset();
 
-    RPSportsStaticMem::instance()->mMode = 0;
+    RPSportsStaticMem::instance()->mMode = RPSportsBaseScene::EMode_Training;
 
     mUnk44 = 0;
     mUnk48 = 0;
@@ -208,9 +222,13 @@ void RPSportsTrainingMenuScene::Reset() {
     RP_GET_INSTANCE(RPSndAudioMgr)->startStreamOnce("STRM_Training_Select");
 }
 
+/**
+ * @brief Updates the models, the state and the layouts
+ */
 void RPSportsTrainingMenuScene::Calculate() {
     mpBgModel->calcView();
 
+    // The logo follows its place in the menu frame
     EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
     mpLogoModel->setScreenPos(pos);
     mpLogoModel->calcView();
@@ -224,9 +242,13 @@ void RPSportsTrainingMenuScene::Calculate() {
     mpMenuFrame->Calc();
 }
 
+/**
+ * @brief Draws the layouts and the cursors into view 1
+ */
 void RPSportsTrainingMenuScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 1 &&
-        RPSportsRenderUtility::GetDrawPass() == 5) {
+        RPSportsRenderUtility::GetDrawPass() ==
+            RPGrpRenderer::RENDERPASS_DRAW2D) {
         mpBgLayout->draw();
         mpExplain->Draw();
         mpMenu->Draw();
@@ -241,17 +263,18 @@ void RPSportsTrainingMenuScene::Exit() {}
 /**
  * @brief Sets the game to start
  *
- * @param sport Sport ID
- * @param game Game index
+ * @param sport Sport (RPSportsBaseScene::ESport)
+ * @param game Training game of the sport
  */
 static inline void SetNextGame(s32 sport, s32 game) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
-    pStaticMem->mUnk4 = sport;
-    pStaticMem->mUnkC = game;
+    pStaticMem->mSport = sport;
+    pStaticMem->mGame = game;
 }
 
 /**
- * @brief Slides the game select screen out and the explanation in
+ * @brief Moves the game select screen out to the left and the explanation in
+ * from the right
  */
 inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     int frame;
@@ -263,8 +286,7 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     mpMenu->SetPos(menuPos);
 
     f32 zero = 0.0f;
-    // TODO Fakematch: this value is never used. The original's stack
-    // slots show one more int to float conversion here; its source is unknown.
+    // MATCH: not used, but the original converts one more int to float here
     f32 x = frame;
     x = step * SLIDE_FRAME - step * frame;
     nw4r::math::VEC2 pos(x, zero);
@@ -275,7 +297,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
 }
 
 /**
- * @brief Slides the explanation out and the game select screen back in
+ * @brief Moves the explanation out to the right and the game select screen
+ * back in from the left
  */
 inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     int step = mWidth / SLIDE_FRAME;
@@ -286,8 +309,7 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     mpExplain->SetPosition(explainPos);
 
     f32 zero = 0.0f;
-    // TODO Fakematch: this value is never used. The original's stack
-    // slots show one more int to float conversion here; its source is unknown.
+    // MATCH: not used, but the original converts one more int to float here
     f32 x = frame;
     x = step * (frame - SLIDE_FRAME);
     nw4r::math::VEC2 pos(x, zero);
@@ -298,10 +320,12 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
 }
 
 /**
- * @brief Moves between the game select screen and the explanation
+ * @brief Updates the current state
  */
 void RPSportsTrainingMenuScene::CalcState() {
     switch (mState) {
+    // Nothing sets the first two states. RPSportsResultSequence and Reset of
+    // the menu do their work
     case EState_WaitOpen: {
         if (mTimer < 0) {
             mState = EState_LoadOpen;
@@ -335,6 +359,7 @@ void RPSportsTrainingMenuScene::CalcState() {
     }
 
     case EState_Select: {
+        // The first time it waits a moment for the fade of the menu
         if (mTimer < 0) {
             mpMenu->CalcInput();
 
@@ -371,6 +396,7 @@ void RPSportsTrainingMenuScene::CalcState() {
         break;
     }
 
+    // Until the player starts the game or goes back
     case EState_Explain: {
         mpExplain->UpdateButton();
 

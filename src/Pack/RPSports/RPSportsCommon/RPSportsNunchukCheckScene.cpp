@@ -498,12 +498,12 @@ void RPSysNunchukCheckScene::ChangeNextScene() {
                 ->changeSceneAfterFade(
                     RP_GET_INSTANCE(RPSysSceneCreator)
                         ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
-                            RPSportsStaticMem::instance()->mUnk4)));
+                            RPSportsStaticMem::instance()->mSport)));
         } else if (RPSportsStaticMem::instance()->GetMode() ==
                    RPSportsBaseScene::EMode_Training) {
             s32 id = RP_GET_INSTANCE(RPSysSceneCreator)
                          ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
-                             RPSportsStaticMem::instance()->mUnk4));
+                             RPSportsStaticMem::instance()->mSport));
             RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(id);
         }
     } else {
@@ -589,7 +589,7 @@ bool RPSysNunchukCheckScene::IsNeedNunchuk() const {
                RPSysSceneCreator::ESportID_Box;
     }
 
-    return RPSportsStaticMem::instance()->mUnk4 ==
+    return RPSportsStaticMem::instance()->mSport ==
            RPSysSceneCreator::ESportID_Box;
 }
 

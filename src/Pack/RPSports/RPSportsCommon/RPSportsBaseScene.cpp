@@ -150,7 +150,7 @@ void RPSportsBaseScene::ConfigureCommon() {
     if (mMode == EMode_Normal) {
         mLevel = ELevel_None;
     } else {
-        switch (pStaticMem->mUnkC) {
+        switch (pStaticMem->mGame) {
         case ELevel_0: {
             mLevel = ELevel_0;
             break;
