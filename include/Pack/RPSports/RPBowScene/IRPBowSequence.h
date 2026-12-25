@@ -18,13 +18,13 @@ public:
      *
      * @param playerNum Number of players
      * @param debugStop Keeps the throw results on screen
-     * @param pPositions Throwing hand of each player
+     * @param pIsRightHanded Whether each player is right-handed
      * @param allStrike Counts every throw as a strike
      * @param stage Stage to play, or a negative number to play them in order
      * @param limit Last frame or stage, or a negative number for the default
      * @param training Whether the game is a training game
      */
-    virtual void StartGame(int playerNum, u8 debugStop, u8* pPositions,
+    virtual void StartGame(int playerNum, u8 debugStop, u8* pIsRightHanded,
                            u8 allStrike, int stage, int limit,
                            bool training) = 0; // at 0x8
 
@@ -41,10 +41,10 @@ public:
      * @details RPBowScene calls it for every view and pass, not only for
      * debugging.
      *
-     * @param state View that is drawn
-     * @param action Drawing pass
+     * @param view View that is drawn
+     * @param pass Drawing pass
      */
-    virtual void DebugAction(u32 state, int action) = 0; // at 0x10
+    virtual void UserDraw(u32 view, int pass) = 0; // at 0x10
 
     /**
      * @brief Runs before RPBowScene replaces a running sequence

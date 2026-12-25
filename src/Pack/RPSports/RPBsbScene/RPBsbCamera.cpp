@@ -677,7 +677,7 @@ void RPBsbCamera::EnterPitch() {
     }
 
     if (mpSequence != NULL) {
-        mpSequence->HidePitcherFielder0();
+        mpSequence->ShowPitcherForPitch();
     }
 }
 
@@ -1476,7 +1476,7 @@ void RPBsbCamera::EnterZoom() {
     SetData(data);
 
     if (mpSequence != NULL) {
-        mpSequence->HidePitcherFielder1();
+        mpSequence->ShowPitcherForZoom();
     }
 }
 

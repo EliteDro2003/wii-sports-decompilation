@@ -81,7 +81,7 @@ public:
     void Reset(int player);
     void SetupTee(BOOL keepPos, BOOL noError);
     void SetupShot(BOOL retry);
-    void ResetSwing();
+    void OnHit();
     void Calc();
     void CalcModel();
 

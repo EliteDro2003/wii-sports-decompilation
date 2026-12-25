@@ -11,7 +11,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolViewClipper.h>
 
 // Clamps a value
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 //! Widest camera angle (degrees)
 static f32 sMaxFovy = RPGolCameraBase::DEFAULT_FOVY;
@@ -89,7 +89,7 @@ void RPGolCameraZoom::Calc() {
     // How far the highest point of the shot is above the screen
     mpViewClipper->SetFrustum(RPGolDrawManager::GetInstance()->GetMainScreen(),
                               0.95f);
-    f32 topDist = mpViewClipper->TestPlane1(
+    f32 topDist = mpViewClipper->GetTopDistance(
         mpCamera->GetViewMtx(), pBall->mHighestPos, RPGolBall::GetRadius());
 
     // Sink slowly
@@ -148,7 +148,7 @@ void RPGolCameraZoom::Calc() {
         f32 fovy = sMaxFovy * (isGreen ? 20.0f : 40.0f) / (dist * rate);
         f32 speed = pBall->mSpeed;
         fovy += speed * 10.0f;
-        fovy = fn_8029683C(fovy, 35.0f, sMaxFovy);
+        fovy = RPGolTreeClamp(fovy, 35.0f, sMaxFovy);
         LerpTo(mView.fovy, fovy, isGreen ? 0.01f : 0.02f);
     }
 }

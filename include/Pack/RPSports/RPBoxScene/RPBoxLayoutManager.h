@@ -45,7 +45,7 @@ public:
     void Send(RPBoxLayoutArg arg);
 
     void SetGaugeTime(int frame);
-    void SetFTestScale(f32 scale);
+    void SetFTestTimeRatio(f32 ratio);
     bool IsExplainActive() const;
     int GetJudgeState() const;
 

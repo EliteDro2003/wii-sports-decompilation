@@ -13,7 +13,12 @@
 class RPSysScene;
 
 /**
- * @brief Pack Project scene factory
+ * @brief Creates the scenes, and knows the attributes of each one
+ *
+ * RPSysSceneMgr asks it for the scene object of an ID. The game asks it for a
+ * scene change (changeSceneAfterFade). A table has the attributes of every
+ * scene of the pack: how it replaces the last scene, where its files are, and
+ * which sound archive it uses.
  */
 class RPSysSceneCreator : public EGG::SceneCreator {
     RP_SINGLETON_DECL_EX(RPSysSceneCreator);
@@ -123,12 +128,14 @@ public:
     };
 
     /**
-     * @brief Scene create type
+     * @brief How a new scene relates to the outgoing scene
+     * @details RPSysSceneMgr::changeNextSceneAfterFade has cases that come
+     * before this, such as a scene that starts again.
      */
     enum ECreateType {
-        ECreateType_Standard, //!< Overwrite outgoing scene
-        ECreateType_Sibling,  //!< Become sibling of outgoing scene
-        ECreateType_Child,    //!< Become child of outgoing scene
+        ECreateType_Standard, //!< Replaces all scenes, also the parents
+        ECreateType_Sibling,  //!< Replaces the outgoing scene, same parent
+        ECreateType_Child,    //!< Becomes a child of the outgoing scene
     };
 
     /**
@@ -140,14 +147,23 @@ public:
     };
 
     /**
-     * @brief Scene exit type
+     * @brief Kind of scene
+     * @details Despite the name, it mostly decides what happens when the scene
+     * is entered: whether RPSysPlayerMgr keeps, loads or resets the players.
      */
     enum EExitType {
-        EExitType_Standard, //!< Incoming scene overwrites this scene
-        EExitType_Sibling,  //!< Incoming scene is a sibling of this scene
-        EExitType_2,
-        EExitType_3,
-        EExitType_Child, //!< Incoming scene is a child of this scene
+        //! Game, also the course select of Golf. Loads the save data of the
+        //! players, and allows the pause menu
+        EExitType_Standard,
+        //! Logo or title. Resets the players. Changing to the same scene again
+        //! always creates it anew
+        EExitType_Sibling,
+        //! Menu before the players are chosen. Resets the players
+        EExitType_NoPlayer,
+        //! Any other menu. Keeps the players
+        EExitType_Menu,
+        //! Parent only. The next scene becomes its child, without a fade
+        EExitType_Child,
     };
 
     /**
@@ -184,7 +200,7 @@ public:
         ECreateType createType; // at 0x8
         //! How to load the scene
         ELoadType loadType; // at 0xC
-        //! How to exit the scene
+        //! Kind of scene
         EExitType exitType; // at 0x10
         //! How to configure the scene audio
         EAudioType audioType; // at 0x14
@@ -196,140 +212,40 @@ public:
     };
 
 public:
-    /**
-     * @brief Creates the specified scene
-     *
-     * @param id Scene ID
-     */
     virtual EGG::Scene* create(s32 id); // at 0x8
+    virtual void destroy(s32 id);       // at 0xC
 
-    /**
-     * @brief Destroys the specified scene
-     *
-     * @param id Scene ID
-     */
-    virtual void destroy(s32 id); // at 0xC
-
-    /**
-     * @brief Requests a scene change after fading out
-     * @details A scene id of -1 will select the current scene.
-     *
-     * @param id New scene ID
-     * @param reconfigure Whether to fully reconfigure the scene
-     * @return Success
-     */
     bool changeSceneAfterFade(s32 id, bool reconfigure = false)
         DECOMP_DONT_INLINE;
-
-    /**
-     * @brief Changes to the title scene
-     *
-     * @return Success
-     */
     bool changeSoftReset();
 
-    /**
-     * @brief Gets the specified scene's resource directory
-     * @details A scene id of -1 will select the current scene.
-     *
-     * @param id Scene ID
-     */
     const char* getResDirName(s32 id = -1);
 
-    /**
-     * @brief Gets the specified scene's sport ID
-     * @details A scene id of -1 will select the current scene.
-     * @note If no sport corresponds to the scene, this function returns -1.
-     *
-     * @param id Scene ID
-     */
     s32 getSportID(s32 id = -1);
-
-    /**
-     * @brief Gets the specified sport's scene ID
-     * @note If no scene corresponds to the sport, this function returns -1.
-     *
-     * @param sport Sport ID
-     */
     s32 getSceneID(ESportID sport);
 
-    /**
-     * @brief Gets the specified scene's pack ID
-     *
-     * @param id Scene ID
-     */
     EPackID getPackID(s32 id);
-
-    /**
-     * @brief Gets the specified scene's creation type
-     *
-     * @param id Scene ID
-     */
     ECreateType getCreateType(s32 id);
-
-    /**
-     * @brief Gets the specified scene's load type
-     *
-     * @param id Scene ID
-     */
     ELoadType getLoadType(s32 id);
-
-    /**
-     * @brief Gets the specified scene's exit type
-     *
-     * @param id Scene ID
-     */
     EExitType getExitType(s32 id);
-
-    /**
-     * @brief Gets the specified scene's audio type
-     *
-     * @param id Scene ID
-     */
     EAudioType getAudioType(s32 id);
 
 private:
-    /**
-     * @brief Gets the index of the specified scene's entry in the table
-     *
-     * @param id Scene ID
-     * @return Entry index, or -1 if not found
-     */
     s32 getEntryIndex(ESceneID id);
 
 #if defined(PACK_SPORTS)
-    /**
-     * @brief Creates the specified Sports Pack scene
-     *
-     * @param id Scene ID
-     */
     RPSysScene* createSportsScene(s32 id) DECOMP_DONT_INLINE;
 #endif
 
 #if defined(PACK_PARTY)
-    /**
-     * @brief Creates the specified Party Pack scene
-     *
-     * @param id Scene ID
-     */
     RPSysScene* createPartyScene(s32 id) DECOMP_DONT_INLINE;
 #endif
 
 #if defined(PACK_HEALTH)
-    /**
-     * @brief Creates the specified Health Pack scene
-     *
-     * @param id Scene ID
-     */
     RPSysScene* createHealthScene(s32 id) DECOMP_DONT_INLINE;
 #endif
 
 #if defined(PACK_MUSIC)
-    /**
-     * @brief Creates the specified Music Pack scene
-     *
-     * @param id Scene ID
-     */
     RPSysScene* createMusicScene(s32 id) DECOMP_DONT_INLINE;
 #endif
 
@@ -337,7 +253,7 @@ private:
     //! Information about every Pack Project scene
     static const SceneAttr SCENE_ATTR_TABLE[];
 
-    //! ID of the previous scene
+    //! ID of the scene that was active at the last scene change. -1 at boot
     s32 mPrevSceneID; // at 0x8
 };
 

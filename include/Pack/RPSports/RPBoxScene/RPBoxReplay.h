@@ -11,13 +11,19 @@
 // guesses.
 
 /**
- * @brief Records the boxers and the ring, and plays them back
- * @details The boxers and the field keep the recorded frames in ring buffers
- * of FRAME_MAX entries. This class only decides which entry they use.
+ * @brief Records the boxers and the ring, and plays them back after a match
+ * that ends with a knockout
+ * @details RPBoxScene owns it. The boxers and the field keep the recorded
+ * frames in ring buffers of FRAME_MAX entries. This class only decides which
+ * entry they use.
+ *
+ * RPBoxMain sets EFlag_Record in each frame that counts, and starts the
+ * playback. Calc runs before the boxers and the field move, Apply runs after
+ * that and stores or loads their poses.
  */
 class RPBoxReplay {
 public:
-    //! Number of frames in the ring buffers
+    //! Number of entries in the ring buffers
     static const u16 FRAME_MAX;
 
     /**
@@ -33,19 +39,18 @@ public:
      * @brief Which part of the round to play
      */
     enum EKind {
-        EKind_Down,   //!< Long replay that slows down near its end (guess)
-        EKind_Finish, //!< Short replay in slow motion (guess)
+        EKind_Down,   //!< Last 300 entries, slow near the end
+        EKind_Finish, //!< Last 160 entries, all in slow motion
 
         EKind_Max
     };
 
-    /**
-     * @brief Flags
-     */
     enum {
-        EFlag_Record = 1 << 0,   //!< Record frames
-        EFlag_Loop = 1 << 1,     //!< Do not end the playback (guess)
-        EFlag_NewFrame = 1 << 2, //!< A new frame must be stored
+        // Apply clears these two, so they have to be set in each frame
+        EFlag_Record = 1 << 0,  //!< Record this frame
+        EFlag_KeepEnd = 1 << 1, //!< Stay on the last entry, do not end
+
+        EFlag_NewFrame = 1 << 2, //!< mIndex has a new entry to store
     };
 
 public:
@@ -54,9 +59,6 @@ public:
     void Reset();
     void Calc();
     void Apply();
-    /**
-     * @brief Starts the playback
-     */
     void Play(EKind kind);
 
     bool IsPlay() const {
@@ -64,7 +66,7 @@ public:
     }
 
     /**
-     * @brief Gets the playback speed
+     * @brief Gets the playback speed, in entries per frame
      */
     f32 GetSpeed() const {
         return mSpeed;
@@ -82,12 +84,12 @@ public:
 
 public:
     u16 mFlags;                      // at 0x0
-    u16 mIndex;                      // at 0x2, frame to store
-    f32 mRecordFrame;                // at 0x4
-    f32 mPlayFrame;                  // at 0x8
-    f32 mSpeed;                      // at 0xC
-    u16 mLength;                     // at 0x10
-    f32 mPlayIndex;                  // at 0x14
+    u16 mIndex;                      // at 0x2, latest entry
+    f32 mRecordFrame;                // at 0x4, mIndex with a fraction
+    f32 mPlayFrame;                  // at 0x8, entries since the start
+    f32 mSpeed;                      // at 0xC, see GetSpeed
+    u16 mLength;                     // at 0x10, entries to play
+    f32 mPlayIndex;                  // at 0x14, entry to load
     EKind mKind;                     // at 0x18
     RPBoxStateMgr<EState> mStateMgr; // at 0x1C
 };

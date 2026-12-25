@@ -119,8 +119,8 @@ void RPBoxLytFTest::SetTimeRatio(f32 ratio) {
                 }
             }
 
-            // SE_TR_Training_CountDown
-            RPBoxScene::GetInstance()->GetSound()->PlaySe(3);
+            RPBoxScene::GetInstance()->GetSound()->PlaySe(
+                RPBoxSound::ESe_CountDown);
         }
     }
 

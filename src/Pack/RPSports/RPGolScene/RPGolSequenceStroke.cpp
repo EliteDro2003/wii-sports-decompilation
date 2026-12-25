@@ -321,7 +321,8 @@ void RPGolSequenceStroke::Shot::Calc() {
         if (RPGolPlayerManager::GetInstance()->IsExplain()) {
             RPGolLayoutManager::GetInstance()->Show(
                 RPGolLayoutManager::ELayout_Explain, true);
-            RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm = 0;
+            RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm =
+                RPGolLayoutArg::EExplainAnm_Swing;
             pSequence->mExplainState = EExplain_Start;
         } else {
             RPGolLayoutManager::GetInstance()->Show(
@@ -877,7 +878,7 @@ void RPGolSequenceStroke::UpdateAceCount() {
                 if (count < 255u) {
                     pPlayer->SetGolAceCount(count + 1);
                 }
-                pPlayer->SetUnk2A(RPGolConfig::GetHole(j) + 1, 1);
+                pPlayer->SetHoleInOne(RPGolConfig::GetHole(j) + 1, 1);
             }
         }
     }
@@ -916,7 +917,7 @@ void RPGolSequenceStroke::RequestEndSe() {
             RPGolClubManager::GetInstance()->GetClubType() ==
                 RPGolClubManager::EClub_WD) {
             f32 power = pPlayer->GetShotPower();
-            if (RPGolSwing::UNK_0_9 < power && power < 1.0f) {
+            if (RPGolSwing::NICE_SHOT_POWER < power && power < 1.0f) {
                 GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Cheer);
             }
         }
@@ -1154,7 +1155,8 @@ void RPGolSequenceStroke::CalcExplain() {
         break;
 
     case EExplain_Shot: {
-        RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm = 1;
+        RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm =
+            RPGolLayoutArg::EExplainAnm_Shot;
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         pWindow->setWindow(RPSysMessageWinMgr::EWindowType_B,
                            RPSysMessageWinMgr::EPosition_Top);

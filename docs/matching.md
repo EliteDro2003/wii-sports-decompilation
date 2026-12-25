@@ -279,13 +279,13 @@ Look up what the diff shows in this table, then read that section only.
 - **Is it the last function of the file?** With `-inline deferred`, the last function can compile differently. A function with floats after it changes the result, an empty one does not. Any small function after it can be enough (Wind). The original often had a function there that the linker removed. `RPUtlDirMath::Hermite` was right all along and matched this way after about 80 failed variants.
 - **Declare first, assign later.** Put all locals of a float formula in one list, then assign them. Declaration order and parameter order pick the registers. Assignment order picks the order of the instructions. Search the two separately. This solved `RPBoxCurve::Calc`.
 - **Check a suspected assembly function before you write one.** If the original folds constants (`1.0f - 0.0f`), it was C++.
-- **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
+- **Declared but undefined members.** Search the header before inventing a name. `RPBowPlayer::SetDrawGroup` and `SetVisible` were already declared for `fn_8031F114` and `fn_8031F180`.
 - **Check guessed signatures of the callees.** If a call loads a float and an integer argument in the wrong order, the parameter order of the callee is wrong. Floats and integers use separate registers, so a wrong order still links and other callers can still match. Look at every `extern "C"` function with a guessed signature first (`RPBowScene::OnUserDraw`).
 - **Move whole statement groups before you change expressions.** A group on the wrong side of a call looks like many small differences.
 - **Search a helper that you wrote by hand.** `permute --helper` on a new inline can solve what a search of the function alone does not (`RPBoxBoxer::VF_0x18`). If the result shows `perm_inline(x)`, write a real inline and try a local for its result.
 - **Look for the same algorithm in code that matches.** Compare with the shared `RPUtility` and `egg` code, the other games and near copies in the same library before you try register forms. `TestPrism` in the shared code gave `RPBowKColTestTriangle` in minutes after 60 failed forms.
 - **Several open functions in one unit often share one wrong helper.** Judge each change on all of them at once. One corrected helper matched five report handlers in `WPADHIDParser`.
-- **Try two changes at a time.** Changes that do nothing or make the diff worse alone can match together: a type and a getter (`PlaceMiis`), two getters (`CollideBoxer`, `fn_80316C7C`). A search from a worse form can also find what the search from the best form does not.
+- **Try two changes at a time.** Changes that do nothing or make the diff worse alone can match together: a type and a getter (`PlaceMiis`), two getters (`CollideBoxer`, `RPBowObjManagerLoadResource`). A search from a worse form can also find what the search from the best form does not.
 - **Remove odd casts first.** A cast that only reaches the right element can mean that the wrong array is indexed. A plain index into the whole array matched `WPADiRetrieveChannel` after 13,000 search variants.
 - **Go back to the plainest form after each new getter or helper.** `do` loops, `const` pointers and early declarations are often leftovers of register tries, and they can block the match (`SetTrainingMedal`).
 
@@ -305,14 +305,14 @@ Look up what the diff shows in this table, then read that section only.
   - Loop walkers step in the order their indexed expressions first appear in the body. A `T&` binding counts as the first appearance.
   - A local that is assigned once from a load is merged into the load, so moving its declaration does nothing. A second use, an enum type (`static_cast<E>(...)`), `T* const`, or an out-reference makes it a real value.
   - When a compare has the right instructions but swapped operands or a hoisted load, check the types first: `RPBoxArm::Calc` matched once the getters returned the enum instead of `int`.
-  - A long-lived value with exactly one neighbour too many is put off and takes the top register. Moving one integer local from an inline into the calling function fixed it in `fn_80320EFC`; forms inside the inline did not.
-  - A value whose neighbours are expression temporaries can be coloured early. In `fn_80320EFC` one float value in the first loop shifted ten registers: the fix was no local for it in the function, and named locals for the steps inside the inline it came from.
-  - Where temporaries get their number, measured with `tools/mwcc_trace.py` on `fn_80318EB0` (`RPBowObjManager`), from coloured first to coloured last: locals of inlines, by inline level; then the temporaries made when expressions are lowered, in source order (the result of a `new` with a non-inline constructor, the result of an inline call that has no named local); then elements of local arrays and members of local structs; then loop temporaries (walkers and hoisted constants, last loop first); then a second web of a reused local; then the function's named locals.
-  - So a scalar kept in a local array with constant indices, or in a member of a local struct, is not a stack slot: the optimizer makes it a temporary of its own, coloured after every expression temporary and before the hoisted loop constants. No local and no inline reaches that place. `fn_80318EB0` matched with the three databases in `RPSysMiddleDB* pDBs[MII_SOURCE_NUM]`, next to the `counts` and `locations` arrays. Try an array when several parallel values sit beside arrays with the same index.
+  - A long-lived value with exactly one neighbour too many is put off and takes the top register. Moving one integer local from an inline into the calling function fixed it in `RPBowCtrlDrawDebug`; forms inside the inline did not.
+  - A value whose neighbours are expression temporaries can be coloured early. In `RPBowCtrlDrawDebug` one float value in the first loop shifted ten registers: the fix was no local for it in the function, and named locals for the steps inside the inline it came from.
+  - Where temporaries get their number, measured with `tools/mwcc_trace.py` on `RPBowObjManagerCreate` (`RPBowObjManager`), from coloured first to coloured last: locals of inlines, by inline level; then the temporaries made when expressions are lowered, in source order (the result of a `new` with a non-inline constructor, the result of an inline call that has no named local); then elements of local arrays and members of local structs; then loop temporaries (walkers and hoisted constants, last loop first); then a second web of a reused local; then the function's named locals.
+  - So a scalar kept in a local array with constant indices, or in a member of a local struct, is not a stack slot: the optimizer makes it a temporary of its own, coloured after every expression temporary and before the hoisted loop constants. No local and no inline reaches that place. `RPBowObjManagerCreate` matched with the three databases in `RPSysMiddleDB* pDBs[MII_SOURCE_NUM]`, next to the `counts` and `locations` arrays. Try an array when several parallel values sit beside arrays with the same index.
   - The result of `new T(args)` with a non-inline constructor is always such an expression temporary: no local, inline, `T* const` or reference around it gives it another number. Values that must come after it have to be expression temporaries too, or later ones.
   - In an inlined copy of a function, temporaries of assigned parameters are numbered above the copy's locals, and the locals rise in declaration order. To put a parameter's value below a local, copy it into a local that is declared before that one (`RPGolKCol::VisitColumn`).
   - A value with 29 or 30 neighbours changes its place when one neighbour gets another number. Then the numbering of a value next to it is what you need to change.
-  - A pointer that skips a free volatile register may be an argument of the next call. Check which argument register it sits in. An unused argument of a function like `sprintf` leaves no instruction (`fn_80320EFC`).
+  - A pointer that skips a free volatile register may be an argument of the next call. Check which argument register it sits in. An unused argument of a function like `sprintf` leaves no instruction (`RPBowCtrlDrawDebug`).
   - A store to a global ends a shared temporary, and the value is loaded again. A named local survives the store.
   - A shared subexpression needs the same const-ness of the pointer on both sides. `RPBoxCtrlCpu::Think` got a second `fneg` until its pointers were `const`, like the ones in the inline.
 - **Arguments of a call and the scheduler.** An argument that comes from a value of its own is set up before arguments that are built in their register. The compiler folds `&local` into the call when the pointer is set in the same block, and keeps it as a value when it is set before a loop or branch that holds the call (`RPBowBallModel::Draw`).
@@ -346,8 +346,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 
 ### Declaration order
 
-- **Declare one pointer without a value before another, and assign it later.** This swaps their saved registers; the one declared first gets the higher one. In `fn_80316B08` the original kept the holder in `r30` and a Mii pointer in `r31`: declaring `RPSysKokeshi* pReal; RPSysKokeshi* pReflection;` first and assigning them after the holder fixed it. It also works for a pointer declared before an index, and for a declaration hoisted to the top of the function. Assigning a pointer after the object it comes from swapped r30 and r31.
-- **Where a local is declared can pick its saved register.** In `fn_8031641C`, a pointer assigned after two loops took the second loop's counter register (`r30`). The original reuses the loop pointer's register (`r31`). Declaring the pointer at the top and assigning it later fixed it. Also try dropping a cast-only local such as `pList` and casting at each use: that swapped the argument registers into the right order.
+- **Declare one pointer without a value before another, and assign it later.** This swaps their saved registers; the one declared first gets the higher one. In `RPBowObjManager::setPlayerHand` the original kept the holder in `r30` and a Mii pointer in `r31`: declaring `RPSysKokeshi* pReal; RPSysKokeshi* pReflection;` first and assigning them after the holder fixed it. It also works for a pointer declared before an index, and for a declaration hoisted to the top of the function. Assigning a pointer after the object it comes from swapped r30 and r31.
+- **Where a local is declared can pick its saved register.** In `RPBowObjManager::updateVisibility`, a pointer assigned after two loops took the second loop's counter register (`r30`). The original reuses the loop pointer's register (`r31`). Declaring the pointer at the top and assigning it later fixed it. Also try dropping a cast-only local such as `pList` and casting at each use: that swapped the argument registers into the right order.
 - Declaring a pointer first and setting it with `if`/`else` changes the saved registers too.
 - **Counters.** Declare an index before the loop flag. `int i;` at the top of the block, before the other locals, swaps the counter with a pointer local. One counter declared at the top and shared by all loops can fix callee-saved registers.
 - One shared `u16 i` declared at the top fixed the registers in one `LoadResource`.
@@ -407,7 +407,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 ### Move the loop or block into an inline
 
 - **Move the loop, or only its body, into an inline.** The same loop gets other registers in a helper than written in place, so this is the strongest tool for saved registers that rotate in a loop. Try each kind of helper:
-  - A `static inline` free function for part of the body fixed `RPBowSequenceEditor::fn_8034C230`, `RPBowNPCManager::linkNpcLanes`, `RPBowLaneManager::updateLaneItems` and both Bowling count `Calc`s. Declaration order alone did not.
+  - A `static inline` free function for part of the body fixed `RPBowSequenceEditor::Update`, `RPBowNPCManager::linkNpcLanes`, `RPBowLaneManager::updatePinModels` and both Bowling count `Calc`s. Declaration order alone did not.
   - A free function that takes the member arrays as parameters fixed `RPSportsLytPlayerChange::Calc`, where many reorderings all landed on the same 284 lines. A member inline did not work there.
   - A whole loop in an inline member fixed `resetOldData` after about 90 other variants, and a case where moving only the body did not help. It cut `RPSportsPlayerIntroLyt::Calc` from 270 to 194 lines.
   - One state's body of a large dispatcher in an inline member took `RPSysPlayerSelectScene::Calculate` from 40 lines to 0.
@@ -501,7 +501,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - Load the second factor into its own local after the call (`t = TanDeg(..); near = p->mNear; near * t`).
 - Float locals for both `VEC3Scale` factors, declared before the calls, fixed the registers. Inline expressions did not.
 - Name a `pow` result used as a divisor (`f32 distSq = std::pow(dist, 2.0);`). It fixed a saved float register and the constant order.
-- Reusing one variable (`s = 1.0f / len; c = s * a; s *= b;`) fixed 64 lines in `fn_80327F0C`.
+- Reusing one variable (`s = 1.0f / len; c = s * a; s *= b;`) fixed 64 lines in `RPBowRigidMakeRotation`.
 - A new local instead of a reused variable sets several float registers.
 - Reusing a float parameter as scratch keeps its saved register.
 - `x *= b / y; y = b;` without a ratio local fixes a swap.
@@ -514,7 +514,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `f32 step = 1.0f; mTimer += step;` fixes the register pair of `+= 1.0f`.
 - `f32 frame = GetFrameStep(); step = frame * step;` keeps the load of the constant first.
 - `x = a; x = x / b;` on one local gives other registers and load order than `x = a / b`.
-- **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
+- **Non-const locals with equal values share a register.** In `RPBowCtrlDrawDebug`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
 - `(b - a) * p->rate` written twice gives other registers than one local for the rate, with the same single load.
 - A new local instead of a reused variable changes several float registers at once.
 - A constant loads too early: two uses may share one variable that should be two. Also put a calculation where its result is used (`CalcFollow`).
@@ -689,7 +689,7 @@ First check `const`: see [const and references](#const-and-references).
 
 ### Arguments of a call
 
-- **Call arguments, also of inlines and constructors, are evaluated last to first.** `Convert(screen, pos.x, pos.y, &pos.x, &pos.y)` loads `y` before `x` (`RPUtlDohGraphSun::Calc`). `VEC3 v(a, b, c)` evaluates `c` first, `pos.set(x, y)` evaluates `y` first, and a setter `(p, x, y)` loads `y` before `x`. Locals passed as arguments load in their own order. A 12-float matrix filled through an inline setter (`SetPinMtx(mtx, a, b, ..., l)`) loads `l` first into the highest float register and stores in field order, with no extra stack temporary. The `MTX34` constructor gives the same load order but adds a 0x30-byte temporary to the frame (`fn_8034C230`).
+- **Call arguments, also of inlines and constructors, are evaluated last to first.** `Convert(screen, pos.x, pos.y, &pos.x, &pos.y)` loads `y` before `x` (`RPUtlDohGraphSun::Calc`). `VEC3 v(a, b, c)` evaluates `c` first, `pos.set(x, y)` evaluates `y` first, and a setter `(p, x, y)` loads `y` before `x`. Locals passed as arguments load in their own order. A 12-float matrix filled through an inline setter (`SetPinMtx(mtx, a, b, ..., l)`) loads `l` first into the highest float register and stores in field order, with no extra stack temporary. The `MTX34` constructor gives the same load order but adds a 0x30-byte temporary to the frame (`RPBowSequenceEditor::Update`).
 - **Fill a vector field by field when the original loads in x, y, z order.** `VEC3 d; d.x = ...; d.y = ...; d.z = ...;` matched where the three-argument constructor swapped float registers (`fn_801CBE74`, `RPUtlCollisionChecker::SetBox`). It took `RPUtlCollisionChecker::TestSegment` from 232 to 42 differing lines and removed a saved float register. `VEC2` likewise, also when read from a table. Loading x, y, z into `f32` locals before the constructor fixes a load order instead (`RPUtlMotionRecorder::GetMtx`).
 - Read `y` and `z` into locals before `atan2(z, -y)` when the argument order is off.
 - A local for one float argument swaps the load order of two float arguments.
@@ -717,7 +717,7 @@ First check `const`: see [const and references](#const-and-references).
 ### Operands of add, subf, and and compares
 
 - **`add` operand order.** `add r5, r6, r30` (entry pointer first) needed a pointer local, `GXColor* pColors = pEntry->colors; pColors[idx] = c;`. Indexing `pEntry->colors[idx]` directly reversed the operands.
-- **An inline getter can flip the index `add` operands.** In `fn_8032E528`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
+- **An inline getter can flip the index `add` operands.** In `RPBowSequenceStandardUpdateNextPlayer`, `p->ballTypes[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetBallType(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
 - `s32 index = num - 1; arr[index]` gives `add rX, num, this`. `arr[num - 1]` gives `add rX, this, num`.
 - `for (i = 0; i < 1; i++)` gives the `add rD, index, base` operand order.
 - `add r0, r0, r4` for offset plus base needs integer addition, `offset + (u32)base`. A `u32 offset` changes the `add` order in index math.
@@ -732,7 +732,7 @@ First check `const`: see [const and references](#const-and-references).
 - **The right side of a comparison or `|` can run first.** `a() > b()`, `a().f() < b().f()` and `a() | b()` call `b` first. Use two locals for left first.
 - `if (a != (last = b)) { prev = last; }` loads `a` first. Plain `a != b` followed by `prev = b` loads `b` first.
 - `1.0f == member` inside an inline bool getter gives the original load order. Returning the float from a getter does not.
-- **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` and `0.0f == send` give `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `fn_8032E71C` needed.
+- **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` and `0.0f == send` give `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `RPBowSequenceStandardUpdateIntro` needed.
 - For two interleaved curve lookups, compute both frame values first and access the table directly, not through a pointer local.
 - Swapping two independent declarations can fix a single moved `addi`.
 - `mSide == side`, with `side` a local set before the `if`, gives the reverse `cmpw` operands of `GetSide() == side`.
@@ -833,7 +833,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### Operand order of `fmuls` and `fadds`
 
-- **`x / 2.0f` keeps `x` first, `x * 0.5f` puts the constant first.** Both compile to a multiply. The first operand also loads first. The same goes for `x / 4.0f` and `x * 0.25f`. `i / 32.0f` gives `fmuls f0, f0, fK`, as `fn_80320EFC` needed; `i * 0.03125f` loads the constant first.
+- **`x / 2.0f` keeps `x` first, `x * 0.5f` puts the constant first.** Both compile to a multiply. The first operand also loads first. The same goes for `x / 4.0f` and `x * 0.25f`. `i / 32.0f` gives `fmuls f0, f0, fK`, as `RPBowCtrlDrawDebug` needed; `i * 0.03125f` loads the constant first.
 - `t * 3.1415927f` compiles with the constant first (`fmuls f1, f0, f1`). `t * EGG::Math<f32>::pi()` keeps `t` first, as `RPUtlMathLibEase` in `RPUtlMathLib` needed.
 - `x = a; x *= b;` instead of `x = a * b;` fixes operand order and registers. `x *= c;` as its own statement flips the operands. `x *= a; x += b;` differs from one expression.
 - **Commutative float products compile the same either way.** `(a * b) * (c * d)` and `(c * d) * (a * b)` give identical code.
@@ -848,7 +848,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### `fmadds`, `fmsubs` and `fnmsubs`
 
-- **A product or sum in its own local is not fused.** `x = a - 0.15f * b;` gives one `fnmsubs`. `f32 r = 0.15f * b; x = a - r;` gives the separate `fmuls` and `fsubs` that `fn_8031617C` needed. The same goes for `f32 square = x * x; square - 1.0f`, and for a product stored before it goes to an inline rounding helper, which also keeps the constant order. One expression instead of `+=` steps fixes `fmadds` registers.
+- **A product or sum in its own local is not fused.** `x = a - 0.15f * b;` gives one `fnmsubs`. `f32 r = 0.15f * b; x = a - r;` gives the separate `fmuls` and `fsubs` that `RPBowSoundStartPinPin` needed. The same goes for `f32 square = x * x; square - 1.0f`, and for a product stored before it goes to an inline rounding helper, which also keeps the constant order. One expression instead of `+=` steps fixes `fmadds` registers.
 - **An `fmadds` with the int-to-float value first:** read the other factor through a pointer local (`*pScale * n`). Swapping the operands changes nothing.
 - **Scalar dot products.** `VEC3Dot` compiles to paired singles. If the original has `fmuls` then two `fmadds`, write the dot product out or use a scalar helper.
 - **A dot product: written out or through a helper, depending on the function.** Writing `d.x * n->x + ...` matched `RPUtlCollisionChecker::NextSphere` and made `RPUtlCollisionModel::TestPrism` worse. A `const VEC3*` helper, a `const VEC3&` helper and a non-const pointer helper each compile differently.
@@ -932,7 +932,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - **Check `const` on pointer and reference parameters early.** It fixed functions that were 18 to 241 lines off.
   - The original stores before it loads: the parameter is probably not const (`RPUtlMath::SlerpMtx`, `RPUtlMath::LerpBasis`, `RPSportsKokeshiMgr::CalcMtx`).
   - Loads sit above stores: it probably is const (`RPUtlLytFrameCursor::SetTarget`).
-- `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed `RPBowRemote`, both KCol searches and `fn_8031EFE4`.
+- `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed `RPBowRemote`, both KCol searches and `RPBowPlayerGetBallMtx`.
 - **Try dropping `const` when only scheduling differs.** It took `RPBowAccAnalyzerUpdate` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
 - **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `RPBowAccAnalyzerUpdate`). Reading it the same way both times shares the load.
 - `const` on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads `this->m` after writing the result needs a non-const method. Dropping `const` fixed 6 functions in `RPSportsPlayer` and `RPSportsScore`.
@@ -953,7 +953,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - A struct that holds one float copies with `lwz`, a plain `f32` with `lfs`.
 - A struct of only bools copies byte by byte.
 - **`EGG::Matrix34f` copies in a loop,** giving paired `lfs`/`stfs` for a matrix copy (`RPSysKokeshiHead::SetMtx`).
-- **A struct copy that skips a word.** If a default copy jumps over 4 bytes (in `fn_80340C48` the loop copied 0x4-0x424, then started again at 0x428), the skipped word is likely a vtable pointer (here `PhysicsBody` at 0x424 inside `ObstacleInstance`). Copying the real type did not match, so the match uses stand-in types. An empty struct in the gap still copies a byte, and an unnamed bitfield made it worse. A member type with `T& operator=(const T&) { return *this; }` matched.
+- **A struct copy that skips a word.** If a default copy jumps over 4 bytes (in `RPBowChallengeDataManagerRestoreObstacles` the loop copied 0x4-0x424, then started again at 0x428), the skipped word is likely a vtable pointer (here `PhysicsBody` at 0x424 inside `ObstacleInstance`). Copying the real type did not match, so the match uses stand-in types. An empty struct in the gap still copies a byte, and an unnamed bitfield made it worse. A member type with `T& operator=(const T&) { return *this; }` matched.
 - If a loader copies several members at once, they are one struct (`RPBoxBoxer`, 0x244 to 0x260).
 - The struct swap `temp = a; a = b; b = temp` matches the interleaved byte copy.
 - **Pointer locals used only for a struct swap** (`VEC3* pA = &a; tmp = *pA; *pA = *pB; *pB = tmp;`) keep the structs address-taken while dot products on them stay written out. Address-taken locals change integer CSE elsewhere (kept pointers, reloads).
@@ -973,7 +973,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 
 ### Colors
 
-- **A local `GXColor` initializer is one 4-byte constant.** `GXColor white = {255, 255, 255, 255};` copies a 4-byte `.sdata2` object byte by byte. If `symbols.txt` splits that object into four 1-byte symbols, the diff shows `LBL+0x1` against a separate label. Merge them into one `size:0x4 align:4` symbol and run `configure.py` (`fn_8034F710`). A loop that walks a pointer may also need `int i;` declared before the pointer to get the original register pair.
+- **A local `GXColor` initializer is one 4-byte constant.** `GXColor white = {255, 255, 255, 255};` copies a 4-byte `.sdata2` object byte by byte. If `symbols.txt` splits that object into four 1-byte symbols, the diff shows `LBL+0x1` against a separate label. Merge them into one `size:0x4 align:4` symbol and run `configure.py` (`RPBowLayoutManagerUserDraw`). A loop that walks a pointer may also need `int i;` declared before the pointer to get the original register pair.
 - `ut::Color(u32)` stores one word. `Color(r, g, b, a)` stores four bytes.
 - **`ut::Color c; c.Set(255, 255, 255, 255);`** gives a stack color stored as `-1` and then four `0xFF` bytes, copied for a by-value argument. The four-argument constructor builds it in place (`RPUtlLytFrameCursorCircle::Reset`).
 - A color set in the member initializer list as `mColor((GXColor){0, 0, 0, 128})` gives interleaved `lbz`/`stb` pairs. A body assignment does not.
@@ -1012,7 +1012,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - A 2D distance kept in a `VEC3` leaves a 12-byte slot. `VEC2` gives other slots.
 - A default colour argument that calls an inline getter shares one stack slot.
 - Matrices declared first mean one function, not a helper.
-- **Stores to an unused stack area mean constant or dead struct locals.** MWCC copies a constant local (such as `VEC3 axisX(1, 0, 0)`) into a member as constants, but still writes the local to the stack. If the original ends with stores of 1.0 and 0.0 to stack slots nobody reads, declare those locals. Their declaration order decides which constant lands in which register (in `fn_80329E04` only X, Y, Z worked). An unused `VEC3 v(0, 0, k)` leaves partial dead stores. A `VEC2` filled field by field and never read does the same, and replaces `volatile` float stand-ins. Dead `f32` locals are removed.
+- **Stores to an unused stack area mean constant or dead struct locals.** MWCC copies a constant local (such as `VEC3 axisX(1, 0, 0)`) into a member as constants, but still writes the local to the stack. If the original ends with stores of 1.0 and 0.0 to stack slots nobody reads, declare those locals. Their declaration order decides which constant lands in which register (in `RPBowPinStandUp` only X, Y, Z worked). An unused `VEC3 v(0, 0, k)` leaves partial dead stores. A `VEC2` filled field by field and never read does the same, and replaces `volatile` float stand-ins. Dead `f32` locals are removed.
 
 ## Switch, conditions and booleans
 
@@ -1106,9 +1106,9 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 ### Reading a class from the assembly
 
 - **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
-- **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowDebugObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
+- **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowSceneObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
 - **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
-- **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `fn_8032C144` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID. An `int` argument is ambiguous between the two; a typed variable or constant picks one.
+- **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `RPBowSequenceStandardUpdateFailedThrow` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID. An `int` argument is ambiguous between the two; a typed variable or constant picks one.
 - **The vtable pointer goes to 0x0 even when data members are declared before the first virtual.** A vtable pointer at 0x4 behind a plain member means that a non-polymorphic base holds that member (`RPSportsBuildTimeViewer`). In one of the wipe and 3D text units, declaring members before the first virtual did put it last. The cause of that contradiction is not known.
 - **A class whose first base is non-polymorphic and whose polymorphic base sits at 0xC gets its own vtable pointer after the bases,** and a vtable with two (0, 0) headers (8 bytes larger).
 - **A vtable split into two symbols can be one class with two polymorphic bases.** A 0x18-byte "vtable" with a `@12@` destructor thunk right after a class's vtable is the second half of that class's own vtable (a base such as `IRPSysHostIOSocket` at 0xC). Check the constructor, or its inlined copies, for "vtable + offset" stores before inventing a separate class (`RPSportsLytBwgGlfScorecard`).
@@ -1179,7 +1179,7 @@ The section "Checking a unit before marking it Matching" explains each line of `
 - Arrays or colours split across several `lbl_` symbols give label-only diffs. Merge the symbols.
 - After resizing a symbol, delete the stale `gap_...` line that dtk wrote to `symbols.txt`, or the split fails.
 - Zeros at the end of a unit's `.rodata` can be the next unit's 32-byte alignment. Use `align:32` in `splits.txt`.
-- **A unit must define the data it owns,** such as a variable in `.sbss` or a table it reads (`lbl_803CAB88` in `RPBowLytPin`). With `extern` its data does not match when it links.
+- **A unit must define the data it owns,** such as a variable in `.sbss` or a table it reads (`gBowPinPos` in `RPBowLytPin`). With `extern` its data does not match when it links.
 
 ### Building
 

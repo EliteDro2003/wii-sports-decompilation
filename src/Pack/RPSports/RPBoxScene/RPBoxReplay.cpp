@@ -7,19 +7,30 @@
 const u16 RPBoxReplay::FRAME_MAX = 360;
 
 /**
- * @brief Number of frames to play for each kind of replay
+ * @brief Number of entries to play for each kind of replay
  */
 struct KindLengths {
     u16 lengths[RPBoxReplay::EKind_Max];
 };
 
+//! Speed of the slow motion, in entries per frame
+static const f32 SLOW_SPEED = 0.2f;
+//! Frame of EKind_Down where the slow motion starts
+static const int DOWN_SLOW_FRAME = 220;
+
 static const KindLengths sKindLengths = {{300, 160}};
 
+/**
+ * @brief Starts the playback of the latest entries
+ */
 void RPBoxReplay::Play(EKind kind) {
     mKind = kind;
     mStateMgr.Reset(EState_Play);
 }
 
+/**
+ * @brief Stores the poses of this frame, or loads the ones of the playback
+ */
 void RPBoxReplay::Apply() {
     switch (mStateMgr.GetState()) {
     case EState_Record: {
@@ -39,6 +50,7 @@ void RPBoxReplay::Apply() {
     }
 
     case EState_Play: {
+        // Count back from the latest entry, around the ring buffer
         f32 index = mIndex + mPlayFrame - mLength;
         while (index < 0.0f) {
             index += 360.0f;
@@ -66,9 +78,14 @@ void RPBoxReplay::Apply() {
     }
     }
 
-    mFlags &= ~(EFlag_Record | EFlag_Loop);
+    mFlags &= ~(EFlag_Record | EFlag_KeepEnd);
 }
 
+/**
+ * @brief Moves on to the next entry, to store or to play
+ * @details The recording follows the speed of the game: in slow motion it takes
+ * several frames to fill one entry. After a playback it starts over.
+ */
 void RPBoxReplay::Calc() {
     mFlags &= ~EFlag_NewFrame;
     mStateMgr.Calc();
@@ -100,17 +117,17 @@ void RPBoxReplay::Calc() {
         if (frame == 0) {
             KindLengths table = sKindLengths;
             mPlayFrame = 0.0f;
-            mSpeed = mKind == EKind_Finish ? 0.2f : 1.0f;
+            mSpeed = mKind == EKind_Finish ? SLOW_SPEED : 1.0f;
             mLength = table.lengths[mKind];
         } else {
-            if (mKind == EKind_Down && frame == 220) {
-                mSpeed = 0.2f;
+            if (mKind == EKind_Down && frame == DOWN_SLOW_FRAME) {
+                mSpeed = SLOW_SPEED;
             }
 
             mPlayFrame += mSpeed;
             if (mPlayFrame >= mLength - 1) {
                 mPlayFrame = mLength - 1;
-                if (!(mFlags & EFlag_Loop)) {
+                if (!(mFlags & EFlag_KeepEnd)) {
                     mStateMgr.ChangeState(EState_End);
                 }
             }
@@ -125,6 +142,9 @@ void RPBoxReplay::Calc() {
     }
 }
 
+/**
+ * @brief Forgets the recorded frames and starts to record
+ */
 void RPBoxReplay::Reset() {
     mStateMgr.Reset(EState_Record);
     mIndex = 0;

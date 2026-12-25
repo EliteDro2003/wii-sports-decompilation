@@ -18,10 +18,10 @@
 #include <egg/gfxe.h>
 #include <egg/math.h>
 
-// NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses.
-
-//! Button to select for each tab, button and direction (up, right, down, left)
+//! Button to select for each tab, button and direction (up, right, down, left).
+//! 0 to 2 are the tabs, 3 and 4 the right and left arrow, 5 to 9 the upper row
+//! of Miis and 10 to 14 the lower row. A button that points at itself has no
+//! neighbor there
 static const s32 sMoveTable[3][RPSportsLytPlayerSelect::EButton_Max][4] = {
     {
         {0, 1, 5, 0}, // 0
@@ -77,22 +77,23 @@ static const s32 sMoveTable[3][RPSportsLytPlayerSelect::EButton_Max][4] = {
 };
 
 /**
- * @brief Gets the group that the current tab shows
+ * @brief Gets the Mii group of the open tab (RPSportsKokeshiMgr::EGroup)
  */
 inline int RPSportsPlayerSelectMgr::GetGroup() {
     switch (mTab) {
     case ETab_Wii: {
-        return 0;
+        return RPSportsKokeshiMgr::EGroup_Official;
     }
     case ETab_Guest: {
-        return 1;
+        return RPSportsKokeshiMgr::EGroup_Default;
     }
     case ETab_Remote: {
-        return RP_GET_CORE_CTRL(mChannel)->getChannelID() + 2;
+        return RP_GET_CORE_CTRL(mChannel)->getChannelID() +
+               RPSportsKokeshiMgr::EGroup_Controller1;
     }
     }
 
-    return 1;
+    return RPSportsKokeshiMgr::EGroup_Default;
 }
 
 /**
@@ -118,9 +119,10 @@ inline bool RPSportsPlayerSelectMgr::IsLastPage() {
 }
 
 /**
- * @brief Tests whether another player uses the Mii of a face button
+ * @brief Tests whether a player before this one uses the Mii of the selected
+ * button
  *
- * @param button Button (EButton)
+ * @param button Selected button. The Mii itself comes from mButton
  */
 inline bool RPSportsPlayerSelectMgr::IsTaken(int button) {
     if (button >= RPSportsLytPlayerSelect::EButton_Face &&
@@ -134,7 +136,7 @@ inline bool RPSportsPlayerSelectMgr::IsTaken(int button) {
 }
 
 /**
- * @brief Shows the circle cursor on the bottom buttons only
+ * @brief Shows the circle cursor if a tab button is selected
  *
  * @param hide Whether to hide it in any case
  */
@@ -142,7 +144,7 @@ inline void RPSportsPlayerSelectMgr::UpdateCursorCircle(bool hide) {
     if (hide) {
         mpCursorCircle->SetEnable(false);
     } else if (mButton >= RPSportsLytPlayerSelect::EButton_0 &&
-        mButton <= RPSportsLytPlayerSelect::EButton_2) {
+               mButton <= RPSportsLytPlayerSelect::EButton_2) {
         mpCursorCircle->SetEnable(true);
     } else {
         mpCursorCircle->SetEnable(false);
@@ -158,18 +160,18 @@ void RPSportsPlayerSelectMgr::UpdateName(bool hide) {
     if (hide) {
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
     } else if (mButton >= RPSportsLytPlayerSelect::EButton_Face &&
-        mButton <= RPSportsLytPlayerSelect::EButton_Max - 1) {
+               mButton <= RPSportsLytPlayerSelect::EButton_Max - 1) {
         int group = GetGroup();
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0,
-                                   mpKokeshiMgr->GetName(group,
-                                               GetMiiIndex(group)));
+                                   mpKokeshiMgr->GetName(
+                                       group, GetMiiIndex(group)));
     } else {
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
     }
 }
 
 /**
- * @brief Handles the pointer and the buttons
+ * @brief Handles the pointer and the buttons of the remote
  */
 inline void RPSportsPlayerSelectMgr::CalcSelect() {
     bool canUseCursor = true;
@@ -186,7 +188,10 @@ inline u32 RPSportsPlayerSelectMgr::GetSpeakerFlag() {
 }
 
 /**
- * @brief Tests whether the player has to confirm the use of a guest Mii
+ * @brief Tests whether the player has to confirm a Mii that is not from the
+ * console
+ * @details Only the Party Pack goes without it, when two players have a remote
+ * each.
  */
 static inline bool IsGuestWindowNeeded() {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
@@ -204,7 +209,7 @@ static inline bool IsGuestWindowNeeded() {
  *
  * @param pMenuFrame Menu frame
  * @param pCursor Cursor
- * @param pCursorCircle Cursor of the bottom buttons
+ * @param pCursorCircle Cursor of the tab buttons
  * @param pKokeshiMgr Mii manager
  */
 RPSportsPlayerSelectMgr::RPSportsPlayerSelectMgr(
@@ -236,7 +241,7 @@ void RPSportsPlayerSelectMgr::Load(EGG::Archive* pArchive,
 }
 
 /**
- * @brief Initializes the group of the Wii's Miis
+ * @brief Opens the first page of the console's Miis
  */
 inline void RPSportsPlayerSelectMgr::InitWiiGroup() {
     ETab group = ETab_Wii;
@@ -251,6 +256,7 @@ inline void RPSportsPlayerSelectMgr::InitWiiGroup() {
 
 /**
  * @brief Prepares the selection of the specified player
+ * @details The Miis of the remotes stay loaded from one player to the next.
  *
  * @param player Player index
  */
@@ -297,6 +303,7 @@ void RPSportsPlayerSelectMgr::Reset(int player) {
 
 /**
  * @brief Updates the state
+ * @details Until the scene has faded in, only EState_In is updated.
  *
  * @param isSceneDisplay Whether the scene has finished fading in
  */
@@ -307,6 +314,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         if (mState == EState_Select) {
             CalcSelect();
         } else if (mState == EState_ArrowActive) {
+            // The +Control Pad moved to an arrow. Push it without the A Button
             if (mpLayout->IsFinishedActive()) {
                 mpLayout->SetButtonState(
                     mButton, RPSportsLytPlayerSelect::EButtonState_Push, false);
@@ -330,6 +338,8 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
             if (mpLayout->IsFinishedPush()) {
                 mpKokeshiMgr->SetVisible(false);
 
+                // Hide the arrows. The second call was probably meant for the
+                // left one, which now hides with its animation, not at once
                 if (mpGroups[GetGroup()].pageNum == 1) {
                     mpLayout->ShowArrow(1, false, true);
                 }
@@ -344,11 +354,13 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_TabFadeOut) {
             CalcTabFadeOut();
         } else if (mState == EState_LoadTextIn) {
+            // Load the Miis of the remote, and show a text meanwhile
             if (!mpLayout->IsPlayingText()) {
                 mpLayout->StartMoveText();
 
                 if (RP_GET_CORE_CTRL(mChannel)->isCoreBaseDevice()) {
-                    mpKokeshiMgr->RequestLoad(RP_GET_CORE_CTRL(mChannel)->getChannelID());
+                    mpKokeshiMgr->RequestLoad(
+                        RP_GET_CORE_CTRL(mChannel)->getChannelID());
                 }
 
                 mState = EState_Load;
@@ -369,7 +381,9 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
                     !mpKokeshiMgr->IsErrorOccured(channel)) {
                     InitGroups(true, channel);
 
-                    if (mpGroups[channel + 2].num > 0) {
+                    if (mpGroups[channel +
+                                 RPSportsKokeshiMgr::EGroup_Controller1]
+                            .num > 0) {
                         mState = EState_TabFadeInInit;
                     } else {
                         OpenWindow(EWindow_NoRemoteMii);
@@ -383,6 +397,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_TabFadeIn) {
             CalcTabFadeIn();
         } else if (mState == EState_Decide) {
+            // A Mii was selected. Hide the layout
             if (mpLayout->IsFinishedPush()) {
                 mpKokeshiMgr->SetVisible(false);
                 mpMenuFrame->HidePlayer();
@@ -396,6 +411,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_DecideEnd) {
             ;
         } else if (mState == EState_Back) {
+            // The back button was pushed. Hide the layout
             if (mpMenuFrame->IsBackNotPushed()) {
                 mpKokeshiMgr->SetVisible(false);
                 mpMenuFrame->HidePlayer();
@@ -409,6 +425,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_BackEnd) {
             ;
         } else if (mState == EState_Window) {
+            // Wait for the answer. Two of the windows have only one button
             int result = RP_GET_INSTANCE(RPSysSystemWinMgr)->getResult();
 
             if (mWindow == EWindow_NoRemoteMii ||
@@ -428,6 +445,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
 
     mpLayout->Calc();
 
+    // The cursors follow their buttons
     if (mCursorButton >= 0 &&
         mCursorButton < RPSportsLytPlayerSelect::EButton_Max) {
         mpCursor->SetTarget(mpLayout->GetButtonPane(mCursorButton));
@@ -480,6 +498,8 @@ RPSportsPlayerSelectMgr::Selection RPSportsPlayerSelectMgr::GetSelection() {
 
 /**
  * @brief Waits for the layout to appear
+ * @details Before the fitness test the menu frame shows the player only at the
+ * end of this state, otherwise at once.
  *
  * @param isSceneDisplay Whether the scene has finished fading in
  */
@@ -491,7 +511,8 @@ void RPSportsPlayerSelectMgr::CalcIn(bool isSceneDisplay) {
     bool isLateFrame = false;
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
             RPSysSceneCreator::EPackID_SportsPack &&
-        RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() == 11) {
+        RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
+            RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
         isLateFrame = true;
     } else {
         mpMenuFrame->SetPlayer(mPlayer);
@@ -511,7 +532,9 @@ void RPSportsPlayerSelectMgr::CalcIn(bool isSceneDisplay) {
 }
 
 /**
- * @brief Slides the page after an arrow was pushed
+ * @brief Starts to slide the page after an arrow was pushed
+ * @details An arrow appears when there is a page on its side, and disappears at
+ * the last one.
  */
 void RPSportsPlayerSelectMgr::CalcArrowPush() {
     if (mpLayout->IsFinishedPush()) {
@@ -550,6 +573,7 @@ void RPSportsPlayerSelectMgr::CalcArrowPush() {
 
 /**
  * @brief Selects a button after the page has slid
+ * @details The button under the pointer has priority over GetSlideButton.
  */
 void RPSportsPlayerSelectMgr::CalcSlide() {
     if (!mpLayout->IsPlayingSlide()) {
@@ -591,7 +615,9 @@ void RPSportsPlayerSelectMgr::CalcSlide() {
 }
 
 /**
- * @brief Waits for the Miis of the old tab to disappear
+ * @brief Waits for the Miis of the old tab to disappear, then opens the new one
+ * @details The first time, the Miis of a remote have to be loaded. A window
+ * opens if the console or the remote has no Miis.
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
     if (mpKokeshiMgr->GetAlpha() == 0) {
@@ -613,7 +639,8 @@ void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
         } else if (mButton == RPSportsLytPlayerSelect::EButton_1) {
             mState = EState_TabFadeInInit;
         } else {
-            int group = RP_GET_CORE_CTRL(mChannel)->getChannelID() + 2;
+            int group = RP_GET_CORE_CTRL(mChannel)->getChannelID() +
+                        RPSportsKokeshiMgr::EGroup_Controller1;
 
             if (mpGroups[group].isValid) {
                 if (mpGroups[group].num > 0) {
@@ -631,6 +658,7 @@ void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
 
 /**
  * @brief Sets up the Miis of the new tab
+ * @details Selects a free Mii, or the tab button if there are no Miis.
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeInInit() {
     PlaceMiis(0);
@@ -662,6 +690,7 @@ void RPSportsPlayerSelectMgr::CalcTabFadeInInit() {
 
 /**
  * @brief Selects a button after the Miis of the new tab have appeared
+ * @details The button under the pointer has priority over the free Mii.
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeIn() {
     if (mpKokeshiMgr->GetAlpha() == 255) {
@@ -697,6 +726,7 @@ void RPSportsPlayerSelectMgr::CalcTabFadeIn() {
 
 /**
  * @brief Opens a system window
+ * @details Only the player who selects can answer it.
  *
  * @param window Window (EWindow)
  */
@@ -735,8 +765,10 @@ void RPSportsPlayerSelectMgr::OpenWindow(int window) {
 
 /**
  * @brief Continues after a system window was closed
+ * @details "To Wii Menu" in the window about a console without Miis leaves the
+ * game.
  *
- * @param yes Whether the first choice was selected
+ * @param yes Whether the left or the only button was selected
  */
 void RPSportsPlayerSelectMgr::HandleWindowResult(bool yes) {
     if (mWindow == EWindow_Guest) {
@@ -764,10 +796,14 @@ void RPSportsPlayerSelectMgr::HandleWindowResult(bool yes) {
 }
 
 /**
- * @brief Finds the button at which the player is pointing
+ * @brief Selects the button at which the player is pointing
+ * @details Pointing at a button turns the +Control Pad cursor off. A new button
+ * under the pointer plays a sound and lets the remote rumble.
  *
- * @param[out] pCanUseCursor Whether the +Control Pad cursor may be used
- * @param[out] pIsBack Whether the player is pointing at the back button
+ * @param[in,out] pCanUseCursor Set to false if the pointer is on a button.
+ * Callers start with true
+ * @param[in,out] pIsBack Set to true if the pointer is on the back button.
+ * Callers start with false
  */
 void RPSportsPlayerSelectMgr::CalcPointing(bool* pCanUseCursor,
                                            bool* pIsBack) {
@@ -841,9 +877,10 @@ void RPSportsPlayerSelectMgr::CalcPointing(bool* pCanUseCursor,
 }
 
 /**
- * @brief Handles the buttons of the controller
+ * @brief Handles the buttons of the remote
  *
- * @param canUseCursor Whether the +Control Pad cursor may be used
+ * @param canUseCursor Whether the +Control Pad cursor may be used, because the
+ * pointer is on no button
  * @param isBack Whether the player is pointing at the back button
  */
 void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
@@ -854,6 +891,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
         EGG::cCORE_BUTTON_LEFT | EGG::cCORE_FSSTICK_LEFT,
     };
 
+    // +Control Pad. The first press only brings back the cursor
     for (int i = 0; i < 4; i++) {
         u32 trig = RP_GET_CORE_CTRL(mChannel)->getCursorTrig();
 
@@ -870,6 +908,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
 
                     if (next == RPSportsLytPlayerSelect::EButton_ArrowR ||
                         next == RPSportsLytPlayerSelect::EButton_ArrowL) {
+                        // An arrow is pushed at once
                         mButton = next;
 
                         for (int j = 0;
@@ -888,6 +927,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
                     } else if (mButton <
                                    RPSportsLytPlayerSelect::EButton_ArrowR &&
                                next > RPSportsLytPlayerSelect::EButton_ArrowL) {
+                        // From the tabs down to the Miis
                         mCursorButton = mButton = GetFreeButton();
                     } else {
                         mCursorButton = mButton = next;
@@ -919,6 +959,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
         }
     }
 
+    // Name and tab cursor, if a button is selected
     if ((!canUseCursor && !isBack) || mpCursor->IsEnable()) {
         UpdateCursorCircle(false);
         UpdateName(false);
@@ -927,6 +968,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
         UpdateName(true);
     }
 
+    // B and the - Button go back
     if (RP_GET_CORE_CTRL(mChannel)->downTrigger(EGG::cCORE_BUTTON_B |
                                                 EGG::cCORE_BUTTON_MINUS)) {
         if (mpMenuFrame->IsBackWait()) {
@@ -942,6 +984,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
             mState = EState_Back;
         }
     } else if (RP_GET_CORE_CTRL(mChannel)->downTrigger(EGG::cCORE_BUTTON_A)) {
+        // A pushes the selected button
         if (mpCursor->IsEnable() || !canUseCursor) {
             if (isBack) {
                 if (mpMenuFrame->IsBackWait()) {
@@ -951,6 +994,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
                     mState = EState_Back;
                 }
             } else if (mButton < RPSportsLytPlayerSelect::EButton_ArrowR) {
+                // Tab
                 mpLayout->SetButtonState(
                     mButton, RPSportsLytPlayerSelect::EButtonState_Push, false);
 
@@ -975,6 +1019,7 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
                             mState = EState_TabPush;
                         }
                     } else {
+                        // Miis of the remote are not loaded. Try again
                         mpCursor->SetEnable(false);
                         mState = EState_TabChange;
                     }
@@ -986,19 +1031,23 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
                     mState = EState_TabChange;
                 }
             } else if (mButton < RPSportsLytPlayerSelect::EButton_Face) {
+                // Arrow
                 mpLayout->SetButtonState(
                     mButton, RPSportsLytPlayerSelect::EButtonState_Push, false);
                 StartCursorSe(mButton, NULL);
                 mState = EState_ArrowPush;
             } else if (mButton < RPSportsLytPlayerSelect::EButton_Max) {
+                // Mii. Another player may have taken it
                 if (mTab == ETab_Wii) {
                     if (IsTaken(mButton)) {
                         RP_GET_INSTANCE(RPSndAudioMgr)
                             ->startSystemSeWithRemote(
-                                "RP_COMMON_SE_KEY_NG_01_CTSP", GetSpeakerFlag());
+                                "RP_COMMON_SE_KEY_NG_01_CTSP",
+                                GetSpeakerFlag());
                         RP_GET_INSTANCE(RPSndAudioMgr)
                             ->startSystemSeWithRemote(
-                                "RP_COMMON_SE_KEY_NG_01_TVSP", GetSpeakerFlag());
+                                "RP_COMMON_SE_KEY_NG_01_TVSP",
+                                GetSpeakerFlag());
                     } else {
                         mpLayout->SetButtonState(
                             mButton, RPSportsLytPlayerSelect::EButtonState_Push,
@@ -1011,10 +1060,12 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
                     if (IsTaken(mButton)) {
                         RP_GET_INSTANCE(RPSndAudioMgr)
                             ->startSystemSeWithRemote(
-                                "RP_COMMON_SE_KEY_NG_01_CTSP", GetSpeakerFlag());
+                                "RP_COMMON_SE_KEY_NG_01_CTSP",
+                                GetSpeakerFlag());
                         RP_GET_INSTANCE(RPSndAudioMgr)
                             ->startSystemSeWithRemote(
-                                "RP_COMMON_SE_KEY_NG_01_TVSP", GetSpeakerFlag());
+                                "RP_COMMON_SE_KEY_NG_01_TVSP",
+                                GetSpeakerFlag());
                     } else if (IsGuestWindowNeeded()) {
                         OpenWindow(EWindow_Guest);
                     } else {
@@ -1034,14 +1085,14 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
 }
 
 /**
- * @brief Initializes the Mii groups of the controllers
+ * @brief Sets up the Mii groups of the remotes
  *
- * @param add Whether to add one controller instead of clearing them all
- * @param channel Controller channel to add
+ * @param add Whether to set up one loaded group instead of clearing them all
+ * @param channel Channel of the remote to add
  */
 void RPSportsPlayerSelectMgr::InitGroups(bool add, int channel) {
     if (add) {
-        int group = channel + 2;
+        int group = channel + RPSportsKokeshiMgr::EGroup_Controller1;
 
         if (!mpGroups[group].isValid) {
             mpGroups[group].isValid = true;
@@ -1052,7 +1103,8 @@ void RPSportsPlayerSelectMgr::InitGroups(bool add, int channel) {
             mpGroups[group].dispNum = mpKokeshiMgr->GetHeadNum(group);
         }
     } else {
-        for (int i = 2; i < GROUP_NUM; i++) {
+        for (int i = RPSportsKokeshiMgr::EGroup_Controller1; i < GROUP_NUM;
+             i++) {
             mpGroups[i].isValid = false;
             mpGroups[i].first = 0;
             mpGroups[i].num = 0;
@@ -1064,9 +1116,12 @@ void RPSportsPlayerSelectMgr::InitGroups(bool add, int channel) {
 }
 
 /**
- * @brief Places the Miis of the current page of the Wii tab
+ * @brief Places the Miis of the console on the layout
+ * @details While the page slides, the Miis of the old and of the new page are
+ * shown. The call with 0 after the slide hides all others.
  *
- * @param direction Direction of the slide (0 if the page does not slide)
+ * @param direction Direction of the slide: 1 to the next page, -1 to the
+ * previous one, 0 if the page does not slide
  */
 inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
     nw4r::lyt::Pane* pModelPane;
@@ -1110,12 +1165,13 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
 }
 
 /**
- * @brief Places the Miis of the current page on the layout
+ * @brief Places the Miis of the open tab on the layout
+ * @details The six guests use the middle three places of each row.
  *
- * @param direction Direction of the slide (0 if the page does not slide)
+ * @param direction Direction of the slide: 1 to the next page, -1 to the
+ * previous one, 0 if the page does not slide
  */
-// NOTE: GetMiiNum is a guessed helper. The registers of the last loop need it,
-// together with "group" as s32.
+// MATCH: The registers of the last loop need GetMiiNum and "group" as s32.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
@@ -1146,8 +1202,9 @@ void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
 }
 
 /**
- * @brief Selects the first tab. The guests are used if the other players have
- * taken every Mii of the Wii
+ * @brief Opens the first tab and selects a Mii
+ * @details It is the console tab, or the guest tab if the players before this
+ * one have taken every Mii of the console.
  */
 void RPSportsPlayerSelectMgr::SelectStartTab() {
     int num = 0;
@@ -1155,12 +1212,13 @@ void RPSportsPlayerSelectMgr::SelectStartTab() {
     for (int i = 0; i < mPlayer; i++) {
         RPSportsKokeshiMgr::Entry entry = *mpKokeshiMgr->GetEntry(i);
 
-        if (entry.group == 0 || entry.dataSource == 0) {
+        if (entry.group == RPSportsKokeshiMgr::EGroup_Official ||
+            entry.dataSource == RFLDataSource_Official) {
             num++;
         }
     }
 
-    if (mpGroups[0].num > num) {
+    if (mpGroups[RPSportsKokeshiMgr::EGroup_Official].num > num) {
         mTab = ETab_Wii;
     } else {
         mTab = ETab_Guest;
@@ -1171,6 +1229,8 @@ void RPSportsPlayerSelectMgr::SelectStartTab() {
 
 /**
  * @brief Tests whether a button can be selected
+ * @details The tabs always can. An arrow needs a page on its side, and a Mii
+ * button needs a Mii.
  *
  * @param button Button (EButton)
  */
@@ -1196,15 +1256,17 @@ bool RPSportsPlayerSelectMgr::IsUsableButton(int button) {
     }
 
     if (mTab == ETab_Wii) {
-        return mpGroups[0].dispNum + RPSportsLytPlayerSelect::EButton_Face -
-                   button >
+        return mpGroups[RPSportsKokeshiMgr::EGroup_Official].dispNum +
+                   RPSportsLytPlayerSelect::EButton_Face - button >
                0;
     }
     if (mTab == ETab_Guest) {
+        // Middle three buttons of each row
         return (button >= 6 && button < 9) || (button >= 11 && button < 14);
     }
 
-    int group = RP_GET_CORE_CTRL(mChannel)->getChannelID() + 2;
+    int group = RP_GET_CORE_CTRL(mChannel)->getChannelID() +
+                RPSportsKokeshiMgr::EGroup_Controller1;
     return button - RPSportsLytPlayerSelect::EButton_Face <
            mpGroups[group].dispNum;
 }
@@ -1212,11 +1274,12 @@ bool RPSportsPlayerSelectMgr::IsUsableButton(int button) {
 /**
  * @brief Gets the index of the selected Mii in its group
  *
- * @param group Mii group
- * @return Mii index, or -1 if the button has none
+ * @param group Mii group of the open tab
+ * @return Mii index, or -1 if a guest button is not selected. The other groups
+ * do not check the button
  */
 int RPSportsPlayerSelectMgr::GetMiiIndex(int group) {
-    if (group == 1) {
+    if (group == RPSportsKokeshiMgr::EGroup_Default) {
         if (mButton > 5 && mButton < 9) {
             return mButton - 6;
         }
@@ -1232,6 +1295,10 @@ int RPSportsPlayerSelectMgr::GetMiiIndex(int group) {
 
 /**
  * @brief Gets the first button whose Mii is not in use
+ * @details Looks only at the first four Miis of the page. The players before
+ * this one use at most three.
+ *
+ * @return Button, or the first Mii button if none of them is free
  */
 int RPSportsPlayerSelectMgr::GetFreeButton() {
     int group = GetGroup();
@@ -1241,7 +1308,7 @@ int RPSportsPlayerSelectMgr::GetFreeButton() {
 
         if (i < mpGroups[group].dispNum &&
             !mpKokeshiMgr->IsSelected(group, index, mPlayer)) {
-            if (group == 1) {
+            if (group == RPSportsKokeshiMgr::EGroup_Default) {
                 return i < 3 ? i + 6 : 11;
             }
 
@@ -1250,7 +1317,7 @@ int RPSportsPlayerSelectMgr::GetFreeButton() {
     }
 
     int button = RPSportsLytPlayerSelect::EButton_Face;
-    if (group == 1) {
+    if (group == RPSportsKokeshiMgr::EGroup_Default) {
         button = 6;
     }
     return button;
@@ -1258,6 +1325,13 @@ int RPSportsPlayerSelectMgr::GetFreeButton() {
 
 /**
  * @brief Gets the button to select after the page has slid
+ * @details It is on the side where the new page came in: the last button of a
+ * row after the left arrow, the first after the right arrow. The row stays the
+ * same if it has Miis.
+ *
+ * @bug The test for the left arrow leaves out the last lower button (14). If it
+ * was selected last, the cursor goes to the upper row. This needs the pointer
+ * on the arrow, because the +Control Pad reaches it only from buttons 5 and 10.
  */
 int RPSportsPlayerSelectMgr::GetSlideButton() {
     if (mButton == RPSportsLytPlayerSelect::EButton_ArrowL) {
@@ -1307,7 +1381,7 @@ void RPSportsPlayerSelectMgr::StartDecideEffect(int player, int button) {
 }
 
 /**
- * @brief Plays the sound of a button
+ * @brief Plays the sound for moving to a tab or a Mii, or for pushing an arrow
  *
  * @param button Button (EButton)
  * @param pPos Cursor position, or NULL to use the position of the button

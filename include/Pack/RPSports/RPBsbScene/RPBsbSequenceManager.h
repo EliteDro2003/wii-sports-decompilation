@@ -18,9 +18,12 @@ class RPUtlDohGraphSun;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Runs the game sequence and owns the stadium and the remotes
+ * @brief Runs the game and owns the stadium, the remotes and the sun
+ * @details RPBsbMain owns it. Setup creates the sequence for the type of the
+ * game (match or one of the three trainings). This class updates it in each
+ * frame and calls its draw functions in the passes of the renderer. When a
+ * training is over, it passes the result on. A match does this by itself.
  */
 class RPBsbSequenceManager : public RPUtlBaseSequence, public RPUtlObject {
 public:
@@ -42,9 +45,6 @@ public:
     virtual void EnterEnd();  // at 0x64
     virtual void CalcEnd();   // at 0x68
 
-    /**
-     * @brief Creates the stadium, the remotes and the game sequence
-     */
     void Setup(RPBsbConfig* pConfig);
 
 private:
@@ -52,13 +52,13 @@ private:
 
     enum { cRemoteNum = 2 };
 
-    State mMainState;                // at 0x40
-    State mEndState;                 // at 0x60
-    f32 mStep;                       // at 0x80, frames per update
-    RPBsbRemote* mpRemotes;          // at 0x84
-    RPBsbSequenceBase* mpSequence;   // at 0x88
-    RPBsbField* mpField;             // at 0x8C
-    RPUtlDohGraphSun* mpSun;         // at 0x90
+    State mMainState;              // at 0x40, until the game is over
+    State mEndState;               // at 0x60, until the scene changes
+    f32 mStep;                     // at 0x80, frames per update, always 1
+    RPBsbRemote* mpRemotes;        // at 0x84, array
+    RPBsbSequenceBase* mpSequence; // at 0x88
+    RPBsbField* mpField;           // at 0x8C
+    RPUtlDohGraphSun* mpSun;       // at 0x90
 };
 
 //! @}

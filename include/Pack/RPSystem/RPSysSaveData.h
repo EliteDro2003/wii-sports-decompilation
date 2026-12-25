@@ -14,7 +14,14 @@ class RPSportsPlayerData;
 class RPSportsSystemData;
 
 /**
- * @brief Pack Project save data
+ * @brief The contents of the save file, as objects in memory
+ *
+ * RPSysSaveDataMgr owns the only one, and moves its data between the buffer of
+ * the file and the objects here. The file has a signature, a version, the
+ * system data, the data of 100 players and a checksum, in this order.
+ *
+ * Each player belongs to the Mii at the same place in the Mii list of the
+ * console. Only the objects of the current pack exist.
  */
 class RPSysSaveData {
 public:
@@ -22,97 +29,33 @@ public:
     static const int PLAYER_LIST_SIZE = 100;
 
 public:
-    /**
-     * @brief Constructor
-     */
     RPSysSaveData();
 
-    /**
-     * @brief Resets the save data state
-     */
     void reset();
 
-    /**
-     * @brief Tests whether an error occurred while reading the save file
-     * @typo
-     */
     bool isErrorOccured() const;
 
-    /**
-     * @brief Gets the Sports Pack player data at the specified player list
-     * index
-     *
-     * @param idx Player list index
-     */
     RPSportsPlayerData* getSportsPlayerData(u32 idx) const;
-    /**
-     * @brief Sets the Sports Pack player data at the specified player list
-     * index
-     *
-     * @param pPlayerData Player data
-     * @param idx Player list index
-     */
     void setSportsPlayerData(const RPSportsPlayerData* pPlayerData, u32 idx);
 
-    /**
-     * @brief Gets the Sports Pack system data
-     */
     RPSportsSystemData* getSportsSystemData() const;
-    /**
-     * @brief Sets the Sports Pack system data
-     *
-     * @param pSystemData System data
-     */
     void setSportsSystemData(const RPSportsSystemData* pSystemData);
 
-    /**
-     * @brief Gets the Party Pack player data at the specified player list
-     * index
-     *
-     * @param idx Player list index
-     */
     RPPartyPlayerData* getPartyPlayerData(u32 idx) const;
-    /**
-     * @brief Sets the Party Pack player data at the specified player list
-     * index
-     *
-     * @param pPlayerData Player data
-     * @param idx Player list index
-     */
     void setPartyPlayerData(const RPPartyPlayerData* pPlayerData, u32 idx);
 
-    /**
-     * @brief Gets the Party Pack system data
-     */
     RPPartySystemData* getPartySystemData() const;
-    /**
-     * @brief Sets the Party Pack system data
-     *
-     * @param pSystemData System data
-     */
     void setPartySystemData(const RPPartySystemData* pSystemData);
 
-    /**
-     * @brief Deserializes this object from the specified stream
-     *
-     * @param rStrm Memory stream
-     * @param pRawSave Raw save data
-     */
     void read(EGG::RamStream& rStrm, const void* pRawSave);
-    /**
-     * @brief Serializes this object to the specified stream
-     *
-     * @param rStrm Memory stream
-     * @param pRawSave Raw save data
-     */
     void write(EGG::RamStream& rStrm, const void* pRawSave) const;
 
-    /**
-     * @brief Gets the size of the current pack's save file, in bytes
-     */
     static u32 getSaveFileSize();
 
 private:
+    /**
+     * @brief Errors of the last read
+     */
     enum {
         EFlag_BadPack,    //!< The save file is not for this pack
         EFlag_BadVersion, //!< The save file is not for this version
@@ -130,17 +73,10 @@ private:
     static const u32 SIGNATURE_VERSION = FOURCC('0', '0', '0', '0');
 
 private:
-    /**
-     * @brief Calculates a checksum of the specified data
-     *
-     * @param pData Data buffer
-     * @param size Buffer size
-     * @return 32-bit checksum
-     */
     static u32 calcCrc(const void* pData, u32 size);
 
 private:
-    //! Data error flags
+    //! Errors of the last read
     EGG::TBitFlag<u32> mFlags; // at 0x0
 
     //! Sports Pack system data
@@ -153,6 +89,7 @@ private:
     //! Party Pack player save data list
     RPPartyPlayerData* mpPartyPlayerList; // at 0x10
 
+    // The constructor sets these five to 0, and nothing else uses them
     u32 unk14;
     u32 unk18;
     u32 unk1C;

@@ -172,7 +172,8 @@ inline void RPBsbLytGameResult::DrawIcons() {
  */
 BOOL RPBsbLytGameResult::OnUserDraw() {
     if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5 && mpLayout != NULL) {
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
+        mpLayout != NULL) {
         mpLayout->draw();
 
         // The results are not used

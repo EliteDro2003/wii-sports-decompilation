@@ -14,10 +14,17 @@
 
 #include <cstring>
 
+/**
+ * @brief MemDeallocCallback user argument
+ */
 static void* MemDeallocCallbackArg = NULL;
 
 RP_SINGLETON_IMPL_EX(RPSndAudioMgr);
 
+/**
+ * @brief 3D sound manager of each camera, for the 3D actors of the sound
+ * objects
+ */
 template <>
 nw4r::snd::Sound3DManager*
     EGG::AudioSoundActorBaseWithCamera<4>::smCommon3DManager[4];
@@ -39,12 +46,12 @@ RPSndAudioMgr::RPSndAudioMgr(EGG::Heap* pHeap) : mpParentHeap(pHeap) {
     mIsPauseSe = false;
     mFanfareLength = 0;
     mFanfareStart = 0;
-    mIsNewDvdError = false;
+    mIsDvdError = false;
     mStreamPlayTick = 0;
     mpSetFxCallback = NULL;
     mMenuPauseFrame = 20;
     mMenuPauseFadeInTimer = 0;
-    mIsDisableFanfare = false;
+    mIsDisableBgm = false;
 }
 
 /**
@@ -53,7 +60,7 @@ RPSndAudioMgr::RPSndAudioMgr(EGG::Heap* pHeap) : mpParentHeap(pHeap) {
 RPSndAudioMgr::~RPSndAudioMgr() {}
 
 /**
- * @brief Callback for sound heap deallocation
+ * @brief Callback for sound heap deallocation. It does nothing.
  *
  * @param pBuffer Memory block buffer
  * @param size Buffer size
@@ -63,15 +70,15 @@ static void MemDeallocCallback(void* /* pBuffer */, u32 /* size */,
                                void* /* pCallbackArg */) {}
 
 /**
- * @brief MemDeallocCallback user argument
+ * @brief Set to 0 by startPauseSe and not read. Its use is unknown.
  */
-
 static u32 DAT_804bf648 = 0;
 
 /**
- * @brief Initializes the audio manager state
+ * @brief Starts the sound system, creates the sound heap and loads the static
+ * archive
  *
- * @param pArg Audio system configuration
+ * @param pArg Audio system configuration (an ExpAudioMgrArg)
  */
 void RPSndAudioMgr::initialize(Arg* pArg) {
     ExpAudioMgrArg* pArgExp = static_cast<ExpAudioMgrArg*>(pArg);
@@ -96,6 +103,8 @@ void RPSndAudioMgr::initialize(Arg* pArg) {
         pArgExp->heapSize[nw4r::snd::AUX_C] = 0x2D000;
     }
 
+    // With a size of 0 the base class does not create the sound heap. It is
+    // created below, so that the first saved state includes the static archive.
     u32 soundHeapSize = pArgExp->soundHeapSize;
     pArgExp->soundHeapSize = 0;
 
@@ -128,18 +137,22 @@ void RPSndAudioMgr::initialize(Arg* pArg) {
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)->updateMasterVolume();
 
+    // exitAudio goes back to this state
     mSoundHeapLevel = SoundHeapMgr::getCurrentLevel();
     saveState();
 }
 
 /**
- * @brief Attempts to open the specified sound archive, using storage
- * settings from the project locale
+ * @brief Opens the specified sound archive in the way that RPSysProjectLocal
+ * asks for
+ *
+ * This version of the game always reads from the DVD as needed
+ * (EStorage_DVDStream). Nothing happens when the archive is open already.
  *
  * @param pPath Sound archive path
- * @param pHeap Sound heap
- * @param pMultiHandle Multi handle for special storage types
- * @return Archive player
+ * @param pHeap Sound heap (NULL for the one of the manager)
+ * @param pMultiHandle Content handle of the archive (EStorage_NANDBuffer only)
+ * @return Archive player, or NULL if the archive cannot be opened
  */
 nw4r::snd::SoundArchivePlayer*
 RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
@@ -149,7 +162,9 @@ RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
         return &getPlayer();
     }
 
-    // @bug Unsafe string operations
+    // @bug The length is not checked. A longer path would run into the handles
+    // after mArchivePath. The game does not reach this: attachArchive, the only
+    // caller, uses buffers of the same size, and its paths are much shorter.
 #if defined(BUG_FIX)
     std::strncpy(mArchivePath, pPath, ARRAY_SIZE(mArchivePath));
 #else
@@ -211,13 +226,16 @@ RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
 }
 
 /**
- * @brief Attempts to open and prepare the specified sound archive
+ * @brief Finds the specified sound archive in the sound directories and opens
+ * it
  *
- * @param pPath Sound archive path
- * @param staticPath Whether the archive path is relative to the static
- * resource directory
- * @param pHeap Sound heap
- * @return Archive player
+ * The common directory comes first, then the one of the region.
+ *
+ * @param pPath File name of the archive
+ * @param staticPath Whether to look in the static sound directories instead of
+ * those of the current scene
+ * @param pHeap Sound heap (NULL for the one of the manager)
+ * @return Archive player, or NULL if there is no such file
  */
 nw4r::snd::SoundArchivePlayer*
 RPSndAudioMgr::attachArchive(const char* pPath, bool staticPath,
@@ -250,7 +268,7 @@ RPSndAudioMgr::attachArchive(const char* pPath, bool staticPath,
         return openArchiveRP(localPath, pHeap, pMultiHandle);
     }
 
-    // Fallback to the music experiment scene?
+    // Last try: the directory of the music experiment scenes
     std::strcpy(expPath, "Sound/RPMpeScene/");
     std::strcat(expPath, pPath);
 
@@ -262,9 +280,11 @@ RPSndAudioMgr::attachArchive(const char* pPath, bool staticPath,
 }
 
 /**
- * @brief Updates the state of the audio manager
+ * @brief Updates fades, timers and sound players, and pauses the sounds while
+ * the disc is missing or wrong
  */
 void RPSndAudioMgr::calc() {
+    // shutdownSystem: shut down when the master volume has faded out
     if (mShutDownStatusRP == SHUTDOWN_STATUS_QUEUED) {
         if (nw4r::snd::SoundSystem::GetMasterVolume() == 0.0f) {
             nw4r::snd::SoundSystem::ShutdownSoundSystem();
@@ -279,6 +299,7 @@ void RPSndAudioMgr::calc() {
         return;
     }
 
+    // resetSystem: stop everything when the sounds have faded out
     if (mResetTimer > 0 && --mResetTimer == 0) {
         stopAllSound();
         resetArcVolume();
@@ -288,6 +309,7 @@ void RPSndAudioMgr::calc() {
         mStreamPlayTick++;
     }
 
+    // Start the sound of the pause menu that startPauseSe has requested
     if (mIsPauseSe) {
         bool startSe = false;
 
@@ -307,6 +329,7 @@ void RPSndAudioMgr::calc() {
         }
     }
 
+    // Update the fades and the sounds of the archive
     if (getPlayer().IsAvailable()) {
         RPSndObjMgr::update();
         RPSndMoveParamMgr::update();
@@ -323,6 +346,7 @@ void RPSndAudioMgr::calc() {
     RP_GET_INSTANCE(RPSndSpeakerMgr)->calc();
     mStaticMgr.calc();
 
+    // Bring the music back when the fanfare is over
     if (mFanfareLength > 0) {
         if (mHandleFanfare.IsAttachedSound()) {
             if (OS_TICKS_TO_MSEC(OSGetTick() - mFanfareStart) >=
@@ -349,33 +373,34 @@ void RPSndAudioMgr::calc() {
         }
     }
 
+    // Pause the sounds while the disc is missing or wrong
     bool dvdErrorChange = false;
     s32 dvdStatus = DVDGetDriveStatus();
 
     switch (dvdStatus) {
     case DVD_STATE_NO_DISK:
     case DVD_STATE_WRONG_DISK_ID: {
-        if (!mIsNewDvdError) {
+        if (!mIsDvdError) {
             dvdErrorChange = true;
         }
 
-        mIsNewDvdError = true;
+        mIsDvdError = true;
         break;
     }
 
     case DVD_STATE_COVER_OPENED:
     default: {
-        if (mIsNewDvdError) {
+        if (mIsDvdError) {
             dvdErrorChange = true;
         }
 
-        mIsNewDvdError = false;
+        mIsDvdError = false;
         break;
     }
     }
 
     if (dvdErrorChange) {
-        if (mIsNewDvdError) {
+        if (mIsDvdError) {
             onDvdError();
         } else {
             exitDvdError();
@@ -384,6 +409,7 @@ void RPSndAudioMgr::calc() {
 
     RPSndMoveParamMgr::update();
 
+    // Go on after a pause. Not reached, see mMenuPauseFadeInTimer.
     if (mMenuPauseFadeInTimer > 0 && --mMenuPauseFadeInTimer == 0) {
         for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
             // Ignore pause players so the buttons can still be heard
@@ -399,7 +425,10 @@ void RPSndAudioMgr::calc() {
 }
 
 /**
- * @brief Configures the audio system for title scenes
+ * @brief Configures the audio system for a scene that uses the common archive,
+ * like the title and the menus
+ *
+ * After a sport it closes the archive first.
  */
 void RPSndAudioMgr::configureTitle() {
     if (mState == EState_MiniGame) {
@@ -417,7 +446,10 @@ void RPSndAudioMgr::configureTitle() {
 }
 
 /**
- * @brief Configures the audio system for scenes without BGM
+ * @brief Configures the audio system for a scene without BGM
+ *
+ * It stops all sounds, but keeps the archive open. Only the scene of the
+ * Nunchuk check uses it.
  */
 void RPSndAudioMgr::configureNoBgm() {
     for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
@@ -433,9 +465,12 @@ void RPSndAudioMgr::configureNoBgm() {
 }
 
 /**
- * @brief Configures the audio system for game scenes
+ * @brief Configures the audio system for a sport
  *
- * @param cameraNum 3D audio camera count
+ * After a scene with the common archive, or one without BGM, it closes the
+ * archive first.
+ *
+ * @param cameraNum Number of cameras that hear the 3D sounds
  */
 void RPSndAudioMgr::configureMiniGame(s32 cameraNum) {
     if (mState == EState_Title || mState == EState_NoBgm) {
@@ -450,7 +485,9 @@ void RPSndAudioMgr::configureMiniGame(s32 cameraNum) {
 }
 
 /**
- * @brief Fades out all audio in the specified number of frames
+ * @brief Fades out all sounds before a scene with another kind of sound archive
+ *
+ * The Music Pack and the Health Pack do not fade out.
  *
  * @param frames Fade out length
  */
@@ -470,7 +507,11 @@ void RPSndAudioMgr::fadeOutAllSound(u16 frames) {
 }
 
 /**
- * @brief Applies the fade out for game Retry buttons
+ * @brief Fades out and stops all sounds, except those of the pause menu, before
+ * the game starts again
+ *
+ * RPSportsLytButton calls it when it is pressed, and RPSportsResultSequence
+ * before the next player takes the fitness test.
  */
 void RPSndAudioMgr::setAutoFadeOnRetry() {
     for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
@@ -485,7 +526,7 @@ void RPSndAudioMgr::setAutoFadeOnRetry() {
 }
 
 /**
- * @brief Prepares the audio system for a scene change
+ * @brief Closes the audio of a sport scene when it ends
  */
 void RPSndAudioMgr::changeScene() {
     exitAudio();
@@ -493,7 +534,11 @@ void RPSndAudioMgr::changeScene() {
 }
 
 /**
- * @brief Resets the audio system configuration
+ * @brief Stops all sounds, closes the sound archive and brings the sound heap
+ * back to its state after initialize
+ *
+ * It also sets the default 3D parameters, turns off the remote speakers and
+ * ends a pause.
  */
 void RPSndAudioMgr::exitAudio() {
     for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
@@ -521,16 +566,17 @@ void RPSndAudioMgr::exitAudio() {
 }
 
 /**
- * @brief Attempts to restore the specified sound heap state
+ * @brief Frees everything that was allocated in the sound heap after the
+ * specified state
  *
  * @param id State ID
- * @return Success
+ * @return Whether the state was restored
  */
 bool RPSndAudioMgr::loadState(s32 id) {
     nw4r::snd::SoundHeap* pHeap = &getSoundHeap();
     s32 level = pHeap->GetCurrentLevel();
 
-    // Mostly EGG code, but prevents re-loading the current state?
+    // The version of EGG also accepts the current state (level == id)
     if (id > 0 && level > id) {
         pHeap->LoadState(id);
         return true;
@@ -576,17 +622,20 @@ bool RPSndAudioMgr::startSound(nw4r::snd::SoundHandle* pHandle,
 }
 
 /**
- * @brief Sets the volume of all sound players
+ * @brief Fades the volume of all sound players
+ *
+ * calc passes the volume on to the players during the fade only. With 0 frames
+ * they keep their volume, so use at least 1 (or resetArcVolume).
  *
  * @param volume New volume
- * @param frames Interpolation time
+ * @param frames Fade length
  */
 void RPSndAudioMgr::setArcVolume(f32 volume, u32 frames) {
     mArcVolume.moveValue(volume, frames);
 }
 
 /**
- * @brief Resets the volume of all sound players
+ * @brief Sets all sound players to full volume at once
  */
 void RPSndAudioMgr::resetArcVolume() {
     setArcVolume(1.0f, 0);
@@ -617,7 +666,11 @@ void RPSndAudioMgr::setStreamVolume(f32 volume, int frames) {
 }
 
 /**
- * @brief Gets the position of the current stream, in seconds
+ * @brief Gets how long the current stream has been playing, in seconds
+ *
+ * The time goes on while the stream is paused.
+ *
+ * @return Seconds, or 0 when there is no stream
  */
 u32 RPSndAudioMgr::getStreamPlaySecond() {
     if (mHandleStream.IsAttachedSound()) {
@@ -632,17 +685,17 @@ u32 RPSndAudioMgr::getStreamPlaySecond() {
  *
  * @param pName Sound name
  * @param rDpdPos Cursor DPD/IR position
- * @param pan Sound pan
- * @param playerFlag Player output line flag
+ * @param panScale How far the sound moves to the side with the cursor
+ * @param playerFlag Players that hear the sound on their remote (one bit each)
  * @return Success
  */
 bool RPSndAudioMgr::startPointCursorSe(const char* pName,
-                                       const nw4r::math::VEC2& rDpdPos, f32 pan,
-                                       u32 playerFlag) {
+                                       const nw4r::math::VEC2& rDpdPos,
+                                       f32 panScale, u32 playerFlag) {
     bool success = startSound(&mHandleSystemSe, pName);
 
     if (success) {
-        RPSndUtility::setHandleDpdPan(mHandleSystemSe, rDpdPos, pan);
+        RPSndUtility::setHandleDpdPan(mHandleSystemSe, rDpdPos, panScale);
         setRemote(playerFlag);
     }
 
@@ -650,12 +703,12 @@ bool RPSndAudioMgr::startPointCursorSe(const char* pName,
 }
 
 /**
- * @brief Attempts to start a pause sound effect
+ * @brief Requests a sound of the pause menu. calc starts it.
  *
- * @param pNameRemote Remote speaker sound name
- * @param pNameTV TV speaker sound name
- * @param waitForDpd Whether to wait until the controller reconnects
- * @param player Player whose remote speaker should be used
+ * @param pNameRemote Name of the sound for the remote speaker
+ * @param pNameTV Name of the sound for the TV
+ * @param waitForDpd Whether to wait until the pointer of the remote is on
+ * @param player Player whose remote plays the sound
  */
 void RPSndAudioMgr::startPauseSe(const char* pNameRemote, const char* pNameTV,
                                  bool waitForDpd, s32 player) {
@@ -677,7 +730,9 @@ void RPSndAudioMgr::startPauseSe(const char* pNameRemote, const char* pNameTV,
 }
 
 /**
- * @brief Applies the default audio effect configuration
+ * @brief Sets the default audio effects of the pack
+ *
+ * The Sports Pack has a reverb on bus A only.
  */
 void RPSndAudioMgr::setDefaultFx() {
     RPSysSceneCreator::EPackID pack =
@@ -729,12 +784,13 @@ void RPSndAudioMgr::setDefaultFx() {
 }
 
 /**
- * @brief Attempts to load the specified sound group
+ * @brief Loads a sound group into the sound heap of the manager
+ *
+ * The heap and the block size of the caller are not used.
  *
  * @param id Group ID
- * @param pHeap Sound heap to use for allocations
- * @param blockSize Read block size (zero tries to read it all at once)
- * @return Success
+ * @return Success (also when the archive is not on the DVD, so that there is
+ * nothing to load)
  */
 bool RPSndAudioMgr::loadGroup(unsigned int id,
                               nw4r::snd::SoundHeap* /* pHeap */,
@@ -749,12 +805,13 @@ bool RPSndAudioMgr::loadGroup(unsigned int id,
 }
 
 /**
- * @brief Attempts to load the specified sound group
+ * @brief Loads a sound group into the sound heap of the manager
+ *
+ * The heap and the block size of the caller are not used.
  *
  * @param id Group ID
- * @param pHeap Sound heap to use for allocations
- * @param blockSize Read block size (zero tries to read it all at once)
- * @return Success
+ * @return Success (also when the archive is not on the DVD, so that there is
+ * nothing to load)
  */
 bool RPSndAudioMgr::loadGroup(int id, nw4r::snd::SoundHeap* /* pHeap */,
                               u32 /* blockSize */) {
@@ -768,12 +825,13 @@ bool RPSndAudioMgr::loadGroup(int id, nw4r::snd::SoundHeap* /* pHeap */,
 }
 
 /**
- * @brief Attempts to load the specified sound group
+ * @brief Loads a sound group into the sound heap of the manager
+ *
+ * The heap and the block size of the caller are not used.
  *
  * @param pName Group name
- * @param pHeap Sound heap to use for allocations
- * @param blockSize Read block size (zero tries to read it all at once)
- * @return Success
+ * @return Success (also when the archive is not on the DVD, so that there is
+ * nothing to load)
  */
 bool RPSndAudioMgr::loadGroup(const char* pName,
                               nw4r::snd::SoundHeap* /* pHeap */,
@@ -789,10 +847,10 @@ bool RPSndAudioMgr::loadGroup(const char* pName,
 }
 
 /**
- * @brief Configures the specified remote speaker(s) for the current system
- * sound effect
+ * @brief Sends the current system sound effect to the remote speakers, if its
+ * user parameter says so
  *
- * @param playerFlag Player output line flags
+ * @param playerFlag Players that hear the sound on their remote (one bit each)
  */
 void RPSndAudioMgr::setRemote(u32 playerFlag) {
     if (!mHandleSystemSe.IsAttachedSound()) {
@@ -804,11 +862,10 @@ void RPSndAudioMgr::setRemote(u32 playerFlag) {
         return;
     }
 
-    // clang-format off
-    f32 mainOut =   static_cast<f32>(param >> 16 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
-    f32 muteOut =   static_cast<f32>(param >> 8  & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
-    f32 remoteOut = static_cast<f32>(param >> 24)        / WPAD_MAX_SPEAKER_VOLUME;
-    // clang-format on
+    f32 mainOut =
+        static_cast<f32>(param >> 16 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
+    f32 muteOut = static_cast<f32>(param >> 8 & 0x7F) / WPAD_MAX_SPEAKER_VOLUME;
+    f32 remoteOut = static_cast<f32>(param >> 24) / WPAD_MAX_SPEAKER_VOLUME;
 
     RP_GET_INSTANCE(RPSndSpeakerMgr)
         ->setRemoteSend(&mHandleSystemSe, playerFlag, mainOut, remoteOut,
@@ -816,7 +873,8 @@ void RPSndAudioMgr::setRemote(u32 playerFlag) {
 }
 
 /**
- * @brief Prepares the audio system for entering the home button menu
+ * @brief Pauses the sounds, clears the audio effects and turns off the remote
+ * speakers when the HOME Menu opens
  */
 void RPSndAudioMgr::enterMenu() {
     if (mFlags == 0) {
@@ -843,7 +901,9 @@ void RPSndAudioMgr::enterMenu() {
 }
 
 /**
- * @brief Prepares the audio system for returning from the home button menu
+ * @brief Undoes enterMenu when the HOME Menu closes
+ *
+ * The sounds stay paused while the pause menu is open or the disc is missing.
  */
 void RPSndAudioMgr::exitMenu() {
     if (!testFlag(EFlag_IsMenu)) {
@@ -881,7 +941,7 @@ void RPSndAudioMgr::exitMenu() {
 }
 
 /**
- * @brief Prepares the audio system for entering the pause menu
+ * @brief Pauses the sounds when the pause menu opens
  */
 void RPSndAudioMgr::enterPause() {
     if (testFlag(EFlag_IsPause)) {
@@ -906,7 +966,9 @@ void RPSndAudioMgr::enterPause() {
 }
 
 /**
- * @brief Prepares the audio system for returning from the pause menu
+ * @brief Lets the sounds go on when the pause menu closes
+ *
+ * They stay paused while the HOME Menu is open or the disc is missing.
  */
 void RPSndAudioMgr::exitPause() {
     if (!testFlag(EFlag_IsPause)) {
@@ -951,7 +1013,7 @@ void RPSndAudioMgr::pauseGamePlayers(bool flag, int frame) {
 }
 
 /**
- * @brief Pauses the audio system when a DVD error occurs
+ * @brief Pauses the sounds when the disc is missing or wrong
  */
 void RPSndAudioMgr::onDvdError() {
     if (mFlags == 0) {
@@ -962,7 +1024,7 @@ void RPSndAudioMgr::onDvdError() {
 }
 
 /**
- * @brief Resumes the audio system after a DVD error
+ * @brief Lets the sounds go on when the disc is back, unless a menu is open
  */
 void RPSndAudioMgr::exitDvdError() {
     clearFlag(EFlag_IsDvdError);
@@ -973,7 +1035,8 @@ void RPSndAudioMgr::exitDvdError() {
 }
 
 /**
- * @brief Stops all sounds when exiting the scene from the pause menu
+ * @brief Stops all sounds, except those of the pause menu, when the player
+ * retries or quits in the pause menu, or resets the game in the HOME Menu
  */
 void RPSndAudioMgr::stopAllSoundOnPauseOff() {
     for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
@@ -988,7 +1051,7 @@ void RPSndAudioMgr::stopAllSoundOnPauseOff() {
 }
 
 /**
- * @brief Requests the audio system to shutdown
+ * @brief Fades out the master volume. Then calc shuts down the sound system.
  *
  * @param frames Time to fade out the master volume
  */
@@ -998,9 +1061,10 @@ void RPSndAudioMgr::shutdownSystem(int frames) {
 }
 
 /**
- * @brief Requests the audio system to reset
+ * @brief Fades out all sounds for a reset. Then calc stops them and sets the
+ * volume back.
  *
- * @param frames Time to fade out the archive volume
+ * @param frames Time to fade out the sounds
  */
 void RPSndAudioMgr::resetSystem(int frames) {
     setArcVolume(0.0f, frames);
@@ -1009,7 +1073,7 @@ void RPSndAudioMgr::resetSystem(int frames) {
 }
 
 /**
- * @brief Attempts to start the specified fanfare sound effect
+ * @brief Starts a fanfare and turns the music down
  *
  * @param id Sound ID
  * @return Success
@@ -1068,13 +1132,16 @@ inline u32 RPSndAudioMgr::getFanfareLength(const char* pName) {
 }
 
 /**
- * @brief Attempts to start the specified fanfare sound effect
+ * @brief Starts a fanfare and turns the music down
+ *
+ * calc brings the music back after the time from getFanfareLength, or when the
+ * sound ends before.
  *
  * @param pName Sound name
  * @return Success
  */
 bool RPSndAudioMgr::startFanfare(const char* pName) {
-    if (mIsDisableFanfare) {
+    if (mIsDisableBgm) {
         return false;
     }
 
@@ -1094,8 +1161,14 @@ bool RPSndAudioMgr::startFanfare(const char* pName) {
         } else if (pack == RPSysSceneCreator::EPackID_SportsPack) {
             u32 param = getUserParam(getSoundArchive(), mHandleFanfare.GetId());
 
-            // @bug Overwritten with zero?? Maybe intentional
-#if !defined(BUG_FIX)
+            // @bug The user parameter is read, but then replaced by zero. The
+            // stream goes silent for the fanfare, like the background sound
+            // of Bowling at a strike. Bits 8-14 seem to be the volume that was
+            // meant for it (guess): 40 of 127 for the fanfares of Bowling, 80
+            // for the hits in Baseball. The change can also be on purpose.
+#if defined(BUG_FIX)
+            param = param >> 8 & 0x7F;
+#else
             param = 0;
 #endif
 
@@ -1111,7 +1184,7 @@ bool RPSndAudioMgr::startFanfare(const char* pName) {
 }
 
 /**
- * @brief Gets the user parameters attached to the specified sound
+ * @brief Gets the user parameter of a sound. RPSndAudioMgr says what it holds.
  *
  * @param rArchive Sound archive
  * @param id Sound ID
@@ -1122,9 +1195,12 @@ u32 RPSndAudioMgr::getUserParam(const nw4r::snd::SoundArchive& rArchive,
 }
 
 /**
- * @brief Sets the output mode of the audio system
+ * @brief Sets the output mode of the sound system
  *
- * @param confMode Sound mode from the SYSCONF
+ * The sequences of the Sports Pack can read the mode from global variable 0
+ * (0: stereo, 1: surround, 2: mono).
+ *
+ * @param confMode Sound mode of the console settings (SC_SND)
  */
 void RPSndAudioMgr::setOutputMode(u8 confMode) {
     nw4r::snd::OutputMode outputMode = nw4r::snd::OUTPUT_MODE_STEREO;

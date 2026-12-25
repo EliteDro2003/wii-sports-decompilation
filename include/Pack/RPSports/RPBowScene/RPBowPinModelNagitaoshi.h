@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -20,7 +20,7 @@ struct PinMatrixPair {
  * @details RPBowObjManager owns it. It works like RPBowPinModel, but does not
  * check whether a pin is in view, and casts no shadow.
  */
-class RPBowPinModelNagitaoshi : public RPBowDebugObject,
+class RPBowPinModelNagitaoshi : public RPBowSceneObject,
                                 public IRPGrpModelCallback {
 public:
     virtual ~RPBowPinModelNagitaoshi();

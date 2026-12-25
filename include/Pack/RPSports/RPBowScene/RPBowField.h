@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -34,7 +34,7 @@ struct RPBowFieldModel {
  * @details RPBowObjManager makes it and draws it every frame. The sequences
  * choose the parts to draw with mSceneFlags.
  */
-class RPBowField : public RPBowDebugObject {
+class RPBowField : public RPBowSceneObject {
 public:
     //! Bits of mSceneFlags. Bit i belongs to mModels[i]
     enum ESceneFlag {

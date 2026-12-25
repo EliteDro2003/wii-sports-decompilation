@@ -10,7 +10,13 @@
 
 /**
  * @brief Slows the game down and brings it back to normal speed
- * @details Sets the frame step of RP_DEBUG_STUB_7.
+ * @details RPBoxScene owns it. RPBoxDirector starts the slow motions. RPBoxMain
+ * ends one that still runs when a boxer lies on the floor. The speed is the
+ * frame step of RP_DEBUG_STUB_7: the frames that the game advances per real
+ * frame.
+ *
+ * A slow motion fades to its speed, holds it and fades back to the speed that
+ * the game had before. All times are real frames.
  */
 class RPBoxSlowManager {
 public:
@@ -21,7 +27,7 @@ public:
         EState_Idle,    //!< Normal speed
         EState_Hold,    //!< Keeps the target speed
         EState_FadeIn,  //!< Goes to the target speed
-        EState_FadeOut, //!< Goes back to the speed before
+        EState_FadeOut, //!< Goes back to mStartRate
     };
 
 public:
@@ -30,26 +36,12 @@ public:
     void Reset();
     void Calc();
 
-    /**
-     * @brief Starts one of the slow motion patterns
-     */
     void StartPreset(int preset);
-    /**
-     * @brief Changes the game speed
-     *
-     * @param rate Game speed to go to
-     * @param fadeIn Frames until the speed is reached
-     * @param hold Frames to keep the speed, or negative to keep it forever
-     * @param fadeOut Frames until the old speed is back
-     */
     void Start(f32 rate, u16 fadeIn, u16 hold, u16 fadeOut);
 
     static void SetStepNum(int num);
     static void SetFrameStep(f32 step);
 
-    /**
-     * @brief Gets the current game speed
-     */
     f32 GetRate() const {
         return mRate;
     }
@@ -61,15 +53,15 @@ public:
     }
 
 private:
-    f32 mRate;       // at 0x0
-    f32 mStartRate;  // at 0x4
+    f32 mRate;       // at 0x0, current speed, 1 is normal
+    f32 mStartRate;  // at 0x4, speed when Start was called
     f32 mTargetRate; // at 0x8
     EState mState;   // at 0xC
-    u16 mFrame;      // at 0x10
+    u16 mFrame;      // at 0x10, frames in the current state
     u16 mFadeIn;     // at 0x12
-    s16 mHold;       // at 0x14
+    s16 mHold;       // at 0x14, negative keeps the speed forever
     u16 mFadeOut;    // at 0x16
-    u32 unk18;
+    u32 unk18;       // at 0x18, never used
 };
 
 //! @}

@@ -22,9 +22,10 @@
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
 // NOTE: The linker keeps one copy of this function for all of golf, next to its
-// first user here. That looks like a template of a shared header. It is a plain
-// function for now, because the other units declare it by this name.
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max) DECOMP_DONT_INLINE;
+// first user here. So it was probably a template in a shared header. Here it is
+// a plain function that the other units declare themselves. The name is a
+// guess.
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max) DECOMP_DONT_INLINE;
 
 RPGolTree::RPGolTree()
     : mpModel(NULL),
@@ -42,11 +43,21 @@ static inline void AddScaled(RPGolVec3* pOut, const RPGolVec3& rVec, f32 t) {
     pOut->z += rVec.z * t;
 }
 
+/**
+ * @brief Selects the model for a camera
+ * @details Trees more than 130 meters from the camera use the flat model and
+ * have no shadow. There are two exceptions:
+ * - The result camera has only the full models, and only of the trees in its
+ *   view.
+ * - The demo camera has the full models too, except for one area of round trees
+ *   on the course "fc16".
+ */
 void RPGolTree::SelectModel(const RPGolCameraBase* pCamera) {
     bool near = pCamera->IsNearXZ(mPos, 1300.0f);
 
     if (pCamera->GetType() == RPGolCameraBase::EType_Result) {
-        // Leave out the trees outside of the view
+        // Leave out the trees outside of the view, seen from ten meters behind
+        // the camera (its Z axis points backwards)
         const RPGolVec3& rDir = pCamera->GetDir().z;
         RPGolVec3 pos = pCamera->GetPos();
         AddScaled(&pos, rDir, 100.0f);
@@ -111,6 +122,13 @@ static inline RPGolModel* CreateModel(RPGolModel::Placement* pPlacement,
     return pModel;
 }
 
+/**
+ * @brief Creates the models, and sets the size for the hit test
+ *
+ * @param pPlacement Placement in the map data
+ * @param unused Unused
+ * @param type Tree type (1-5), also the number of the file
+ */
 void RPGolTree::Create(RPGolModel::Placement* pPlacement, int unused,
                        int type) {
     const char* pFileName = RPGolString::GetInstance()->FormatFixed(
@@ -127,6 +145,8 @@ void RPGolTree::Create(RPGolModel::Placement* pPlacement, int unused,
 
     mType = type;
 
+    // The texture alone gives the shadow of a round tree. For the others, the
+    // alpha of a color register scales it.
     {
         RPGrpHandle handle = RPGolResourceManager::createModel(
             pFileName, RPGolResourceManager::EArchive_GameCommon);
@@ -156,6 +176,7 @@ void RPGolTree::Create(RPGolModel::Placement* pPlacement, int unused,
     mPos = pPlacement->pos;
     mScale = pPlacement->scale;
 
+    // Size at a scale of 1
     if (mType == TYPE_ROUND) {
         mTrunkRadius = 6.0f;
         mTrunkHeight = 60.0f;
@@ -171,7 +192,8 @@ void RPGolTree::Create(RPGolModel::Placement* pPlacement, int unused,
     }
 }
 
-f32 fn_8029683C(f32 x, f32 min, f32 max) {
+//! Limits a value to a range
+f32 RPGolTreeClamp(f32 x, f32 min, f32 max) {
     if (x < min) {
         return min;
     }
@@ -181,6 +203,12 @@ f32 fn_8029683C(f32 x, f32 min, f32 max) {
     return x;
 }
 
+/**
+ * @brief Plays the animations, and fades the tree when it could block the view
+ * @details A tree near the ball limits the alpha to 180. A tree between 70 and
+ * 30 units from the camera lowers it from 255 to 64. The player shares this
+ * alpha.
+ */
 void RPGolTree::Calc(const RPGolCameraBase* pCamera) {
     if (mpDrawModel == NULL) {
         return;
@@ -190,12 +218,13 @@ void RPGolTree::Calc(const RPGolCameraBase* pCamera) {
     mpLodModel->UpdateFrame();
     mpShadow->UpdateFrame();
 
-    unk4C = pCamera->GetViewDistSqXZ(mPos);
-    if (unk4C < 0.0f) {
+    mViewDistSq = pCamera->GetViewDistSqXZ(mPos);
+    if (mViewDistSq < 0.0f) {
         return;
     }
-    unk50 = pCamera->GetViewDistSqXZ(mPos);
+    mFadeDistSq = pCamera->GetViewDistSqXZ(mPos);
 
+    // Group 1 is drawn with the alpha of RPGolDrawManager
     mpModel->GetModel()->SetDrawGroup(2);
 
     if (mIsNear) {
@@ -203,27 +232,32 @@ void RPGolTree::Calc(const RPGolCameraBase* pCamera) {
         mpModel->GetModel()->SetDrawGroup(1);
     }
 
-    if (unk50 < 4900.0f) {
-        f32 dist = nw4r::math::FSqrt(unk50);
-        f32 alpha =
-            fn_8029683C(RPGolUtlInline::Map(64.0f, 255.0f, 30.0f, 70.0f, dist),
-                        64.0f, 255.0f);
+    if (mFadeDistSq < 4900.0f) {
+        f32 dist = nw4r::math::FSqrt(mFadeDistSq);
+        f32 alpha = RPGolTreeClamp(
+            RPGolUtlInline::Map(64.0f, 255.0f, 30.0f, 70.0f, dist), 64.0f,
+            255.0f);
 
         RPGolDrawManager::GetInstance()->LimitAlpha(alpha);
         mpModel->GetModel()->SetDrawGroup(1);
     }
 }
 
+/**
+ * @brief Updates the selected models for drawing
+ */
 void RPGolTree::CalcModel() {
     if (mpDrawModel == NULL) {
         return;
     }
-    if (unk4C < 0.0f) {
+    if (mViewDistSq < 0.0f) {
         return;
     }
 
+    // GetUnkAC(2) is always 0
     if (RPGolConfig::GetInstance()->GetUnkAC(2) != 3 && mpDrawShadow != NULL) {
-        RPGolFieldManager::AddShadowModel(1, mpDrawShadow->GetModel(), TRUE);
+        RPGolFieldManager::AddShadowModel(RPGolFieldManager::EShadow_Tree,
+                                          mpDrawShadow->GetModel(), TRUE);
         mpDrawShadow->GetModel()->Calc();
     }
 
@@ -233,6 +267,15 @@ void RPGolTree::CalcModel() {
     mpDrawModel->Calc();
 }
 
+/**
+ * @brief Tests a ball against the tree
+ *
+ * @param rPos Ball position
+ * @param[out] pNormal Direction out of the tree. Not set for a cone
+ * @param[out] pDepth Depth of the hit. Not set for a cone
+ * @param radius Ball radius
+ * @return EHit
+ */
 int RPGolTree::TestHit(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                        f32 radius) {
     RPGolVec2 diff;
@@ -249,6 +292,11 @@ int RPGolTree::TestHit(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
     return TestHitPointed(rPos, pNormal, pDepth, radius);
 }
 
+/**
+ * @brief Tests a ball against a round tree, see TestHit
+ * @details Less than three units from the trunk only the trunk counts, not the
+ * leaves.
+ */
 int RPGolTree::TestHitRound(const RPGolVec3& rPos, RPGolVec3* pNormal,
                             f32* pDepth, f32 radius) {
     f32 trunkRadius = mTrunkRadius * mScale.x;
@@ -272,6 +320,11 @@ int RPGolTree::TestHitRound(const RPGolVec3& rPos, RPGolVec3* pNormal,
     return EHit_None;
 }
 
+/**
+ * @brief Tests a ball against a pointed tree, see TestHit
+ * @details Less than three units from the trunk only the trunk counts, not the
+ * leaves. The leaves ignore the radius of the ball.
+ */
 int RPGolTree::TestHitPointed(const RPGolVec3& rPos, RPGolVec3* pNormal,
                               f32* pDepth, f32 radius) {
     f32 trunkRadius = mTrunkRadius * mScale.x;
@@ -295,6 +348,10 @@ int RPGolTree::TestHitPointed(const RPGolVec3& rPos, RPGolVec3* pNormal,
     return EHit_None;
 }
 
+/**
+ * @brief Checks whether the tree is within four meters of the ball of the
+ * player
+ */
 void RPGolTree::SetupShot() {
     mIsNear =
         nw4r::math::VEC3DistSq(

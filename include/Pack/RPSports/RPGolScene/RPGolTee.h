@@ -11,7 +11,10 @@
 // guesses.
 
 /**
- * @brief Tee under the ball
+ * @brief Tee: a place on the course from which a shot starts
+ * @details RPGolFieldManager has one for each tee in the map data, and selects
+ * the current one (RPGolConfig). It only has a position and a direction, no
+ * model. The position is raised by the radius of the ball.
  */
 class RPGolTee : public RPGolModel {
 public:
@@ -21,7 +24,6 @@ public:
     void SetPlacement(Placement* pPlacement);
     void Calc();
 
-    // NOTE: Names are guesses (RPGolFieldManager)
     int GetLevel() const {
         return mLevel;
     }
@@ -30,7 +32,7 @@ public:
     }
 
 private:
-    int mLevel; // at 0x50, difficulty in the training modes
+    int mLevel; // at 0x50, level in the training games, or 0
 };
 
 //! @}

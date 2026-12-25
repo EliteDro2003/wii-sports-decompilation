@@ -130,7 +130,7 @@ void RPSportsMailMgr::ListNormal(MailList* pList, RPSportsPlayer* pPlayer,
 
         int num = 0;
         for (int i = 0; i < 9; i++) {
-            if (pPlayer->GetUnk2A(i + 1)) {
+            if (pPlayer->HasHoleInOne(i + 1)) {
                 num++;
             }
         }
@@ -142,7 +142,7 @@ void RPSportsMailMgr::ListNormal(MailList* pList, RPSportsPlayer* pPlayer,
         }
 
         for (int i = 0; i < 9; i++) {
-            if (pPlayer->GetUnk2A(i + 1) || (i == 0 && all)) {
+            if (pPlayer->HasHoleInOne(i + 1) || (i == 0 && all)) {
                 pList->Add(i, count++, EMail_Feat, EMail_None, EMail_Feat);
             }
         }

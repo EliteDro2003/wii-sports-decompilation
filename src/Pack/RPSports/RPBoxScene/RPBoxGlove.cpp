@@ -467,7 +467,7 @@ inline void RPBoxGlove::SetJointMtx(int joint,
 void RPBoxGlove::ApplyPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
 
-    SetJointMtx(EJoint_Root, &pBoxer->mpPosture->unk34);
+    SetJointMtx(EJoint_Root, &pBoxer->mpPosture->mBaseMtx);
     SetJointMtx(EJoint_Chest1, &pBoxer->mpBody->mMtx);
     SetJointMtx(EJoint_Chest2,
                 &pBoxer->mpBody->mUpperMtx.mMtx);
@@ -567,7 +567,7 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
     case EState_Motion:
         if (joint == sJointIds[EJoint_Root]) {
             if (mFlags & EFlag_OnPosture) {
-                PSMTXCopy(mpBoxer->mpPosture->unk34, *pMtx);
+                PSMTXCopy(mpBoxer->mpPosture->mBaseMtx, *pMtx);
             }
             pModel->SetCallbackJointIndex(sJointIds[EJoint_Chest1]);
         }
@@ -576,7 +576,7 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
     case EState_Draw:
         if (joint == sJointIds[EJoint_Root]) {
             if (mFlags & EFlag_PostureRoot) {
-                ConvertAxis(EAxis_Root, pMtx, &mpBoxer->mpPosture->unk34,
+                ConvertAxis(EAxis_Root, pMtx, &mpBoxer->mpPosture->mBaseMtx,
                             FALSE);
             }
             pModel->SetCallbackJointIndex(sJointIds[EJoint_Head]);
@@ -712,8 +712,8 @@ void RPBoxGlove::DrawShadow() const {
 
     nw4r::math::MTX34 mtx;
     PSMTXScale(mtx, 50.0f, 1.0f, 50.0f);
-    PSMTXTransApply(mtx, mtx, pPosture->unk34._03,
-                    0.05f + mpBoxer->GetFloorHeight(), pPosture->unk34._23);
+    PSMTXTransApply(mtx, mtx, pPosture->mBaseMtx._03,
+                    0.05f + mpBoxer->GetFloorHeight(), pPosture->mBaseMtx._23);
     mpShadowTexture->DrawQuad(mtx, mShadowColor);
 }
 
@@ -964,7 +964,7 @@ void RPBoxGlove::CalcMotion() {
                 break;
             case RPBoxBlendMgr::EMotion_Sandbag:
                 length = 20;
-                anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mGuideMgr.GetState()];
+                anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mTrainerMgr.GetState()];
                 break;
             case RPBoxBlendMgr::EMotion_Punch:
                 flags |= EFlag_OnPosture;

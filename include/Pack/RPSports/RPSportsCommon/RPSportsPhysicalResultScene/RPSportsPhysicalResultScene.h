@@ -17,7 +17,10 @@ class RPSysLytResAccessor;
 // NOTE: Only the class name is official. The member names are guesses.
 
 /**
- * @brief Sports Pack Wii Fitness results scene
+ * @brief Scene with the results of the fitness test
+ * @details RPSportsStaticMem changes to it after the last event of a test. The
+ * scene draws the menu background and runs RPSportsLytPhysicalResult, which
+ * also saves the test. After that the player returns to the main menu.
  */
 class RPSportsPhysicalResultScene : public RPSysScene {
 public:
@@ -32,7 +35,7 @@ public:
     virtual void Exit();         // at 0x54
 
     /**
-     * @brief Accesses the current scene
+     * @brief Accesses the results scene that was configured last
      */
     static RPSportsPhysicalResultScene* instance() {
         return spInstance;
@@ -50,7 +53,7 @@ private:
     //! Menu background layout
     RPSysLayout* mpBgLayout; // at 0x54
 
-    //! Current scene
+    //! Results scene that was configured last
     static RPSportsPhysicalResultScene* spInstance;
 };
 

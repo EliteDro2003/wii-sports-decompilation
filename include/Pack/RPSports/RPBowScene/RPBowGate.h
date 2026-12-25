@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowModelPair.h>
 
 //! @addtogroup rp_bow
@@ -15,7 +15,7 @@
  * model for the reflection in the lane. RPBowObjManager makes the gates, and
  * RPBowSequenceChallenge places them on the obstacles of the lanes in view.
  */
-class RPBowGate : public RPBowDebugObject {
+class RPBowGate : public RPBowSceneObject {
 public:
     // total size: 0xB4
     virtual ~RPBowGate(); // offset 0x0, size 0x4

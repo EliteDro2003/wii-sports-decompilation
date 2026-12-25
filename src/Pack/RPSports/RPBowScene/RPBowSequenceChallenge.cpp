@@ -212,7 +212,7 @@ RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pControllers);
 extern "C" nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowPlayer* pPlayer);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 // Turns the sounds of the balls, the pins and the steps off (1) or on (0)
-extern "C" void fn_80315990(u8 paused);
+extern "C" void RPBowSoundSetMute(u8 isMuted);
 extern "C" void RPBowLaneChallengeUpdate(void* pLane);
 extern "C" void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
 extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane,
@@ -707,9 +707,9 @@ BOOL RPBowSequenceChallenge::Update() {
     }
 
     if (mode == EMode_GameResult || mode == EMode_WaitEnd) {
-        fn_80315990(1);
+        RPBowSoundSetMute(1);
     } else {
-        fn_80315990(0);
+        RPBowSoundSetMute(0);
     }
 
     if (!isLaneStopped) {
@@ -881,17 +881,17 @@ BOOL RPBowSequenceChallenge::Update() {
 }
 
 /**
- * @brief Does the work of one drawing pass (see IRPBowSequence::DebugAction)
+ * @brief Does the work of one drawing pass (see IRPBowSequence::UserDraw)
  *
  * @param state View that is drawn
  * @param action Drawing pass, an RPGrpRenderer::RenderPassState
  */
-void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
-    if (action == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
-        pObjMgr->updateVisibility(state, pCamera->GetPlayerAlpha());
+void RPBowSequenceChallenge::UserDraw(u32 view, int pass) {
+    if (pass == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
+        pObjMgr->updateVisibility(view, pCamera->GetPlayerAlpha());
     }
 
-    if (state == VIEW_SCENE && action == RPGrpRenderer::RENDERPASS_3DOPA) {
+    if (view == VIEW_SCENE && pass == RPGrpRenderer::RENDERPASS_3DOPA) {
         pObjMgr->updateAllEntities();
         RPBowLaneChallengeDebugDraw(pLane);
         if (mode == EMode_Throw) {
@@ -899,7 +899,7 @@ void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
         }
     }
 
-    if (state == VIEW_DEBUG && action == RPGrpRenderer::RENDERPASS_DRAW) {
+    if (view == VIEW_DEBUG && pass == RPGrpRenderer::RENDERPASS_DRAW) {
         RPBowDirectorDrawDebug(pUi);
         RPBowCtrlDrawDebug(pAim);
     }
@@ -1244,7 +1244,7 @@ void RPBowSequenceChallengeUpdateThrow(RPBowSequenceChallenge* pSeq) {
     // Show the line of the throw until the swing starts
     RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
-        pGuide->reset();
+        pGuide->Clear();
     }
 
     pAim = pSeq->pAim;

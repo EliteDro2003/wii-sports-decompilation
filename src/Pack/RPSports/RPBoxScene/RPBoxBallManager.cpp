@@ -105,8 +105,8 @@ RPBoxBallManager::BallCollider::BallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Ball;
     pInfo->no = mpBall->mNo;
-    pInfo->side = 0;
-    pInfo->part = 0;
+    pInfo->partKind = 0;
+    pInfo->partNo = 0;
     pInfo->pOwner = mpBall;
     mpUserData = pInfo;
 }
@@ -130,7 +130,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
 
     switch (pInfo->kind) {
     // Any part of the player. A ball that only grazes it does not count
-    case RPBoxColliderInfo::EKind_Arm: {
+    case RPBoxColliderInfo::EKind_Boxer: {
         f32 speed = nw4r::math::VEC3Len(&mpBall->mpRigid->mVel);
 
         if (speed > 0.0f) {
@@ -155,7 +155,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
     }
 
     // RPBoxField
-    case RPBoxColliderInfo::EKind_Body: {
+    case RPBoxColliderInfo::EKind_Field: {
         mpBall->mHitFlags |= RPBoxBall::EHitFlag_Gym;
         break;
     }
@@ -277,10 +277,14 @@ void RPBoxBallManager::Ball::Entry() {
     // The ball hit the player, or bounces for the first time after a result
     if (mResult == EResult_None) {
         if (mHitFlags & EHitFlag_Boxer) {
-            const int groups[EType_Max] = {3, 4, 5, 6, 2, 6};
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+            const int groups[EType_Max] = {
+                RPBoxSound::ERateSe_Tennis,   RPBoxSound::ERateSe_Baseball,
+                RPBoxSound::ERateSe_Golf,     RPBoxSound::ERateSe_Bowling,
+                RPBoxSound::ERateSe_PingPong, RPBoxSound::ERateSe_Bowling};
+            RPBoxScene::GetInstance()->GetSound()->PlayRateSe(
                 groups[mType], -1, RPBoxLerp(mArg.power, 0.1f, 1.0f));
-            RPBoxScene::GetInstance()->GetSound()->PlaySe(1);
+            RPBoxScene::GetInstance()->GetSound()->PlaySe(
+                RPBoxSound::ESe_BallHit);
 
             RPSysEffect effect(HIT_NAMES[mType], 0, 0);
             effect.create();
@@ -343,7 +347,8 @@ inline void RPBoxBallManager::OnPass() {
     if (mStateMgr.GetState() != EState_Finish &&
         mStateMgr.GetNextState() != EState_Finish) {
         if (mPassSeTimer == 0) {
-            RPBoxScene::GetInstance()->GetSound()->PlaySe(0);
+            RPBoxScene::GetInstance()->GetSound()->PlaySe(
+                RPBoxSound::ESe_BallDodged);
         }
         mPoints++;
         mPassSeTimer = 2;
@@ -868,8 +873,8 @@ void RPBoxBallManager::VF_0x18() {
                 }
             }
 
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
-                1, -1,
+            RPBoxScene::GetInstance()->GetSound()->PlayRateSe(
+                RPBoxSound::ERateSe_BallThrow, -1,
                 RPBoxLerp(RPBoxGetRatio(mSpeed, 1.0f, 2.0f), 0.1f, 1.0f));
             mStateMgr.ChangeState(EState_Rest);
         } else {
@@ -888,7 +893,8 @@ void RPBoxBallManager::VF_0x18() {
 
         if (!(mFlags & EFlag_Voice) && frame >= 34.0f / mSpeed) {
             mFlags |= EFlag_Voice;
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(9, -1);
+            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+                RPBoxSound::EGroupSe_TrainerThrow, -1);
         }
         break;
     }

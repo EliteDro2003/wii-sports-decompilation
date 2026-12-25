@@ -73,7 +73,7 @@ struct RPBoxLayoutArg {
         EFTestCommand_CloseBall,
         EFTestCommand_OpenSandbag,
         EFTestCommand_CloseSandbag,
-        EFTestCommand_SetScale, //!< Not sent by RPBoxMain
+        EFTestCommand_SetTimeRatio, //!< Not sent by RPBoxMain
         EFTestCommand_SetScore,
     };
 
@@ -116,7 +116,7 @@ struct RPBoxLayoutArg {
     f32 pos[2];                 // at 0xC, set by RPBoxMain::ShowHint, not read
     int results[3];             // at 0x14, RPBoxMain::EResult (Judge)
     int round;                  // at 0x20, from 0 (Gauge), last one (Judge)
-    f32 scale;                  // at 0x24, remaining time, 0 to 1 (FTest)
+    f32 timeRatio;              // at 0x24, remaining time, 0 to 1 (FTest)
     int score;                  // at 0x28 (FTest)
     int scoreKind;              // at 0x2C, see EScore (FTest)
     // MATCH: not an array, that would change the way that copies are made

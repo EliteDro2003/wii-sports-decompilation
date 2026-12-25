@@ -1,5 +1,5 @@
-#ifndef RP_SPORTS_BOW_DEBUG_OBJECT_H
-#define RP_SPORTS_BOW_DEBUG_OBJECT_H
+#ifndef RP_SPORTS_BOW_SCENE_OBJECT_H
+#define RP_SPORTS_BOW_SCENE_OBJECT_H
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel/RP_DEBUG_STUB_1.h>
@@ -8,8 +8,7 @@
 //! @addtogroup rp_bow
 //! @{
 
-// NOTE: No official symbols exist for this class. The name is a placeholder:
-// the class has nothing to do with debugging.
+// NOTE: No official symbols exist for this class. The name is a guess.
 
 /**
  * @brief Base of the Bowling scene objects that RPBowObjManager holds
@@ -18,9 +17,9 @@
  *
  * MATCH: the destructor must be inline.
  */
-class RPBowDebugObject : public RP_DEBUG_STUB_1 {
+class RPBowSceneObject : public RP_DEBUG_STUB_1 {
 public:
-    virtual ~RPBowDebugObject() {} // at 0x8
+    virtual ~RPBowSceneObject() {} // at 0x8
 
     virtual void Reset();                          // at 0xC
     virtual void Draw(nw4r::math::MTX34* pViewMtx); // at 0x10

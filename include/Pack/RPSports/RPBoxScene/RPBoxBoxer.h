@@ -1254,11 +1254,10 @@ public:
             return mActionMgr.GetState();
         }
         /**
-         * @brief Gets the strength of the hit
-         * @details 0 without a hit, 1 to 3 by the damage, 4 for a counter.
+         * @brief Gets the strength of the hit (RPBoxHitStrength)
          */
         int GetHitStrength() const {
-            return mPunch.unk114;
+            return mPunch.mStrength;
         }
 
     public:
@@ -1362,7 +1361,7 @@ public:
             EMotion_4, //!< Not used
             EMotion_Idle,
             EMotion_Ball,    //!< See RPBoxBallManager::mMotion
-            EMotion_Sandbag, //!< See RPBoxSandbag::mGuideMgr
+            EMotion_Sandbag, //!< See RPBoxSandbag::mTrainerMgr
             EMotion_Punch,   //!< Follows the progress of the punch
             EMotion_TrainerWait,
             EMotion_Walk,        //!< Walks to the center

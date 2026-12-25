@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceUchiwake.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbAreaHit2D.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
@@ -22,7 +23,7 @@
 #include <Pack/RPUtility/RPUtlMath.h>
 #include <Pack/RPUtility/RPUtlResourceManager.h>
 
-// NOTE: The names of the static variables are guesses.
+// NOTE: The names of the static variables are guesses. Times are in frames.
 
 static const char* ARROW_A_FILE = "model/G3D/bbl_Arrow_A.brres";
 static const char* ARROW_B_FILE = "model/G3D/bbl_Arrow_B.brres";
@@ -36,48 +37,77 @@ static const char* AREA_B_MODEL = "bbl_RangeBoard_B";
 static const char* AREA_C_MODEL = "bbl_RangeBoard_C";
 
 static int sBallNum = 10;
+//! How long the camera shows a new area, and how long it goes back
 static f32 sAreaInLength = 120.0f;
 static f32 sAreaOutLength = 100.0f;
-static f32 sMaxHitTime = 120.0f;
+//! From the hit to the points
+static f32 sHitLength = 120.0f;
+//! From the points to the next ball
 static f32 sJudgeLength = 120.0f;
+//! Until the finish caption
 static f32 sFinishDelay = 60.0f;
+//! From the finish caption to the end of the game
 static f32 sFinishLength = 120.0f;
 
-// Widths of the areas in degrees, for the models and for the points
+//! Widths of the areas in degrees, for the models and for the points. The outer
+//! two are a little wider than what counts.
 static f32 sModelAngleA = 10.0f;
 static f32 sModelAngleB = 40.0f;
 static f32 sModelAngleC = 80.0f;
 static f32 sJudgeAngleA = 10.0f;
 static f32 sJudgeAngleB = 36.0f;
 static f32 sJudgeAngleC = 78.0f;
-// Angle between the center and the areas at the sides
+//! Angle between the center and the areas at the sides (degrees)
 static f32 sSideAngle = 30.0f;
 
+//! Start of mTimer after a missed ball. It has no effect, because CalcJudge
+//! clears the timer.
 static f32 sMissDelay = 0.0f;
 
 RPBsbAreaModel::~RPBsbAreaModel() {}
 
+/**
+ * @brief Loads a model without an animation
+ */
 void RPBsbAreaModel::Load(const char* pFileName, const char* pModelName,
                           const char* /* pLabel */) {
     RPUtlModelDebug::Load(pFileName, pModelName,
                           RPUtlResourceManager::EArchive_GameCommon, 0, 0);
 }
 
+/**
+ * @brief Loads a model whose shape follows an angle (SetAngle)
+ *
+ * @param pFileName Name of the resource file
+ * @param pModelName Name of the model and of its animation
+ */
 void RPBsbAreaModel::LoadShp(const char* pFileName, const char* pModelName,
                              const char* /* pLabel */) {
     LoadAnm(pFileName, pModelName, RPGrpModelAnm::Anm_Shp, 1, 0x7000, 0.0f);
 }
 
+/**
+ * @brief Loads a model whose texture moves
+ *
+ * @param pFileName Name of the resource file
+ * @param pModelName Name of the model and of its animation
+ */
 void RPBsbAreaModel::LoadTexSrt(const char* pFileName, const char* pModelName,
                                 const char* /* pLabel */) {
     LoadAnm(pFileName, pModelName, RPGrpModelAnm::Anm_TexSrt, 0, 0, 1.0f);
 }
 
+/**
+ * @brief Hides the model and moves it to the origin
+ */
 void RPBsbAreaModel::Reset() {
     mIsVisible = false;
     RPUtlMath::Identity(&mMtx);
 }
 
+/**
+ * @brief Passes the matrix to the model and updates it
+ */
 void RPBsbAreaModel::Calc() {
     static RPUtlVec3 sScale(1.0f, 1.0f, 1.0f);
 
@@ -85,6 +115,9 @@ void RPBsbAreaModel::Calc() {
     RPUtlModelDebug::Calc();
 }
 
+/**
+ * @brief Draws the model if it is visible
+ */
 void RPBsbAreaModel::Entry() {
     UpdateFrame();
 
@@ -93,6 +126,9 @@ void RPBsbAreaModel::Entry() {
     }
 }
 
+/**
+ * @brief Constructor. Connects the states with their functions.
+ */
 RPBsbSequenceUchiwake::RPBsbSequenceUchiwake()
     : mpAreaHit2D(NULL),
       mpResult2D(NULL),
@@ -124,6 +160,11 @@ RPBsbSequenceUchiwake::RPBsbSequenceUchiwake()
 
 RPBsbSequenceUchiwake::~RPBsbSequenceUchiwake() {}
 
+/**
+ * @brief Creates the judge, the controllers, the players, the ball, the layouts
+ * and the models
+ * @details There is a batter for each of the four possible players.
+ */
 void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
 
@@ -147,7 +188,7 @@ void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
 
         pBatter->mIsCpu = FALSE;
         pBatter->SetTeam(i, RPSportsPlayerMgr::GetInstance()->GetChannel(i));
-        pBatter->mPosition = 0;
+        pBatter->mPosition = 0; // Not a fielder
         pBatter->LoadResource();
         pBatter->SetCtrl(mpCtrls[0]);
         pBatter->mHomePlatePos = homePos;
@@ -182,6 +223,9 @@ void RPBsbSequenceUchiwake::Configure(RPBsbConfig* pConfig) {
     }
 }
 
+/**
+ * @brief Loads the players, the ball, the layouts and the models
+ */
 void RPBsbSequenceUchiwake::LoadResource() {
     RPBsbSequenceBase::LoadResource();
 
@@ -200,7 +244,8 @@ void RPBsbSequenceUchiwake::LoadResource() {
     mpLytAreaHit->OnLoadResource();
 
     // Labels: "arrow", "stick", "area A", "area B" and "area C"
-    mpModels[EModel_Arrow]->Load(ARROW_A_FILE, ARROW_A_MODEL, "\x96\xEE\x88\xF3");
+    mpModels[EModel_Arrow]->Load(ARROW_A_FILE, ARROW_A_MODEL,
+                                 "\x96\xEE\x88\xF3");
     mpModels[EModel_Stick]->LoadTexSrt(ARROW_B_FILE, ARROW_B_MODEL, "\x96\x5F");
     mpModels[EModel_AreaA]->LoadShp(AREA_A_FILE, AREA_A_MODEL,
                                     "\x83\x47\x83\x8A\x83\x41\x82\x60");
@@ -210,6 +255,9 @@ void RPBsbSequenceUchiwake::LoadResource() {
                                     "\x83\x47\x83\x8A\x83\x41\x82\x62");
 }
 
+/**
+ * @brief Resets everything and selects the player whose turn it is
+ */
 void RPBsbSequenceUchiwake::Reset() {
     RPBsbSequenceBase::Reset();
 
@@ -229,7 +277,7 @@ void RPBsbSequenceUchiwake::Reset() {
 
     mArea = -1;
     mPoint = 0;
-    mIsMiss = false;
+    mIsNoSwing = false;
     SetMarksVisible(false);
 
     RPUtlMath::Identity(&unk218);
@@ -237,6 +285,7 @@ void RPBsbSequenceUchiwake::Reset() {
     mStickScale.y = 1.0f;
     mStickScale.z = 1.0f;
 
+    // From the largest area at the bottom to the arrow on top
     mpModels[EModel_AreaC]->SetPriority(6);
     mpModels[EModel_AreaB]->SetPriority(7);
     mpModels[EModel_AreaA]->SetPriority(8);
@@ -248,6 +297,11 @@ void RPBsbSequenceUchiwake::Reset() {
     }
 }
 
+/**
+ * @brief Runs the current state and updates the models
+ *
+ * @return Whether the game is over
+ */
 BOOL RPBsbSequenceUchiwake::Update(f32 step) {
     mFrameStep = step;
     Calc();
@@ -261,6 +315,9 @@ BOOL RPBsbSequenceUchiwake::Update(f32 step) {
     return IsCurrentState(&mEndState);
 }
 
+/**
+ * @brief Draws the players, the ball and the models
+ */
 void RPBsbSequenceUchiwake::CalcView() {
     RPBsbSequenceBase::CalcView();
 
@@ -274,16 +331,25 @@ void RPBsbSequenceUchiwake::CalcView() {
     }
 }
 
+/**
+ * @brief Draws the pitcher in the opaque pass
+ */
 void RPBsbSequenceUchiwake::DrawOpa() {
     mpPitcher->Draw();
 }
 
+/**
+ * @brief Has nothing to draw
+ */
 void RPBsbSequenceUchiwake::DrawXlu() {}
 
 void RPBsbSequenceUchiwake::DrawShadow() {
     mpBall->DrawShadow();
 }
 
+/**
+ * @brief Cleans up the layouts
+ */
 void RPBsbSequenceUchiwake::Exit() {
     RPBsbSequenceBase::Exit();
 
@@ -292,6 +358,9 @@ void RPBsbSequenceUchiwake::Exit() {
     mpLytAreaHit->OnExit();
 }
 
+/**
+ * @brief Gets the score for the fitness test, from 0 to 1000
+ */
 u32 RPBsbSequenceUchiwake::GetPhysicalScore() {
     return static_cast<u16>(mScore * 10);
 }
@@ -311,6 +380,9 @@ void RPBsbSequenceUchiwake::CalcInit() {
 
 void RPBsbSequenceUchiwake::EnterSetup() {}
 
+/**
+ * @brief Puts everything in its place, then starts the introduction
+ */
 void RPBsbSequenceUchiwake::CalcSetup() {
     Setup();
     SetNextState(&mIntroState);
@@ -321,6 +393,9 @@ void RPBsbSequenceUchiwake::EnterMain() {
     mpBall->Reset();
 }
 
+/**
+ * @brief Goes on to the first area after one frame
+ */
 void RPBsbSequenceUchiwake::CalcMain() {
     CalcBatter(mFrameStep);
     mpPitcher->Move(mFrameStep);
@@ -334,6 +409,12 @@ void RPBsbSequenceUchiwake::EnterArea() {
     SetMarksVisible(false);
 }
 
+/**
+ * @brief Selects the area for the next ball and shows it if it is new
+ * @details The first four balls go to the center. The next three go to the left
+ * for a right-handed batter and to the right for a left-handed one. The last
+ * three go to the other side.
+ */
 void RPBsbSequenceUchiwake::CalcArea() {
     BOOL isLeftHanded =
         RPSportsPlayerMgr::GetInstance()->GetPlayer(-1)->GetHandSecondary();
@@ -350,14 +431,14 @@ void RPBsbSequenceUchiwake::CalcArea() {
         if (mBallCount < 4) {
             area = EArea_Center;
         } else if (mBallCount < 7) {
-            area = EArea_0;
+            area = EArea_Left;
             if (isLeftHanded) {
-                area = EArea_2;
+                area = EArea_Right;
             }
         } else {
-            area = EArea_2;
+            area = EArea_Right;
             if (isLeftHanded) {
-                area = EArea_0;
+                area = EArea_Left;
             }
         }
 
@@ -366,8 +447,8 @@ void RPBsbSequenceUchiwake::CalcArea() {
         } else {
             mArea = area;
             ShowArea(area);
-            mpCameras[0]->SetMode(7);
-            StartSystemSe(39);
+            mpCameras[0]->SetMode(RPBsbCamera::EMode_Area);
+            StartSystemSe(SE_TR_Training_Uchiwake_HittingAngleDecide);
             mTimer = 0.0f;
             mStep++;
         }
@@ -376,7 +457,7 @@ void RPBsbSequenceUchiwake::CalcArea() {
 
     case 1: {
         if (mTimer > sAreaInLength) {
-            mpCameras[0]->SetMode(8);
+            mpCameras[0]->SetMode(RPBsbCamera::EMode_AreaEnd);
             mTimer = 0.0f;
             mStep++;
         }
@@ -392,6 +473,9 @@ void RPBsbSequenceUchiwake::CalcArea() {
     }
 }
 
+/**
+ * @brief Starts the next pitch
+ */
 void RPBsbSequenceUchiwake::EnterPitchWait() {
     RPBsbBall* pBall = mpBall;
     pBall->Reset();
@@ -404,6 +488,9 @@ void RPBsbSequenceUchiwake::EnterPitchWait() {
     ResetBallTime(pBall);
 }
 
+/**
+ * @brief Waits until the pitcher lets the ball go
+ */
 void RPBsbSequenceUchiwake::CalcPitchWait() {
     CalcPlay(mFrameStep);
 
@@ -412,26 +499,32 @@ void RPBsbSequenceUchiwake::CalcPitchWait() {
     }
 }
 
+/**
+ * @brief Counts the ball and turns its mark off
+ */
 void RPBsbSequenceUchiwake::EnterPitch() {
     mBallCount++;
     mpAreaHit2D->PlayOff(sBallNum - mBallCount);
-    mIsMiss = false;
+    mIsNoSwing = false;
 }
 
+/**
+ * @brief Waits until the ball hits the bat or is behind the home base
+ */
 void RPBsbSequenceUchiwake::CalcPitch() {
     RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpBall;
     pPhysics = pBall->mpPhysics;
-    RPUtlVec3 pos = pPhysics->GetPos();
+    RPUtlVec3 pos = pPhysics->GetPos(); // From the last frame
     RPBsbField* pField = mpConfig->mpField;
 
     CalcPlay(mFrameStep);
 
     if (pPhysics->mIsJustHit) {
         if (mpBatter->mIsSwing) {
-            mIsMiss = false;
+            mIsNoSwing = false;
         } else {
-            mIsMiss = true;
+            mIsNoSwing = true;
         }
 
         SetNextState(&mHitState);
@@ -443,15 +536,23 @@ void RPBsbSequenceUchiwake::CalcPitch() {
     }
 }
 
+/**
+ * @brief Shows the marks if the batter has swung
+ */
 void RPBsbSequenceUchiwake::EnterHit() {
     mStep = 0;
     mTimer = 0.0f;
 
-    if (!mIsMiss) {
+    if (!mIsNoSwing) {
         SetMarksVisible(true);
     }
 }
 
+/**
+ * @brief Lets the ball fly for two seconds
+ * @details mBallPos follows it until it leaves the playing field: until it
+ * touches the foul dirt, a wall or the seats.
+ */
 void RPBsbSequenceUchiwake::CalcHit() {
     RPBsbBall* pBall = mpBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
@@ -466,20 +567,20 @@ void RPBsbSequenceUchiwake::CalcHit() {
 
         if (pPhysics->mIsTouching) {
             switch (static_cast<int>(pHit->attribute)) {
-            case 1:
-            case 2:
-            case 3:
-            case 6:
-            case 7: {
+            case RPBsbField::EAttribute_HomeBase:
+            case RPBsbField::EAttribute_Base:
+            case RPBsbField::EAttribute_Dirt:
+            case RPBsbField::EAttribute_Grass:
+            case RPBsbField::EAttribute_FoulGrass: {
                 break;
             }
 
-            case 4: {
+            case RPBsbField::EAttribute_FoulDirt: {
                 mStep++;
                 break;
             }
 
-            case 5:
+            case RPBsbField::EAttribute_Wall:
             default: {
                 mStep++;
                 break;
@@ -494,15 +595,18 @@ void RPBsbSequenceUchiwake::CalcHit() {
     }
     }
 
-    if (mTimer > sMaxHitTime) {
+    if (mTimer > sHitLength) {
         SetNextState(&mJudgeState);
     }
 
     CalcMarks(pPhysics->GetPos(), mBallPos);
 }
 
+/**
+ * @brief Counts the points of the ball and plays their sounds
+ */
 void RPBsbSequenceUchiwake::EnterJudge() {
-    if (mIsMiss) {
+    if (mIsNoSwing) {
         mPoint = 0;
     } else {
         JudgeArea(mBallPos, mArea);
@@ -512,29 +616,29 @@ void RPBsbSequenceUchiwake::EnterJudge() {
 
     switch (mPoint) {
     case 3: {
-        StartSystemSe(44);
-        StartSystemSe(61);
-        StartSound(98);
+        StartSystemSe(SE_TR_Training_Uchiwake_CenterZone);
+        StartSystemSe(SE_TR_Kansei_UchiwakeZone3);
+        StartSound(VOICE_TR_Uchiwake3);
         break;
     }
 
     case 2: {
-        StartSystemSe(45);
-        StartSystemSe(60);
-        StartSound(97);
+        StartSystemSe(SE_TR_Training_Uchiwake_InsideZone);
+        StartSystemSe(SE_TR_Kansei_UchiwakeZone2);
+        StartSound(VOICE_TR_Uchiwake2);
         break;
     }
 
     case 1: {
-        StartSystemSe(46);
-        StartSystemSe(59);
-        StartSound(96);
+        StartSystemSe(SE_TR_Training_Uchiwake_OutsideZone);
+        StartSystemSe(SE_TR_Kansei_UchiwakeZone1);
+        StartSound(VOICE_TR_Uchiwake1);
         break;
     }
 
     case 0: {
-        StartSystemSe(43);
-        StartSystemSe(62);
+        StartSystemSe(SE_TR_Training_Uchiwake_NG);
+        StartSystemSe(SE_TR_Kansei_UchiwakeFailure);
         break;
     }
     }
@@ -542,6 +646,10 @@ void RPBsbSequenceUchiwake::EnterJudge() {
     mStep = 0;
 }
 
+/**
+ * @brief Waits, then goes on to the next ball or ends the game
+ * @details The time starts when all texts are gone.
+ */
 void RPBsbSequenceUchiwake::CalcJudge() {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
 
@@ -579,6 +687,9 @@ void RPBsbSequenceUchiwake::EnterFinish() {
     SetMarksVisible(false);
 }
 
+/**
+ * @brief Shows the finish caption, then ends the game
+ */
 void RPBsbSequenceUchiwake::CalcFinish() {
     CalcPlay(mFrameStep);
     mTimer += mFrameStep;
@@ -597,7 +708,7 @@ void RPBsbSequenceUchiwake::CalcFinish() {
 
     case 1: {
         if (mTimer > sFinishLength) {
-            StartStream(1);
+            StartStream(1); // Does nothing
             SetNextState(&mEndState);
         }
         break;
@@ -605,6 +716,9 @@ void RPBsbSequenceUchiwake::CalcFinish() {
     }
 }
 
+/**
+ * @brief Puts the players in their places and clears the results
+ */
 void RPBsbSequenceUchiwake::Setup() {
     StartPlay();
 
@@ -628,12 +742,12 @@ void RPBsbSequenceUchiwake::Setup() {
 }
 
 /**
- * @brief Gets the direction of an area, from the first base line
+ * @brief Gets the direction of an area, in degrees from the third base line
  */
 static inline f32 GetJudgeAngle(int area) {
     f32 angles[RPBsbSequenceUchiwake::EArea_Max] = {0.0f, 45.0f, 0.0f};
-    angles[RPBsbSequenceUchiwake::EArea_0] = 45.0f - sSideAngle;
-    angles[RPBsbSequenceUchiwake::EArea_2] = 45.0f + sSideAngle;
+    angles[RPBsbSequenceUchiwake::EArea_Left] = 45.0f - sSideAngle;
+    angles[RPBsbSequenceUchiwake::EArea_Right] = 45.0f + sSideAngle;
     return angles[area];
 }
 
@@ -644,6 +758,15 @@ static inline void SetColumn(EGG::Matrix34f* pMtx, int col,
     (*pMtx)(2, col) = rVec.z;
 }
 
+/**
+ * @brief Gives the ball its points by its direction from the home base
+ * @details A hit beside the area still adds 1 to the score, but it shows 0
+ * points. A missed ball adds nothing.
+ *
+ * @param rPos Position of the ball
+ * @param area EArea
+ * @return What the ball adds to mScore: 0, 1, 3, 6 or 10
+ */
 f32 RPBsbSequenceUchiwake::JudgeArea(const nw4r::math::VEC3& rPos, int area) {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     f32 areaAngle = GetJudgeAngle(area);
@@ -687,6 +810,14 @@ f32 RPBsbSequenceUchiwake::JudgeArea(const nw4r::math::VEC3& rPos, int area) {
     return score;
 }
 
+/**
+ * @brief Moves the arrow and the stick to the ball
+ * @details The arrow lies on the ground below the ball. The stick goes from the
+ * home base in the direction of rDirPos, about as far as the ball is.
+ *
+ * @param rBallPos Position of the ball
+ * @param rDirPos Position that sets the direction
+ */
 void RPBsbSequenceUchiwake::CalcMarks(const nw4r::math::VEC3& rBallPos,
                                       const nw4r::math::VEC3& rDirPos) {
     f32 height = 0.1f;
@@ -724,6 +855,7 @@ void RPBsbSequenceUchiwake::CalcMarks(const nw4r::math::VEC3& rBallPos,
     RPUtlVec3 right;
     PSVECCrossProduct(up, dir, right);
 
+    // Length of the stick model
     length /= 1000.0f;
 
     EGG::Matrix34f arrowMtx;
@@ -747,10 +879,15 @@ void RPBsbSequenceUchiwake::CalcMarks(const nw4r::math::VEC3& rBallPos,
     mpModels[EModel_Arrow]->mMtx = arrowMtx;
 }
 
+/**
+ * @brief Shows the three area models in the direction of an area
+ *
+ * @param area EArea
+ */
 void RPBsbSequenceUchiwake::ShowArea(int area) {
     f32 angles[EArea_Max] = {0.0f, 0.0f, 0.0f};
-    angles[EArea_0] = -sSideAngle;
-    angles[EArea_2] = sSideAngle;
+    angles[EArea_Left] = -sSideAngle;
+    angles[EArea_Right] = sSideAngle;
     f32 angle = NW4R_MATH_DEG_TO_RAD(angles[area]);
 
     EGG::Matrix34f mtx;
@@ -777,9 +914,10 @@ inline void RPBsbSequenceUchiwake::SetMarksVisible(bool visible) {
 
 void RPBsbSequenceUchiwake::DrawSubView() {}
 
-// NOTE: Nothing calls this function, so the linker removes it. The order of the
-// constants shows that something here used 0.0, 1.0, 0.5 and 45.0. The name and
-// the body are guesses.
+/**
+ * @brief Stands for a function that the linker stripped from the original
+ * @details Only its constants are known. The name and the body are guesses.
+ */
 f32 RPBsbSequenceUchiwake::GetAreaRate(f32 angle) const {
     f32 rate = 0.0f;
 
