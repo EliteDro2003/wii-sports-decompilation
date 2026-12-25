@@ -288,7 +288,8 @@ void RPTnsSequenceSelect::VsStart::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(391)) {
-        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                       VIEW_ALL, 1);
     }
 
     if (Wait(392, 1)) {
@@ -376,7 +377,8 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
 
     if (IsFirst(504)) {
-        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7, 1);
+        StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+                       VIEW_ALL, 1);
     }
 
     if (Wait(505, 1)) {

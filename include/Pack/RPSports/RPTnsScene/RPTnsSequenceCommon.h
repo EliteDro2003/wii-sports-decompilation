@@ -33,6 +33,9 @@
 // phase needs its own key. The keys are the line numbers of the calls in the
 // original source, so the original helpers were macros with __LINE__.
 
+//! View of the layouts, for the transitions that cover the whole screen
+static const u8 VIEW_ALL = 7;
+
 /**
  * @brief Tests whether the current phase passes this key for the first time
  */
@@ -75,7 +78,7 @@ static inline GXColor GetWhite() {
  * is captured when this frame is drawn.
  *
  * @param pWipe Wipe of the scene
- * @param target View number, 7 is the view of the layouts
+ * @param target View number, for example VIEW_ALL
  * @param speed Index of the length. Both lengths (0 and 1) are 30 frames
  */
 static inline void StartCrossFade(RPSportsWipeText3D* pWipe, u8 target,
