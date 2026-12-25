@@ -159,7 +159,7 @@ If something fails:
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-24: 100.00% matched overall, 100.00% fully linked (1,181 of 1,181 units, 14,120 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-24: 100.00% matched overall, 100.00% fully linked (1,181 of 1,181 units, 14,120 of 14,120 functions). Upstream `master` (`ee7e1f25`, built locally by the daily sync) is at 36.29% and 30.80%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
@@ -353,6 +353,10 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (daily sync)**
+  - `master` at `af5f026c` builds with the right hash: 100% matched and linked. Upstream is at 36.29% matched, kiwi515 at 36.32%, alex9303 at 35.39%.
+  - Nothing was merged. `upstream/master` (1 new commit, `ee7e1f25`, "RPKernel OK") and `kiwi515/master` (that commit and 8 more) both conflict in many files of RP Kernel, Graphics and Audio. progress/latest.md lists the first 15. The conflicts were not resolved.
+  - Next: the owner decides whether to merge them. They cannot add matched code here, but their names and structure may be better than ours.
 - **2026-12-24 (AI attribution on the new commits)**
   - The owner asked for it. The 722 commits after `9a331961` had no attribution line. All have `Co-Authored-By: Claude <noreply@anthropic.com>` now. Files, authors and dates are the same.
   - The README credits name the agents used: Opus 5.1, Opus 5.2, Fable 5.1 and Fable 5.2, as the owner said.
