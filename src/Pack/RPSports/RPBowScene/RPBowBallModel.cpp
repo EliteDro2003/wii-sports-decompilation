@@ -2,11 +2,12 @@
 
 // These two are in RPUtlDraw, which declares them with other types.
 // Gets a color of a material
-extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int material, int color);
+extern "C" GXColor RPUtlDrawGetMatColor(RPGrpModel* pModel, int material,
+                                        int color);
 
 // Sets a color of a material
-extern "C" void fn_801C37EC(RPGrpModel* pModel, int material, int color,
-                            GXColor* pColor);
+extern "C" void RPUtlDrawSetMatColor(RPGrpModel* pModel, int material,
+                                     int color, GXColor* pColor);
 
 // The ball is not drawn when it is behind this z. Reset puts it far beyond.
 #define BALL_MAX_Z 49.0f
@@ -74,12 +75,12 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     worldMtx._22 *= scale;
 
     // Set the opacity
-    GXColor color = fn_801C389C(models[index].pRealModel, 0, 0);
+    GXColor color = RPUtlDrawGetMatColor(models[index].pRealModel, 0, 0);
     color.a = (s8) (255.0f * alpha);
 
     GXColor modelColor = color;
 
-    fn_801C37EC(models[index].pRealModel, 0, 0, &modelColor);
+    RPUtlDrawSetMatColor(models[index].pRealModel, 0, 0, &modelColor);
 
     if (models[index].pRealModel->GetScnObj() != NULL) {
         models[index].pRealModel->GetScnObj()->SetMtx(

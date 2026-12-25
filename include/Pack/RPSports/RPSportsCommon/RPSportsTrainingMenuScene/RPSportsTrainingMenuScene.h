@@ -22,15 +22,18 @@ class RPSysLytResAccessor;
 // NOTE: Only the class name is official. The member names are guesses.
 
 /**
- * @brief Sports Pack training menu scene
+ * @brief Training menu of Wii Sports
+ * @details The player chooses a game in RPSportsLytTrainingMenu. Then that
+ * screen slides out to the left, and the explanation of the game
+ * (RPSportsLytTrainingExplain) slides in from the right.
  */
 class RPSportsTrainingMenuScene : public RPSysScene {
     friend class RPSportsResultSequence; // calls UnlockNextGame
 
 public:
     enum EState {
-        EState_WaitOpen,    //!< Short delay before UnlockNextGame
-        EState_LoadOpen,    //!< Reading which games are open
+        EState_WaitOpen,    //!< Short delay before UnlockNextGame (not used)
+        EState_LoadOpen,    //!< Reading which games are open (not used)
         EState_Start,       //!< Showing the game select screen
         EState_Back,        //!< Returning to the main menu
         EState_Select,      //!< Choosing a game
@@ -55,9 +58,6 @@ public:
     virtual void Calculate();    // at 0x50
     virtual void Exit();         // at 0x54
 
-    /**
-     * @brief Gets the current TV mode (also used by RPSportsLytTopMenu)
-     */
     static EGG::Screen::TVMode GetTVMode() DECOMP_DONT_INLINE;
 
 private:
@@ -70,13 +70,14 @@ private:
 private:
     static RPSportsTrainingMenuScene* spInstance;
 
-    int mUnk44; // at 0x44
-    int mUnk48; // at 0x48
-    int mState; // at 0x4C
+    int mUnk44; // at 0x44, set to 0 but never read
+    int mUnk48; // at 0x48, set to 0 but never read
+    int mState; // at 0x4C, see EState
     //! Width of the screen in pixels
     int mWidth; // at 0x50
+    //! Frames that remain in the state. The state ends when it is below 0
     int mTimer; // at 0x54
-    //! Screen of the layouts
+    //! Screen of the layout view
     RPGrpScreen* mpScreen; // at 0x58
     //! Not used
     RPSysLytResAccessor* mpResAccessor; // at 0x5C

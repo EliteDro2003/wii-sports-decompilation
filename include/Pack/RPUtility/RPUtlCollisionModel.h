@@ -12,7 +12,8 @@
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief KCL collision model that collects the prisms a sphere touches
+ * @brief KCL collision model that collects all prisms a sphere touches
+ * @details The field collision of Baseball uses it (RPBsbKCol).
  */
 class RPUtlCollisionModel {
 public:
@@ -20,31 +21,17 @@ public:
      * @brief One prism the sphere touches
      */
     struct Contact {
-        nw4r::math::VEC3 pos;    // at 0x0
-        nw4r::math::VEC3 normal; // at 0xC
-        f32 depth;               // at 0x18
+        nw4r::math::VEC3 pos;    // at 0x0, first corner of the prism
+        nw4r::math::VEC3 normal; // at 0xC, normal of the face
+        f32 depth;               // at 0x18, how far the sphere is below it
         u16 attribute;           // at 0x1C
     };
 
 public:
     RPUtlCollisionModel() : mpKcl(NULL) {}
 
-    /**
-     * @brief Copies the KCL header and turns its offsets into pointers
-     *
-     * @param pFile KCL file
-     */
     void Init(RPUtlKclHeader* pFile);
 
-    /**
-     * @brief Collects every prism a sphere touches
-     *
-     * @param pContacts Output array
-     * @param maxContacts Size of the output array
-     * @param pPos Sphere center
-     * @param radius Sphere radius
-     * @return Number of prisms touched (may exceed maxContacts)
-     */
     int CheckSphere(Contact* pContacts, int maxContacts,
                     const nw4r::math::VEC3* pPos, f32 radius) const;
 

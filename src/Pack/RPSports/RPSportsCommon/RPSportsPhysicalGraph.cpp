@@ -26,9 +26,6 @@
 extern "C" void RPSportsLytAButtonMakeVec3(nw4r::math::VEC2 xy,
                                            nw4r::math::VEC3* pOut, f32 z);
 
-//! Statistics in the order of RPSportsPhysicalMgr
-enum { MGR_STAT_SPEED, MGR_STAT_BALANCE, MGR_STAT_STAMINA };
-
 //! Best fitness age, at the top of the age graph
 static const int AGE_MIN = 20;
 //! Worst fitness age, at the bottom of the age graph
@@ -276,29 +273,38 @@ void RPSportsPhysicalGraph::Load(const RPSysAvatar* pAvatar) {
         if (!IsEmpty()) {
             mTriangle.isValid = true;
             mTriangle.stats[EStat_Balance] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_BALANCE);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Balance);
             mTriangle.stats[EStat_Speed] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_SPEED);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Speed);
             mTriangle.stats[EStat_Stamina] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_STAMINA);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Stamina);
         }
     } else {
         mTriangle.isValid = true;
         mTriangle.stats[EStat_Balance] =
-            RPSportsPhysicalMgr::GetCurrentStat(MGR_STAT_BALANCE);
+            RPSportsPhysicalMgr::GetCurrentStat(
+                RPSportsPhysicalMgr::EStatType_Balance);
         mTriangle.stats[EStat_Speed] =
-            RPSportsPhysicalMgr::GetCurrentStat(MGR_STAT_SPEED);
+            RPSportsPhysicalMgr::GetCurrentStat(
+                RPSportsPhysicalMgr::EStatType_Speed);
         mTriangle.stats[EStat_Stamina] =
-            RPSportsPhysicalMgr::GetCurrentStat(MGR_STAT_STAMINA);
+            RPSportsPhysicalMgr::GetCurrentStat(
+                RPSportsPhysicalMgr::EStatType_Stamina);
 
         if (!IsEmpty()) {
             mLastTriangle.isValid = true;
             mLastTriangle.stats[EStat_Balance] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_BALANCE);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Balance);
             mLastTriangle.stats[EStat_Speed] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_SPEED);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Speed);
             mLastTriangle.stats[EStat_Stamina] =
-                RPSportsPhysicalMgr::GetLastStat(MGR_STAT_STAMINA);
+                RPSportsPhysicalMgr::GetLastStat(
+                    RPSportsPhysicalMgr::EStatType_Stamina);
         }
     }
 

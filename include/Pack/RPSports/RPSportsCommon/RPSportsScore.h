@@ -9,8 +9,10 @@
 // guesses based on behavior.
 
 /**
- * @brief Score of one game, with up to three values
- * (RPSportsScore.cpp)
+ * @brief Score of a player in one game
+ * @details The meaning of the values depends on the game. The first one decides
+ * which score is better. In the first training game of Baseball and of Golf,
+ * the second one decides if the first ones are equal.
  */
 class RPSportsScore {
 public:
@@ -44,17 +46,18 @@ public:
     static f32 ConvertDistance(f32 meters);
 
 public:
-    //! Sport the score belongs to (5 = none)
+    //! Sport that the score belongs to (RPSportsBaseScene::ESport, 5 for none)
     Type mSport; // at 0x4
-    //! Game mode (3 = none)
+    //! Game mode (RPSportsBaseScene::EMode, 3 for none)
     Type mMode; // at 0x8
-    //! Training game (3 = none)
+    //! Training game of the sport, 0 to 2 (3 for none)
     Type mGame; // at 0xC
     //! Score values
     s32 mValues[VALUE_NUM]; // at 0x10
-    //! Rank after sorting
+    //! Rank that Sort sets, 0 for the best. Equal scores share a rank
     s32 mRank; // at 0x1C
-    s32 mUnk20; // at 0x20
+    //! Player number, used by RPSportsLytTrainingRanking
+    s32 mPlayerNo; // at 0x20
 };
 
 //! @}

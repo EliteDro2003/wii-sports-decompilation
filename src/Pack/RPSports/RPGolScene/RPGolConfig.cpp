@@ -306,7 +306,7 @@ void RPGolConfig::Setup() {
  * @brief Chooses the mode and the course of a training
  */
 void RPGolConfig::SetupTraining() {
-    switch (RPSportsStaticMem::instance()->mUnkC) {
+    switch (RPSportsStaticMem::instance()->mGame) {
     case 0:
         mHole = FindHole(sOnepatCourse);
         mMode = EMode_TrainingOnepat;
@@ -326,7 +326,7 @@ void RPGolConfig::SetupTraining() {
  * @brief Chooses the mode and the course of a fitness test
  */
 void RPGolConfig::SetupPhysical() {
-    switch (RPSportsStaticMem::instance()->mUnkC) {
+    switch (RPSportsStaticMem::instance()->mGame) {
     case 0:
         mHole = FindHole(sOnepatCourse);
         mMode = EMode_PhysicalOnepat;
@@ -348,7 +348,7 @@ void RPGolConfig::SetupPhysical() {
 inline void RPGolConfig::LoadScore(const RPSportsStaticMem* pStaticMem) {
     for (u32 i = 0; i < HOLE_NUM; i++) {
         for (int j = 0; j < PLAYER_NUM; j++) {
-            mScores[i][j] = pStaticMem->GetUnk14(i, j);
+            mScores[i][j] = pStaticMem->GetGolScore(i, j);
         }
     }
 }
@@ -360,12 +360,12 @@ inline void RPGolConfig::LoadScore(const RPSportsStaticMem* pStaticMem) {
  */
 void RPGolConfig::SetupStroke() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
-    mHole = pStaticMem->mUnk10 - NEXT_HOLE_BASE;
+    mHole = pStaticMem->mNextHole - NEXT_HOLE_BASE;
 
     // Course: nine holes, beginner, intermediate or expert
-    switch (static_cast<int>(pStaticMem->GetUnkAC())) {
+    switch (static_cast<int>(pStaticMem->GetGolCourse())) {
     case 0:
-        if (RPSportsStaticMem::instance()->mUnk10 == 0) {
+        if (RPSportsStaticMem::instance()->mNextHole == 0) {
             sIsHideInfo = RPSysCoreController::getActiveController()->down(
                 EGG::cCORE_BUTTON_2);
             mHole = 0;
@@ -373,7 +373,7 @@ void RPGolConfig::SetupStroke() {
         mMode = EMode_NineHoles;
         break;
     case 1:
-        if (RPSportsStaticMem::instance()->mUnk10 == 0) {
+        if (RPSportsStaticMem::instance()->mNextHole == 0) {
             sIsHideInfo = RPSysCoreController::getActiveController()->down(
                 EGG::cCORE_BUTTON_2);
             mHole = 0;
@@ -381,7 +381,7 @@ void RPGolConfig::SetupStroke() {
         mMode = EMode_Beginner;
         break;
     case 2:
-        if (RPSportsStaticMem::instance()->mUnk10 == 0) {
+        if (RPSportsStaticMem::instance()->mNextHole == 0) {
             sIsHideInfo = RPSysCoreController::getActiveController()->down(
                 EGG::cCORE_BUTTON_2);
             mHole = 3;
@@ -389,7 +389,7 @@ void RPGolConfig::SetupStroke() {
         mMode = EMode_Intermediate;
         break;
     case 3:
-        if (RPSportsStaticMem::instance()->mUnk10 == 0) {
+        if (RPSportsStaticMem::instance()->mNextHole == 0) {
             sIsHideInfo = RPSysCoreController::getActiveController()->down(
                 EGG::cCORE_BUTTON_2);
             mHole = 6;
@@ -402,7 +402,7 @@ void RPGolConfig::SetupStroke() {
     }
 
     pStaticMem = RPSportsStaticMem::instance();
-    if (pStaticMem->mUnk10 == 0) {
+    if (pStaticMem->mNextHole == 0) {
         for (int i = 0; i < HOLE_NUM; i++) {
             for (int j = 0; j < PLAYER_NUM; j++) {
                 mScores[i][j] = 0;
@@ -510,7 +510,7 @@ BOOL RPGolConfig::NextHole() {
 
     // Already done
     if (mHole + 1 ==
-        RPSportsStaticMem::instance()->mUnk10 - NEXT_HOLE_BASE) {
+        RPSportsStaticMem::instance()->mNextHole - NEXT_HOLE_BASE) {
         return TRUE;
     }
 
@@ -537,7 +537,7 @@ BOOL RPGolConfig::NextHole() {
         break;
     }
 
-    RPSportsStaticMem::instance()->mUnk10 = mHole + 1 + NEXT_HOLE_BASE;
+    RPSportsStaticMem::instance()->mNextHole = mHole + 1 + NEXT_HOLE_BASE;
     return TRUE;
 }
 
@@ -552,7 +552,7 @@ void RPGolConfig::SaveScore() {
 
     for (u32 i = 0; i < HOLE_NUM; i++) {
         for (int j = 0; j < PLAYER_NUM; j++) {
-            pStaticMem->SetUnk14(mScores[i][j], i, j);
+            pStaticMem->SetGolScore(mScores[i][j], i, j);
         }
     }
 }

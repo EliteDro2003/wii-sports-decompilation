@@ -3,8 +3,8 @@
 
 #include <cstring>
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 // Values of the current target before there is one
 static nw4r::math::VEC2 sDefaultSize(1000.0f, 1000.0f);
@@ -45,9 +45,11 @@ inline bool RPUtlLytFrameCursor::IsPaneMissing() const {
 void RPUtlLytFrameCursor::Load(EGG::Archive* pArchive) {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_HealthPack) {
-        fn_801C4034(pArchive, "HealthCPadCursor.arc", mpAccessor);
+        RPUtlLayoutSimpleBaseMountArchive(pArchive, "HealthCPadCursor.arc",
+                                          mpAccessor);
     } else {
-        fn_801C4034(pArchive, "cPadCursor.arc", mpAccessor);
+        RPUtlLayoutSimpleBaseMountArchive(pArchive, "cPadCursor.arc",
+                                          mpAccessor);
     }
 
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "cPadCursor_00.brlyt");
@@ -88,9 +90,11 @@ RPUtlLytFrameCursor::RPUtlLytFrameCursor() {
 void RPUtlLytFrameCursor::Load(EGG::Archive* pArchive, EGG::Heap* pHeap) {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_HealthPack) {
-        fn_801C4034(pArchive, "HealthCPadCursor.arc", mpAccessor);
+        RPUtlLayoutSimpleBaseMountArchive(pArchive, "HealthCPadCursor.arc",
+                                          mpAccessor);
     } else {
-        fn_801C4034(pArchive, "cPadCursor.arc", mpAccessor);
+        RPUtlLayoutSimpleBaseMountArchive(pArchive, "cPadCursor.arc",
+                                          mpAccessor);
     }
 
     mpLayout = RPSysLayout::create(pHeap, mpAccessor, "cPadCursor_00.brlyt");

@@ -31,6 +31,9 @@ RPSportsLayoutButtonMgr::RPSportsLayoutButtonMgr() {
     ClearEntries(mEntries);
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPSportsLayoutButtonMgr::VF_0x8() {}
 
 /**

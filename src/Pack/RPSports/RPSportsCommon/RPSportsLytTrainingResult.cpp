@@ -434,7 +434,7 @@ void RPSportsLytTrainingResult::Reset() {
     RPUtlBaseSequence::Reset();
 
     int sport = RPSportsBaseScene::GetInstance()->GetSport();
-    int game = RPSportsStaticMem::instance()->mUnkC;
+    int game = RPSportsStaticMem::instance()->mGame;
     mScoreType = EScoreType_Single;
     switch (sport) {
     case ESport_Bsb:
@@ -959,7 +959,7 @@ void RPSportsLytTrainingResult::SetFaceColor() {
 void RPSportsLytTrainingResult::SetupTexts() {
     RPSportsBaseScene::ESport sport =
         RPSportsBaseScene::GetInstance()->GetSport();
-    int game = RPSportsStaticMem::instance()->mUnkC;
+    int game = RPSportsStaticMem::instance()->mGame;
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
     int singular = 0;
 

@@ -80,7 +80,7 @@ void RPSportsPackTitleScene::LoadResource() {
         RPSysResourceManager::GetMessageResource("common_message.bmg");
     mpCommonMessage = new RPSysMessage(pCommonBmg);
     // "Wii Sports", for the window that asks to create the save data
-    unk48 = reinterpret_cast<u32>(mpCommonMessage->GetMsg(20, 0));
+    mGameName = reinterpret_cast<u32>(mpCommonMessage->GetMsg(20, 0));
 
     RPUtlGameResourceMgr::instance()->Load(NULL);
 
@@ -266,7 +266,7 @@ void RPSportsPackTitleScene::CalcWait() {
 /**
  * @brief Changes to the main menu once the save data is ready
  */
-void RPSportsPackTitleScene::VF_0xB4() {
+void RPSportsPackTitleScene::CalcReady() {
     RP_GET_INSTANCE(RPSysSceneCreator)
         ->changeSceneAfterFade(RPSysSceneCreator::ESceneID_RPSportsMainScene);
 }

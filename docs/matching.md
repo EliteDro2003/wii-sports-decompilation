@@ -279,7 +279,7 @@ Look up what the diff shows in this table, then read that section only.
 - **Is it the last function of the file?** With `-inline deferred`, the last function can compile differently. A function with floats after it changes the result, an empty one does not. Any small function after it can be enough (Wind). The original often had a function there that the linker removed. `RPUtlDirMath::Hermite` was right all along and matched this way after about 80 failed variants.
 - **Declare first, assign later.** Put all locals of a float formula in one list, then assign them. Declaration order and parameter order pick the registers. Assignment order picks the order of the instructions. Search the two separately. This solved `RPBoxCurve::Calc`.
 - **Check a suspected assembly function before you write one.** If the original folds constants (`1.0f - 0.0f`), it was C++.
-- **Declared but undefined members.** Search the header before inventing a name. `RPBowPlayer::SetDrawGroup` and `SetVisible` were already declared for `fn_8031F114` and `fn_8031F180`.
+- **Declared but undefined members.** Search the header before inventing a name. `RPBowPlayer::SetDrawGroup` and `SetVisible` were already declared for `RPBowPlayer::SetDrawGroup` and `RPBowPlayer::SetVisible`.
 - **Check guessed signatures of the callees.** If a call loads a float and an integer argument in the wrong order, the parameter order of the callee is wrong. Floats and integers use separate registers, so a wrong order still links and other callers can still match. Look at every `extern "C"` function with a guessed signature first (`RPBowScene::OnUserDraw`).
 - **Move whole statement groups before you change expressions.** A group on the wrong side of a call looks like many small differences.
 - **Search a helper that you wrote by hand.** `permute --helper` on a new inline can solve what a search of the function alone does not (`RPBoxBoxer::VF_0x18`). If the result shows `perm_inline(x)`, write a real inline and try a local for its result.
@@ -352,7 +352,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Counters.** Declare an index before the loop flag. `int i;` at the top of the block, before the other locals, swaps the counter with a pointer local. One counter declared at the top and shared by all loops can fix callee-saved registers.
 - One shared `u16 i` declared at the top fixed the registers in one `LoadResource`.
 - `T data;` declared before the node pointer swaps their registers when the result is unused.
-- **Declare a loop-body local outside the loop.** `int start;` above the `for` changed register allocation a lot (`fn_801C67B8`, 47 to 19 differing lines). `&a[n]; n++;` and `&a[n++]` also give different register orders (`AddKey`).
+- **Declare a loop-body local outside the loop.** `int start;` above the `for` changed register allocation a lot (`RPUtlAccComplementerFillSpikes`, 47 to 19 differing lines). `&a[n]; n++;` and `&a[n++]` also give different register orders (`AddKey`).
 - **An inline copy of a lookup can need another declaration order** than the out-of-line function with the same body (`RPUtlMapData::Relocate` needed `u16 i;` first).
 - `const char*` locals declared once outside a loop, then assigned inside it and again after it, fix string registers.
 - Copying a changed variable into a new block-scoped local, instead of reusing it, fixed most saved registers in one function.
@@ -605,7 +605,7 @@ First check `const`: see [const and references](#const-and-references).
 
 ### Stores in the wrong order
 
-- **Chained assignments store from right to left.** `a = b = 0` stores `b` first, and `color.r = color.g = color.b = 0` stores b, g, r. Write `a = 1.0f; b = 1.0f;` for source order (`RPSysKokeshiHead::Reset`, `fn_801C71F4`). `a = b = -1.0f` also put -1.0f before the 0.0f of the condition around it; two statements fixed the order.
+- **Chained assignments store from right to left.** `a = b = 0` stores `b` first, and `color.r = color.g = color.b = 0` stores b, g, r. Write `a = 1.0f; b = 1.0f;` for source order (`RPSysKokeshiHead::Reset`, `RPUtlAccComplementerInit`). `a = b = -1.0f` also put -1.0f before the 0.0f of the condition around it; two statements fixed the order.
 - A small inline setter that stores y then x gives the "0x4 before 0x0" store order for a returned `Vector2f`.
 - **Constructors.** The initializer list always follows member order. A member stored last, or in any other order, is assigned in the body (`x = NULL;`).
 - A template base's constructor is not auto-inlined. `const u16` on its parameter fixed a store order.
@@ -620,7 +620,7 @@ First check `const`: see [const and references](#const-and-references).
 - A byte that is read through a base address keeps that address numbered below the byte's temporaries. Reading it back through a later pointer (`reinterpret_cast<Head*>(pValue) - 1`) frees the address and changes the order of the whole block. This solved the three curves in `ef_animcurve` after thousands of other forms.
 - `mr r0, r3` before each `clrlwi`: hold each getter result in a `u8`/`u16` local before passing it on.
 - Copying a float parameter to a local can fix `mr` scheduling. A local for `frame - (int)frame` before the call fixed argument scheduling.
-- **Assign a min/max result before the inner test.** `depth = dy; n.x = 0; if (depth <= dz) ...` put the `fmr` before the branch (`fn_801CBE74`).
+- **Assign a min/max result before the inner test.** `depth = dy; n.x = 0; if (depth <= dz) ...` put the `fmr` before the branch (`RPUtlBoxShape::TestPoint`).
 - **A swap right after inline-helper results** (`da = Dot(); db = Dot(); t = db; db = da; da = t;`): MWCC merges the swap temp with the helper's return value and adds an `fmr`.
 - **`frsp` on copied floats means a loop copy.** When the original stores a vector and then copies it with `frsp` on each forwarded value (the box reset in `RPSportsUtlModelRigid::Collide`, the transpose in `UpdateMtx`), write the copy as a `for (i < 3)` loop over `operator()(i)` or `m[i][j]`.
 - One long chained assignment gives extra `frsp` copies.
@@ -690,7 +690,7 @@ First check `const`: see [const and references](#const-and-references).
 ### Arguments of a call
 
 - **Call arguments, also of inlines and constructors, are evaluated last to first.** `Convert(screen, pos.x, pos.y, &pos.x, &pos.y)` loads `y` before `x` (`RPUtlDohGraphSun::Calc`). `VEC3 v(a, b, c)` evaluates `c` first, `pos.set(x, y)` evaluates `y` first, and a setter `(p, x, y)` loads `y` before `x`. Locals passed as arguments load in their own order. A 12-float matrix filled through an inline setter (`SetPinMtx(mtx, a, b, ..., l)`) loads `l` first into the highest float register and stores in field order, with no extra stack temporary. The `MTX34` constructor gives the same load order but adds a 0x30-byte temporary to the frame (`RPBowSequenceEditor::Update`).
-- **Fill a vector field by field when the original loads in x, y, z order.** `VEC3 d; d.x = ...; d.y = ...; d.z = ...;` matched where the three-argument constructor swapped float registers (`fn_801CBE74`, `RPUtlCollisionChecker::SetBox`). It took `RPUtlCollisionChecker::TestSegment` from 232 to 42 differing lines and removed a saved float register. `VEC2` likewise, also when read from a table. Loading x, y, z into `f32` locals before the constructor fixes a load order instead (`RPUtlMotionRecorder::GetMtx`).
+- **Fill a vector field by field when the original loads in x, y, z order.** `VEC3 d; d.x = ...; d.y = ...; d.z = ...;` matched where the three-argument constructor swapped float registers (`RPUtlBoxShape::TestPoint`, `RPUtlCollisionChecker::SetBox`). It took `RPUtlCollisionChecker::TestSegment` from 232 to 42 differing lines and removed a saved float register. `VEC2` likewise, also when read from a table. Loading x, y, z into `f32` locals before the constructor fixes a load order instead (`RPUtlMotionRecorder::GetMtx`).
 - Read `y` and `z` into locals before `atan2(z, -y)` when the argument order is off.
 - A local for one float argument swaps the load order of two float arguments.
 - A call argument loaded before an earlier argument's call was copied into a local first.
@@ -802,7 +802,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 - **Small loops unroll on their own.** A 4-iteration loop over panes unrolls, so write a plain `for`. A `for (n < 256)` bubble sort with a `break` comes out unrolled by 2 with `mtctr 0x80` (`RPSportsRecordLyt`).
 - A loop that contains a call is not unrolled. Four straight copies mean four written statements (often an inline helper).
 - **Repeated `if (mode == N)` blocks are not a loop.** MWCC will not unroll `for (i...) if (mode == i)` into five compares. Write them out. A loop can also make the function small enough to be inlined into its caller.
-- **Index arrays directly in an unrolled loop.** A `const VEC3& n = a[i];` reference made MWCC step a pointer from a new base. Writing `a[i].x` in the expression kept the original's offsets from `this` (`fn_801C3490`).
+- **Index arrays directly in an unrolled loop.** A `const VEC3& n = a[i];` reference made MWCC step a pointer from a new base. Writing `a[i].x` in the expression kept the original's offsets from `this` (`RPUtlDrawIsInView`).
 - `X* p = &arr[i]` or an enum limit gives full unrolling.
 - A fill loop from 1 with `src[i - 1]` unrolls differently.
 - A `u32` loop counter with an `int` index local fixes unrolled `%` loops.
@@ -904,7 +904,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - Holding the inner call of `g(f(x))` in a local first can change whether MWCC auto-inlines the function.
 - An inline is called, not expanded, inside `?:`.
 - **Template members.** Members of a class template are not inlined, even tiny ones. They come out weak at the end of the unit's `.text` (`RPSportsStateMachine.h`). A non-inline member of a primary class template that is defined outside the class stays out of line and lands after the callers.
-- **A function body that the original inlines elsewhere.** If one function is a standalone copy of a body the original inlines in a second function, the two may need different source: a plain function for the first and an `inline` helper for the second (`fn_801C3B94` and `fn_801C3D40`). Their stack slot order differs.
+- **A function body that the original inlines elsewhere.** If one function is a standalone copy of a body the original inlines in a second function, the two may need different source: a plain function for the first and an `inline` helper for the second (`RPUtlDrawLine` and `RPUtlDrawRect`). Their stack slot order differs.
 - **A constructor body without a vtable store** means the real constructor is inline and calls a member such as `Reset()`; the caller stores the vtable (`RPSportsStaticMem::CreateInstance`).
 
 ### The inline limit pragma
@@ -1029,7 +1029,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 
 ### Range tests and combined tests
 
-- **`x == 0 || x == 1` becomes one range test (`cmplwi x, 1`).** `a == X || a == X + 1` does so only through a local copy. To keep two compares, read the field through an inline getter each time (`GetMode() == 0 || GetMode() == 1`; this fixed the branch shape in `fn_80313F60`), or write `!x || x == 1`. `if (a != X && a != Y) return;` also gives two compares, while `==` with `||` or a `switch` gives the range check.
+- **`x == 0 || x == 1` becomes one range test (`cmplwi x, 1`).** `a == X || a == X + 1` does so only through a local copy. To keep two compares, read the field through an inline getter each time (`GetMode() == 0 || GetMode() == 1`; this fixed the branch shape in `RPBowScene::OnReset`), or write `!x || x == 1`. `if (a != X && a != Y) return;` also gives two compares, while `==` with `||` or a `switch` gives the range check.
 - **`|` instead of `||` is branch-free.** `(x == 1) | (x == 2) | (x == 3)` gives the `cntlzw` chain. `bool a = s == 0; bool b = s == 1; return a | b;` gives `cntlzw`/`cntlzw`/`or.`. `(a == b) | (flags & x)` gives the combined `rlwimi.` test.
 - **`mfcr` means a float or sign comparison kept as a value.** `(a < 0) & (b > 0)` gives `mfcr` and `and.`. `x >= 0 ? 1 : 0` gives `mfcr`; enum values keep the branches. `mfcr; extrwi.` before a branch is an inlined `bool IsGreater(f32, f32)`. With `cntlzw; srwi` added, it is `cond ? 0 : 1` passed to an inlined function, or `return !IsGreaterEqual(a, b)`.
 - `int s = f(); if (s >= 0) { switch (s) ... }` gives the `cmpwi cr1` / `blt cr1` form.

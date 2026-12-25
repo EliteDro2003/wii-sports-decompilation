@@ -14,6 +14,12 @@ static inline void Dot(f32* pOut, const nw4r::math::VEC3* pA,
     *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
+/**
+ * @brief Copies the KCL header and turns the offsets of the copy into pointers
+ * @details Only the first call has an effect.
+ *
+ * @param pFile KCL file. It must stay in memory.
+ */
 void RPUtlCollisionModel::Init(RPUtlKclHeader* pFile) {
     if (pFile == NULL) {
         return;
@@ -29,7 +35,8 @@ void RPUtlCollisionModel::Init(RPUtlKclHeader* pFile) {
 
     RPUtlKclHeader* pKcl = mpKcl;
     pKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
-        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPositions));
+        reinterpret_cast<u32>(pFile) +
+        reinterpret_cast<u32>(pFile->pPositions));
     pKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
         reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pNormals));
     pKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
@@ -38,8 +45,20 @@ void RPUtlCollisionModel::Init(RPUtlKclHeader* pFile) {
                                          reinterpret_cast<u32>(pFile->pBlocks));
 }
 
+/**
+ * @brief Collects every prism that a sphere touches
+ * @details It searches all octree blocks that the bounding cube of the sphere
+ * touches. A prism that lies in several blocks can be recorded more than once.
+ *
+ * @param pContacts Output array
+ * @param maxContacts Size of the output array
+ * @param pPos Sphere center
+ * @param radius Sphere radius
+ * @return Number of contacts found (may exceed maxContacts)
+ */
 int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
-                                     const nw4r::math::VEC3* pPos, f32 radius) const {
+                                     const nw4r::math::VEC3* pPos,
+                                     f32 radius) const {
     nw4r::math::_VEC3 pos;
     nw4r::math::_VEC3 min;
     nw4r::math::_VEC3 max;
@@ -69,6 +88,7 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
     pBest = NULL;
     pPrev = NULL;
     pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    // Bounding cube of the sphere, cut to the collision area
     min.x = pos.x - radius;
     min.y = pos.y - radius;
     min.z = pos.z - radius;
@@ -107,6 +127,8 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
         return 0;
     }
 
+    // Walk through the blocks in rows along X. The steps along Y and Z go to
+    // the border of the smallest block found.
     z = minZ;
     do {
         stepZ = 1000000;
@@ -116,6 +138,7 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
             bestLen = 0;
             x = minX;
             do {
+                // Go down the octree to the prism list of this block
                 u8* pBlock = pKcl->pBlocks;
                 u32 shift = pKcl->blockShift;
                 u32 index = (((z >> shift) << pKcl->zShift) |
@@ -132,6 +155,7 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
                             4;
                 }
 
+                // Distance to the end of the block on each axis
                 int size = 1 << shift;
                 int mask = size - 1;
                 pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
@@ -145,11 +169,13 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
                 if (lenY < stepY) {
                     stepY = lenY;
                 }
+                // Remember the list that reaches furthest along Y
                 if (lenY > bestLen && pList[1] != 0) {
                     bestLen = lenY;
                     pBest = pList;
                 }
 
+                // The remembered list of the last row is already tested
                 if (pList != pPrev) {
                     while (*++pList != 0) {
                         TestPrism(pContacts, &num, maxContacts,
@@ -191,6 +217,8 @@ BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
     d.x = pPos->x - pVertex->x;
     d.y = pPos->y - pVertex->y;
     d.z = pPos->z - pVertex->z;
+    // Distances of the center: [0] above the face, [1] to [3] beyond the three
+    // edges
     f32 dist[4];
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
@@ -221,6 +249,7 @@ BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
         return 0;
     }
 
+    // Find the edge that the center is furthest beyond
     f32 c;
     f32 sq;
 
@@ -236,6 +265,9 @@ BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
         goto edge1;
     }
 
+// Beyond no edge: the face itself is nearest. Otherwise compare with the second
+// furthest edge (c is the cosine between both edge normals): the nearest point
+// is on one edge (single) or in the corner between both (pair).
 edge0:
     if (dist[1] <= 0.0f) {
         goto inside;
@@ -290,6 +322,8 @@ edge2:
         goto single2;
     }
 
+// Nearest to an edge. It counts only when the center is at least as far above
+// the face as it is beyond the edge.
 single0:
     if (dist[1] > dist[0]) {
         return 0;
@@ -311,6 +345,8 @@ single2:
     sq = r2 - dist[3] * dist[3];
     goto calc;
 
+// Nearest to a corner: d becomes the vector from the corner to the center,
+// within the plane of the face
 {
     f32 t;
     f32 s;
@@ -348,12 +384,14 @@ pair: {
     sq = r2 - lenSq;
 }
 
+// Depth of the sphere below the face at that edge or corner
 calc:
     depth = sqrtf(sq) - dist[0];
     if (depth < 0.0f) {
         return 0;
     }
 
+// Record the contact
 inside:
     if (*pNum < maxContacts) {
         pContacts[*pNum].pos.x = pVertex->x;

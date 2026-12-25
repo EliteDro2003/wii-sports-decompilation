@@ -80,7 +80,8 @@ void RPSportsNwc24Manager::CommitMailV(const wchar_t* pAltName,
 }
 
 /**
- * @brief Tests whether the player has not played before
+ * @brief Tests whether the player has played before
+ * @details True after the first game or fitness test, in spite of the name.
  *
  * @param player Player index
  */

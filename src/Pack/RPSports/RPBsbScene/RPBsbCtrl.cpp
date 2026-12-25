@@ -1768,4 +1768,7 @@ RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
     return pitch;
 }
 
+/**
+ * @brief Does nothing. No call is known
+ */
 void RPBsbCpuCtrl::VF_0x18() {}

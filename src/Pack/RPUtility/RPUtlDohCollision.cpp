@@ -3,21 +3,21 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: Collide (97.6%) differs only in float registers and scheduling. Tried:
-// extents in locals (z, y, x order leaves 6 lines besides registers), Sub, Gap
-// and Dot helpers that write through a pointer, and pointer locals or a separate
-// scale for the sphere against sphere push.
+// Collision tests of Boxing between spheres, planes and KCL models.
 
 /**
  * @brief Object that holds a KCL collision model
  */
 struct RPUtlKclOwner {
-    char unk0[0x44];
+    char unk0[0x44];      // at 0x0, not used here
     RPUtlKclHeader* pKcl; // at 0x44
 };
 
-RPUtlColliderHit lbl_804A4848;
-nw4r::math::VEC3 lbl_804A4868[2] = {nw4r::math::VEC3(), nw4r::math::VEC3()};
+//! Result of the current test, passed to OnHit of both colliders
+RPUtlColliderHit gColliderHit;
+//! Contact point relative to the center of each collider (0: A, 1: B)
+nw4r::math::VEC3 gColliderContactPos[2] = {nw4r::math::VEC3(),
+                                           nw4r::math::VEC3()};
 
 static inline f32 Dot(const nw4r::math::VEC3* pA,
                       const nw4r::math::VEC3* pB) {
@@ -29,10 +29,13 @@ static inline void Dot(f32* pOut, const nw4r::math::VEC3* pA,
     *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
-static inline void SwapPush() {
-    nw4r::math::VEC3 tmp = lbl_804A4868[0];
-    lbl_804A4868[0] = lbl_804A4868[1];
-    lbl_804A4868[1] = tmp;
+/**
+ * @brief Swaps the contact points of both colliders
+ */
+static inline void SwapContactPos() {
+    nw4r::math::VEC3 tmp = gColliderContactPos[0];
+    gColliderContactPos[0] = gColliderContactPos[1];
+    gColliderContactPos[1] = tmp;
 }
 
 /**
@@ -55,6 +58,8 @@ static int TestPrism(const RPUtlKclHeader* pKcl, RPUtlKclPrism* pPrism,
     d.x = pCenter->x - pPos->x;
     d.y = pCenter->y - pPos->y;
     d.z = pCenter->z - pPos->z;
+    // Distances of the center: [0] above the face, [1] to [3] beyond the three
+    // edges
     f32 dist[4];
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
@@ -85,6 +90,7 @@ static int TestPrism(const RPUtlKclHeader* pKcl, RPUtlKclPrism* pPrism,
         return 0;
     }
 
+    // Find the edge that the center is furthest beyond
     f32 c;
     f32 sq;
 
@@ -100,6 +106,9 @@ static int TestPrism(const RPUtlKclHeader* pKcl, RPUtlKclPrism* pPrism,
         goto edge1;
     }
 
+// Beyond no edge: the face itself is nearest. Otherwise compare with the second
+// furthest edge (c is the cosine between both edge normals): the nearest point
+// is on one edge (single) or in the corner between both (pair).
 edge0:
     if (dist[1] <= 0.0f) {
         goto inside;
@@ -154,6 +163,8 @@ edge2:
         goto single2;
     }
 
+// Nearest to an edge. It counts only when the center is at least as far above
+// the face as it is beyond the edge.
 single0:
     if (dist[1] > dist[0]) {
         return 0;
@@ -175,6 +186,8 @@ single2:
     sq = r2 - dist[3] * dist[3];
     goto calc;
 
+// Nearest to a corner: d becomes the vector from the corner to the center,
+// within the plane of the face
 {
     f32 t;
     f32 s;
@@ -212,6 +225,7 @@ pair: {
     sq = r2 - lenSq;
 }
 
+// Depth of the sphere below the face at that edge or corner
 calc:
     depth = nw4r::math::FSqrt(sq) - dist[0];
     if (depth < 0.0f) {
@@ -224,26 +238,56 @@ inside:
     return 1;
 }
 
+/**
+ * @brief Called when two colliders are too far apart for a test
+ *
+ * @param pDiff Vector from the first to the second collider
+ * @param pGap Distance between their extents per axis (negative: overlap)
+ */
 void RPUtlCollider::OnSeparate(nw4r::math::VEC3* /* pDiff */,
                                nw4r::math::VEC3* /* pGap */) {}
 
-// NOTE: Name is a guess. Inlined.
+/**
+ * @brief Tests two spheres against each other
+ * @note Name is a guess. Inlined.
+ *
+ * @param pA First sphere
+ * @param pB Second sphere
+ * @param dx, dy, dz Vector from pA to pB
+ */
 static inline void CollideSphere(RPUtlCollider* pA, RPUtlCollider* pB, f32 dx,
                                  f32 dy, f32 dz) {
     f32 radius = pA->mRadius + pB->mRadius;
     f32 distSq = dx * dx + dy * dy + dz * dz;
     if (0.0f < distSq && distSq < radius * radius) {
         f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
-        nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
+        nw4r::math::VEC3Scale(&gColliderHit.normal, &gColliderHit.diff,
                               -radius * inv + 1.0f);
-        nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff, pA->mRadius * inv);
-        nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff, -pB->mRadius * inv);
-        lbl_804A4848.hit = TRUE;
+        nw4r::math::VEC3Scale(&gColliderContactPos[0], &gColliderHit.diff,
+                              pA->mRadius * inv);
+        nw4r::math::VEC3Scale(&gColliderContactPos[1], &gColliderHit.diff,
+                              -pB->mRadius * inv);
+        gColliderHit.hit = TRUE;
     }
 }
 
+/**
+ * @brief Tests two colliders against each other and pushes them apart
+ * @details On a hit it calls OnHit of both colliders. The stored normal is the
+ * whole push that moves A out of B, not a unit vector.
+ *
+ * Boxing passes planes only as B, and it has no KCL colliders. The cases for a
+ * plane or a KCL model as A do not look right (the signs differ from those for
+ * B), but the game never reaches them.
+ *
+ * @param pA First collider
+ * @param pB Second collider
+ * @param step Share of the push that A takes. B takes the rest: 1 moves only A,
+ * 0 moves only B.
+ * @return 1 on a hit, 0 without a hit, 3 when the extents do not overlap
+ */
 int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
-    RPUtlColliderHit* pHit = &lbl_804A4848;
+    RPUtlColliderHit* pHit = &gColliderHit;
     nw4r::math::VEC3* pDiff = &pHit->diff;
 
     f32 dz;
@@ -256,6 +300,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     dz = pB->mPos.z - pA->mPos.z;
     pDiff->z = dz;
 
+    // Compare the bounding boxes first
     nw4r::math::VEC3 gap(
         __fabsf(dx) - (pB->mExtent.x + pA->mExtent.x),
         __fabsf(dy) - (pB->mExtent.y + pA->mExtent.y),
@@ -263,15 +308,20 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
 
     if (gap.x > 0.0f || gap.y > 0.0f || gap.z > 0.0f) {
         pA->OnSeparate(pDiff, &gap);
+        // MATCH: neg is never used, but the original computes it. B gets the
+        // vector from A to B as well.
         nw4r::math::VEC3 neg = -*pDiff;
         pB->OnSeparate(pDiff, &gap);
         return 3;
     }
 
-    lbl_804A4848.hit = FALSE;
-    lbl_804A4868[0].x = lbl_804A4868[0].y = lbl_804A4868[0].z =
-        lbl_804A4868[1].x = lbl_804A4868[1].y = lbl_804A4868[1].z = 0.0f;
+    gColliderHit.hit = FALSE;
+    gColliderContactPos[0].x = gColliderContactPos[0].y =
+        gColliderContactPos[0].z = gColliderContactPos[1].x =
+            gColliderContactPos[1].y = gColliderContactPos[1].z = 0.0f;
 
+    // Exact test for each pair of shapes. It fills gColliderHit and
+    // gColliderContactPos.
     switch (pB->mType) {
     case EType_Sphere: {
         switch (pA->mType) {
@@ -282,20 +332,21 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
         case EType_Kcl: {
             pB->CollideKcl(*pDiff, pB->mRadius,
                            reinterpret_cast<RPUtlKclOwner*>(pA));
-            SwapPush();
+            SwapContactPos();
             break;
         }
         case EType_Plane: {
             nw4r::math::VEC3* pNormal = pA->GetPlaneNormal();
             f32 depth = -nw4r::math::VEC3Dot(pNormal, &pB->mPos) - pB->mRadius;
             if (depth < 0.0f) {
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, -depth);
-                nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pB->mRadius);
-                lbl_804A4848.hit = TRUE;
+                nw4r::math::VEC3Scale(&gColliderHit.normal, pNormal, -depth);
+                nw4r::math::VEC3Scale(&gColliderContactPos[0], pNormal,
+                                      -pB->mRadius);
+                gColliderHit.hit = TRUE;
             }
-            nw4r::math::VEC3 tmp = lbl_804A4868[0];
-            lbl_804A4868[0] = lbl_804A4868[1];
-            lbl_804A4868[1] = tmp;
+            nw4r::math::VEC3 tmp = gColliderContactPos[0];
+            gColliderContactPos[0] = gColliderContactPos[1];
+            gColliderContactPos[1] = tmp;
             break;
         }
         }
@@ -320,9 +371,10 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             nw4r::math::VEC3* pNormal = pB->GetPlaneNormal();
             f32 depth = -nw4r::math::VEC3Dot(pNormal, pDiff) - pA->mRadius;
             if (depth < 0.0f) {
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, -depth);
-                nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pA->mRadius);
-                lbl_804A4848.hit = TRUE;
+                nw4r::math::VEC3Scale(&gColliderHit.normal, pNormal, -depth);
+                nw4r::math::VEC3Scale(&gColliderContactPos[0], pNormal,
+                                      -pA->mRadius);
+                gColliderHit.hit = TRUE;
             }
             break;
         }
@@ -335,20 +387,21 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     }
     }
 
-    if (lbl_804A4848.hit == TRUE) {
-        lbl_804A4848.pContactPos = &lbl_804A4868[0];
-        pA->OnHit(pB, &lbl_804A4848, step);
+    // Report the hit to both sides and share out the push
+    if (gColliderHit.hit == TRUE) {
+        gColliderHit.pContactPos = &gColliderContactPos[0];
+        pA->OnHit(pB, &gColliderHit, step);
         if (step != 0.0f) {
-            pA->AddPush(&lbl_804A4848.normal, step);
+            pA->AddPush(&gColliderHit.normal, step);
         }
 
-        lbl_804A4848.diff.x *= -1.0f;
-        lbl_804A4848.diff.y *= -1.0f;
-        lbl_804A4848.diff.z *= -1.0f;
-        lbl_804A4848.pContactPos = &lbl_804A4868[1];
-        pB->OnHit(pA, &lbl_804A4848, step - 1.0f);
+        gColliderHit.diff.x *= -1.0f;
+        gColliderHit.diff.y *= -1.0f;
+        gColliderHit.diff.z *= -1.0f;
+        gColliderHit.pContactPos = &gColliderContactPos[1];
+        pB->OnHit(pA, &gColliderHit, step - 1.0f);
         if (step - 1.0f != 0.0f) {
-            pB->AddPush(&lbl_804A4848.normal, step - 1.0f);
+            pB->AddPush(&gColliderHit.normal, step - 1.0f);
         }
         return 1;
     }
@@ -356,17 +409,41 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     return 0;
 }
 
+/**
+ * @brief Called on both colliders after a hit, before the push is added
+ *
+ * @param pOther Other collider
+ * @param pHit Result of the test. The vector diff points to the other collider.
+ * @param step Share of the push for this collider. It is negative or 0 for the
+ * second collider, because the push points away from it to the first one.
+ */
 void RPUtlCollider::OnHit(RPUtlCollider* /* pOther */,
                           const RPUtlColliderHit* /* pHit */, f32 /* step */) {}
 
+/**
+ * @brief Called for each KCL prism that the sphere touches
+ *
+ * @return 0 or 2 to count the push, 2 or 3 to stop the search
+ */
 int RPUtlCollider::OnKclHit(RPUtlKclOwner* /* pOwner */,
                             RPUtlKclPrism* /* pPrism */,
                             nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
     return 0;
 }
 
+/**
+ * @brief Tests the sphere against a KCL collision model
+ * @details Only the octree block that holds the center is searched. The push
+ * combines the strongest ones in each direction. The game never calls it,
+ * because it has no KCL collider.
+ *
+ * @param rPos Vector from the sphere to the model
+ * @param rRadius Sphere radius
+ * @param pOwner Object that holds the collision model
+ */
 void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
                                const f32& rRadius, RPUtlKclOwner* pOwner) {
+    // Lowest and highest push per axis
     nw4r::math::VEC3 bounds[2];
     RPUtlKclHeader* pKcl = pOwner->pKcl;
     nw4r::math::VEC3 pos(-rPos.x, -rPos.y, -rPos.z);
@@ -377,6 +454,7 @@ void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
     bounds[0].x = bounds[0].y = bounds[0].z = bounds[1].x = bounds[1].y =
         bounds[1].z = 0.0f;
 
+    // Find the prism list of the block. Positions outside the area hit nothing.
     u32 x = (s32)(pPos->x - pKcl->areaMin.x);
     if (x & pKcl->maskX) {
         return;
@@ -409,6 +487,7 @@ void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
 
     u16* pList = reinterpret_cast<u16*>(pBlock + (next & 0x7FFFFFFF));
 
+    // Test the prisms and collect their pushes
     while (*++pList != 0) {
         RPUtlKclPrism* pPrism = &pKcl->pPrisms[*pList];
 
@@ -441,7 +520,7 @@ void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
                 bounds[1].z = pz;
             }
 
-            lbl_804A4848.hit = TRUE;
+            gColliderHit.hit = TRUE;
         }
 
         if (result == 2 || result == 3) {
@@ -449,16 +528,17 @@ void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
         }
     }
 
-    if (lbl_804A4848.hit == TRUE) {
-        lbl_804A4848.normal.x = bounds[0].x + bounds[1].x;
-        lbl_804A4848.normal.y = bounds[0].y + bounds[1].y;
-        lbl_804A4848.normal.z = bounds[0].z + bounds[1].z;
+    // Combine the pushes and derive the contact point from their direction
+    if (gColliderHit.hit == TRUE) {
+        gColliderHit.normal.x = bounds[0].x + bounds[1].x;
+        gColliderHit.normal.y = bounds[0].y + bounds[1].y;
+        gColliderHit.normal.z = bounds[0].z + bounds[1].z;
 
-        f32 len = nw4r::math::VEC3Len(&lbl_804A4848.normal);
+        f32 len = nw4r::math::VEC3Len(&gColliderHit.normal);
         if (len > 0.0f) {
-            nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.normal,
+            nw4r::math::VEC3Scale(&gColliderContactPos[0], &gColliderHit.normal,
                                   -rRadius / len);
-            lbl_804A4868[1] = lbl_804A4868[0];
+            gColliderContactPos[1] = gColliderContactPos[0];
         }
     }
 }
