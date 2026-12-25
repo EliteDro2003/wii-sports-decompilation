@@ -353,6 +353,9 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (release v1.0)**
+  - First release on GitHub, tag `v1.0`, with notes only. Never attach built files such as `main.dol` to a release.
+  - The source is the same as in the fresh build that passed at `40b2d779`. Only documents and web pages changed after it.
 - **2026-12-24 (build guide page)**
   - New page `site/build.html`, linked from `site/index.html`: how to build, and how to test the build in Dolphin. Both pages are copied to the branch `gh-pages` under the same names.
   - The build steps passed on a fresh clone on Windows: the SHA-1 is correct, in about 7 minutes with `ninja -j 10` and no compile cache. That test reused the tools and compilers already on the PC, so the downloads and installs were not tested, and neither were macOS and Linux.
