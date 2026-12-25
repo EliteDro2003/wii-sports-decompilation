@@ -38,8 +38,8 @@ private:
     enum EAnm {
         EAnm_In,
         EAnm_Out,
-        EAnm_ExpSwing, //!< Practice swing (RPGolLayoutArg::mExplainAnm is 0)
-        EAnm_ExpShot,  //!< Shot (RPGolLayoutArg::mExplainAnm is 1)
+        EAnm_ExpSwing, //!< RPGolLayoutArg::EExplainAnm_Swing
+        EAnm_ExpShot,  //!< RPGolLayoutArg::EExplainAnm_Shot
         EAnm_Max
     };
 

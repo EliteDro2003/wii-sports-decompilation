@@ -44,6 +44,16 @@ class RPUtlMapData;
  */
 class RPGolFieldManager : public RPGolDebugObject {
 public:
+    /**
+     * @brief Shadow textures of the course model
+     */
+    enum EShadow {
+        EShadow_Player, //!< Player and club
+        EShadow_Tree,
+        EShadow_Pin,
+    };
+
+public:
     static void CreateInstance();
     static void DestroyInstance();
     static RPGolFieldManager* GetInstance() {
@@ -134,15 +144,6 @@ private:
     RPGolFieldManager();
 
     enum { SHADOW_NUM = 3, TARGET_PIN_NUM = 10 };
-
-    /**
-     * @brief Shadow textures of the course model
-     */
-    enum EShadow {
-        EShadow_Player, //!< Player and club
-        EShadow_Tree,
-        EShadow_Pin,
-    };
 
     /**
      * @brief Kinds of objects in the map data

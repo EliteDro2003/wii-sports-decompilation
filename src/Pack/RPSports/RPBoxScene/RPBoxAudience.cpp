@@ -50,21 +50,6 @@ static const u16 CHEER_WAIT = 120;
 static const u16 BACK_ICON_SIZE = 8;
 
 /**
- * @brief Values of RPBoxDirector::Actions::hitStrength, as in RPBoxCtrl
- */
-enum {
-    EHitStrength_Light = 1,
-    EHitStrength_Middle,
-    EHitStrength_Hard,
-    EHitStrength_Counter,
-};
-
-/**
- * @brief Sounds of RPBoxSound::PlayCheer
- */
-enum { ECheer_Hit, ECheer_HitMid, ECheer_Boo };
-
-/**
  * @brief Limits a value to the range from 0 to 1
  */
 static inline f32 Clamp(f32 x) {
@@ -82,7 +67,7 @@ static inline f32 Clamp(f32 x) {
  * and its favorite color in the lower right corner.
  */
 void RPBoxAudience::UserDrawDemo() {
-    if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_0 &&
+    if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_Audience &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW) {
         RPGrpScreen* pScreen = RPGrpRenderer::GetCurrentScreen();
 
@@ -146,7 +131,7 @@ void RPBoxAudience::UserDraw() {
     if (IsActive() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
         mpModels[mModel]->SetVisible(RPGrpRenderer::GetCurrentViewID() !=
-                                     RPBoxScene::EView_1);
+                                     RPBoxScene::EView_HallScreen);
     }
 }
 
@@ -189,29 +174,31 @@ void RPBoxAudience::VF_0x20() {
             RPBoxScene::GetInstance()->GetDirector()->mActions.hitStrength;
 
         if (mVoiceTimer == 0) {
-            if (strength == EHitStrength_Middle) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_HitMid);
+            if (strength == RPBoxHitStrength_Middle) {
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                    RPBoxSound::ECheer_HitMid);
                 mVoiceTimer = CHEER_WAIT;
-            } else if (strength == EHitStrength_Hard ||
-                       strength == EHitStrength_Counter) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Hit);
+            } else if (strength == RPBoxHitStrength_Hard ||
+                       strength == RPBoxHitStrength_Counter) {
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                    RPBoxSound::ECheer_Hit);
                 mVoiceTimer = CHEER_WAIT;
             }
         }
 
-        if (strength == EHitStrength_Light) {
+        if (strength == RPBoxHitStrength_Light) {
             mSoundLevel += 0.04f;
             mAnmLevel += 0.04f;
             mAnmBurst += 0.32f;
-        } else if (strength == EHitStrength_Middle) {
+        } else if (strength == RPBoxHitStrength_Middle) {
             mSoundLevel += 0.05f;
             mAnmLevel += 0.05f;
             mAnmBurst += 0.4f;
-        } else if (strength == EHitStrength_Hard) {
+        } else if (strength == RPBoxHitStrength_Hard) {
             mSoundLevel += 0.1f;
             mAnmLevel += 0.1f;
             mAnmBurst += 0.8f;
-        } else if (strength == EHitStrength_Counter) {
+        } else if (strength == RPBoxHitStrength_Counter) {
             mSoundLevel += 0.2f;
             mAnmLevel += 0.2f;
             mAnmBurst += 1.6f;
@@ -240,7 +227,8 @@ void RPBoxAudience::VF_0x20() {
 
         mBooTimer--;
         if (mBooTimer == 0) {
-            RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Boo);
+            RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                RPBoxSound::ECheer_Boo);
             mBooTimer = -1;
         }
     } else {
@@ -434,14 +422,18 @@ void RPBoxAudience::VF_0xC() {
     location.SetMiddleDB(mpMiddleDB);
 
     mIconSizes[EGroup_Large] =
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
+        RPBoxScene::GetInstance()
+            ->GetScreen(RPBoxScene::EView_Audience)
+            ->GetWidth() /
         8;
     mIconSizes[EGroup_Small] =
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
+        RPBoxScene::GetInstance()
+            ->GetScreen(RPBoxScene::EView_Audience)
+            ->GetWidth() /
         16;
 
     mpTexture = new RPGrpCaptureTexture(
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0),
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_Audience),
         GX_TF_RGB5A3);
     mpTexture->GetCapTexture()->setWrapS(GX_REPEAT);
     mpTexture->GetCapTexture()->setWrapT(GX_REPEAT);

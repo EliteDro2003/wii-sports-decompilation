@@ -12,7 +12,7 @@ RPBoxLayoutArg::RPBoxLayoutArg() {
     pos[0] = 0.0f;
     pos[1] = 0.0f;
     round = 0;
-    scale = 0.0f;
+    timeRatio = 0.0f;
     score = 0;
     icon0 = NULL;
     icon1 = NULL;

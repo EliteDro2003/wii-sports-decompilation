@@ -17,6 +17,9 @@ inline void BlendMtx(nw4r::math::MTX34* pOut, f32 ratio,
     }
 }
 
+/**
+ * @brief Blends mFrom and mTo with the ratio into mMtx
+ */
 void RPBoxMtxComplementer::Calc() {
     switch (mMode) {
     case EMode_Lerp: {
@@ -42,6 +45,9 @@ void RPBoxMtxComplementer::Calc() {
     }
 }
 
+/**
+ * @brief Sets all matrices to the identity and the ratio to 0
+ */
 void RPBoxMtxComplementer::Reset() {
     PSMTXIdentity(mMtx);
     PSMTXIdentity(mTo);

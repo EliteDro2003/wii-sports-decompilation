@@ -325,9 +325,9 @@ void RPGolPlayer::SetupShot(BOOL retry) {
     SetupStance(retry);
 }
 
-//! The ball is hit: until the next shot, swings are only for practice
-void RPGolPlayer::ResetSwing() {
-    mpSwing->StartPractice();
+//! Tells the swing that it has hit the ball
+void RPGolPlayer::OnHit() {
+    mpSwing->SetHit();
 }
 
 /**
@@ -684,14 +684,14 @@ void RPGolPlayer::CalcStance(BOOL force) {
  * @brief Updates the pose of the avatar and holds the ambient sounds
  *
  * The avatar blends between its wait and swing animations. For a putt, the
- * share of the wait animations is smaller close to the pin. In the practice
- * after the shot it grows with the distance that the ball has gone.
+ * share of the wait animations is smaller close to the pin. After the shot it
+ * grows with the distance that the ball has gone.
  */
 void RPGolPlayer::Calc() {
     f32 rate = 1.0f;
     if (IsPutter()) {
         f32 dist;
-        if (mpSwing->mIsPractice) {
+        if (mpSwing->mHasHit) {
             dist = DistXZ(
                 RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos(),
                 mBallPos);
@@ -891,7 +891,7 @@ void RPGolPlayer::Turn(BOOL left, BOOL right) {
 BOOL RPGolPlayer::CalcSwing() {
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
-    if (mpSwing->mIsPractice) {
+    if (mpSwing->mHasHit) {
         if (IsPutter()) {
             if (mpSwing->IsFinish()) {
                 mIsWaitPose = true;

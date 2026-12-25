@@ -18,6 +18,9 @@ RPGolTargetPin::RPGolTargetPin() {
     mpRing = new RPSysEffect("Gol_matohit_ring", 0, 0);
 }
 
+/**
+ * @brief Loads the model and its color animation
+ */
 void RPGolTargetPin::LoadResource() {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
@@ -27,6 +30,9 @@ void RPGolTargetPin::LoadResource() {
     mpModel->SetPriorityXlu(RPGolDrawManager::XLU_PIN);
 }
 
+/**
+ * @brief Hides the pin and its effects
+ */
 void RPGolTargetPin::Reset() {
     mIsActive = false;
     mpModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
@@ -36,6 +42,9 @@ void RPGolTargetPin::Reset() {
     mpRing->forceKill();
 }
 
+/**
+ * @brief Plays the animation and the effects, and moves the pin with its target
+ */
 void RPGolTargetPin::Calc() {
     if (!mIsActive) {
         return;
@@ -56,6 +65,7 @@ void RPGolTargetPin::Calc() {
 
         mpLight->setMtx(mtx);
 
+        // These two are a little higher, along the axis of the pin
         mtx._03 += 0.8f * mtx._01;
         mtx._13 += 0.8f * mtx._11;
         mtx._23 += 0.8f * mtx._21;
@@ -76,6 +86,12 @@ void RPGolTargetPin::Calc() {
     mpRing->update();
 }
 
+/**
+ * @brief Shows the pin, and turns the place camera to it
+ *
+ * @param rPos Position (in the space of the matrix, if there is one)
+ * @param pMtx Matrix of a moving target, or NULL. The pin keeps this pointer.
+ */
 void RPGolTargetPin::Start(const RPGolVec3& rPos,
                            const nw4r::math::MTX34* pMtx) {
     mIsActive = true;
@@ -99,12 +115,18 @@ void RPGolTargetPin::Start(const RPGolVec3& rPos,
     RPGolCameraManager::GetInstance()->SetPlaceTarget(mpPos);
 }
 
+/**
+ * @brief Updates the model for drawing
+ */
 void RPGolTargetPin::CalcModel() {
     if (mIsActive) {
         RPGolModel::Calc();
     }
 }
 
+/**
+ * @brief Gets the frame of the color animation, 0 before the start
+ */
 int RPGolTargetPin::GetFrame() {
     return mpModel->GetModelAnm()->GetFrame(RPGrpModelAnm::Anm_Clr, 0);
 }
