@@ -189,7 +189,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
             RPSysStringUtility::GetStringHalfSizeNumber(
                 pPlayer->GetGolStandardBest(
                     static_cast<RPSportsPlayerData::ECourse>(
-                        RPSportsStaticMem::instance()->GetUnkAC())),
+                        RPSportsStaticMem::instance()->GetGolCourse())),
                 best, TEXT_LEN, true);
             RPSysStringUtility::GetStringHalfSizeNumber(
                 (s32)pPlayer->GetSkillLevel(0), skill, TEXT_LEN, false);
@@ -202,7 +202,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         if (gLayoutSport == 1 &&
             pPlayer->GetGolStandardBest(
                 static_cast<RPSportsPlayerData::ECourse>(
-                    RPSportsStaticMem::instance()->GetUnkAC())) ==
+                    RPSportsStaticMem::instance()->GetGolCourse())) ==
                 GOL_BEST_NONE) {
             noRecord = true;
         }

@@ -51,7 +51,7 @@ public:
     explicit RPBsbDelayedEffect(RPSysEffect* pEffect);
     virtual ~RPBsbDelayedEffect(); // at 0x8
 
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual BOOL OnCalculate(); // at 0x18
 
     /**
      * @brief Starts the wait

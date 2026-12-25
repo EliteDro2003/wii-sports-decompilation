@@ -15,10 +15,17 @@ RPUtlLyt::RPUtlLyt()
 
 RPUtlLyt::~RPUtlLyt() {}
 
-void RPUtlLyt::VF_0xC() {}
+void RPUtlLyt::OnConfigure() {}
 
-void RPUtlLyt::VF_0x10() {}
+void RPUtlLyt::OnLoadResource() {}
 
+/**
+ * @brief Loads a layout from an archive that is a file of the scene's local
+ * archive
+ *
+ * @param pArcName Archive file name
+ * @param pLytName Layout name
+ */
 void RPUtlLyt::Load(const char* pArcName, const char* pLytName) {
     RPUtlResourceManager* pResMgr = RPUtlResourceManager::instance();
 
@@ -32,9 +39,12 @@ void RPUtlLyt::Load(const char* pArcName, const char* pLytName) {
     mpLayout = pLayout;
 }
 
-void RPUtlLyt::VF_0x14() {}
+void RPUtlLyt::OnReset() {}
 
-BOOL RPUtlLyt::VF_0x18() {
+/**
+ * @brief Updates the layout
+ */
+BOOL RPUtlLyt::OnCalculate() {
     if (mpLayout != NULL) {
         mpLayout->calc();
     }
@@ -42,13 +52,20 @@ BOOL RPUtlLyt::VF_0x18() {
     return FALSE;
 }
 
-void RPUtlLyt::VF_0x24() {
+/**
+ * @brief Marks this object for removal
+ */
+void RPUtlLyt::OnExit() {
     Remove();
 }
 
-BOOL RPUtlLyt::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5 && mpLayout != NULL) {
+/**
+ * @brief Draws the layout in the 2D pass of the view from the settings
+ */
+BOOL RPUtlLyt::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
+        mpLayout != NULL) {
         mpLayout->draw();
     }
 
@@ -63,6 +80,12 @@ nw4r::lyt::Pane* RPUtlLyt::GetPane(int idx) {
     return mppPanes[idx];
 }
 
+/**
+ * @brief Allocates the animation and pane tables
+ *
+ * @param anmNum Number of animations
+ * @param paneNum Number of panes
+ */
 void RPUtlLyt::InitTables(int anmNum, int paneNum) {
     mAnmNum = anmNum;
     if (anmNum > 0) {
@@ -79,6 +102,13 @@ void RPUtlLyt::InitTables(int anmNum, int paneNum) {
     }
 }
 
+/**
+ * @brief Creates an animation in the table
+ *
+ * @param idx Table index
+ * @param pName Animation name
+ * @param entryNum Number of entries to allocate (0 or less for none)
+ */
 RPUtlLytAnm* RPUtlLyt::CreateAnm(int idx, const char* pName, int entryNum) {
     RPUtlLytAnm* pAnm = &mpAnms[idx];
 
@@ -104,6 +134,9 @@ void RPUtlLyt::SetPaneVisible(int idx, bool visible) {
     mppPanes[idx]->SetVisible(visible);
 }
 
+/**
+ * @brief Tests whether an animation has finished
+ */
 bool RPUtlLyt::IsAnmFinished(int idx) {
     return mpAnms[idx].IsFinished();
 }
@@ -113,6 +146,9 @@ RPUtlLytAnm::RPUtlLytAnm()
 
 RPUtlLytAnm::~RPUtlLytAnm() {}
 
+/**
+ * @brief Binds the animation to a pane and its children
+ */
 void RPUtlLytAnm::Bind(const char* pName) {
     mpLayout->bindAnmObjToPane(mpAnmObj, pName, true);
 }
@@ -125,6 +161,10 @@ void RPUtlLytAnm::Unbind(nw4r::lyt::Pane* pPane) {
     RPSysLayout::unbindAnmObjToPane(mpAnmObj, pPane, true);
 }
 
+/**
+ * @brief Binds the animation to a pane and its children, even if the ID at the
+ * end of the pane names differs (see RPSysLayout::forceBindAnmObjToPane)
+ */
 void RPUtlLytAnm::ForceBind(const char* pName) {
     RPSysLayout::forceBindAnmObjToPane(mpAnmObj, mpLayout->findPane(pName),
                                        true);
@@ -134,34 +174,52 @@ void RPUtlLytAnm::ForceBind(nw4r::lyt::Pane* pPane) {
     RPSysLayout::forceBindAnmObjToPane(mpAnmObj, pPane, true);
 }
 
+/**
+ * @brief Plays the animation forward and loops it
+ */
 void RPUtlLytAnm::PlayLoop() {
     mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
     mpAnmObj->setRate(1.0f);
     Rewind();
 }
 
+/**
+ * @brief Plays the animation forward once
+ */
 void RPUtlLytAnm::Play() {
     mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpAnmObj->setRate(1.0f);
     Rewind();
 }
 
+/**
+ * @brief Plays the animation backward once, from the end
+ */
 void RPUtlLytAnm::PlayReverse() {
     mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
     mpAnmObj->setRate(-1.0f);
     PlayLastFrame();
 }
 
+/**
+ * @brief Rewinds the animation and stops it
+ */
 void RPUtlLytAnm::Reset() {
     Rewind();
     Stop();
 }
 
+/**
+ * @brief Jumps to the last frame and stops the animation
+ */
 void RPUtlLytAnm::JumpToEnd() {
     PlayLastFrame();
     Stop();
 }
 
+/**
+ * @brief Stops the animation
+ */
 void RPUtlLytAnm::Stop() {
     mpAnmObj->setEnabled(0);
 }

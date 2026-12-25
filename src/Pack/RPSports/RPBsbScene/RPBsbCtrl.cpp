@@ -1769,6 +1769,6 @@ RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
 }
 
 /**
- * @brief Does nothing, and nothing calls it
+ * @brief Does nothing. No call is known
  */
 void RPBsbCpuCtrl::VF_0x18() {}

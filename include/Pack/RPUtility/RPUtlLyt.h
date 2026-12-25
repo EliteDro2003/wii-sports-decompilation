@@ -21,7 +21,8 @@
 class RPUtlLytAnm {
 public:
     /**
-     * @brief Unknown 12-byte entry
+     * @brief Entry of a table that is never used
+     * @details CreateAnm can allocate the table, but every caller passes -1.
      */
     struct Entry {
         u32 unk0;
@@ -39,29 +40,11 @@ public:
     void ForceBind(const char* pName);
     void ForceBind(nw4r::lyt::Pane* pPane);
 
-    /**
-     * @brief Plays the animation forward and loops it
-     */
     void PlayLoop();
-    /**
-     * @brief Plays the animation forward once
-     */
     void Play();
-    /**
-     * @brief Plays the animation backward once, from the end
-     */
     void PlayReverse();
-    /**
-     * @brief Rewinds the animation and stops it
-     */
     void Reset();
-    /**
-     * @brief Jumps to the last frame and stops
-     */
     void JumpToEnd();
-    /**
-     * @brief Stops the animation
-     */
     void Stop();
 
     bool IsFinished() const {
@@ -85,48 +68,31 @@ public:
     RPSysLytAnmObj* mpAnmObj; // at 0x4
     RPSysLayout* mpLayout;    // at 0x8
     Entry* mpEntries;         // at 0xC
-    int mEntryNum;            // at 0x10
+    int mEntryNum;            // at 0x10, entries in mpEntries
 };
 
 /**
- * @brief Layout object with animations and named panes
+ * @brief Layout object with a table of animations and a table of panes
+ * @details The Baseball layouts derive from it. Each one fills the tables with
+ * its own indices.
  */
 class RPUtlLyt : public RPUtlObject {
 public:
     RPUtlLyt();
     virtual ~RPUtlLyt(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-    virtual BOOL VF_0x1C(); // at 0x1C
-    virtual void VF_0x24(); // at 0x24
-    virtual void VF_0x28(); // at 0x28
+    virtual void OnConfigure();    // at 0xC
+    virtual void OnLoadResource(); // at 0x10
+    virtual void OnReset();        // at 0x14
+    virtual BOOL OnCalculate();    // at 0x18
+    virtual BOOL OnUserDraw();     // at 0x1C
+    virtual void OnExit();         // at 0x24
+    virtual void VF_0x28();        // at 0x28
 
-    /**
-     * @brief Loads a layout from an archive file
-     *
-     * @param pArcName Archive file name
-     * @param pLytName Layout name
-     */
     void Load(const char* pArcName, const char* pLytName);
 
-    /**
-     * @brief Allocates the animation and pane tables
-     *
-     * @param anmNum Number of animations
-     * @param paneNum Number of panes
-     */
     void InitTables(int anmNum, int paneNum);
 
-    /**
-     * @brief Creates an animation in the table
-     *
-     * @param idx Table index
-     * @param pName Animation name
-     * @param entryNum Number of entries to allocate
-     */
     RPUtlLytAnm* CreateAnm(int idx, const char* pName, int entryNum);
 
     RPUtlLytAnm* GetAnm(int idx);

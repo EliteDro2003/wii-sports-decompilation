@@ -50,14 +50,14 @@ private:                                                                       \
                                                                                \
     /* Creates the class instance */                                           \
     void T::CreateInstance() {                                                 \
-        RP_ASSERT(spInstance == NULL);                                           \
+        RP_ASSERT(spInstance == NULL);                                         \
         spInstance = new T();                                                  \
-        RP_ASSERT(spInstance != NULL);                                           \
+        RP_ASSERT(spInstance != NULL);                                         \
     }                                                                          \
                                                                                \
     /* Destroys the class instance */                                          \
     void T::DestroyInstance() {                                                \
-        RP_ASSERT(spInstance != NULL);                                           \
+        RP_ASSERT(spInstance != NULL);                                         \
         delete spInstance;                                                     \
         spInstance = NULL;                                                     \
     }
@@ -102,8 +102,8 @@ private:                                                                       \
                                                                                \
     /* Creates the class instance from the specified heap (not NULL) */        \
     T* T::CreateInstance(EGG::Heap* pHeap) {                                   \
-        RP_ASSERT(spInstance == NULL);                                           \
-        RP_ASSERT(pHeap != NULL);                                                \
+        RP_ASSERT(spInstance == NULL);                                         \
+        RP_ASSERT(pHeap != NULL);                                              \
                                                                                \
         if (spInstance == NULL) {                                              \
             spInstance = new (pHeap) T(pHeap);                                 \
@@ -115,7 +115,7 @@ private:                                                                       \
                                                                                \
     /* Destroys the class instance */                                          \
     void T::DestroyInstance() {                                                \
-        RP_ASSERT(spInstance != NULL);                                           \
+        RP_ASSERT(spInstance != NULL);                                         \
         delete spInstance;                                                     \
         spInstance = NULL;                                                     \
     }

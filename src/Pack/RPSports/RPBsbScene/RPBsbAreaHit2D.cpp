@@ -14,17 +14,17 @@ RPBsbAreaHit2D::~RPBsbAreaHit2D() {}
 /**
  * @brief Does nothing. RPBsbSequenceUchiwake calls it after the constructor.
  */
-void RPBsbAreaHit2D::VF_0xC() {}
+void RPBsbAreaHit2D::OnConfigure() {}
 
 /**
  * @brief Does nothing. RPBsbSequenceUchiwake calls it in its setup.
  */
-void RPBsbAreaHit2D::VF_0x10() {}
+void RPBsbAreaHit2D::OnLoadResource() {}
 
 /**
  * @brief Resets the state
  */
-void RPBsbAreaHit2D::VF_0x14() {
+void RPBsbAreaHit2D::OnReset() {
     mStep = EStep_In;
     mBallNum = 0;
     mAlpha = 0.0f;
@@ -34,7 +34,7 @@ void RPBsbAreaHit2D::VF_0x14() {
  * @brief Shows the layout from the next update on
  */
 void RPBsbAreaHit2D::Show() {
-    VF_0x14();
+    OnReset();
 
     if (!IsRegistered()) {
         mBallNum = BALL_NUM;
@@ -70,7 +70,7 @@ void RPBsbAreaHit2D::Hide() {
  *
  * @return Always FALSE
  */
-BOOL RPBsbAreaHit2D::VF_0x18() {
+BOOL RPBsbAreaHit2D::OnCalculate() {
     switch (mStep) {
     case EStep_In: {
         mpLyt->StartIn();
@@ -105,13 +105,13 @@ BOOL RPBsbAreaHit2D::VF_0x18() {
 /**
  * @brief Does nothing
  */
-BOOL RPBsbAreaHit2D::VF_0x1C() {
+BOOL RPBsbAreaHit2D::OnUserDraw() {
     return FALSE;
 }
 
 /**
  * @brief Ends the display at once
  */
-void RPBsbAreaHit2D::VF_0x24() {
+void RPBsbAreaHit2D::OnExit() {
     Remove();
 }

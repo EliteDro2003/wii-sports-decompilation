@@ -30,16 +30,17 @@ RPSysScene* RPSysSceneMgr::getCurrentSceneRP() const {
 }
 
 /**
- * @brief Performs a soft reset
+ * @brief Requests a soft reset
+ * @details updateState carries it out once a scene change is possible.
  *
- * @param fromHBM Whether the request came from HBM
- * @return Success
+ * @param fromHBM Whether the request came from the HOME Menu
+ * @return Success (false when another request is under way)
  */
 bool RPSysSceneMgr::softReset(bool fromHBM) {
     if (mState == EState_Normal) {
         mState = EState_SoftReset;
 
-        // HBM does its own fadeout
+        // The HOME Menu has already faded out
         if (fromHBM) {
             resetFadeFrame();
             resetFadeColor();
@@ -53,17 +54,18 @@ bool RPSysSceneMgr::softReset(bool fromHBM) {
 }
 
 /**
- * @brief Returns to the IPL
+ * @brief Requests a return to the Wii Menu and turns off saving
+ * @details updateState carries it out once a scene change is possible.
  *
- * @param fromHBM Whether the request came from HBM
- * @return Success
+ * @param fromHBM Whether the request came from the HOME Menu
+ * @return Success (false when another request is under way)
  */
 bool RPSysSceneMgr::returnToMenu(bool fromHBM) {
     if (mState == EState_Normal) {
         RP_GET_INSTANCE(RPSysSaveDataMgr)->setSaveDisable(true);
         mState = EState_ReturnToMenu;
 
-        // HBM does its own fadeout
+        // The HOME Menu has already faded out
         if (fromHBM) {
             VISetBlack(TRUE);
         }
@@ -75,17 +77,18 @@ bool RPSysSceneMgr::returnToMenu(bool fromHBM) {
 }
 
 /**
- * @brief Powers off the console
+ * @brief Requests a power off of the console and turns off saving
+ * @details updateState carries it out once a scene change is possible.
  *
- * @param fromHBM Whether the request came from HBM
- * @return Success
+ * @param fromHBM Whether the request came from the HOME Menu
+ * @return Success (false when another request is under way)
  */
 bool RPSysSceneMgr::shutdownSystem(bool fromHBM) {
     if (mState == EState_Normal) {
         RP_GET_INSTANCE(RPSysSaveDataMgr)->setSaveDisable(true);
         mState = EState_Shutdown;
 
-        // HBM does its own fadeout
+        // The HOME Menu has already faded out
         if (fromHBM) {
             VISetBlack(TRUE);
         }
@@ -118,7 +121,8 @@ bool RPSysSceneMgr::getReturnToMenu() const {
 }
 
 /**
- * @brief Disables the guard state and returns to normal operation
+ * @brief Ends the guard state after a soft reset
+ * @details The new scene calls this while it is set up.
  */
 void RPSysSceneMgr::resetGuard() {
     if (mState == EState_Guard) {
@@ -134,24 +138,27 @@ bool RPSysSceneMgr::isApplicationEndReserved() {
 }
 
 /**
- * @brief Tests whether a DVD error should exit the program
+ * @brief Tests whether a reset, return to the menu or shutdown is under way
+ * when a disc error occurs
  */
 bool RPSysSceneMgr::isDvdErrorApplicationEnd() {
     return mState != EState_Normal;
 }
 
 /**
- * @brief Requests a scene change after fading out
- * @details A scene id of -1 will select the current scene.
+ * @brief Changes to another scene, after a fade-out where one is needed
+ * @details The kind of change depends on the exit type of the current scene and
+ * the create type of the new scene (see RPSysSceneCreator).
  *
- * @param id New scene ID
- * @param reconfigure Whether to fully reconfigure the scene
+ * @param id New scene ID. The ID of the current scene restarts it.
+ * @param reconfigure When the current scene restarts: whether to destroy and
+ * create it again instead of only resetting it
  * @return Success
  */
 bool RPSysSceneMgr::changeNextSceneAfterFade(s32 id, bool reconfigure) {
     //! Scene change method
     enum EMethod {
-        Default,
+        Default, // same as ChangeSiblingSceneAfterFadeOut
         ChangeSiblingSceneAfterFadeOut,
         CreateChildSceneAfterFadeOut,
         ReInitCurrentSceneAfterFadeOut,
@@ -191,7 +198,8 @@ bool RPSysSceneMgr::changeNextSceneAfterFade(s32 id, bool reconfigure) {
             goto _do_change;
         }
 
-        // Orphan scenes can be freely destroyed
+        // The new scene is a parent of the current one and still exists.
+        // Destroy its child scenes to go back to it.
         if (findParentScene(id) != NULL) {
             method = DestroyToSelectSceneIDAfterFadeOut;
 
@@ -222,6 +230,7 @@ bool RPSysSceneMgr::changeNextSceneAfterFade(s32 id, bool reconfigure) {
     }
 
 _do_change:
+    // Start the change with the selected method
     switch (method) {
     case Default:
     case ChangeSiblingSceneAfterFadeOut: {
@@ -303,7 +312,7 @@ void RPSysSceneMgr::setFadeFrame(u16 frame) {
 
 /**
  * @brief Resets the color of all faders
- * @details The default fader color is white.
+ * @details The default fader color is black.
  */
 void RPSysSceneMgr::resetFadeColor() {
     mpSceneFader->setColor(DEFAULT_FADE_COLOR);
@@ -380,7 +389,7 @@ bool RPSysSceneMgr::startSceneFadeOut() {
 }
 
 /**
- * @brief Tests whether the scene is fully visible
+ * @brief Tests whether the scene is fully visible (no fader covers it)
  */
 bool RPSysSceneMgr::isDisplay() {
     return mCurrentFader->getStatus() == EGG::Fader::STATUS_PREPARE_OUT &&
@@ -388,7 +397,7 @@ bool RPSysSceneMgr::isDisplay() {
 }
 
 /**
- * @brief Tests whether the scene is visibly obscured
+ * @brief Tests whether a fader covers the whole screen
  */
 bool RPSysSceneMgr::isBlank() {
     return mCurrentFader->getStatus() == EGG::Fader::STATUS_PREPARE_IN ||
@@ -419,7 +428,8 @@ bool RPSysSceneMgr::isTaskFinished() {
 }
 
 /**
- * @brief Tests whether a scene change would be allowed
+ * @brief Tests whether a scene change is possible: the manager fader is open
+ * and no asynchronous task is running
  */
 bool RPSysSceneMgr::isSceneChangeEnable() {
     if (mCurrentFader->getStatus() == EGG::Fader::STATUS_PREPARE_OUT &&
@@ -437,28 +447,29 @@ bool RPSysSceneMgr::isSceneChangeEnable() {
 /**
  * @brief Updates the state of the scene fader
  *
- * @return Whether the fade has finished
+ * @return Whether a fade-out has finished in this frame. The end of a fade-in
+ * is not reported.
  */
 bool RPSysSceneMgr::calcSceneFader() {
     return mpSceneFader->calc();
 }
 
 /**
- * @brief Displays the state of the scene fader
+ * @brief Draws the scene fader
  */
 void RPSysSceneMgr::drawSceneFader() {
     mpSceneFader->draw();
 }
 
 /**
- * @brief Displays the state of the manager fader
+ * @brief Draws the manager fader
  */
 void RPSysSceneMgr::drawMgrFader() {
     mCurrentFader->draw();
 }
 
 /**
- * @brief Updates the state of the current scene
+ * @brief Carries out pending requests, then updates the current scene
  */
 void RPSysSceneMgr::calcCurrentScene() {
     updateState();
@@ -466,7 +477,8 @@ void RPSysSceneMgr::calcCurrentScene() {
 }
 
 /**
- * @brief Updates the state of this manager
+ * @brief Carries out a requested reset, return to the menu or shutdown
+ * @details In the normal state it only registers the system callbacks.
  */
 void RPSysSceneMgr::updateState() {
     if (mState == EState_Normal) {
@@ -481,7 +493,8 @@ void RPSysSceneMgr::updateState() {
             success = RP_GET_INSTANCE(RPSysSceneCreator)->changeSoftReset();
 
         } else if (mState == EState_ReturnToMenu || mState == EState_Shutdown) {
-            // Dummy scene change to allow RPSysSceneCreator::destroy() to exit
+            // The new scene does not matter: RPSysSceneCreator::destroy()
+            // leaves the program when the current scene is destroyed.
             success = changeSceneAfterFadeOut(
                 RPSysSceneCreator::ESceneID_RPSysBootScene);
         }

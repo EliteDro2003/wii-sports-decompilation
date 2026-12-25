@@ -2,8 +2,8 @@
 
 // Tests whether a sphere is at least partly inside the four side planes of the
 // view
-extern "C" bool fn_801C3490(void* pCullingCtx, const nw4r::math::VEC3* pos,
-                            f32 radius);
+extern "C" bool RPUtlDrawIsInView(void* pCullingCtx,
+                                  const nw4r::math::VEC3* pos, f32 radius);
 
 RPBowGate::~RPBowGate() {}
 
@@ -78,7 +78,7 @@ void RPBowGate::Draw(nw4r::math::MTX34* pViewMtx) {
     }
 
     nw4r::math::VEC3 pos(mtxs[1]._03, mtxs[1]._13, mtxs[1]._23);
-    if (!fn_801C3490(pViewMtx, &pos, halfWidth * 2.0f)) {
+    if (!RPUtlDrawIsInView(pViewMtx, &pos, halfWidth * 2.0f)) {
         return;
     }
 

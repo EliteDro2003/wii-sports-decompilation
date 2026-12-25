@@ -6,6 +6,11 @@
 
 #include <revolution/GX.h>
 
+/**
+ * @brief Cylinder for the shadow volumes of Baseball (RPUtlShadowVolume.cpp)
+ * @details The ball and the fielders draw it twice, first the front and then
+ * the back, and set the blend mode for each.
+ */
 class RPUtlShadowDrawer {
 
 public:
@@ -16,12 +21,12 @@ public:
     RPUtlShadowDrawer() : unk30(2) {}
 
 public:
-    EGG::Matrix34f mLocalMtx; // at 0x0
-    u32 unk30;
-    GXColor mColor; // at 0x34
+    EGG::Matrix34f mLocalMtx; // at 0x0, place of the cylinder in the world
+    u32 unk30;                // at 0x30, set to 2 and never used
+    GXColor mColor;           // at 0x34
 
 private:
-    static nw4r::math::MTX34 sCameraMtx;
+    static nw4r::math::MTX34 sCameraMtx; // view matrix
 };
 
 #endif

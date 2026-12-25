@@ -9,26 +9,30 @@
 // placeholder, and the member names are guesses.
 
 /**
- * @brief State counter with a frame timer
- * @details The owner requests a state with ChangeState and calls Calc once
- * per frame. The Boxing scene embeds it in its main class, camera changer and
- * CPU controller. Everything is inline there.
+ * @brief State number with a frame timer
+ * @details Boxing uses it for the states and phases of RPBoxMain and for the
+ * steps of the CPU players. Its other classes use RPBoxStateMgr. The owner asks
+ * for a state with ChangeState and calls Calc once per frame. The new state
+ * starts there, with the timer at 0.
  */
 class RP_DEBUG_STUB_3 {
 private:
     u8 mState;      // at 0x0
-    u8 mNextState;  // at 0x1
-    u8 mLastState;  // at 0x2
-    u8 mPrevState;  // at 0x3
-    f32 mFrame;     // at 0x4
-    f32 mLastFrame; // at 0x8
-    int mStep;      // at 0xC
+    u8 mNextState;  // at 0x1, STATE_NONE if there is no request
+    u8 mLastState;  // at 0x2, state in the last Calc
+    u8 mPrevState;  // at 0x3, state before the present one
+    f32 mFrame;     // at 0x4, frames since the state started
+    f32 mLastFrame; // at 0x8, mFrame in the last Calc
+    int mStep;      // at 0xC, set by the owner, 0 when a state starts
 
 public:
     //! No state
     static const u8 STATE_NONE = 0xFF;
 
 public:
+    /**
+     * @brief Starts without a state
+     */
     RP_DEBUG_STUB_3() : mNextState(STATE_NONE) {
         mState = mLastState = mPrevState = STATE_NONE;
         mFrame = mLastFrame = 0.0f;

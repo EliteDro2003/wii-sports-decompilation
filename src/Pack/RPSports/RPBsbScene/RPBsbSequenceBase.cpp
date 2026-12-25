@@ -187,27 +187,27 @@ void RPBsbSequenceBase::Configure(RPBsbConfig* pConfig) {
     RPUtlVec3 homePos = pField->GetHomePos();
 
     mpCameras[0] = new RPBsbCamera(pCameraData0, homePos, 0);
-    mpCameras[0]->VF_0xC();
+    mpCameras[0]->OnConfigure();
     mpCameras[1] = new RPBsbCamera(pCameraData1, homePos, 1);
-    mpCameras[1]->VF_0xC();
+    mpCameras[1]->OnConfigure();
 
     mpAdvice = new SwingAdvice();
 
     mpGuide = new Guide2D();
-    mpGuide->VF_0xC();
+    mpGuide->OnConfigure();
 
     mpPitchGuide = new PitchGuide2D();
-    mpPitchGuide->VF_0xC();
+    mpPitchGuide->OnConfigure();
 }
 
 /**
  * @brief Loads the resources of the cameras and the guides
  */
 void RPBsbSequenceBase::LoadResource() {
-    mpCameras[0]->VF_0x10();
-    mpCameras[1]->VF_0x10();
-    mpGuide->VF_0x10();
-    mpPitchGuide->VF_0x10();
+    mpCameras[0]->OnLoadResource();
+    mpCameras[1]->OnLoadResource();
+    mpGuide->OnLoadResource();
+    mpPitchGuide->OnLoadResource();
 }
 
 /**
@@ -219,16 +219,16 @@ void RPBsbSequenceBase::Reset() {
     mStep = 0;
     mpJudge->Init();
 
-    mpCameras[0]->VF_0x14();
-    mpCameras[1]->VF_0x14();
+    mpCameras[0]->OnReset();
+    mpCameras[1]->OnReset();
 
     for (int i = 0; i < cTeamNum; i++) {
         mpCtrls[i]->Reset();
     }
 
-    mpGuide->VF_0x14();
-    mpPitchGuide->VF_0x14();
-    mpAdvice->VF_0x14();
+    mpGuide->OnReset();
+    mpPitchGuide->OnReset();
+    mpAdvice->OnReset();
 }
 
 BOOL RPBsbSequenceBase::Update(f32) {
@@ -241,10 +241,10 @@ void RPBsbSequenceBase::CalcView() {}
  * @brief Cleans up the cameras and the guides
  */
 void RPBsbSequenceBase::Exit() {
-    mpCameras[0]->VF_0x24();
-    mpCameras[1]->VF_0x24();
-    mpGuide->VF_0x24();
-    mpPitchGuide->VF_0x24();
+    mpCameras[0]->OnExit();
+    mpCameras[1]->OnExit();
+    mpGuide->OnExit();
+    mpPitchGuide->OnExit();
 }
 
 /**
@@ -1109,7 +1109,7 @@ RPBsbSequenceBase::SwingAdvice::~SwingAdvice() {}
 /**
  * @brief Stops the advice
  */
-void RPBsbSequenceBase::SwingAdvice::VF_0x14() {
+void RPBsbSequenceBase::SwingAdvice::OnReset() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
@@ -1117,7 +1117,7 @@ void RPBsbSequenceBase::SwingAdvice::VF_0x14() {
 /**
  * @brief Watches the swing and shows the advice
  */
-BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
+BOOL RPBsbSequenceBase::SwingAdvice::OnCalculate() {
     u32 flags = mpJudge->mFlags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
@@ -1269,21 +1269,21 @@ RPBsbSequenceBase::Guide2D::~Guide2D() {}
 /**
  * @brief Creates the parts of the layout
  */
-void RPBsbSequenceBase::Guide2D::VF_0xC() {
+void RPBsbSequenceBase::Guide2D::OnConfigure() {
     mpLyt->Create();
 }
 
 /**
  * @brief Loads the layout
  */
-void RPBsbSequenceBase::Guide2D::VF_0x10() {
+void RPBsbSequenceBase::Guide2D::OnLoadResource() {
     mpLyt->LoadResource();
 }
 
 /**
  * @brief Resets the layout and the step
  */
-void RPBsbSequenceBase::Guide2D::VF_0x14() {
+void RPBsbSequenceBase::Guide2D::OnReset() {
     mpLyt->Reset();
     mStep = cStep_Start;
 }
@@ -1291,7 +1291,7 @@ void RPBsbSequenceBase::Guide2D::VF_0x14() {
 /**
  * @brief Goes through the pages and starts and stops the music
  */
-BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
+BOOL RPBsbSequenceBase::Guide2D::OnCalculate() {
     mpLyt->Calc();
     mTimer += 1.0f;
 
@@ -1368,8 +1368,8 @@ BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
 /**
  * @brief Draws the pages over everything else
  */
-BOOL RPBsbSequenceBase::Guide2D::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPBsbSequenceBase::Guide2D::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
         mpLyt != NULL) {
         mpLyt->Draw();
@@ -1381,7 +1381,7 @@ BOOL RPBsbSequenceBase::Guide2D::VF_0x1C() {
 /**
  * @brief Cleans up the layout
  */
-void RPBsbSequenceBase::Guide2D::VF_0x24() {
+void RPBsbSequenceBase::Guide2D::OnExit() {
     mpLyt->Exit();
 }
 
@@ -1467,21 +1467,21 @@ RPBsbSequenceBase::PitchGuide2D::~PitchGuide2D() {}
 /**
  * @brief Creates the parts of the layout
  */
-void RPBsbSequenceBase::PitchGuide2D::VF_0xC() {
+void RPBsbSequenceBase::PitchGuide2D::OnConfigure() {
     mpLyt->Create();
 }
 
 /**
  * @brief Loads the layout
  */
-void RPBsbSequenceBase::PitchGuide2D::VF_0x10() {
+void RPBsbSequenceBase::PitchGuide2D::OnLoadResource() {
     mpLyt->LoadResource();
 }
 
 /**
  * @brief Resets the layout and the step
  */
-void RPBsbSequenceBase::PitchGuide2D::VF_0x14() {
+void RPBsbSequenceBase::PitchGuide2D::OnReset() {
     mpLyt->Reset();
     mStep = cStep_None;
 }
@@ -1489,7 +1489,7 @@ void RPBsbSequenceBase::PitchGuide2D::VF_0x14() {
 /**
  * @brief Opens and closes the picture
  */
-BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
+BOOL RPBsbSequenceBase::PitchGuide2D::OnCalculate() {
     mpLyt->Calc();
 
     switch (mStep) {
@@ -1528,8 +1528,8 @@ BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
 /**
  * @brief Draws the picture over everything else
  */
-BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPBsbSequenceBase::PitchGuide2D::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
         mpLyt != NULL) {
         mpLyt->Draw();
@@ -1541,7 +1541,7 @@ BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x1C() {
 /**
  * @brief Cleans up the layout
  */
-void RPBsbSequenceBase::PitchGuide2D::VF_0x24() {
+void RPBsbSequenceBase::PitchGuide2D::OnExit() {
     mpLyt->Exit();
 }
 

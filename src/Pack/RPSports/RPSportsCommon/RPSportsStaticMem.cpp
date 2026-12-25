@@ -1,25 +1,36 @@
 #include <Pack/RPSystem.h>
+#include <RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <RPSports/RPSportsCommon/RPSportsStaticMem.h>
 
 RPSportsStaticMem* RPSportsStaticMem::spInstance;
 
-/**
- * @brief Creates the singleton instance
- */
 void RPSportsStaticMem::CreateInstance() {
     spInstance = new RPSportsStaticMem();
 }
 
-void RPSportsStaticMem::SetUnk14(u32 value, int i, int j) {
-    mUnk14[i][j] = value;
-}
-
-u32 RPSportsStaticMem::GetUnk14(int i, int j) const {
-    return mUnk14[i][j];
+/**
+ * @brief Sets the strokes of a player for a hole in Golf
+ *
+ * @param score Strokes
+ * @param hole Hole index, 0 to 8
+ * @param player Player index
+ */
+void RPSportsStaticMem::SetGolScore(u32 score, int hole, int player) {
+    mGolScores[hole][player] = score;
 }
 
 /**
- * @brief Sets the score of the event that was just played
+ * @brief Gets the strokes of a player for a hole in Golf
+ *
+ * @param hole Hole index, 0 to 8
+ * @param player Player index
+ */
+u32 RPSportsStaticMem::GetGolScore(int hole, int player) const {
+    return mGolScores[hole][player];
+}
+
+/**
+ * @brief Sets the score of the fitness test event that was just played
  *
  * @param score Score
  */
@@ -28,7 +39,8 @@ void RPSportsStaticMem::SetCurrentPhysicalScore(u16 score) {
 }
 
 /**
- * @brief Moves on to the next event's preview, or to the results
+ * @brief Changes to the preview of the next fitness test event, or to the
+ * result after the last one
  */
 void RPSportsStaticMem::ChangePhysicalScene() {
     if (mPhysicalNo < PHYSICAL_EVENT_NUM) {
@@ -41,27 +53,26 @@ void RPSportsStaticMem::ChangePhysicalScene() {
 }
 
 /**
- * @brief Sets the sport and level of every fitness test event
+ * @brief Sets the sport and the training game of every fitness test event
  *
  * @param pSports Sports
- * @param pLevels Levels
+ * @param pGames Training games of the sports, 0 to 2
  */
-void RPSportsStaticMem::SetPhysicalEvents(s32* pSports,
-                                          s32* pLevels) {
+void RPSportsStaticMem::SetPhysicalEvents(s32* pSports, s32* pGames) {
     for (int i = 0; i < PHYSICAL_EVENT_NUM; i++) {
         mPhysicalSport[i] = pSports[i];
-        mPhysicalLevel[i] = pLevels[i];
+        mPhysicalGame[i] = pGames[i];
     }
 }
 
 /**
- * @brief Converts a sport and level to a flat event index
+ * @brief Gets the number of a training game among those of all sports
  *
  * @param sport Sport
- * @param level Level
+ * @param game Training game of the sport, 0 to 2
  */
-u8 RPSportsStaticMem::GetPhysicalEventIndex(int sport, int level) const {
-    return sport * 3 + level;
+u8 RPSportsStaticMem::GetPhysicalEventIndex(int sport, int game) const {
+    return sport * 3 + game;
 }
 
 /**
@@ -84,16 +95,15 @@ u16 RPSportsStaticMem::GetPhysicalScore(int idx) const {
 }
 
 /**
- * @brief Gets the sport and level of a fitness test event
+ * @brief Gets the sport and the training game of a fitness test event
  *
  * @param[out] pSport Sport
- * @param[out] pLevel Level
+ * @param[out] pGame Training game of the sport, 0 to 2
  * @param idx Event index
  */
-void RPSportsStaticMem::GetPhysicalEvent(s32* pSport, s32* pLevel,
-                                         int idx) {
+void RPSportsStaticMem::GetPhysicalEvent(s32* pSport, s32* pGame, int idx) {
     *pSport = mPhysicalSport[idx];
-    *pLevel = mPhysicalLevel[idx];
+    *pGame = mPhysicalGame[idx];
 }
 
 void RPSportsStaticMem::SetFlagCC() {
@@ -101,33 +111,31 @@ void RPSportsStaticMem::SetFlagCC() {
 }
 
 /**
- * @brief Clears all state
+ * @brief Goes back to the start state
+ * @details The mode becomes a normal game.
  */
 void RPSportsStaticMem::Reset() {
-    mUnk4 = 0;
-    mMode = 2;
-    mUnkC = 0;
-    mUnk10 = 0;
+    mSport = 0;
+    mMode = RPSportsBaseScene::EMode_Normal;
+    mGame = 0;
+    mNextHole = 0;
 
-    for (int i = 0; i < 9; i++) {
-        for (int j = 0; j < 4; j++) {
-            mUnk14[i][j] = 0;
+    for (int i = 0; i < GOL_HOLE_NUM; i++) {
+        for (int j = 0; j < GOL_PLAYER_NUM; j++) {
+            mGolScores[i][j] = 0;
         }
     }
 
-    mUnkAC = 0;
+    mGolCourse = 0;
     mPhysicalNo = 0;
 
     for (int i = 0; i < PHYSICAL_EVENT_NUM; i++) {
         mPhysicalScore[i] = 0;
         mPhysicalSport[i] = i;
-        mPhysicalLevel[i] = 0;
+        mPhysicalGame[i] = 0;
     }
 
     mFlagCC = false;
 }
 
-/**
- * @brief Destructor
- */
 RPSportsStaticMem::~RPSportsStaticMem() {}

@@ -120,23 +120,23 @@ int RPSportsPhysicalPreviewScene::GetEventIndex() {
     int sport = 0;
     int game = 0;
 
-    if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Bsb) {
+    if (pStaticMem->mSport == RPSysSceneCreator::ESportID_Bsb) {
         sport = 1;
-    } else if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Tns) {
+    } else if (pStaticMem->mSport == RPSysSceneCreator::ESportID_Tns) {
         sport = 0;
-    } else if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Gol) {
+    } else if (pStaticMem->mSport == RPSysSceneCreator::ESportID_Gol) {
         sport = 3;
-    } else if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Box) {
+    } else if (pStaticMem->mSport == RPSysSceneCreator::ESportID_Box) {
         sport = 4;
-    } else if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Bow) {
+    } else if (pStaticMem->mSport == RPSysSceneCreator::ESportID_Bow) {
         sport = 2;
     }
 
-    if (pStaticMem->mUnkC == 0) {
+    if (pStaticMem->mGame == 0) {
         game = 0;
-    } else if (pStaticMem->mUnkC == 1) {
+    } else if (pStaticMem->mGame == 1) {
         game = 1;
-    } else if (pStaticMem->mUnkC == 2) {
+    } else if (pStaticMem->mGame == 2) {
         game = 2;
     }
 
@@ -166,13 +166,13 @@ void RPSportsPhysicalPreviewScene::Calculate() {
     } else if (mState == EState_ChangeScene) {
         s32 id = RP_GET_INSTANCE(RPSysSceneCreator)
                      ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
-                         RPSportsStaticMem::instance()->mUnk4));
+                         RPSportsStaticMem::instance()->mSport));
         RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(id);
     } else if (mpExplainLyt->IsEnd()) {
         // The result is not used
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
-                RPSportsStaticMem::instance()->mUnk4));
+                RPSportsStaticMem::instance()->mSport));
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->changeSceneAfterFade(
                 RPSysSceneCreator::ESceneID_RPSysNunchukCheckScene);

@@ -58,14 +58,14 @@ RPBsbLytPlayerInfo::~RPBsbLytPlayerInfo() {}
 /**
  * @brief Creates the tables
  */
-void RPBsbLytPlayerInfo::VF_0xC() {
+void RPBsbLytPlayerInfo::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
 /**
  * @brief Loads the layout and the animations
  */
-void RPBsbLytPlayerInfo::VF_0x10() {
+void RPBsbLytPlayerInfo::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     CreateAnm(EAnm_In, ANM_IN, -1);
@@ -81,10 +81,10 @@ void RPBsbLytPlayerInfo::VF_0x10() {
 /**
  * @brief Goes back to the start
  */
-void RPBsbLytPlayerInfo::VF_0x14() {
+void RPBsbLytPlayerInfo::OnReset() {
     mStep = EStep_In;
     mpLayout->unbindAllAnmObj();
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
@@ -93,7 +93,7 @@ void RPBsbLytPlayerInfo::VF_0x14() {
  * So the steps after EStep_Show are not reached, and the layout disappears at
  * once. The animation ANM_OUT is not used.
  */
-BOOL RPBsbLytPlayerInfo::VF_0x18() {
+BOOL RPBsbLytPlayerInfo::OnCalculate() {
     CalcLed();
 
     switch (mStep) {
@@ -126,20 +126,20 @@ BOOL RPBsbLytPlayerInfo::VF_0x18() {
     }
 
     mTimer -= 1.0f;
-    return RPUtlLyt::VF_0x18();
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Draws the layout
  */
-BOOL RPBsbLytPlayerInfo::VF_0x1C() {
-    return RPUtlLyt::VF_0x1C();
+BOOL RPBsbLytPlayerInfo::OnUserDraw() {
+    return RPUtlLyt::OnUserDraw();
 }
 
 /**
  * @brief Takes the layout out of the list
  */
-void RPBsbLytPlayerInfo::VF_0x24() {
+void RPBsbLytPlayerInfo::OnExit() {
     Remove();
 }
 
@@ -150,7 +150,7 @@ void RPBsbLytPlayerInfo::VF_0x24() {
  * @param time Frames until the layout closes, with the animation at the start
  */
 void RPBsbLytPlayerInfo::Show(RPBsbBatter* pBatter, f32 time) {
-    VF_0x14();
+    OnReset();
 
     mTimer = time;
     mStep = EStep_In;

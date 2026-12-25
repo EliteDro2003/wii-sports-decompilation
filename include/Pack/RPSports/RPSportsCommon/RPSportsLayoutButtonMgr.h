@@ -31,7 +31,6 @@ public:
 
 public:
     RPSportsLayoutButtonMgr();
-    // Empty, and no call is known
     virtual void VF_0x8(); // at 0x8
 
     void Add(s32 id, RPUtlLytButton* pButton);

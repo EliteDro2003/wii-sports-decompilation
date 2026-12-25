@@ -23,17 +23,17 @@ RPBsbResult2D::~RPBsbResult2D() {}
 /**
  * @brief Has nothing to create
  */
-void RPBsbResult2D::VF_0xC() {}
+void RPBsbResult2D::OnConfigure() {}
 
 /**
  * @brief Has nothing to load
  */
-void RPBsbResult2D::VF_0x10() {}
+void RPBsbResult2D::OnLoadResource() {}
 
 /**
  * @brief Goes back to the start
  */
-void RPBsbResult2D::VF_0x14() {
+void RPBsbResult2D::OnReset() {
     mStep = EStep_Delay;
     mTimer = 0.0f;
     unk24 = 0;
@@ -46,7 +46,7 @@ void RPBsbResult2D::VF_0x14() {
  * @details Both kinds of layout go through the same steps. No code leaves
  * EStep_Show, so the result would stay.
  */
-BOOL RPBsbResult2D::VF_0x18() {
+BOOL RPBsbResult2D::OnCalculate() {
     if (mpLyt != NULL) {
         switch (mStep) {
         case EStep_Delay: {
@@ -109,8 +109,8 @@ BOOL RPBsbResult2D::VF_0x18() {
 /**
  * @brief Draws the layout
  */
-BOOL RPBsbResult2D::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPBsbResult2D::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D) {
         if (mpLyt != NULL) {
             mpLyt->Draw();
@@ -125,6 +125,6 @@ BOOL RPBsbResult2D::VF_0x1C() {
 /**
  * @brief Takes the object out of the list
  */
-void RPBsbResult2D::VF_0x24() {
+void RPBsbResult2D::OnExit() {
     Remove();
 }

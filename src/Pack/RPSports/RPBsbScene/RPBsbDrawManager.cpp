@@ -88,7 +88,7 @@ inline void RPBsbDrawManager::SetFullScreen() {
  * @brief Creates the model scene, the cameras, the screens and the views
  * @details The sub view starts turned off.
  */
-void RPBsbDrawManager::VF_0xC() {
+void RPBsbDrawManager::OnConfigure() {
     RPGrpModelManager* pModelManager = RPGrpModelManager::GetCurrent();
     pModelManager->CreateModelScene(
         0,
@@ -136,7 +136,7 @@ void RPBsbDrawManager::VF_0xC() {
  * @brief Loads the light, the fog, the light map and the bloom of the scene
  * from the archive
  */
-void RPBsbDrawManager::VF_0x10() {
+void RPBsbDrawManager::OnLoadResource() {
     RPGrpModelManager* pModelManager = RPGrpModelManager::GetCurrent();
     RPUtlResourceManager* pResourceManager = RPUtlResourceManager::instance();
     RPGrpModelResManager* pModelResManager = RPGrpModelResManager::GetCurrent();
@@ -175,14 +175,14 @@ void RPBsbDrawManager::VF_0x10() {
 /**
  * @brief Starts again with the idle state
  */
-void RPBsbDrawManager::VF_0x14() {
+void RPBsbDrawManager::OnReset() {
     Reset();
 }
 
 /**
  * @brief Updates the state and the matrices of both cameras
  */
-BOOL RPBsbDrawManager::VF_0x18() {
+BOOL RPBsbDrawManager::OnCalculate() {
     Calc();
     mpCameras[0]->CalcMatrix();
     mpCameras[1]->CalcMatrix();
@@ -194,14 +194,14 @@ BOOL RPBsbDrawManager::VF_0x18() {
  * @details The main view has them if mIsEffectEnabled is set, the sub view
  * never.
  */
-BOOL RPBsbDrawManager::VF_0x1C() {
+BOOL RPBsbDrawManager::OnUserDraw() {
     u8 viewID = RPGrpRenderer::GetCurrentViewID();
     RPGrpView* pView = RPGrpRenderer::GetCurrentView();
     s32 pass = RPGrpRenderer::GetDrawPass();
     RPGrpDrawPathManager* pManager =
         RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
 
-    if (viewID == GetConfig().unk10) {
+    if (viewID == GetConfig().mainView) {
         switch (pass) {
         case RPGrpRenderer::RENDERPASS_SYSDRAW: {
             if (mIsEffectEnabled) {
@@ -220,7 +220,7 @@ BOOL RPBsbDrawManager::VF_0x1C() {
             break;
         }
         }
-    } else if (viewID == GetConfig().unk11) {
+    } else if (viewID == GetConfig().subView) {
         switch (pass) {
         case RPGrpRenderer::RENDERPASS_SYSDRAW: {
             pManager->GetDrawPathBloom()->Off();
@@ -239,7 +239,7 @@ BOOL RPBsbDrawManager::VF_0x1C() {
 /**
  * @brief Takes the manager out of the object list
  */
-void RPBsbDrawManager::VF_0x24() {
+void RPBsbDrawManager::OnExit() {
     Remove();
 }
 
@@ -269,15 +269,15 @@ RPUtlObjectConfig RPBsbDrawManager::GetObjectConfig() {
     RPUtlObjectConfig config;
 
     // The config keeps the pointers as numbers
-    config.unk0.value = reinterpret_cast<u32>(mpCameras[0]);
-    config.unk8 = reinterpret_cast<u32>(mpScreens[0]);
-    config.unk4 = reinterpret_cast<u32>(mpCameras[1]);
-    config.unkC = reinterpret_cast<u32>(mpScreens[1]);
-    config.unk10 = EView_Main;
-    config.unk12 = EView_Layout0;
-    config.unk11 = EView_Sub;
-    config.unk13 = EView_Layout1;
-    config.unk14 = EView_Layout2;
+    config.mainCamera.value = reinterpret_cast<u32>(mpCameras[0]);
+    config.mainScreen = reinterpret_cast<u32>(mpScreens[0]);
+    config.subCamera = reinterpret_cast<u32>(mpCameras[1]);
+    config.subScreen = reinterpret_cast<u32>(mpScreens[1]);
+    config.mainView = EView_Main;
+    config.mainLayoutView = EView_Layout0;
+    config.subView = EView_Sub;
+    config.subLayoutView = EView_Layout1;
+    config.layoutView = EView_Layout2;
 
     return config;
 }

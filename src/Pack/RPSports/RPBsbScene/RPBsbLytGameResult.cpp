@@ -36,14 +36,14 @@ RPBsbLytGameResult::~RPBsbLytGameResult() {}
 /**
  * @brief Creates the tables of the animations and the panes
  */
-void RPBsbLytGameResult::VF_0xC() {
+void RPBsbLytGameResult::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
 /**
  * @brief Loads the layout and creates its animations
  */
-void RPBsbLytGameResult::VF_0x10() {
+void RPBsbLytGameResult::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     CreateAnm(EAnm_InOut, ANM_INOUT, -1);
@@ -78,7 +78,7 @@ inline void RPBsbLytGameResult::SetNumber(int team, int idx, int num,
 /**
  * @brief Clears the table
  */
-void RPBsbLytGameResult::VF_0x14() {
+void RPBsbLytGameResult::OnReset() {
     mStep = EStep_OpenButton;
 
     mpLayout->unbindAllAnmObj();
@@ -97,7 +97,7 @@ void RPBsbLytGameResult::VF_0x14() {
     mpLayout->findTextBox("T_total_00")
         ->setMessage(RPSportsBaseScene::GetInstance()->GetMessage(), 0x56E0, 0);
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
@@ -118,7 +118,7 @@ void RPBsbLytGameResult::OpenButton() {
 /**
  * @brief Waits for the button, then closes the table
  */
-BOOL RPBsbLytGameResult::VF_0x18() {
+BOOL RPBsbLytGameResult::OnCalculate() {
     switch (mStep) {
     case EStep_OpenButton: {
         OpenButton();
@@ -152,7 +152,7 @@ BOOL RPBsbLytGameResult::VF_0x18() {
     }
 
     mTimer += 1.0f;
-    return RPUtlLyt::VF_0x18();
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
@@ -170,8 +170,8 @@ inline void RPBsbLytGameResult::DrawIcons() {
 /**
  * @brief Draws the table and the faces
  */
-BOOL RPBsbLytGameResult::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPBsbLytGameResult::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
         mpLayout != NULL) {
         mpLayout->draw();
@@ -191,7 +191,7 @@ BOOL RPBsbLytGameResult::VF_0x1C() {
 /**
  * @brief Stops the updates and the drawing
  */
-void RPBsbLytGameResult::VF_0x24() {
+void RPBsbLytGameResult::OnExit() {
     Remove();
 }
 
@@ -201,7 +201,7 @@ void RPBsbLytGameResult::VF_0x24() {
  * @param pJudge Judge of the match
  */
 void RPBsbLytGameResult::Open(RPBsbJudge* pJudge) {
-    VF_0x14();
+    OnReset();
 
     if (!IsRegistered()) {
         mStep = EStep_OpenButton;

@@ -67,8 +67,11 @@ inline void AddScaled(nw4r::math::VEC3* pVec, const nw4r::math::VEC3& rDir,
 
 } // namespace
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
+/**
+ * @brief Puts the body to rest at the origin, with the mass 1
+ */
 void RPUtlRigid::init() {
     mMass = mInvMass = 1.0f;
     mPos.x = mPos.y = mPos.z = 0.0f;
@@ -87,6 +90,13 @@ void RPUtlRigid::init() {
     mCenterOffset.x = mCenterOffset.y = mCenterOffset.z = 0.0f;
 }
 
+/**
+ * @brief Moves and turns the body by one step
+ * @details Unlike integrate, the torque changes the angular momentum by its
+ * full value, whatever the length of the step.
+ *
+ * @param step Length of the step in frames
+ */
 void RPUtlRigid::integrateImpulse(f32 step) {
     f32 scale = step * mInvMass;
     mVel.x += scale * mForce.x;
@@ -101,6 +111,7 @@ void RPUtlRigid::integrateImpulse(f32 step) {
     mAngMomentum.y += mTorque.y;
     mAngMomentum.z += mTorque.z;
 
+    // Turn the inverse inertia to world space: rot * inertia * rot^-1
     nw4r::math::MTX34 inertia;
     nw4r::math::MTX34 rot;
     nw4r::math::QUATToMTX34(&rot, &mRot);
@@ -110,6 +121,7 @@ void RPUtlRigid::integrateImpulse(f32 step) {
     nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
     nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
 
+    // Turn the body by its angular velocity
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
     spin.x *= step;
@@ -123,6 +135,11 @@ void RPUtlRigid::integrateImpulse(f32 step) {
     mTorque.x = mTorque.y = mTorque.z = 0.0f;
 }
 
+/**
+ * @brief Moves and turns the body by one step
+ *
+ * @param step Length of the step in frames
+ */
 void RPUtlRigid::integrate(f32 step) {
     f32 scale = step * mInvMass;
     mVel.x += scale * mForce.x;
@@ -137,6 +154,7 @@ void RPUtlRigid::integrate(f32 step) {
     mAngMomentum.y += step * mTorque.y;
     mAngMomentum.z += step * mTorque.z;
 
+    // Turn the inverse inertia to world space: rot * inertia * rot^-1
     nw4r::math::MTX34 inertia;
     nw4r::math::MTX34 rot;
     nw4r::math::QUATToMTX34(&rot, &mRot);
@@ -146,6 +164,7 @@ void RPUtlRigid::integrate(f32 step) {
     nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
     nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
 
+    // Turn the body by its angular velocity
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
     spin.x *= step;
@@ -159,11 +178,17 @@ void RPUtlRigid::integrate(f32 step) {
     mTorque.x = mTorque.y = mTorque.z = 0.0f;
 }
 
+/**
+ * @brief Gets the rotation of one frame at the current angular velocity
+ *
+ * @param[out] pSpin Quaternion for a small angle, not normalized
+ * @bug In the rows for Y and Z, the first factor should be the X component of
+ * the momentum. They use Y and Z instead. So a body whose inertia differs
+ * between its axes gets a wrong rotation once it has turned. A sphere does not.
+ */
 void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
     const nw4r::math::MTX33& rI = mWorldInvInertia;
 
-    // Angular velocity
-    // @bug The Y and Z rows read the wrong momentum components (should be X)
     pSpin->x = 0.5f * (mAngMomentum.x * rI._00 + mAngMomentum.y * rI._01 +
                        mAngMomentum.z * rI._02);
     pSpin->y = 0.5f * (mAngMomentum.y * rI._10 + mAngMomentum.y * rI._11 +
@@ -173,6 +198,9 @@ void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
     pSpin->w = 1.0f;
 }
 
+/**
+ * @brief Gets the place of the origin of the body, not of its center of mass
+ */
 void RPUtlRigid::getMatrix(nw4r::math::MTX34* pMtx) const {
     nw4r::math::VEC3 offset;
     RotateVec(&offset, mRot, mCenterOffset);
@@ -183,6 +211,9 @@ void RPUtlRigid::getMatrix(nw4r::math::MTX34* pMtx) const {
     pMtx->_23 = mPos.z + offset.z;
 }
 
+/**
+ * @brief Moves the body so that its origin is at a place
+ */
 void RPUtlRigid::setMatrix(const nw4r::math::MTX34& rMtx) {
     nw4r::math::VEC3 offset;
     nw4r::math::VEC3TransformNormal(&offset, &rMtx, &mCenterOffset);
@@ -193,6 +224,13 @@ void RPUtlRigid::setMatrix(const nw4r::math::MTX34& rMtx) {
     mPos.z = rMtx._23 - offset.z;
 }
 
+/**
+ * @brief Pulls the body toward a target place
+ *
+ * @param[out] pMtx New place of the body
+ * @param rTarget Target place
+ * @param t 0 to move to the target, 1 to stay
+ */
 void RPUtlRigid::blendMatrix(nw4r::math::MTX34* pMtx,
                              const nw4r::math::MTX34& rTarget, f32 t) {
     nw4r::math::VEC3 offset;
@@ -220,6 +258,14 @@ void RPUtlRigid::blendMatrix(nw4r::math::MTX34* pMtx,
     mPos.z = trans.z - offset.z;
 }
 
+/**
+ * @brief Sets the inertia of a solid box
+ *
+ * @param x Size along X
+ * @param y Size along Y
+ * @param z Size along Z
+ * @param mass Mass for the inertia, the mass of the body does not change
+ */
 void RPUtlRigid::setBoxInertia(f32 x, f32 y, f32 z, f32 mass) {
     f32 scale = mass / 12.0f;
     nw4r::math::VEC3 sq(x * x, y * y, z * z);
@@ -232,6 +278,12 @@ void RPUtlRigid::setBoxInertia(f32 x, f32 y, f32 z, f32 mass) {
     setInertia(mInertia);
 }
 
+/**
+ * @brief Sets the inertia of a solid sphere
+ *
+ * @param radius Radius
+ * @param mass Mass for the inertia, the mass of the body does not change
+ */
 void RPUtlRigid::setSphereInertia(f32 radius, f32 mass) {
     f32 inertia = mass * (2.0f * (radius * radius)) / 5.0f;
 
@@ -243,6 +295,18 @@ void RPUtlRigid::setSphereInertia(f32 radius, f32 mass) {
     setInertia(mInertia);
 }
 
+/**
+ * @brief Adds a force at a point of the body for the next step
+ * @details The part of the force toward the center moves the body, the rest
+ * turns it. The distance of the point does not matter: the arm of the torque
+ * always has the length 1. At the center itself, the whole force moves the
+ * body.
+ *
+ * @param rOffset Offset of the point from the center of mass
+ * @param linRate Factor for the part that moves the body
+ * @param angRate Factor for the part that turns the body
+ * @param rForce Force
+ */
 void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
                             f32 angRate, const nw4r::math::VEC3& rForce) {
     nw4r::math::VEC3 dir = -rOffset;
@@ -282,6 +346,14 @@ void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
     }
 }
 
+/**
+ * @brief Pushes the body out of a contact and changes its velocity at once
+ *
+ * @param rNormal Normal, its length is how deep the body is inside
+ * @param restitution 0 to stop at the surface, 1 to bounce back at full speed
+ * @param friction Share of the velocity along the surface that remains
+ * @param depth Share of the depth to push out
+ */
 void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
                                  f32 restitution, f32 friction, f32 depth) {
     mPos.x += rNormal.x * depth;
@@ -303,7 +375,7 @@ void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
 
     f32 dot = nw4r::math::VEC3Dot(&normal, &mVel);
     if (dot < 0.0f) {
-        // Reuses the parameter as the impulse
+        // MATCH: The parameter holds the change of the speed
         restitution = -dot * (1.0f + restitution);
         AddScaled(&delta, normal, restitution);
     }
@@ -311,6 +383,20 @@ void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
     nw4r::math::VEC3Add(&mVel, &delta, &mVel);
 }
 
+/**
+ * @brief Adds the forces of a contact to the next step
+ * @details It does not move the body out of the contact.
+ *
+ * @param rNormal Normal, only its direction matters
+ * @param rPoint Contact point in world space
+ * @param restitution The force is the speed toward the surface times 1 plus
+ * this. Only with the mass 1 and a step of a whole frame, 0 stops the body and
+ * 1 sends it back at full speed. Boxing has 8 steps per frame.
+ * @param linFriction Friction that slows the movement
+ * @param angFriction Friction that turns the body
+ * @param spinLinRate How much the spin moves the body along the surface
+ * @param spinAngRate How much the spin changes at the surface
+ */
 void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
                          const nw4r::math::VEC3& rPoint, f32 restitution,
                          f32 linFriction, f32 angFriction, f32 spinLinRate,
@@ -337,17 +423,19 @@ void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
         return;
     }
 
-    // Reuses the parameter as the impulse
+    // MATCH: The parameter holds the force
     restitution = speed * (1.0f + restitution);
     mForce.x += normal.x * restitution;
     mForce.y += normal.y * restitution;
     mForce.z += normal.z * restitution;
 
+    // Force at the contact point, which only turns the body
     nw4r::math::VEC3 force;
     force.x = speed * (friction.x * angFriction);
     force.y = speed * (friction.y * angFriction);
     force.z = speed * (friction.z * angFriction);
 
+    // Where the spin moves the tip of the normal
     nw4r::math::VEC3 spinDir;
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
@@ -357,7 +445,7 @@ void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
 
     f32 spinLen = nw4r::math::VEC3Len(&spinDir);
     if (spinLen > 0.0f) {
-        // Reuses the parameters as the scales
+        // MATCH: The parameters hold the scales
         spinLinRate = speed * spinLinRate / spinLen;
 
         mForce.x += spinDir.x * spinLinRate;

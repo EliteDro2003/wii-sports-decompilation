@@ -23,7 +23,36 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
+//! Number of buttons on the selection screen. The end button is on the panel
+#define SELECT_NUM RPSportsLytRimoconEntry::EButton_EntryEnd
+//! mPointButton for the back button of the menu frame
+#define POINT_BACK 6
+
+// MATCH: these two are not in the enum, because the type changes the code of ?:
+//! Message "Use 1 Wii Remote...", when the players share one
+#define MSG_SHARE_ONE 210
+//! The same for more than one Wii Remote
+#define MSG_SHARE 211
+
+/**
+ * @brief Other messages of common_message.bmg
+ */
+enum {
+    MSG_LACK = 200, //!< "To play with this many players, you need..."
+
+    MSG_SELECT_MII = 400,     //!< "Select Mii"
+    MSG_SELECT_PLAYERS = 401, //!< "Select Players"
+    MSG_TENNIS = 402,         //!< "Tennis"
+    MSG_BASEBALL = 403,       //!< "Baseball"
+    MSG_BOWLING = 404,        //!< "Bowling"
+    MSG_GOLF = 405,           //!< "Golf"
+    MSG_BOXING = 406,         //!< "Boxing"
+    MSG_TRAINING = 407,       //!< "Training"
+    MSG_FITNESS = 408,        //!< "Wii Fitness"
+};
+
 const int RPSportsRimoconEntryMgr::sNextButtons[2][6][4] = {
+    // Two players: the player buttons are one above the other
     {
         {0, 0, 1, 0},
         {0, 4, 1, 1},
@@ -32,6 +61,7 @@ const int RPSportsRimoconEntryMgr::sNextButtons[2][6][4] = {
         {4, 4, 4, 1},
         {5, 5, 5, 5},
     },
+    // Four players: the player buttons are in two rows
     {
         {0, 1, 2, 0},
         {1, 1, 3, 0},
@@ -43,7 +73,8 @@ const int RPSportsRimoconEntryMgr::sNextButtons[2][6][4] = {
 };
 
 /**
- * @brief Tests whether the current game supports four players
+ * @brief Tests whether the next game supports four players
+ * @details All of Wii Sports except Baseball and Boxing.
  */
 inline bool RPSportsRimoconEntryMgr::IsFourPlayer() {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
@@ -59,7 +90,7 @@ inline bool RPSportsRimoconEntryMgr::IsFourPlayer() {
 }
 
 /**
- * @brief Tests whether another Wii Remote can be registered
+ * @brief Tests whether another Wii Remote can be added for the next game
  */
 inline bool RPSportsRimoconEntryMgr::IsEntryEnabled() const {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
@@ -77,7 +108,8 @@ inline bool RPSportsRimoconEntryMgr::IsEntryEnabled() const {
 }
 
 /**
- * @brief Tests whether a button can be selected
+ * @brief Tests whether a button can be pressed
+ * @details Only the registration button can be off.
  *
  * @param button Button index
  */
@@ -101,14 +133,15 @@ inline bool RPSportsRimoconEntryMgr::IsSelectEnabled() const {
 }
 
 /**
- * @brief Tests whether there are too few Wii Remotes for the selected number
- * of players
+ * @brief Tests whether there are too few Wii Remotes for a number of players
+ *
+ * @param button Player button
  */
 inline bool RPSportsRimoconEntryMgr::IsLackRemote(int button) const {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_SportsPack) {
         s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
-        // The players take turns in these games
+        // The players take turns in these games, so one remote is enough
         if (id == RPSysSceneCreator::ESceneID_RPGolCourseSelectScene ||
             id == RPSysSceneCreator::ESceneID_RPBowScene ||
             id == RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene) {
@@ -120,8 +153,10 @@ inline bool RPSportsRimoconEntryMgr::IsLackRemote(int button) const {
 }
 
 /**
- * @brief Tests whether the selected number of players must share the Wii
- * Remotes
+ * @brief Tests whether the players must share the Wii Remotes
+ * @details Call it after IsLackRemote, which finds the games where they cannot.
+ *
+ * @param button Player button
  */
 inline bool RPSportsRimoconEntryMgr::IsShareRemote(int button) const {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
@@ -151,8 +186,8 @@ RPSportsRimoconEntryMgr::RPSportsRimoconEntryMgr(
 /**
  * @brief Loads the layout
  *
- * @param pArchive Layout archive
- * @param pMessage Common messages
+ * @param pArchive Archive that holds the layout
+ * @param pMessage Common messages (common_message.bmg)
  */
 void RPSportsRimoconEntryMgr::Load(EGG::Archive* pArchive,
                                    RPSysMessage* pMessage) {
@@ -161,24 +196,25 @@ void RPSportsRimoconEntryMgr::Load(EGG::Archive* pArchive,
 }
 
 /**
- * @brief Goes back to the opening state
+ * @brief Opens the screen again, with one player selected
  */
 void RPSportsRimoconEntryMgr::Reset() {
     mState = EState_In;
     mPrevRemoteNum = 1;
     mRemoteNum = 1;
     mButton = RPSportsLytRimoconEntry::EButton_Player1;
-    mPointButton = 6;
+    mPointButton = POINT_BACK;
 
     mpMenuFrame->FocusBack(false, -1);
-    ChangeCaption(401);
+    ChangeCaption(MSG_SELECT_PLAYERS);
     mpCursor->Reset();
     mpLyt->Reset();
     mpLyt->SetMessage(mpMessage);
 }
 
 /**
- * @brief Updates the current state
+ * @brief Counts the remotes and updates the current state
+ * @details The number of remotes stays fixed from the share window on.
  *
  * @param display Whether the scene is fully displayed
  */
@@ -244,12 +280,12 @@ void RPSportsRimoconEntryMgr::DrawCursor() {
 }
 
 /**
- * @brief Shows which Wii Remotes are connected and counts them
+ * @brief Counts the connected Wii Remotes and shows them in the layout
  */
 inline int RPSportsRimoconEntryMgr::CountRemotes() {
     int num = 0;
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < RPSportsLytRimoconEntry::PLAYER_MAX; i++) {
         if (static_cast<RPSysCoreController*>(
                 EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                     ->getNthController(i))
@@ -273,7 +309,8 @@ void RPSportsRimoconEntryMgr::UpdateRemoteNum() {
 }
 
 /**
- * @brief Updates the opening state
+ * @brief Waits until the screen has faded in
+ * @details The cursor frame appears unless the pointer is at a button.
  *
  * @param display Whether the scene is fully displayed
  */
@@ -302,7 +339,8 @@ void RPSportsRimoconEntryMgr::CalcSelect() {
 }
 
 /**
- * @brief Waits for the registration button's press animation
+ * @brief Waits for the press animation of the registration button, then opens
+ * the panel
  */
 void RPSportsRimoconEntryMgr::CalcPushEntry() {
     if (mpLyt->IsFinishedPush()) {
@@ -315,14 +353,14 @@ void RPSportsRimoconEntryMgr::CalcPushEntry() {
 }
 
 /**
- * @brief Updates the panel's opening state
+ * @brief Waits until the panel is open, then lets new remotes connect
  */
 void RPSportsRimoconEntryMgr::CalcOpenPanel() {
     if (!mpLyt->IsPlayingEntryPanel()) {
         EGG::Vector2f pos =
             RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorPos();
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < SELECT_NUM; i++) {
             mpLyt->SetButtonState(i, RPSportsLytRimoconEntry::EButtonState_Off);
         }
 
@@ -337,7 +375,9 @@ void RPSportsRimoconEntryMgr::CalcOpenPanel() {
 }
 
 /**
- * @brief Updates the registration state
+ * @brief Updates the open registration panel
+ * @details The end button is its only button. A sound plays when a remote
+ * connects.
  */
 void RPSportsRimoconEntryMgr::CalcEntry() {
     EGG::Vector2f pos =
@@ -373,7 +413,7 @@ void RPSportsRimoconEntryMgr::CalcEntry() {
 }
 
 /**
- * @brief Waits for the end button's press animation
+ * @brief Waits for the press animation of the end button, then closes the panel
  */
 void RPSportsRimoconEntryMgr::CalcPushEnd() {
     if (mpLyt->IsFinishedPush()) {
@@ -386,7 +426,9 @@ void RPSportsRimoconEntryMgr::CalcPushEnd() {
 }
 
 /**
- * @brief Updates the panel's closing state
+ * @brief Waits until the panel is closed, then goes back to the selection
+ * @details It selects the button that the pointer is at. If there is none, the
+ * cursor frame marks the registration button.
  */
 void RPSportsRimoconEntryMgr::CalcClosePanel() {
     if (!mpLyt->IsPlayingEntryPanel()) {
@@ -398,7 +440,7 @@ void RPSportsRimoconEntryMgr::CalcClosePanel() {
         mButton = RPSportsLytRimoconEntry::EButton_Entry;
         mpCursor->SetEnable(true);
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < SELECT_NUM; i++) {
             if (mpLyt->IsInsideButton(i, pos)) {
                 mButton = i;
                 mpCursor->SetEnable(false);
@@ -415,7 +457,7 @@ void RPSportsRimoconEntryMgr::CalcClosePanel() {
 }
 
 /**
- * @brief Waits for the "not enough Wii Remotes" window
+ * @brief Waits until the player closes the window about too few remotes
  */
 void RPSportsRimoconEntryMgr::CalcLackWindow() {
     if (RP_GET_INSTANCE(RPSysSystemWinMgr)->getResult() ==
@@ -425,7 +467,8 @@ void RPSportsRimoconEntryMgr::CalcLackWindow() {
 }
 
 /**
- * @brief Waits for the "share the Wii Remotes" window
+ * @brief Waits until the player closes the window about shared remotes, then
+ * presses the player button
  */
 void RPSportsRimoconEntryMgr::CalcShareWindow() {
     if (RP_GET_INSTANCE(RPSysSystemWinMgr)->getResult() ==
@@ -439,18 +482,18 @@ void RPSportsRimoconEntryMgr::CalcShareWindow() {
 }
 
 /**
- * @brief Waits for a player button's press animation
+ * @brief Waits for the press animation of a player button, then fades out
  */
 void RPSportsRimoconEntryMgr::CalcPushPlayer() {
     if (mpLyt->IsFinishedPush()) {
         mpLyt->StartOut();
-        ChangeCaption(400);
+        ChangeCaption(MSG_SELECT_MII);
         mState = EState_Out;
     }
 }
 
 /**
- * @brief Updates the closing state
+ * @brief Waits until the screen has faded out
  */
 void RPSportsRimoconEntryMgr::CalcOut() {
     if (!mpLyt->IsPlayingScene()) {
@@ -459,7 +502,7 @@ void RPSportsRimoconEntryMgr::CalcOut() {
 }
 
 /**
- * @brief Waits for the back button's press animation
+ * @brief Waits for the press animation of the back button
  */
 void RPSportsRimoconEntryMgr::CalcPushBack() {
     if (mpMenuFrame->IsBackNotPushed()) {
@@ -469,6 +512,8 @@ void RPSportsRimoconEntryMgr::CalcPushBack() {
 
 /**
  * @brief Selects the button that the pointer is at
+ * @details A new button gives a sound and a rumble. The cursor frame goes away
+ * while the pointer is at a button.
  *
  * @param[in,out] pUseKey Cleared when the pointer is at a button
  * @param[out] pBack Set when the pointer is at the back button
@@ -478,7 +523,7 @@ void RPSportsRimoconEntryMgr::UpdatePointer(bool* pUseKey, bool* pBack) {
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorPos();
     int button = -1;
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < SELECT_NUM; i++) {
         if (mpLyt->IsInsideButton(i, pos) && *pUseKey) {
             *pUseKey = false;
             button = i;
@@ -500,7 +545,7 @@ void RPSportsRimoconEntryMgr::UpdatePointer(bool* pUseKey, bool* pBack) {
 
     if (mpMenuFrame->IsInsideBack(pos)) {
         *pUseKey = false;
-        button = 6;
+        button = POINT_BACK;
         *pBack = true;
         mpMenuFrame->FocusBack(true, -1);
     } else {
@@ -521,7 +566,9 @@ void RPSportsRimoconEntryMgr::UpdatePointer(bool* pUseKey, bool* pBack) {
 }
 
 /**
- * @brief Handles the selection screen's button input
+ * @brief Handles the buttons of the active controller on the selection screen
+ * @details A direction selects another button, B or minus goes back, and A
+ * presses the button. The first direction only shows the cursor frame.
  *
  * @param useKey Whether the pointer is not at any button
  * @param back Whether the pointer is at the back button
@@ -537,6 +584,7 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
         EGG::cCORE_FSSTICK_LEFT | EGG::cCORE_BUTTON_LEFT,
     };
 
+    // Directions. They do nothing while the pointer is at a button
     for (int i = 0; i < 4; i++) {
         u32 trig = pController->getCursorTrig();
         if (trig & trigs[i]) {
@@ -563,10 +611,11 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
         }
     }
 
+    // Back, from any place
     if (pController->downTrigger(EGG::cCORE_BUTTON_B |
                                  EGG::cCORE_BUTTON_MINUS)) {
         if (mpMenuFrame->IsBackWait()) {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < RPSportsLytRimoconEntry::BUTTON_MAX; i++) {
                 mpLyt->SetButtonState(
                     i, RPSportsLytRimoconEntry::EButtonState_Off);
             }
@@ -577,6 +626,7 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
             mState = EState_PushBack;
         }
     } else if (pController->downTrigger(EGG::cCORE_BUTTON_A)) {
+        // Press the button at the pointer or in the cursor frame
         if (mpCursor->IsEnable() || !useKey) {
             if (back) {
                 if (mpMenuFrame->IsBackWait()) {
@@ -602,8 +652,8 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
                     RPSysStringUtility::GetStringHalfSizeNumber(mButton + 1,
                                                                 player, 8);
                     pWinMgr->setSystemWindow(
-                        RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 200, NULL, 1,
-                        player);
+                        RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, MSG_LACK, NULL,
+                        1, player);
                     pWinMgr->setCursors();
                     mState = EState_LackWindow;
                 } else if (IsShareRemote(mButton)) {
@@ -615,7 +665,7 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
                     wchar_t remote[8];
                     RPSysStringUtility::GetStringHalfSizeNumber(mRemoteNum,
                                                                 remote, 8);
-                    u16 group = mRemoteNum > 1 ? 211 : 210;
+                    u16 group = mRemoteNum > 1 ? MSG_SHARE : MSG_SHARE_ONE;
                     pWinMgr->setSystemWindow(
                         RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, group, NULL, 2,
                         remote, player);
@@ -634,7 +684,8 @@ void RPSportsRimoconEntryMgr::UpdateSelect(bool useKey, bool back) {
 }
 
 /**
- * @brief Handles the registration panel's button input
+ * @brief Handles the buttons of the active controller on the registration panel
+ * @details A press of the end button stops new remotes from connecting.
  *
  * @param pointed Whether the pointer is at the end button
  */
@@ -673,9 +724,10 @@ void RPSportsRimoconEntryMgr::UpdateEntry(bool pointed) {
 }
 
 /**
- * @brief Changes the menu frame's caption
+ * @brief Changes the caption of the menu frame
+ * @details Wii Sports ignores the ID and shows the name of the next game.
  *
- * @param id Message group ID (Wii Sports uses one for each sport)
+ * @param id Message group for the other packs
  */
 void RPSportsRimoconEntryMgr::ChangeCaption(u32 id) {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
@@ -683,22 +735,29 @@ void RPSportsRimoconEntryMgr::ChangeCaption(u32 id) {
         s32 scene = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
 
         if (scene == RPSysSceneCreator::ESceneID_RPTnsScene) {
-            mpMenuFrame->ChangeCaption(402, false, mpMessage, 402, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_TENNIS, false, mpMessage,
+                                       MSG_TENNIS, 0, 0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBsbScene) {
-            mpMenuFrame->ChangeCaption(403, false, mpMessage, 403, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_BASEBALL, false, mpMessage,
+                                       MSG_BASEBALL, 0, 0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBowScene) {
-            mpMenuFrame->ChangeCaption(404, false, mpMessage, 404, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_BOWLING, false, mpMessage,
+                                       MSG_BOWLING, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPGolCourseSelectScene) {
-            mpMenuFrame->ChangeCaption(405, false, mpMessage, 405, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_GOLF, false, mpMessage, MSG_GOLF, 0,
+                                       0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBoxScene) {
-            mpMenuFrame->ChangeCaption(406, false, mpMessage, 406, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_BOXING, false, mpMessage,
+                                       MSG_BOXING, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene) {
-            mpMenuFrame->ChangeCaption(407, false, mpMessage, 407, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_TRAINING, false, mpMessage,
+                                       MSG_TRAINING, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
-            mpMenuFrame->ChangeCaption(408, false, mpMessage, 408, 0, 0);
+            mpMenuFrame->ChangeCaption(MSG_FITNESS, false, mpMessage,
+                                       MSG_FITNESS, 0, 0);
         }
     } else {
         mpMenuFrame->ChangeCaption(id, false, mpMessage, id, 0, 0);
@@ -706,7 +765,7 @@ void RPSportsRimoconEntryMgr::ChangeCaption(u32 id) {
 }
 
 /**
- * @brief Plays the sound effect of a button that cannot be pressed
+ * @brief Plays the sound of a button that cannot be pressed
  */
 void RPSportsRimoconEntryMgr::PlayNgSe() {
     RP_GET_INSTANCE(RPSndAudioMgr)
@@ -718,7 +777,7 @@ void RPSportsRimoconEntryMgr::PlayNgSe() {
 }
 
 /**
- * @brief Plays the button press sound effect
+ * @brief Plays the sound of a pressed button
  */
 void RPSportsRimoconEntryMgr::PlayDecideSe() {
     RP_GET_INSTANCE(RPSndAudioMgr)
@@ -730,7 +789,7 @@ void RPSportsRimoconEntryMgr::PlayDecideSe() {
 }
 
 /**
- * @brief Plays the cursor sound effect at the pointer
+ * @brief Plays the cursor sound at the pointer
  *
  * @param rPos Pointer position
  * @param isEntry Whether the pointer is at the registration button
@@ -751,9 +810,9 @@ void RPSportsRimoconEntryMgr::PlayCursorSe(const EGG::Vector2f& rPos,
 }
 
 /**
- * @brief Plays the cursor sound effect at the selected button
+ * @brief Plays the cursor sound at the selected button
  *
- * @param isEntry Whether to use the registration button's sound effect
+ * @param isEntry Whether to use the sound of the registration button
  */
 void RPSportsRimoconEntryMgr::PlayButtonSe(bool isEntry) {
     nw4r::lyt::Pane* pPane = mpLyt->GetButtonPane(mButton);
@@ -771,9 +830,10 @@ void RPSportsRimoconEntryMgr::PlayButtonSe(bool isEntry) {
 }
 
 /**
- * @brief Gets the players whose remotes play the sound effects
+ * @brief Gets the remote that plays the sounds: the one of the active
+ * controller
  *
- * @return Player flags
+ * @return One bit for each remote
  */
 u32 RPSportsRimoconEntryMgr::GetSpeakerFlag() {
     return RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1);

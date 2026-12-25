@@ -14,39 +14,18 @@
  */
 class RPUtlKokeshi : public RPSysKokeshi {
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param pGenInfo Mii generation parameters
-     */
     explicit RPUtlKokeshi(const RPSysKokeshiGenInfo* pGenInfo);
-
-    /**
-     * @brief Destructor
-     */
     virtual ~RPUtlKokeshi(); // at 0x8
 
-    /**
-     * @brief Loads the avatar's assets and applies the lightmap textures
-     *
-     * @param pOverloadInfo Overload parameters
-     */
     void Load(const RPSysKokeshiOverloadInfo* pOverloadInfo);
-
-    /**
-     * @brief Creates bounding info for every part of the avatar
-     */
     void CreateBoundingInfo();
 
     RPGrpModel* GetLeftHand();
     RPGrpModel* GetRightHand();
-
-    /**
-     * @brief Sets whether the body model uses reverse culling
-     */
     void SetReverseCulling(BOOL reverse);
 
 private:
+    //! Scale of all the bounds that CreateBoundingInfo makes
     static f32 sBoundingScale;
 };
 

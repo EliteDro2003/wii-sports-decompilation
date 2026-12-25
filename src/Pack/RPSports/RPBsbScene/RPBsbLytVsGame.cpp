@@ -126,7 +126,7 @@ RPBsbLytVsGame::~RPBsbLytVsGame() {}
 /**
  * @brief Creates the tables and the icons. The CPU teams must be set before.
  */
-void RPBsbLytVsGame::VF_0xC() {
+void RPBsbLytVsGame::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
     CreateIcons();
 }
@@ -134,7 +134,7 @@ void RPBsbLytVsGame::VF_0xC() {
 /**
  * @brief Loads the layout, the animations and the icons
  */
-void RPBsbLytVsGame::VF_0x10() {
+void RPBsbLytVsGame::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     CreateAnm(EAnm_Runner + 0, ANM_ON_RUNNER, -1);
@@ -161,7 +161,7 @@ void RPBsbLytVsGame::VF_0x10() {
 /**
  * @brief Goes back to the start of a match
  */
-void RPBsbLytVsGame::VF_0x14() {
+void RPBsbLytVsGame::OnReset() {
     mStrikeNum = 0;
     mBallNum = 0;
     mOutNum = 0;
@@ -236,14 +236,14 @@ void RPBsbLytVsGame::VF_0x14() {
     mIsRunnerOn[1] = false;
     mIsRunnerOn[2] = false;
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbLytVsGame::VF_0x18() {
-    RPUtlLyt::VF_0x18();
+BOOL RPBsbLytVsGame::OnCalculate() {
+    RPUtlLyt::OnCalculate();
     return FALSE;
 }
 
@@ -258,8 +258,8 @@ inline void RPBsbLytVsGame::DrawIcons() {
 /**
  * @brief Draws the layout, and the icons on top of it
  */
-BOOL RPBsbLytVsGame::VF_0x1C() {
-    if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
+BOOL RPBsbLytVsGame::OnUserDraw() {
+    if (GetConfig().layoutView == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
         mpLayout != NULL) {
         mpLayout->draw();
@@ -279,7 +279,7 @@ BOOL RPBsbLytVsGame::VF_0x1C() {
 /**
  * @brief Takes the layout out of the list
  */
-void RPBsbLytVsGame::VF_0x24() {
+void RPBsbLytVsGame::OnExit() {
     Remove();
 }
 

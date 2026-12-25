@@ -14,17 +14,17 @@ RPBsbHomerun2D::~RPBsbHomerun2D() {}
 /**
  * @brief Has nothing to create
  */
-void RPBsbHomerun2D::VF_0xC() {}
+void RPBsbHomerun2D::OnConfigure() {}
 
 /**
  * @brief Has nothing to load
  */
-void RPBsbHomerun2D::VF_0x10() {}
+void RPBsbHomerun2D::OnLoadResource() {}
 
 /**
  * @brief Goes back to the start
  */
-void RPBsbHomerun2D::VF_0x14() {
+void RPBsbHomerun2D::OnReset() {
     mStep = 0;
     mBallNum = 0;
     mAlpha = 0.0f;
@@ -36,7 +36,7 @@ void RPBsbHomerun2D::VF_0x14() {
  * @param ballNum Number of balls of the game
  */
 void RPBsbHomerun2D::Show(int ballNum) {
-    VF_0x14();
+    OnReset();
 
     if (!IsRegistered()) {
         mBallNum = ballNum;
@@ -85,7 +85,7 @@ void RPBsbHomerun2D::Hide() {
 /**
  * @brief Shows and hides the layout
  */
-BOOL RPBsbHomerun2D::VF_0x18() {
+BOOL RPBsbHomerun2D::OnCalculate() {
     switch (mStep) {
     case EStep_In: {
         if (mBallNum == BALL_NUM) {
@@ -124,13 +124,13 @@ BOOL RPBsbHomerun2D::VF_0x18() {
 /**
  * @brief Has nothing to draw, the layout does it
  */
-BOOL RPBsbHomerun2D::VF_0x1C() {
+BOOL RPBsbHomerun2D::OnUserDraw() {
     return FALSE;
 }
 
 /**
  * @brief Takes the object out of the list
  */
-void RPBsbHomerun2D::VF_0x24() {
+void RPBsbHomerun2D::OnExit() {
     Remove();
 }

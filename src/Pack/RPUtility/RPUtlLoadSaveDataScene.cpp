@@ -4,10 +4,13 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+/**
+ * @brief Prepares the sequence and turns saving on
+ */
 void RPUtlLoadSaveDataScene::InitLoadSaveData() {
     mpSaveDataMgr = RP_GET_INSTANCE(RPSysSaveDataMgr);
     mpSystemWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
-    unk48 = 0;
+    mGameName = 0;
     mpSaveDataMgr->setSaveDisable(false);
 }
 
@@ -15,74 +18,78 @@ void RPUtlLoadSaveDataScene::fn_801CCB48() {}
 
 void RPUtlLoadSaveDataScene::fn_801CCB44() {}
 
+/**
+ * @brief Updates the current state
+ */
 void RPUtlLoadSaveDataScene::UpdateState() {
+    // The states of the derived class have no case here
     switch (mState) {
-    case 0: {
-        VF_0xA4();
+    case ELoadState_CheckKokeshi: {
+        CalcCheckKokeshi();
         break;
     }
-    case 1: {
-        VF_0xA8();
+    case ELoadState_CheckFile: {
+        CalcCheckFile();
         break;
     }
-    case 2: {
-        VF_0xAC();
+    case ELoadState_LoadFile: {
+        CalcLoadFile();
         break;
     }
-    case 3: {
-        VF_0xB0();
+    case ELoadState_CheckData: {
+        CalcCheckData();
         break;
     }
-    case 4: {
-        VF_0xB4();
+    case ELoadState_Ready: {
+        CalcReady();
         break;
     }
-    case 5: {
-        VF_0xB8();
+    case ELoadState_CheckMemory: {
+        CalcCheckMemory();
         break;
     }
-    case 6: {
-        VF_0xBC();
+    case ELoadState_AskCreate: {
+        CalcAskCreate();
         break;
     }
-    case 7: {
-        VF_0xC0();
+    case ELoadState_CreateFile: {
+        CalcCreateFile();
         break;
     }
-    case 8: {
-        VF_0xC4();
+    case ELoadState_Created: {
+        CalcCreated();
         break;
     }
-    case 9: {
-        VF_0xC8();
+    case ELoadState_MiiError: {
+        CalcMiiError();
         break;
     }
-    case 10: {
-        VF_0xCC();
+    case ELoadState_MemoryError: {
+        CalcMemoryError();
         break;
     }
-    case 11: {
-        VF_0xD0();
+    case ELoadState_NoBlocks: {
+        CalcNoBlocks();
         break;
     }
-    case 12: {
-        VF_0xD4();
+    case ELoadState_NoFiles: {
+        CalcNoFiles();
         break;
     }
-    case 13: {
-        VF_0xD8();
+    case ELoadState_AskNoSave: {
+        CalcAskNoSave();
         break;
     }
-    case 14: {
-        VF_0xDC();
+    case ELoadState_AskFormat: {
+        CalcAskFormat();
         break;
     }
-    case 15: {
-        VF_0xE0();
+    case ELoadState_BusyError: {
+        CalcBusyError();
         break;
     }
-    case 16: {
-        VF_0xE4();
+    case ELoadState_ReturnToMenu: {
+        CalcReturnToMenu();
         break;
     }
     }
@@ -92,45 +99,72 @@ void RPUtlLoadSaveDataScene::fn_801CCA08() {}
 
 void RPUtlLoadSaveDataScene::fn_801CCA04() {}
 
+/**
+ * @brief Starts the sequence
+ */
 void RPUtlLoadSaveDataScene::StartState() {
-    VF_0x60();
+    EnterCheckKokeshi();
 }
 
-void RPUtlLoadSaveDataScene::VF_0x60() {
-    mState = 0;
+/**
+ * @brief Starts to check the result of the Mii data load
+ */
+void RPUtlLoadSaveDataScene::EnterCheckKokeshi() {
+    mState = ELoadState_CheckKokeshi;
 }
 
-void RPUtlLoadSaveDataScene::VF_0x64() {
-    mState = 1;
+/**
+ * @brief Starts to look for the save file
+ */
+void RPUtlLoadSaveDataScene::EnterCheckFile() {
+    mState = ELoadState_CheckFile;
     mpSaveDataMgr->existPackFileAsync();
 }
 
-void RPUtlLoadSaveDataScene::VF_0x68() {
-    mState = 2;
+/**
+ * @brief Starts to load the save file
+ */
+void RPUtlLoadSaveDataScene::EnterLoadFile() {
+    mState = ELoadState_LoadFile;
     mpSaveDataMgr->loadAsync();
 }
 
-void RPUtlLoadSaveDataScene::VF_0x6C() {
-    mState = 3;
+/**
+ * @brief Starts to check the loaded data
+ */
+void RPUtlLoadSaveDataScene::EnterCheckData() {
+    mState = ELoadState_CheckData;
 }
 
-void RPUtlLoadSaveDataScene::VF_0x70() {
-    mState = 4;
+/**
+ * @brief Ends the sequence. The derived class continues.
+ */
+void RPUtlLoadSaveDataScene::EnterReady() {
+    mState = ELoadState_Ready;
 }
 
-void RPUtlLoadSaveDataScene::VF_0x74() {
-    mState = 5;
+/**
+ * @brief Starts to look for enough free system memory for a save file
+ */
+void RPUtlLoadSaveDataScene::EnterCheckMemory() {
+    mState = ELoadState_CheckMemory;
     mpSaveDataMgr->existNandMemoryAsync();
 }
 
-void RPUtlLoadSaveDataScene::VF_0x78() {
-    mState = 6;
+/**
+ * @brief Asks whether to create a save file
+ */
+void RPUtlLoadSaveDataScene::EnterAskCreate() {
+    mState = ELoadState_AskCreate;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x69,
-                                    NULL, 1, unk48);
+                                    NULL, 1, mGameName);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x7C() {
-    mState = 7;
+/**
+ * @brief Deletes any old save file and starts to create a new one
+ */
+void RPUtlLoadSaveDataScene::EnterCreateFile() {
+    mState = ELoadState_CreateFile;
 
     if (mpSaveDataMgr->existPackFileSync() &&
         mpSaveDataMgr->isPackFileExist()) {
@@ -140,266 +174,346 @@ void RPUtlLoadSaveDataScene::VF_0x7C() {
     mpSaveDataMgr->createPackFileAsync();
 }
 
-void RPUtlLoadSaveDataScene::VF_0x80() {
-    mState = 8;
+/**
+ * @brief Tells that the save file has been created
+ */
+void RPUtlLoadSaveDataScene::EnterCreated() {
+    mState = ELoadState_Created;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x6B,
                                     NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x84() {
-    mState = 9;
+/**
+ * @brief Tells that the Mii data could not be loaded
+ */
+void RPUtlLoadSaveDataScene::EnterMiiError() {
+    mState = ELoadState_MiiError;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0xA0, NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x88() {
-    mState = 10;
+/**
+ * @brief Tells that the system memory is corrupted and asks whether to continue
+ * without saving
+ */
+void RPUtlLoadSaveDataScene::EnterMemoryError() {
+    mState = ELoadState_MemoryError;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0x35, NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x8C() {
+/**
+ * @brief Tells that the system memory does not have enough free blocks and asks
+ * whether to open the data management screen
+ */
+void RPUtlLoadSaveDataScene::EnterNoBlocks() {
     wchar_t buffer[16];
 
-    mState = 11;
+    mState = ELoadState_NoBlocks;
     RPSysStringUtility::GetStringHalfSizeNumber(
         mpSaveDataMgr->getUserBlockSize(), buffer, 16, false);
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0x68, NULL, 1, buffer);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x90() {
+/**
+ * @brief Tells that the system memory has too many files and asks whether to
+ * open the data management screen
+ */
+void RPUtlLoadSaveDataScene::EnterNoFiles() {
     wchar_t buffer[16];
 
-    mState = 12;
+    mState = ELoadState_NoFiles;
     RPSysStringUtility::GetStringHalfSizeNumber(
         mpSaveDataMgr->getSaveFileNum(), buffer, 16, false);
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0x6E, NULL, 1, buffer);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x94() {
-    mState = 13;
+/**
+ * @brief Asks whether to continue without saving
+ */
+void RPUtlLoadSaveDataScene::EnterAskNoSave() {
+    mState = ELoadState_AskNoSave;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0x65, NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x98() {
-    mState = 14;
+/**
+ * @brief Tells that the save file is corrupted and asks whether to format it
+ */
+void RPUtlLoadSaveDataScene::EnterAskFormat() {
+    mState = ELoadState_AskFormat;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0x64, NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0x9C() {
-    mState = 15;
+/**
+ * @brief Tells that the saved data could not be loaded
+ */
+void RPUtlLoadSaveDataScene::EnterBusyError() {
+    mState = ELoadState_BusyError;
     mpSystemWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
                                     0xAA, NULL, 0);
 }
 
-void RPUtlLoadSaveDataScene::VF_0xA0() {
-    mState = 16;
+/**
+ * @brief Starts to return to the Wii Menu
+ */
+void RPUtlLoadSaveDataScene::EnterReturnToMenu() {
+    mState = ELoadState_ReturnToMenu;
 }
 
-void RPUtlLoadSaveDataScene::VF_0xA4() {
+/**
+ * @brief Continues if the Mii data is loaded, or tells that something failed
+ */
+void RPUtlLoadSaveDataScene::CalcCheckKokeshi() {
     switch (RP_GET_INSTANCE(RPSysKokeshiManager)->GetLoadResult()) {
-    case 0: {
-        VF_0x64();
+    case RPSysKokeshiManager::cLoadResult_Success: {
+        EnterCheckFile();
         break;
     }
-    case 1: {
-        VF_0x84();
+    case RPSysKokeshiManager::cLoadResult_Fail: {
+        EnterMiiError();
         break;
     }
-    case 2: {
-        VF_0x9C();
+    case RPSysKokeshiManager::cLoadResult_Busy: {
+        EnterBusyError();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xA8() {
+/**
+ * @brief Loads the save file, or checks the memory if there is no file
+ */
+void RPUtlLoadSaveDataScene::CalcCheckFile() {
     if (!mpSaveDataMgr->isNandAccessFinish()) {
         return;
     }
 
     if (mpSaveDataMgr->isPackFileExist()) {
-        VF_0x68();
+        EnterLoadFile();
     } else if (mpSaveDataMgr->isErrorOccured()) {
         if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_BUSY) {
-            VF_0x9C();
+            EnterBusyError();
         } else if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_CORRUPT) {
-            VF_0x88();
+            EnterMemoryError();
         } else {
-            VF_0x98();
+            EnterAskFormat();
         }
     } else {
-        VF_0x74();
+        EnterCheckMemory();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xAC() {
+/**
+ * @brief Continues once the save file is loaded
+ */
+void RPUtlLoadSaveDataScene::CalcLoadFile() {
     if (!mpSaveDataMgr->isNandAccessFinish()) {
         return;
     }
 
     if (mpSaveDataMgr->isErrorOccured()) {
         if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_BUSY) {
-            VF_0x9C();
+            EnterBusyError();
         } else if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_CORRUPT) {
-            VF_0x88();
+            EnterMemoryError();
         } else {
-            VF_0x98();
+            EnterAskFormat();
         }
     } else {
-        VF_0x6C();
+        EnterCheckData();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xB0() {
+/**
+ * @brief Offers to format the save file if its data is broken
+ */
+void RPUtlLoadSaveDataScene::CalcCheckData() {
     if (mpSaveDataMgr->isSaveFileBroken()) {
-        VF_0x98();
+        EnterAskFormat();
     } else {
-        VF_0x70();
+        EnterReady();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xB8() {
+/**
+ * @brief Offers to create a save file if there is enough memory
+ */
+void RPUtlLoadSaveDataScene::CalcCheckMemory() {
     if (!mpSaveDataMgr->isNandAccessFinish()) {
         return;
     }
 
     if (mpSaveDataMgr->isNandMemoryExist()) {
-        VF_0x78();
+        EnterAskCreate();
     } else if (mpSaveDataMgr->isErrorOccured()) {
         if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_BUSY) {
-            VF_0x9C();
+            EnterBusyError();
         } else {
-            VF_0x88();
+            EnterMemoryError();
         }
-    } else if ((mpSaveDataMgr->getNandCheckAnswer() & 1) ||
-               (mpSaveDataMgr->getNandCheckAnswer() & 4)) {
-        VF_0x8C();
+    } else if ((mpSaveDataMgr->getNandCheckAnswer() &
+                NAND_CHECK_TOO_MANY_APP_BLOCKS) ||
+               (mpSaveDataMgr->getNandCheckAnswer() &
+                NAND_CHECK_TOO_MANY_USER_BLOCKS)) {
+        EnterNoBlocks();
     } else {
-        VF_0x90();
+        EnterNoFiles();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xBC() {
+/**
+ * @brief Creates the save file if the answer is yes
+ */
+void RPUtlLoadSaveDataScene::CalcAskCreate() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
-        VF_0x7C();
+        EnterCreateFile();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0x94();
+        EnterAskNoSave();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xC0() {
+/**
+ * @brief Continues once the save file is created
+ */
+void RPUtlLoadSaveDataScene::CalcCreateFile() {
     if (!mpSaveDataMgr->isNandAccessFinish()) {
         return;
     }
 
     if (mpSaveDataMgr->isPackFileExist()) {
-        VF_0x80();
+        EnterCreated();
     } else if (mpSaveDataMgr->isErrorOccured()) {
         if (mpSaveDataMgr->getErrorCode() == NAND_RESULT_BUSY) {
-            VF_0x9C();
+            EnterBusyError();
         } else {
-            VF_0x88();
+            EnterMemoryError();
         }
     } else {
-        VF_0x88();
+        EnterMemoryError();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xC4() {
+/**
+ * @brief Ends the sequence once the window is closed
+ */
+void RPUtlLoadSaveDataScene::CalcCreated() {
     if (mpSystemWinMgr->getResult() == RPSysSystemWinMgr::RESULT_CONTINUE) {
-        VF_0x70();
+        EnterReady();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xC8() {
+/**
+ * @brief Returns to the Wii Menu once the window is closed
+ */
+void RPUtlLoadSaveDataScene::CalcMiiError() {
     if (mpSystemWinMgr->getResult() == RPSysSystemWinMgr::RESULT_CONTINUE) {
-        VF_0xA0();
+        EnterReturnToMenu();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xCC() {
+/**
+ * @brief Turns saving off if the answer is yes, or returns to the Wii Menu
+ */
+void RPUtlLoadSaveDataScene::CalcMemoryError() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
         mpSaveDataMgr->setSaveDisable(true);
-        VF_0x70();
+        EnterReady();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0xA0();
+        EnterReturnToMenu();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xD0() {
+/**
+ * @brief Returns to the Wii Menu, or asks whether to continue without saving
+ */
+void RPUtlLoadSaveDataScene::CalcNoBlocks() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
-        VF_0xA0();
+        EnterReturnToMenu();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0x94();
+        EnterAskNoSave();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xD4() {
+/**
+ * @brief Returns to the Wii Menu, or asks whether to continue without saving
+ */
+void RPUtlLoadSaveDataScene::CalcNoFiles() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
-        VF_0xA0();
+        EnterReturnToMenu();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0x94();
+        EnterAskNoSave();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xD8() {
+/**
+ * @brief Turns saving off if the answer is yes, or returns to the Wii Menu
+ */
+void RPUtlLoadSaveDataScene::CalcAskNoSave() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
         mpSaveDataMgr->setSaveDisable(true);
-        VF_0x70();
+        EnterReady();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0xA0();
+        EnterReturnToMenu();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xDC() {
+/**
+ * @brief Creates a new save file if the answer is yes
+ */
+void RPUtlLoadSaveDataScene::CalcAskFormat() {
     switch (mpSystemWinMgr->getResult()) {
     case RPSysSystemWinMgr::RESULT_YES: {
-        VF_0x7C();
+        EnterCreateFile();
         break;
     }
     case RPSysSystemWinMgr::RESULT_NO: {
-        VF_0x94();
+        EnterAskNoSave();
         break;
     }
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xE0() {
+/**
+ * @brief Returns to the Wii Menu once the window is closed
+ */
+void RPUtlLoadSaveDataScene::CalcBusyError() {
     if (mpSystemWinMgr->getResult() == RPSysSystemWinMgr::RESULT_CONTINUE) {
-        VF_0xA0();
+        EnterReturnToMenu();
     }
 }
 
-void RPUtlLoadSaveDataScene::VF_0xE4() {
+/**
+ * @brief Returns to the Wii Menu
+ */
+void RPUtlLoadSaveDataScene::CalcReturnToMenu() {
     RP_GET_INSTANCE(RPSysSceneMgr)->returnToMenu(false);
 }

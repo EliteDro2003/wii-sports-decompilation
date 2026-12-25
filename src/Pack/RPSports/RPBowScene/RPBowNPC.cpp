@@ -461,8 +461,8 @@ void RPBowNPC::update() {
 }
 
 // Draws a debug text (in RPUtility)
-extern "C" void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color,
-                            BOOL shadow, f32 scale);
+extern "C" void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color,
+                              BOOL shadow, f32 scale);
 
 /**
  * @brief Prints the state of the lane, such as "NPC[0(1st)] PREPARE  phy:0"
@@ -480,7 +480,7 @@ void RPBowNPC::debugPrintNpcState() {
     char text[256];
     std::sprintf(text, "NPC[%d(%s)] %s  phy:%d", mLaneIdx,
                  mIsSecondThrow ? "2nd" : "1st", names[mState], throwState);
-    fn_801C38B8(x, y, text, 0xFFFFFFFF, 1, 1.0f);
+    RPUtlDrawText(x, y, text, 0xFFFFFFFF, 1, 1.0f);
 }
 
 /**

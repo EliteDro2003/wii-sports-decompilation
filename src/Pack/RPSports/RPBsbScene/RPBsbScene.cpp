@@ -64,13 +64,13 @@ void RPBsbFxSetter::Apply(int type) {
  */
 void RPBsbScene::OnConfigure() {
     RPBsbDrawManager::CreateInstance();
-    RPBsbDrawManager::GetInstance()->VF_0xC();
+    RPBsbDrawManager::GetInstance()->OnConfigure();
 
     mpRootObject = new RPUtlObject();
     mpRootObject->SetName("root ( RPBsbScene )");
 
     mpMain = new RPBsbMain();
-    mpMain->VF_0xC();
+    mpMain->OnConfigure();
 
     RPUtlResourceManager::CreateInstance();
     RPSndAudioMgr::GetInstance()->configureMiniGame(1);
@@ -91,8 +91,8 @@ void RPBsbScene::OnLoadResource() {
                                                 NULL);
     RPSndAudioMgr::GetInstance()->loadGroup(0U, NULL, 0);
 
-    RPBsbDrawManager::GetInstance()->VF_0x10();
-    mpMain->VF_0x10();
+    RPBsbDrawManager::GetInstance()->OnLoadResource();
+    mpMain->OnLoadResource();
 
     getEffectCreator()->setEffectResource(
         pResMgr->GetFile(EFFECT_PROJECT_NAME,
@@ -113,10 +113,10 @@ void RPBsbScene::OnReset() {
     RPUtlObject::SetConfig(pDrawManager->GetObjectConfig());
     RPUtlObject::RemoveAll();
 
-    mpMain->VF_0x14();
+    mpMain->OnReset();
     mpMain->Insert(0x4000, NULL);
 
-    pDrawManager->VF_0x14();
+    pDrawManager->OnReset();
     pDrawManager->Insert(0x3FFD, NULL);
 }
 
@@ -143,19 +143,18 @@ void RPBsbScene::OnCalculate() {
 
 /**
  * @brief Draws all objects
- * @details CalcAll calls the draw function (VF_0x1C) in spite of its name.
  */
 void RPBsbScene::OnUserDraw() {
     RPUtlShadowDrawer::SetCameraMtx(RPGrpRenderer::sViewMtx);
-    RPUtlObject::CalcAll();
+    RPUtlObject::UserDrawAll();
 }
 
 /**
- * @brief Calls VF_0x20 of all objects, the debug draw
+ * @brief Runs the debug draw of all objects
  */
 void RPBsbScene::OnDebugDraw() {
     RPUtlShadowDrawer::SetCameraMtx(RPGrpRenderer::sViewMtx);
-    RPUtlObject::DrawAll();
+    RPUtlObject::DebugDrawAll();
 }
 
 /**
@@ -164,9 +163,9 @@ void RPBsbScene::OnDebugDraw() {
 void RPBsbScene::OnExit() {
     RPSndAudioMgr::GetInstance()->changeScene();
 
-    mpMain->VF_0x24();
+    mpMain->OnExit();
 
-    RPBsbDrawManager::GetInstance()->VF_0x24();
+    RPBsbDrawManager::GetInstance()->OnExit();
     RPBsbDrawManager::DestroyInstance();
 
     RPUtlResourceManager::DestroyInstance();

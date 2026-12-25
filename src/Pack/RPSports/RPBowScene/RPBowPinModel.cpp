@@ -2,8 +2,8 @@
 
 // Tests whether a sphere is in view (in RPUtlDraw, which declares it with other
 // types)
-extern "C" bool fn_801C3490(nw4r::math::MTX34* pClipper, nw4r::math::VEC3* pPos,
-                            f32 radius);
+extern "C" bool RPUtlDrawIsInView(nw4r::math::MTX34* pClipper,
+                                  nw4r::math::VEC3* pPos, f32 radius);
 
 // A pin that is not drawn gets a scale of zero. Its position stays near the
 // others, because Draw measures the shadow over all ten.
@@ -19,7 +19,7 @@ static inline nw4r::math::VEC3 GetPinPos(const nw4r::math::MTX34& rPinMtx) {
 static inline bool IsPinInView(nw4r::math::MTX34* pClipper,
                                const nw4r::math::MTX34& rPinMtx) {
     nw4r::math::VEC3 pos(rPinMtx._03, rPinMtx._13, rPinMtx._23);
-    return fn_801C3490(pClipper, &pos, 4.0f);
+    return RPUtlDrawIsInView(pClipper, &pos, 4.0f);
 }
 
 RPBowPinModel::~RPBowPinModel() {}

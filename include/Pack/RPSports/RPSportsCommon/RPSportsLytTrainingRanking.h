@@ -105,7 +105,7 @@ public:
         RPSysEffect* mpEffect;                    // at 0x34, for the winner
         RPSportsLytTrainingRanking* mpOwner;      // at 0x38
         int mIndex;                               // at 0x3C, row number
-        //! Score of the player in this row. Its mUnk20 is the player number
+        //! Score of the player in this row, with the player number
         RPSportsScore mScore; // at 0x40
         //! Text of each value of the score
         wchar_t mBuffers[BUFFER_NUM][BUFFER_LEN]; // at 0x64

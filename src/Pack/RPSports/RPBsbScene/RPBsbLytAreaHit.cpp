@@ -59,14 +59,14 @@ RPBsbLytAreaHit::~RPBsbLytAreaHit() {}
 /**
  * @brief Creates the tables of the animations and the panes
  */
-void RPBsbLytAreaHit::VF_0xC() {
+void RPBsbLytAreaHit::OnConfigure() {
     InitTables(EAnm_Max, BALL_NUM);
 }
 
 /**
  * @brief Loads the layout and creates the animations of all balls
  */
-void RPBsbLytAreaHit::VF_0x10() {
+void RPBsbLytAreaHit::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     for (int i = 0; i < BALL_NUM; i++) {
@@ -82,7 +82,7 @@ void RPBsbLytAreaHit::VF_0x10() {
 /**
  * @brief Turns all balls on again
  */
-void RPBsbLytAreaHit::VF_0x14() {
+void RPBsbLytAreaHit::OnReset() {
     mpLayout->unbindAllAnmObj();
 
     for (int i = 0; i < BALL_NUM; i++) {
@@ -98,20 +98,20 @@ void RPBsbLytAreaHit::VF_0x14() {
         pAnm->mpAnmObj->play();
     }
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbLytAreaHit::VF_0x18() {
-    return RPUtlLyt::VF_0x18();
+BOOL RPBsbLytAreaHit::OnCalculate() {
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Stops the updates and the drawing
  */
-void RPBsbLytAreaHit::VF_0x24() {
+void RPBsbLytAreaHit::OnExit() {
     Remove();
 }
 

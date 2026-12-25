@@ -10,17 +10,18 @@
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Window cursor that frames a target on the screen
- * (cCursorCircle.arc). A one-pane sibling of RPUtlLytFrameCursor.
+ * @brief Window that surrounds a target on the screen (cCursorCircle.arc)
+ * @details Works like RPUtlLytFrameCursor, but with one window pane that takes
+ * the size of the target. It does not pulse, and its fades take no time.
  */
 class RPUtlLytFrameCursorCircle : public RPUtlLytFrameBase {
 public:
     typedef RPUtlLytFrameCursor::Target Target;
 
     enum EState {
-        EState_1 = 1,
-        EState_Appear = 2,
-        EState_Disappear = 3,
+        EState_Steady = 1,  //!< Fully shown, or off
+        EState_FadeOut = 2, //!< After the cursor was turned off
+        EState_FadeIn = 3,  //!< After the cursor was turned on
     };
 
 public:
@@ -65,17 +66,18 @@ private:
     }
 
 private:
-    int mEnable;                      // at 0x8
-    int mPrevEnable;                  // at 0xC
-    int mFrame;                       // at 0x10
-    int unk14;                        // at 0x14
-    int mState;                       // at 0x18
-    int mTimer;                       // at 0x1C
+    int mEnable;     // at 0x8
+    int mPrevEnable; // at 0xC, mEnable in the last frame
+    int mFrame;      // at 0x10, always 0
+    int mFadeEnable; // at 0x14, always 1
+    int mState;      // at 0x18, see EState
+    int mTimer;      // at 0x1C
+    //! 0: last target, 1: target, 2: target given during a fade
     Target mTargets[3];               // at 0x20
     nw4r::lyt::Pane* mpFramePanes[1]; // at 0x1B8
-    Target mCurrent;                  // at 0x1BC
-    int unk244;                       // at 0x244
-    int unk248;                       // at 0x248
+    Target mCurrent;                  // at 0x1BC, what the window surrounds
+    int mPulseFrame;                  // at 0x244, counts, but has no effect
+    int mPulseEnd;                    // at 0x248
     RPSysLayout* mpLayout;            // at 0x24C
 };
 

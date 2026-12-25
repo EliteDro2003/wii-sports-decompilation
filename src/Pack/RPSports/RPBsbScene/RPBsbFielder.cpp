@@ -1541,7 +1541,7 @@ RPBsbDelayedEffect::~RPBsbDelayedEffect() {}
  *
  * @return Always FALSE. The meaning is unknown.
  */
-BOOL RPBsbDelayedEffect::VF_0x18() {
+BOOL RPBsbDelayedEffect::OnCalculate() {
     switch (mStep) {
     case 0:
         if (mTimer < 0.0f) {

@@ -24,7 +24,7 @@
 #include <revolution/OS.h>
 
 //! Compressed archive that holds strap.arc (RPSportsStrapArchive.cpp)
-extern "C" u8 lbl_80355280[];
+extern "C" u8 gStrapArchive[];
 
 /**
  * @brief States of the scene (RPSysBootScene::mState)
@@ -75,9 +75,9 @@ void RPSysBootScene::Configure() {
     mpAnmObj = NULL;
 
     // Decompress the archive
-    u32 size = EGG::Decomp::getExpandSize(lbl_80355280);
+    u32 size = EGG::Decomp::getExpandSize(gStrapArchive);
     u8* pArcBin = new (32) u8[size];
-    EGG::Decomp::decode(lbl_80355280, pArcBin);
+    EGG::Decomp::decode(gStrapArchive, pArcBin);
     DCFlushRange(pArcBin, size);
 
     EGG::Archive* pArchive = EGG::Archive::mount(pArcBin, NULL, 4);

@@ -34,8 +34,10 @@ s32 gLayoutSport;
 //! Message group in sports_message.bmg: "Pro" (or nothing) and the name
 static const int MSG_NAME = 23121;
 
-//! Delay of the sound in Bowling (frames). It has no effect: the timer of
-//! Bowling starts at 9999 and only counts up (RPBowDirector.cpp)
+//! Delay of the sound in Bowling (frames). The timer of Bowling starts at 9999
+//! and counts up (RPBowDirector.cpp). So the sound only waits after the player
+//! has skipped the end of a throw, which sets the timer to 0
+//! (RPBowSequenceStandard.cpp)
 static const int SE_DELAY = 30;
 
 //! How long the layout stays when it closes without a button (frames)

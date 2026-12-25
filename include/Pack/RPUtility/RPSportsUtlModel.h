@@ -17,7 +17,10 @@ class RPGrpModel;
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Model with a position, an orientation basis and a uniform scale
+ * @brief Model with a position, three axes and one scale for all of them
+ * @details The ball of Bowling (RPSportsUtlModelRigid) and the background of
+ * the party menus derive from it. This class only stores the velocity, the
+ * rigid model moves with it.
  */
 class RPSportsUtlModel : public RP_DEBUG_STUB_1,
                          public IRPSysHostIOSocket,
@@ -28,8 +31,8 @@ public:
 
     virtual nw4r::math::VEC3& GetPos();          // at 0x34
     virtual void SetPos(const nw4r::math::VEC3& rPos); // at 0x38
-    virtual nw4r::math::VEC3& GetVec1C();        // at 0x3C
-    virtual void SetVec1C(const nw4r::math::VEC3& rVec); // at 0x40
+    virtual nw4r::math::VEC3& GetVelocity();     // at 0x3C
+    virtual void SetVelocity(const nw4r::math::VEC3& rVec); // at 0x40
     virtual nw4r::math::VEC3& GetVec28();        // at 0x44
     virtual void SetVec28(const nw4r::math::VEC3& rVec); // at 0x48
     virtual nw4r::math::VEC3& GetAxisZ();        // at 0x4C
@@ -43,22 +46,19 @@ public:
     virtual RPGrpModel* GetModel();              // at 0x6C
     virtual void SetModel(RPGrpModel* pModel);   // at 0x70
 
-    /**
-     * @brief Applies the transform and scale, then updates the model
-     */
     virtual void Calc(); // at 0x74
 
     void ResetAxisX();
 
 protected:
-    nw4r::math::VEC3 mPos;   // at 0x10
-    nw4r::math::VEC3 mVec1C; // at 0x1C
-    nw4r::math::VEC3 mVec28; // at 0x28
-    nw4r::math::VEC3 mAxisZ; // at 0x34
-    nw4r::math::VEC3 mAxisY; // at 0x40
-    nw4r::math::VEC3 mAxisX; // at 0x4C
-    f32 mScale;              // at 0x58
-    RPGrpModel* mpModel;     // at 0x5C
+    nw4r::math::VEC3 mPos;      // at 0x10
+    nw4r::math::VEC3 mVelocity; // at 0x1C, distance per physics step
+    nw4r::math::VEC3 mVec28;    // at 0x28, zero, nothing reads it
+    nw4r::math::VEC3 mAxisZ;    // at 0x34
+    nw4r::math::VEC3 mAxisY;    // at 0x40
+    nw4r::math::VEC3 mAxisX;    // at 0x4C
+    f32 mScale;                 // at 0x58
+    RPGrpModel* mpModel;        // at 0x5C
 };
 
 //! @}

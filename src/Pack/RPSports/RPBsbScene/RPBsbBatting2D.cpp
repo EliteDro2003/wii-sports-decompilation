@@ -73,7 +73,7 @@ RPBsbBatting2D::~RPBsbBatting2D() {}
 /**
  * @brief Creates the tables and the helpers
  */
-void RPBsbBatting2D::VF_0xC() {
+void RPBsbBatting2D::OnConfigure() {
     InitTables(EAnm_Max, EPane_Max);
 
     mpBallNumAnm = new NumAnm();
@@ -84,7 +84,7 @@ void RPBsbBatting2D::VF_0xC() {
 /**
  * @brief Loads the layout and connects its parts
  */
-void RPBsbBatting2D::VF_0x10() {
+void RPBsbBatting2D::OnLoadResource() {
     Load(ARC_NAME, LYT_NAME);
 
     CreateAnm(EAnm_CountDown, ANM_COUNT_DOWN, -1)->Bind("T_rest_01");
@@ -114,7 +114,7 @@ void RPBsbBatting2D::VF_0x10() {
 /**
  * @brief Resets the animations and sets the fixed texts
  */
-void RPBsbBatting2D::VF_0x14() {
+void RPBsbBatting2D::OnReset() {
     GetAnm(EAnm_CountDown)->mpAnmObj->reset();
     GetAnm(EAnm_Hit)->mpAnmObj->reset();
     GetAnm(EAnm_InOutHit)->mpAnmObj->reset();
@@ -125,20 +125,20 @@ void RPBsbBatting2D::VF_0x14() {
     mpLayout->findTextBox("T_hitM_01")->setMessage(pMessage, 0x5854, 0);
     mpLayout->findTextBox("T_hitM_00")->setMessage(pMessage, 0x5854, 0);
 
-    RPUtlLyt::VF_0x18();
+    RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Updates the layout
  */
-BOOL RPBsbBatting2D::VF_0x18() {
-    return RPUtlLyt::VF_0x18();
+BOOL RPBsbBatting2D::OnCalculate() {
+    return RPUtlLyt::OnCalculate();
 }
 
 /**
  * @brief Takes the layout off the screen
  */
-void RPBsbBatting2D::VF_0x24() {
+void RPBsbBatting2D::OnExit() {
     Remove();
 }
 
@@ -230,7 +230,7 @@ RPBsbBatting2D::NumAnm::~NumAnm() {}
 /**
  * @brief Runs the current step, once per frame
  */
-BOOL RPBsbBatting2D::NumAnm::VF_0x18() {
+BOOL RPBsbBatting2D::NumAnm::OnCalculate() {
     switch (mStep) {
     case EStep_Start: {
         mpAnm->Play();
@@ -262,7 +262,7 @@ RPBsbBatting2D::ComboAnm::~ComboAnm() {}
 /**
  * @brief Runs the current step, once per frame
  */
-BOOL RPBsbBatting2D::ComboAnm::VF_0x18() {
+BOOL RPBsbBatting2D::ComboAnm::OnCalculate() {
     switch (mStep) {
     case EStep_Start: {
         mpAnmLoop->Unbind(mpPaneMark);

@@ -15,8 +15,8 @@
  */
 class RPPartyPackTitleScene : public RPUtlLoadSaveDataScene {
 public:
-    virtual void UserDraw(); // at 0x5C
-    virtual void VF_0xB4();  // at 0xB4, updates state 4 of the base class
+    virtual void UserDraw();  // at 0x5C
+    virtual void CalcReady(); // at 0xB4, updates state 4 of the base class
 
 private:
     //! Unknown members, which make the class 0x68 bytes large

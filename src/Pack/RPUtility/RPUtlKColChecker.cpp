@@ -9,18 +9,30 @@ static inline f32 Dot(const nw4r::math::_VEC3* pA,
 
 RPUtlCollisionChecker::RPUtlCollisionChecker() : mpKcl(NULL) {}
 
+/**
+ * @brief Turns the offsets in a KCL header into pointers, in place
+ *
+ * @param pFile KCL file
+ */
 void RPUtlCollisionChecker::Init(RPUtlKclHeader* pFile) {
     mpKcl = pFile;
     mpKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
-        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPositions));
+        reinterpret_cast<u32>(mpKcl) +
+        reinterpret_cast<u32>(mpKcl->pPositions));
     mpKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
         reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pNormals));
     mpKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
         reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPrisms));
-    mpKcl->pBlocks = reinterpret_cast<u8*>(reinterpret_cast<u32>(mpKcl) +
-                                           reinterpret_cast<u32>(mpKcl->pBlocks));
+    mpKcl->pBlocks = reinterpret_cast<u8*>(
+        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pBlocks));
 }
 
+/**
+ * @brief Finds the prism list of the octree block that holds a position
+ * @details The list pointer starts one entry before the first prism.
+ *
+ * @return Whether the position is inside the collision area
+ */
 BOOL RPUtlCollisionChecker::FindBlock(const nw4r::math::VEC3* pPos) {
     RPUtlKclHeader* pKcl = mpKcl;
 
@@ -39,6 +51,8 @@ BOOL RPUtlCollisionChecker::FindBlock(const nw4r::math::VEC3* pPos) {
         return FALSE;
     }
 
+    // Go down from the root block. A negative entry marks a prism list, any
+    // other entry is the offset of eight smaller blocks.
     u32 shift = pKcl->blockShift;
     u8* pBlock = pKcl->pBlocks;
     u32 offset = ((z >> shift) << pKcl->zShift | (y >> shift) << pKcl->yShift |
@@ -58,6 +72,12 @@ BOOL RPUtlCollisionChecker::FindBlock(const nw4r::math::VEC3* pPos) {
     return TRUE;
 }
 
+/**
+ * @brief Tests whether a point is inside the current prism
+ *
+ * @param pPoint Point
+ * @param[out] pHit Hit information. The depth can change without a hit.
+ */
 BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
                                       Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
@@ -69,6 +89,7 @@ BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
     d.z = pPoint->z - pVertex->z;
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
+    // Outside one of the three edges
     if (Dot(&d, &pNormals[pPrism->edge0]) > 0.0f) {
         return FALSE;
     }
@@ -81,6 +102,7 @@ BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
         return FALSE;
     }
 
+    // Above the face or too deep
     nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
     pHit->depth = -d.x * pFace->x - d.y * pFace->y - d.z * pFace->z;
     if (pHit->depth < 0.0f || pHit->depth > mpKcl->thickness) {
@@ -97,6 +119,13 @@ BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
     return TRUE;
 }
 
+/**
+ * @brief Finds the next prism whose face the sphere touches
+ *
+ * @param[out] pHit Hit information. The contact point stays unset. The depth
+ * can change without a hit.
+ * @return Whether a prism was found
+ */
 BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
     while (*++mpPrismList != 0) {
         RPUtlKclPrism* pPrism = &mpKcl->pPrisms[*mpPrismList];
@@ -105,6 +134,8 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
         d.x = mSpherePos.x - pVertex->x;
         d.y = mSpherePos.y - pVertex->y;
         d.z = mSpherePos.z - pVertex->z;
+        // Distances of the center: [0] above the face, [1] to [3] beyond the
+        // three edges
         f32 dist[4];
         nw4r::math::VEC3* pNormals = mpKcl->pNormals;
 
@@ -134,6 +165,7 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
             continue;
         }
 
+        // Find the edge that the center is furthest beyond
         f32 c;
 
         if (dist[1] > dist[2]) {
@@ -148,6 +180,10 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
             goto edge1;
         }
 
+        // Beyond no edge: the face itself is nearest. Otherwise compare with
+        // the second furthest edge (c is the cosine between both edge normals):
+        // the nearest point is on one edge (single) or in the corner between
+        // both (pair).
     edge0:
         if (dist[1] <= 0.0f) {
             goto inside;
@@ -202,6 +238,8 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
             goto single2;
         }
 
+        // Nearest to an edge. It counts only when the center is at least as far
+        // above the face as it is beyond the edge.
     single0:
         if (dist[1] > dist[0]) {
             continue;
@@ -223,6 +261,8 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
         pHit->depth = mRadiusSq - dist[3] * dist[3];
         goto calc;
 
+        // Nearest to a corner: d becomes the vector from the corner to the
+        // center, within the plane of the face
     {
         f32 t;
         f32 s;
@@ -260,6 +300,7 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
         pHit->depth = mRadiusSq - lenSq;
     }
 
+        // Depth of the sphere below the face at that edge or corner
     calc:
         pHit->depth = nw4r::math::FSqrt(pHit->depth) - dist[0];
         if (pHit->depth < 0.0f) {
@@ -277,6 +318,9 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
     return FALSE;
 }
 
+/**
+ * @brief Finds the next prism whose face the segment crosses
+ */
 BOOL RPUtlCollisionChecker::NextSegment(Hit* pHit) {
     while (*++mpPrismList != 0) {
         if (TestSegment(&mSegment, pHit)) {
@@ -287,12 +331,20 @@ BOOL RPUtlCollisionChecker::NextSegment(Hit* pHit) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether a segment crosses the face of the current prism
+ * @details The direction of the crossing does not matter.
+ *
+ * @param pSegment Segment
+ * @param[out] pHit Hit information. The position is the crossing point.
+ */
 BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
     nw4r::math::VEC3* pFace = &pKcl->pNormals[pPrism->faceIndex];
 
+    // Both ends relative to the first corner of the prism
     f32 depth;
     nw4r::math::VEC3 a;
     a.x = pSegment->start.x - pVertex->x;
@@ -308,6 +360,7 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     f32 da = a.x * pFace->x + a.y * pFace->y + a.z * pFace->z;
     f32 db = b.x * pFace->x + b.y * pFace->y + b.z * pFace->z;
 
+    // Make a the lower end
     if (da > db) {
         nw4r::math::VEC3 tmp = *pA;
         *pA = *pB;
@@ -318,6 +371,7 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
         db = t;
     }
 
+    // Both ends are on the same side of the face
     if (da >= 0.0f) {
         return FALSE;
     }
@@ -326,6 +380,7 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
         return FALSE;
     }
 
+    // Crossing point, which must be inside the three edges
     f32 t = -da / (db - da);
     f32 len = db - da;
     nw4r::math::VEC3 p;
@@ -344,20 +399,27 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     }
 
     nw4r::math::VEC3* pEdge2 = &pKcl->pNormals[pPrism->edge2];
-    if ((p.x * pEdge2->x + p.y * pEdge2->y + p.z * pEdge2->z) - pPrism->height > 0.0f) {
+    if ((p.x * pEdge2->x + p.y * pEdge2->y + p.z * pEdge2->z) - pPrism->height >
+        0.0f) {
         return FALSE;
     }
 
+    // Depth of the lower end. When that end is beyond an edge, take the depth
+    // at the place where the segment leaves the prism over this edge. The first
+    // such edge counts.
     depth = -da;
     f32 da2;
     if ((da2 = (a.x * pEdge0->x + a.y * pEdge0->y + a.z * pEdge0->z)) > 0.0f) {
         f32 db2 = (b.x * pEdge0->x + b.y * pEdge0->y + b.z * pEdge0->z);
         depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = (a.x * pEdge1->x + a.y * pEdge1->y + a.z * pEdge1->z)) > 0.0f) {
+    } else if ((da2 = (a.x * pEdge1->x + a.y * pEdge1->y + a.z * pEdge1->z)) >
+               0.0f) {
         f32 db2 = (b.x * pEdge1->x + b.y * pEdge1->y + b.z * pEdge1->z);
         depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = (a.x * pEdge2->x + a.y * pEdge2->y + a.z * pEdge2->z) - pPrism->height) > 0.0f) {
-        f32 db2 = (b.x * pEdge2->x + b.y * pEdge2->y + b.z * pEdge2->z) - pPrism->height;
+    } else if ((da2 = (a.x * pEdge2->x + a.y * pEdge2->y + a.z * pEdge2->z) -
+                      pPrism->height) > 0.0f) {
+        f32 db2 = (b.x * pEdge2->x + b.y * pEdge2->y + b.z * pEdge2->z) -
+                  pPrism->height;
         depth = -db - db2 * len / (da2 - db2);
     }
 
@@ -372,6 +434,14 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     return TRUE;
 }
 
+/**
+ * @brief Starts a search for the prisms near a sphere
+ * @details Only the block that holds the center is searched.
+ *
+ * @param pPos Sphere center
+ * @param radius Sphere radius
+ * @return Whether the center is inside the collision area
+ */
 BOOL RPUtlCollisionChecker::SetSphere(const nw4r::math::VEC3* pPos,
                                       f32 radius) {
     if (!FindBlock(pPos)) {
@@ -387,6 +457,15 @@ BOOL RPUtlCollisionChecker::SetSphere(const nw4r::math::VEC3* pPos,
     return TRUE;
 }
 
+/**
+ * @brief Starts a search for the prisms that hold a corner of a box
+ * @details Only the block that holds the center is searched.
+ *
+ * @param pPos Box center
+ * @param pAxes Box axes (three vectors)
+ * @param pSize Full size of the box along each axis
+ * @return Whether the center is inside the collision area
+ */
 BOOL RPUtlCollisionChecker::SetBox(const nw4r::math::VEC3* pPos,
                                    const nw4r::math::VEC3* pAxes,
                                    const nw4r::math::VEC3* pSize) {
@@ -440,6 +519,13 @@ BOOL RPUtlCollisionChecker::SetBox(const nw4r::math::VEC3* pPos,
     return TRUE;
 }
 
+/**
+ * @brief Finds the next prism that the shape touches
+ * @details A box gives one hit per corner and prism.
+ *
+ * @param[out] pHit Hit information
+ * @return Whether a prism was found
+ */
 BOOL RPUtlCollisionChecker::Next(Hit* pHit) {
     switch (mType) {
     case EType_Sphere: {
