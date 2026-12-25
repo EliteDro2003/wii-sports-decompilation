@@ -80,7 +80,6 @@ static const f32 HEAD_YAW_MAX = 90.0f;
 //! Part of the way to the target angles that the head turns per frame
 static const f32 HEAD_RATE = 0.1f;
 
-
 static inline void SetVec(nw4r::math::VEC3* pOut,
                           const nw4r::math::VEC3& rVec) {
     pOut->x = rVec.x;

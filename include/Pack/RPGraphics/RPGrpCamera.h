@@ -248,7 +248,7 @@ public:
     const nw4r::math::VEC3& GetRotation() const {
         return mRotation;
     }
-    //! Gets the vector that points from the view back to the camera
+    //! Gets the vector that points backwards, from the target to the camera
     const nw4r::math::VEC3& GetForward() const {
         return mForward;
     }

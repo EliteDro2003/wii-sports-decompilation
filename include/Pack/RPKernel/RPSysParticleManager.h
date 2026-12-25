@@ -23,7 +23,7 @@ public:
 
     virtual void Calc() override; // at 0x18
 
-    virtual void SetParticleLife(u16 life);                       // at 0x24
+    virtual void SetParticleLife(u16 life);                          // at 0x24
     virtual void SetParticleSize(nw4r::math::VEC2& rSize);           // at 0x28
     virtual void SetParticleRotate(const nw4r::math::VEC3& rRotate); // at 0x2C
 

@@ -28,8 +28,8 @@ bool RPSysParticleManager::Initialize(nw4r::ef::Emitter* pParent,
 }
 
 /**
- * @brief Updates the particles, and applies the modifiers to those that had
- * their first update
+ * @brief Updates the particles, and applies the modifiers to those that just
+ * had their first update
  */
 void RPSysParticleManager::Calc() {
     nw4r::ef::ParticleManager::Calc();

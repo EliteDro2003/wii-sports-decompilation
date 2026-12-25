@@ -37,7 +37,7 @@ private:
     RPSysLytAnmObj* mpAnmObj;          // at 0x4C
     //! STATE_* of RPSportsPackBootScene.cpp
     s32 mState; // at 0x50
-    //! Time in the current state (frames)
+    //! Time in STATE_SHOW or STATE_WAIT (frames)
     s32 mTimer; // at 0x54
 };
 
