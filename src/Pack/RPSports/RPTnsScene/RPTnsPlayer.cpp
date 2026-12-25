@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics.h>
 
 #include <Pack/RPSports/RPTnsScene/RPTnsAvatarBase.h>
@@ -25,21 +26,6 @@
 
 #include <egg/gfxe.h>
 #include <egg/math.h>
-
-// Sounds of the players: from the speaker of the remote, from the TV, and from
-// the TV for a CPU. The unsigned type picks the overload of startSound.
-static const unsigned int SOUND_SERVE_REMOTE = 2;
-static const unsigned int SOUND_SERVE_TV = 3;
-static const unsigned int SOUND_SERVE_CPU = 4;
-static const unsigned int SOUND_FAST_SERVE_REMOTE = 5;
-static const unsigned int SOUND_FAST_SERVE_TV = 6;
-static const unsigned int SOUND_FAST_SERVE_CPU = 7;
-static const unsigned int SOUND_HIT_REMOTE = 8;
-static const unsigned int SOUND_HIT_TV = 9;
-static const unsigned int SOUND_HIT_CPU = 10;
-static const unsigned int SOUND_TOSS_REMOTE = 14;
-static const unsigned int SOUND_TOSS_TV = 15;
-static const unsigned int SOUND_TOSS_CPU = 16;
 
 //! Abilities at the levels 0, 1 and 2. SetLevel interpolates between them
 static const RPTnsPlayer::Ability ABILITIES[] = {
@@ -499,10 +485,12 @@ BOOL RPTnsPlayer::Toss(f32 power) {
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         mpSoundObject->setRemoteFlag(mpData->GetChannelMask());
-        mpSoundObject->startSound(SOUND_TOSS_REMOTE, 0);
-        mpSoundObject->startSound(SOUND_TOSS_TV, 0);
+        // From the speaker of the remote, and from the TV
+        mpSoundObject->startSound(static_cast<unsigned int>(SE_TR_Toss), 0);
+        mpSoundObject->startSound(static_cast<unsigned int>(SE_TR_Toss_TVSP),
+                                  0);
     } else {
-        mpSoundObject->startSound(SOUND_TOSS_CPU, 0);
+        mpSoundObject->startSound(static_cast<unsigned int>(SE_TR_Toss_CPU), 0);
     }
     return TRUE;
 }
@@ -530,13 +518,13 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
         u32 tv;
         u32 cpu;
         if (pBall->mFlags & RPTnsBall::EFlag_FastServe) {
-            remote = SOUND_FAST_SERVE_REMOTE;
-            tv = SOUND_FAST_SERVE_TV;
-            cpu = SOUND_FAST_SERVE_CPU;
+            remote = SE_TR_SERVE_Rocket_CTSP;
+            tv = SE_TR_SERVE_Rocket_TVSP;
+            cpu = SE_TR_SERVE_Rocket_CPU;
         } else {
-            remote = SOUND_SERVE_REMOTE;
-            tv = SOUND_SERVE_TV;
-            cpu = SOUND_SERVE_CPU;
+            remote = SE_TR_SERVE;
+            tv = SE_TR_SERVE_TVSP;
+            cpu = SE_TR_SERVE_CPU;
         }
 
         if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
@@ -551,10 +539,10 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
         GetRule()->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_Hit);
 
         if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
-            PlaySound(SOUND_HIT_REMOTE, pBall->mSpeedRate);
-            PlaySound(SOUND_HIT_TV, pBall->mSpeedRate);
+            PlaySound(SE_TR_RECEIVE, pBall->mSpeedRate);
+            PlaySound(SE_TR_RECEIVE_TVSP, pBall->mSpeedRate);
         } else {
-            PlaySound(SOUND_HIT_CPU, pBall->mSpeedRate);
+            PlaySound(SE_TR_RECEIVE_CPU, pBall->mSpeedRate);
         }
     }
 

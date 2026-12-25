@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsWall.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
@@ -36,10 +37,6 @@ static const f32 BLOCK_GRAVITY = -0.005f;
 //! block that gets knocked out
 static const f32 BLOCK_SPEED_MAX = 0.5f;
 static const f32 BLOCK_SPIN_MAX = 0.05f;
-
-//! SE_TR_WALL_CRUSH and SE_TR_WALLHIT of rp_Tns_sound.h
-static const unsigned int SOUND_BREAK = 1;
-static const unsigned int SOUND_HIT = 26;
 
 //! A player closer to the wall than this is sent to PLAYER_DISTANCE after a
 //! lost ball
@@ -805,7 +802,7 @@ void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
         }
 
         if (isBreak) {
-            pBall->PlaySound(SOUND_BREAK, 0);
+            pBall->PlaySound(SE_TR_WALL_CRUSH, 0);
         }
     }
     return;
@@ -833,10 +830,11 @@ hit:
 
             if (isBreak) {
                 static_cast<RPTnsSound*>(pBall->mpSoundObject)
-                    ->startSound(SOUND_BREAK, 0);
+                    ->startSound(static_cast<unsigned int>(SE_TR_WALL_CRUSH),
+                                 0);
             } else {
                 static_cast<RPTnsSound*>(pBall->mpSoundObject)
-                    ->startSound(SOUND_HIT, 0);
+                    ->startSound(static_cast<unsigned int>(SE_TR_WALLHIT), 0);
             }
 
             RPTnsMain::GetInstance()

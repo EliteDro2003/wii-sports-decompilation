@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsAvatar.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsFaceChanger.h>
@@ -79,8 +80,6 @@ static const f32 HEAD_YAW_MAX = 90.0f;
 //! Part of the way to the target angles that the head turns per frame
 static const f32 HEAD_RATE = 0.1f;
 
-//! Sound of a player that falls to the court
-static const unsigned int SOUND_FALL = 0x22;
 
 static inline void SetVec(nw4r::math::VEC3* pOut,
                           const nw4r::math::VEC3& rVec) {
@@ -1156,7 +1155,9 @@ void RPTnsAvatar::CalcGround() {
                 pos.y = 0.0f;
                 effect.setPos(pos);
                 effect.update();
-                mpPlayer->mpSoundObject->startSound(SOUND_FALL, 0);
+                // The player falls to the court
+                mpPlayer->mpSoundObject->startSound(
+                    static_cast<unsigned int>(SE_TR_KokeshiKokeru), 0);
                 RPTnsMain::GetInstance()->GetReplay()->AddKey(
                     RPTnsReplay::EKey_JumpSmoke, pos, 0);
             }

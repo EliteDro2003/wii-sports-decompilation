@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleNeraiuchi.h>
 
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
@@ -22,13 +23,6 @@ static const int HIT_NUM_MAX = 999;
 static const int MISS_TEXT_TIME = 160;
 //! Frames after a hit on a pole until the audience takes it as a miss
 static const int POLE_TIME = 5;
-
-//! Sounds of the audience, see rp_Tns_sound.h
-static const unsigned int SE_POLE_GOAL = 0x37; //!< SE_TR_KANSEI_ODOROKI_SMALL
-//! SE_TR_KANSEI_Hit_OK_Area_Pole
-static const unsigned int SE_POLE_MISS = 0x3C;
-//! SE_TR_KANSEI_NeraiUchi_CourtOut
-static const unsigned int SE_BALL_LOST = 0x3E;
 
 // MATCH: The functions are in reverse address order (-inline deferred).
 
@@ -112,7 +106,8 @@ void RPTnsRuleNeraiuchi::Calc() {
     if (mState != EState_End && mTimer > 0) {
         mTimer--;
         if (mTimer == 0) {
-            RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_POLE_MISS);
+            RP_GET_INSTANCE(RPSndAudioMgr)
+                ->startSystemSe(SE_TR_KANSEI_Hit_OK_Area_Pole);
         }
     }
 }
@@ -180,7 +175,8 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
 
         // It hit a pole just before
         if (mState != EState_End && mTimer > 0) {
-            RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_POLE_GOAL);
+            RP_GET_INSTANCE(RPSndAudioMgr)
+                ->startSystemSe(SE_TR_KANSEI_ODOROKI_SMALL);
             mTimer = 0;
         }
 
@@ -229,7 +225,8 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_End: {
         pBall->mState = RPTnsBall::EState_Dead;
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
+        RP_GET_INSTANCE(RPSndAudioMgr)
+            ->startSystemSe(SE_TR_KANSEI_NeraiUchi_CourtOut);
 
         if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mMissNum++;
