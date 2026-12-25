@@ -22,8 +22,8 @@
 // MATCH: The functions are written in reverse address order (-inline deferred).
 
 //! Mounts an archive inside pArchive (RPUtlLayoutSimpleBase.cpp)
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 //! Bends a ratio from 0 to 1. Type 1 is a sine, fast at first
 //! (RPUtlMathLib.cpp)
 extern "C" f32 fn_801C32BC(int type, f32 t);
@@ -166,7 +166,7 @@ RPSportsLytMenuFrame::RPSportsLytMenuFrame(int type) {
  * @param pArchive Archive that holds menuCommon.arc
  */
 void RPSportsLytMenuFrame::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "menuCommon.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "menuCommon.arc", mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "menuFrame_00.brlyt");
 
     const char* anmNames[EAnm_Max] = {

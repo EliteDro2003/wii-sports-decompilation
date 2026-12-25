@@ -24,7 +24,7 @@ struct AccHistory {
 };
 
 // Builds the history buffer (in RPUtlAccComplementer.cpp)
-extern "C" AccHistory* fn_801C71F4(void* pMem, int size);
+extern "C" AccHistory* RPUtlAccComplementerInit(void* pMem, int size);
 
 struct BoxAccTracker {
     u8 _00[0x30];
@@ -37,7 +37,7 @@ extern "C" void fn_801C72E8(BoxAccTracker* pTracker, int arg) {
 
     AccHistory* pHistory = static_cast<AccHistory*>(operator new(0x1B8));
     if (pHistory != NULL) {
-        pHistory = fn_801C71F4(pHistory, 0x100);
+        pHistory = RPUtlAccComplementerInit(pHistory, 0x100);
     }
     pTracker->pHistory = pHistory;
 

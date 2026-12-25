@@ -20,8 +20,8 @@
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
 
-extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
-                            RPSysLytResAccessor* pAccessor);
+extern "C" void RPUtlLayoutSimpleBaseMountArchive(
+    EGG::Archive* pArchive, const char* pName, RPSysLytResAccessor* pAccessor);
 
 //! Message groups in common_message.bmg
 static const int MSG_PLAY = 620;   //!< "Play with this Mii." / "these Miis."
@@ -84,7 +84,7 @@ RPSportsLytPlayerNumSelect::RPSportsLytPlayerNumSelect() {
  * @param pArchive Layout archive
  */
 void RPSportsLytPlayerNumSelect::Load(EGG::Archive* pArchive) {
-    fn_801C4034(pArchive, "playerSelect.arc", mpAccessor);
+    RPUtlLayoutSimpleBaseMountArchive(pArchive, "playerSelect.arc", mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "playerSelect_02.brlyt");
 
     const char* anmNames[EAnm_Max] = {"playerSelect_02_inFrame_00.brlan",

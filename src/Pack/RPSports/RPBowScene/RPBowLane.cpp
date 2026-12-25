@@ -52,8 +52,8 @@ struct RPBowSound3DManager {
     u8 data[0x28];
 };
 
-extern "C" void fn_801C3AB8();
-extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z);
+extern "C" void RPUtlDrawEndStrip();
+extern "C" void RPUtlDrawVertex3D(f32 x, f32 y, f32 z);
 
 extern "C" void RPBowLaneCopyMtxFloats(f32* pDst, f32* pSrc);
 
@@ -145,7 +145,7 @@ extern "C" void RPBowPinDebugDraw(PinPhysicsBody* pBody, bool flag0,
                                   bool flag1, bool flag2);
 
 // Begins a triangle strip (in RPUtility)
-extern "C" void fn_801C3AD0(u32 color, int arg1, int arg2);
+extern "C" void RPUtlDrawBeginStrip(u32 color, int arg1, int arg2);
 
 // The lane, as RPBowLaneGetStandingPins and RPBowLaneCountFallenPins read it
 struct RPBowPinLane {
@@ -459,11 +459,11 @@ extern "C" inline void RPBowLaneRestoreBall(RPBowBallMembers* pBall,
 }
 
 extern "C" inline void RPBowLaneDrawVertex(f32 x, f32 y, f32 z) {
-    fn_801C3ABC(x, y, z);
+    RPUtlDrawVertex3D(x, y, z);
 }
 
 extern "C" inline void RPBowLaneEndDraw() {
-    fn_801C3AB8();
+    RPUtlDrawEndStrip();
 }
 
 extern "C" inline void* RPBowLaneGetSoundPlayer(RPBowMisc* p) {
@@ -1570,14 +1570,14 @@ void RPBowLane::DebugDraw() {
     if (pData->drawBackSlope) {
         f32 halfWidth = 10.0f * pData->laneWidth;
 
-        fn_801C3AD0(0xFF50FF50, 4, 1);
+        RPUtlDrawBeginStrip(0xFF50FF50, 4, 1);
         RPBowLaneDrawVertex(-halfWidth, 10.0f, pData->slopeZ0);
         RPBowLaneDrawVertex(halfWidth, 10.0f, pData->slopeZ0);
         RPBowLaneDrawVertex(-halfWidth, pData->slopeY1, pData->slopeZ1);
         RPBowLaneDrawVertex(halfWidth, pData->slopeY1, pData->slopeZ1);
         RPBowLaneEndDraw();
 
-        fn_801C3AD0(0xFF50C050, 4, 1);
+        RPUtlDrawBeginStrip(0xFF50C050, 4, 1);
         RPBowLaneDrawVertex(-halfWidth, pData->slopeY1, pData->slopeZ1);
         RPBowLaneDrawVertex(halfWidth, pData->slopeY1, pData->slopeZ1);
         RPBowLaneDrawVertex(-halfWidth, pData->slopeY2, pData->slopeZ2);
@@ -2238,14 +2238,14 @@ void RPBowLane::DebugDrawFriction(BowlingPhysicsData* pData) {
         int red = static_cast<int>(staticFriction * scale);
         int green = static_cast<int>(kineticFriction * scale);
 
-        fn_801C3AD0(0xFF000000 | red << 16, 4, 1);
+        RPUtlDrawBeginStrip(0xFF000000 | red << 16, 4, 1);
         RPBowLaneDrawVertex(-3.0f, 0.1f, z0);
         RPBowLaneDrawVertex(-1.0f, 0.1f, z0);
         RPBowLaneDrawVertex(-3.0f, 0.1f, z1);
         RPBowLaneDrawVertex(-1.0f, 0.1f, z1);
         RPBowLaneEndDraw();
 
-        fn_801C3AD0(0xFF000000 | green << 8, 4, 1);
+        RPUtlDrawBeginStrip(0xFF000000 | green << 8, 4, 1);
         RPBowLaneDrawVertex(1.0f, 0.1f, z0);
         RPBowLaneDrawVertex(3.0f, 0.1f, z0);
         RPBowLaneDrawVertex(1.0f, 0.1f, z1);

@@ -7,12 +7,18 @@
 
 void RPUtlLytFrameBase::VF_0x18() {}
 
+//! Starts an animation from its first frame
 inline void RewindAnm(RPSysLytAnmObj* pAnmObj) {
     pAnmObj->setFrame(pAnmObj->getStartFrame());
     pAnmObj->setFlags(0);
     pAnmObj->setEnabled(1);
 }
 
+/**
+ * @brief Starts an opening animation, unless one is already playing
+ *
+ * @param idx Index of the animation pair
+ */
 void RPUtlLayoutSimpleInOut::StartIn(int idx) {
     if (mIsInPlaying) {
         return;
@@ -30,6 +36,9 @@ void RPUtlLayoutSimpleInOut::StartIn(int idx) {
     }
 }
 
+/**
+ * @brief Starts the closing animation, unless it is already playing
+ */
 void RPUtlLayoutSimpleInOut::StartOut() {
     if (mIsOutPlaying) {
         return;

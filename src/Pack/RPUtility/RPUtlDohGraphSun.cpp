@@ -5,9 +5,11 @@
 
 #include <egg/gfxe.h>
 
-
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+/**
+ * @brief Converts a canvas position to one with its origin at the top left
+ */
 static inline void ConvertToCanvasLU(const RPGrpScreen* pScreen, f32 x,
                                      f32 y, f32* pX, f32* pY) {
     if (pScreen->GetCanvasMode() == EGG::Frustum::CANVAS_LU) {
@@ -24,6 +26,9 @@ static inline void SetVec(nw4r::math::VEC3* pVec, f32 x, f32 y, f32 z) {
     pVec->z = z;
 }
 
+/**
+ * @brief Maps the range from start to 1 to the range from 0 to 1
+ */
 static inline f32 CalcRate(f32 x, f32 start) {
     f32 t;
     if (x <= start) {
@@ -40,6 +45,9 @@ static inline f32 InvTan(const RPGrpScreen* pScreen) {
     return 1.0f / pScreen->GetTanFovy();
 }
 
+/**
+ * @brief Gets the size on the screen of an object at a distance of 1
+ */
 static inline f32 CalcPixelSize(const RPGrpScreen* pScreen, f32 size) {
     return 0.5f * pScreen->GetSize().y * (size * InvTan(pScreen));
 }
@@ -48,6 +56,11 @@ static inline f32 LerpT(f32 t, f32 a, f32 b) {
     return a * (1.0f - t) + b * t;
 }
 
+/**
+ * @brief Sets the default tuning and creates empty entries
+ *
+ * @param viewNum Number of entries, one per view with a sun
+ */
 RPUtlDohGraphSun::RPUtlDohGraphSun(u8 viewNum)
     : mViewNum(viewNum), mpEntries(NULL) {
     mSunSize = 250.0f;
@@ -73,6 +86,9 @@ RPUtlDohGraphSun::RPUtlDohGraphSun(u8 viewNum)
     }
 }
 
+/**
+ * @brief Creates the sun model and the flare model of every entry
+ */
 void RPUtlDohGraphSun::CreateModel() {
     RPGrpHandle sunHandle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
@@ -108,6 +124,9 @@ void RPUtlDohGraphSun::CreateModel() {
     }
 }
 
+/**
+ * @brief Measures the sun model and shows the sun fully in every used entry
+ */
 void RPUtlDohGraphSun::Reset() {
     mSunRadius = 0.0f;
 
@@ -139,6 +158,11 @@ void RPUtlDohGraphSun::Reset() {
     }
 }
 
+/**
+ * @brief Places the sun and the flare for the camera of each view
+ *
+ * @param rPos Position of the sun in the world
+ */
 void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
     nw4r::math::MTX34 sunMtx;
     nw4r::math::MTX34 lensMtx;
@@ -161,6 +185,7 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
         RPGrpCamera* pCamera = pView->GetEnableCamera();
         RPGrpScreen* pScreen = pView->GetEnableScreen();
 
+        // Position of the sun and area of the view, in EFB pixels
         PSMTXMultVec(pCamera->GetViewMtx(), mPos, viewPos);
         pScreen->GetViewToScreen(&pEntry->screenPos, viewPos);
 
@@ -180,6 +205,8 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
 
         PSMTXTrans(sunMtx, rPos.x, rPos.y, rPos.z);
 
+        // The flare stands in front of the camera. Its Z axis points from the
+        // sun to the flare.
         SetVec(&lensOfs, 0.0f, 0.0f, mLensDistance);
         PSMTXMultVec(pCamera->GetWorldMtx(), lensOfs, lensPos);
         PSMTXTrans(lensMtx, lensPos.x, lensPos.y, lensPos.z);
@@ -199,8 +226,11 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
         RPUtlDohMath::MTX34Normalize(&lensMtx, &lensMtx,
                                      RPUtlDohMath::AxisOrder_ZY);
 
+        // The "forward" vector of the camera points backwards, so the result is
+        // 1 when the camera looks at the sun.
         f32 dot = nw4r::math::VEC3Dot(&dir, &pCamera->GetForward());
 
+        // Alpha of the flare
         f32 t = CalcRate(dot, mGlareStart);
 
         f32 glare = mGlareScale * (pEntry->visibility * (t * (2.0f - t)));
@@ -215,6 +245,7 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
             pEntry->glare = 0.0f;
         }
 
+        // Scale the sun so that its radius on the screen is mSunSize
         f32 pixels = CalcPixelSize(pScreen, mSunRadius) /
                      nw4r::math::FAbs(viewPos.z);
 
@@ -229,8 +260,8 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
 
         RPGrpModel* pSun = pEntry->pSunModel;
         RPGrpModelMaterial* pMaterial = pSun->GetMaterial("_mat24");
-        pMaterial->GetMatTevColor()->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
-                                    mSunAlpha);
+        pMaterial->GetMatTevColor()->SetTevColorAlpha(
+            RPGrpModelMaterial::ETevColor_Reg0, mSunAlpha);
         pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
 
         if (pEntry->pSunModel->GetScnObj() != NULL) {
@@ -242,14 +273,16 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
         pEntry->pSunModel->Calc();
         pEntry->pSunModel->Entry();
 
+        // Fade the flare
         u8 alpha = 255.0f * glare;
         for (u16 j = 0; j < pEntry->pLensModel->GetMaterialNum(); j++) {
             RPGrpModelMaterial* pLensMat = pEntry->pLensModel->GetMaterial(j);
-            pLensMat->GetMatTevColor()->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
-                                       alpha);
+            pLensMat->GetMatTevColor()->SetTevColorAlpha(
+                RPGrpModelMaterial::ETevColor_Reg0, alpha);
             pLensMat->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
         }
 
+        // The flare grows when the camera turns to the sun
         f32 u = CalcRate(dot, mLensStart);
 
         f32 size = LerpT(u * pEntry->visibility, mLensScaleMin, 1.0f);
@@ -275,8 +308,12 @@ static inline f32 Lerp(f32 a, f32 b, f32 t) {
     return a * (1.0f - t) + b * t;
 }
 
+/**
+ * @brief Shows the models only in their own view, and updates the visibility
+ * after the 3D objects are drawn
+ */
 void RPUtlDohGraphSun::Draw() {
-    if (RPGrpRenderer::GetDrawPass() == 2) {
+    if (RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
         u8 viewID = RPGrpRenderer::GetCurrentViewID();
 
         for (int i = 0; i < mViewNum; i++) {
@@ -286,11 +323,17 @@ void RPUtlDohGraphSun::Draw() {
             mpEntries[i].pSunModel->SetVisible(visible);
             mpEntries[i].pLensModel->SetVisible(visible);
         }
-    } else if (RPGrpRenderer::GetDrawPass() == 4) {
+    } else if (RPGrpRenderer::GetDrawPass() ==
+               RPGrpRenderer::RENDERPASS_DRAWDONE) {
         CalcVisibility();
     }
 }
 
+/**
+ * @brief Updates how much of the sun is on the screen
+ * @details It tests 97 points around the center of the sun against the area of
+ * the view. The visibility follows the result slowly.
+ */
 void RPUtlDohGraphSun::CalcVisibility() {
     for (int i = 0; i < mViewNum; i++) {
         Entry* pEntry = &mpEntries[i];
@@ -299,6 +342,7 @@ void RPUtlDohGraphSun::CalcVisibility() {
             continue;
         }
 
+        // Behind the camera or beyond the far plane
         if (pEntry->screenPos.z <= 0.0f || 1.0f <= pEntry->screenPos.z) {
             pEntry->visibility = 0.0f;
             continue;
@@ -308,6 +352,7 @@ void RPUtlDohGraphSun::CalcVisibility() {
         pEntry->centerVisible = false;
         int total = 0;
 
+        // The center point and five rings of 7 to 32 points
         for (int ring = 0; ring < 6; ring++) {
             f32 t = ring / 5.0f;
             int num = LerpT(t, 1.0f, 32.0f);
@@ -341,6 +386,12 @@ void RPUtlDohGraphSun::CalcVisibility() {
     }
 }
 
+/**
+ * @brief Scales the joint "cone2" of a sun model
+ * @details The model calls it while it updates its world matrices.
+ *
+ * @param pModel Sun model
+ */
 void RPUtlDohGraphSun::EditWorldMtx(RPGrpModel* pModel) {
     for (int i = 0; i < mViewNum; i++) {
         if (mpEntries[i].pSunModel != pModel) {

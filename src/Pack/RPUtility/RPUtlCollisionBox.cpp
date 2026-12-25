@@ -5,10 +5,23 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+/**
+ * @brief Tests whether a point is inside an oriented box, and if so finds the
+ * nearest face
+ *
+ * @param rPoint Point to test
+ * @param rCenter Box center
+ * @param rDir Box axes
+ * @param rHalf Box half extents
+ * @param[out] pOut Nearest face normal (world space) and distance to it. Stays
+ * unset when the point is outside.
+ * @return Whether the point is inside the box. A point on a face is outside.
+ */
 bool RPUtlBoxShape::TestPoint(const nw4r::math::VEC3& rPoint,
                               const nw4r::math::VEC3& rCenter,
                               const RPUtlDir& rDir,
                               const nw4r::math::VEC3& rHalf, PushOut* pOut) {
+    // Position of the point along the box axes, relative to the center
     nw4r::math::VEC3 diff;
     diff.x = rPoint.x - rCenter.x;
     diff.y = rPoint.y - rCenter.y;
@@ -38,6 +51,7 @@ bool RPUtlBoxShape::TestPoint(const nw4r::math::VEC3& rPoint,
         return false;
     }
 
+    // Distance to the nearer face of each axis, and the side it is on
     nw4r::math::VEC3 normal;
     f32 dx, dy, dz;
 
@@ -65,6 +79,8 @@ bool RPUtlBoxShape::TestPoint(const nw4r::math::VEC3& rPoint,
         normal.z = -1.0f;
     }
 
+    // Take the smallest distance and keep only its axis in the normal. Equal
+    // distances prefer X, then Y.
     f32 depth = dx;
 
     if (depth <= dy) {
@@ -95,8 +111,18 @@ bool RPUtlBoxShape::TestPoint(const nw4r::math::VEC3& rPoint,
 
 RPUtlBoxShape::RPUtlBoxShape() {}
 
+/**
+ * @brief Builds the corners and face normals
+ * @details Corners by their position on the box axes (X, Y, Z):
+ * 0 (-++), 1 (+++), 2 (++-), 3 (-+-), 4 (+-+), 5 (--+), 6 (---), 7 (+--).
+ *
+ * @param rCenter Box center
+ * @param rDir Box axes
+ * @param rHalf Box half extents
+ */
 void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
                         const nw4r::math::VEC3& rHalf) {
+    // Half extents as vectors (ex, ey, ez), one per axis
     f32 xz, xy, xx;
     f32 exx, exy, exz;
 
@@ -116,6 +142,7 @@ void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
     f32 ezy = rDir.z.y * rHalf.z;
     f32 ezz = rDir.z.z * rHalf.z;
 
+    // Center of the +X face (px) and of the -X face (mx)
     f32 pxx = rCenter.x + exx;
     f32 pxy = rCenter.y + exy;
     f32 pxz = rCenter.z + exz;
@@ -124,6 +151,7 @@ void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
     f32 mxy = rCenter.y - exy;
     f32 mxz = rCenter.z - exz;
 
+    // From there to the corners: +Y+Z (pp) and +Y-Z (pm)
     f32 ppx = eyx + ezx;
     f32 ppy = eyy + ezy;
     f32 ppz = eyz + ezz;
@@ -132,6 +160,7 @@ void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
     f32 pmy = eyy - ezy;
     f32 pmz = eyz - ezz;
 
+    // Corners
     corners[0].x = mxx + ppx;
     corners[0].y = mxy + ppy;
     corners[0].z = mxz + ppz;
@@ -164,6 +193,7 @@ void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
     corners[7].y = pxy - ppy;
     corners[7].z = pxz - ppz;
 
+    // Face normals
     normals[0].x = rDir.y.x;
     normals[0].y = rDir.y.y;
     normals[0].z = rDir.y.z;

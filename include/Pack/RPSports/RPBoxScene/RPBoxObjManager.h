@@ -44,14 +44,14 @@ public:
     // Implicit constructor
     virtual ~RPBoxObjManager() {} // at 0x8
 
-    virtual void Reset();   // at 0x14
-    virtual void Calc();    // at 0x1C
-    virtual void VF_0x20(); // at 0x20
-    virtual void Entry();   // at 0x24
-    virtual void Exit();    // at 0x28
-    virtual void VF_0x2C(); // at 0x2C
-    virtual void VF_0x30(); // at 0x30
-    virtual void VF_0x34(); // at 0x34
+    virtual void Reset();           // at 0x14
+    virtual void Calc();            // at 0x1C
+    virtual void CalcPhysics();     // at 0x20
+    virtual void Entry();           // at 0x24
+    virtual void Exit();            // at 0x28
+    virtual void CreateObjects();   // at 0x2C
+    virtual void ActivateObjects(); // at 0x30
+    virtual void Draw();            // at 0x34
 
     RPBoxTraining* GetTraining(u8 mode);
 
