@@ -353,6 +353,12 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (build guide page)**
+  - New page `site/build.html`, linked from `site/index.html`: how to build, and how to test the build in Dolphin. Both pages are copied to the branch `gh-pages` under the same names.
+  - The build steps passed on a fresh clone on Windows: the SHA-1 is correct, in about 7 minutes with `ninja -j 10` and no compile cache. That test reused the tools and compilers already on the PC, so the downloads and installs were not tested, and neither were macOS and Linux.
+  - The Dolphin steps were checked against Dolphin's source code, not run.
+  - Pull requests that add this project to three lists are open: SubmitGame/awesome-decomp-games 102, SamidyFR/Game-Decompilations 154 and CharlotteCross1998/awesome-game-decompilations 81. Keep the forks until they close.
+  - Next: the owner requests indexing for the new page in Google Search Console and Bing.
 - **2026-12-24 (project page)**
   - New page in `site/index.html`, live at https://elitedro2003.github.io/wii-sports-decompilation/. GitHub Pages serves the branch `gh-pages`, which holds only that page, so the docs and notes are not web pages.
   - After a change to the page, copy it to `gh-pages` as `index.html` and push both branches.

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Build the Wii Sports Decomp and Run It in Dolphin</title>
+<meta name="description" content="Build the Wii Sports decomp step by step on Windows, macOS or Linux, check it against the original, and test your build in the Dolphin emulator.">
+<link rel="canonical" href="https://elitedro2003.github.io/wii-sports-decompilation/build.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Build the Wii Sports Decomp and Run It in Dolphin">
+<meta property="og:description" content="Build the Wii Sports decomp step by step on Windows, macOS or Linux, check it against the original, and test your build in the Dolphin emulator.">
+<meta property="og:url" content="https://elitedro2003.github.io/wii-sports-decompilation/build.html">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1d2529;
+    --muted: #566268;
+    --line: #d5dcdf;
+    --accent: #00698c;
+    --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14191c;
+      --text: #e6ebed;
+      --muted: #a0acb2;
+      --line: #333d42;
+      --accent: #6cc7e6;
+      --on-accent: #0c1a20;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main, footer { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem; }
+  main { padding-top: clamp(2.5rem, 8vw, 5rem); }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; margin: 0 0 1rem; text-wrap: balance; }
+  h2 { font-size: 1.375rem; line-height: 1.3; margin: 3rem 0 0.75rem; }
+  h3 { font-size: 1.0625rem; margin: 1.5rem 0 0.25rem; }
+  p { margin: 0 0 1rem; }
+  .lead { font-size: 1.1875rem; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .button {
+    display: inline-block;
+    margin: 0.5rem 0 0;
+    padding: 0.7rem 1.25rem;
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.5rem 0 0.5rem 1rem; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  thead th { color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
+  tbody th { font-weight: 400; }
+  tfoot th, tfoot td { font-weight: 700; border-bottom: 0; }
+  footer { margin-top: 3.5rem; padding-bottom: 3rem; color: var(--muted); font-size: 0.9375rem; }
+  ol.steps { padding-left: 1.5rem; margin: 0; }
+  ol.steps > li { margin: 0 0 1.75rem; padding-left: 0.25rem; }
+  ol.steps > li::marker { font-weight: 700; }
+  ul { padding-left: 1.25rem; margin: 0 0 1rem; }
+  li p { margin-bottom: 0.5rem; }
+  code { font: 0.9em/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; overflow-wrap: anywhere; }
+  pre { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; overflow-x: auto; }
+  pre code { font-size: 0.8125rem; overflow-wrap: normal; }
+  nav { margin-bottom: 2rem; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="./">Wii Sports decomp</a></nav>
+  <h1>How to build the Wii Sports decomp</h1>
+  <p class="lead">You need your own copy of the game and a few free tools. The result is the original Wii Sports executable, rebuilt from source code.</p>
+
+  <h2>What you need</h2>
+  <ul>
+    <li>Your own disc image of <strong>Wii Sports, US Revision 1</strong> (game ID <code>RSPE01</code>). ISO, WBFS and RVZ all work. This project does not provide the game, and please don't ask for it.</li>
+    <li>Windows, macOS or Linux.</li>
+    <li>About 10 GB of free space with an ISO, less with a compressed image.</li>
+  </ul>
+  <p>Not sure about the revision? On the title screen, press A, D-Up, 2, D-Down, B, 1, 1, B, D-Left, A, D-Right. Revision 1 shows the build date 2007/07/05.</p>
+
+  <h2>Build it</h2>
+  <ol class="steps">
+    <li>
+      <p><strong>Install Git, Python and ninja.</strong> On Windows, run this in PowerShell, then open a new window:</p>
+      <pre tabindex="0"><code>winget install --source winget Git.Git
+winget install --source winget Python.Python.3.12
+winget install --source winget Ninja-build.Ninja</code></pre>
+      <p>On macOS, run <code>brew install git python ninja</code>. On Linux, use your package manager.</p>
+    </li>
+    <li>
+      <p><strong>Get the source code.</strong></p>
+      <pre tabindex="0"><code>git clone https://github.com/EliteDro2003/wii-sports-decompilation.git
+cd wii-sports-decompilation</code></pre>
+    </li>
+    <li>
+      <p><strong>Add your disc image.</strong> Copy it into the folder <code>orig/RSPE01_01</code>. The file name does not matter.</p>
+    </li>
+    <li>
+      <p><strong>Build.</strong> The first run downloads the original compilers and a few tools.</p>
+      <pre tabindex="0"><code>python configure.py
+ninja</code></pre>
+      <p>On macOS and Linux, use <code>python3</code>. The first build can take from a few minutes to about an hour, depending on your PC. Later builds only compile what changed.</p>
+    </li>
+    <li>
+      <p><strong>Check the result.</strong> The build compares its own output with the original game. If <code>ninja</code> ends without an error, it matches. To check it yourself on Windows:</p>
+      <pre tabindex="0"><code>build\tools\dtk.exe shasum -c config/RSPE01_01/build.sha1</code></pre>
+      <p>It should print <code>build/RSPE01_01/main.dol: OK</code>.</p>
+    </li>
+  </ol>
+
+  <h2>What you get</h2>
+  <p>The rebuilt executable is <code>build/RSPE01_01/main.dol</code>. It is not a complete game: the graphics, sounds and other files stay on your disc.</p>
+  <p>It is identical to the executable on the disc, so it plays exactly like the original. It gets interesting when you change the source code. After a change, build with <code>python configure.py --non-matching</code> and then <code>ninja</code>.</p>
+
+  <h2>Test it in Dolphin</h2>
+  <p><a href="https://dolphin-emu.org">Dolphin</a> is a free GameCube and Wii emulator. The rebuilt file needs the rest of the game around it, so you extract your disc once and put your build inside.</p>
+  <ol class="steps">
+    <li>
+      <p><strong>Extract your disc.</strong> In Dolphin, right-click Wii Sports in the game list and choose <strong>Properties</strong>. Open the <strong>Filesystem</strong> tab, right-click <strong>Disc</strong> at the top, and choose <strong>Extract Entire Disc</strong>. Pick a new, empty folder, for example <code>C:\wii-sports-test</code>.</p>
+    </li>
+    <li>
+      <p><strong>Put your build in.</strong> In that folder, open <code>DATA</code>, then <code>sys</code>. Replace the <code>main.dol</code> there with your <code>build/RSPE01_01/main.dol</code>. In PowerShell, from the project folder:</p>
+      <pre tabindex="0"><code>Copy-Item build\RSPE01_01\main.dol C:\wii-sports-test\DATA\sys\main.dol</code></pre>
+    </li>
+    <li>
+      <p><strong>Start the game.</strong> In Dolphin, choose <strong>File</strong>, then <strong>Open</strong>, and select <code>DATA\sys\main.dol</code> in the extracted folder. Don't open the copy in <code>build</code>, because it has no game files next to it.</p>
+    </li>
+    <li>
+      <p><strong>Set up a controller.</strong> Under <strong>Controllers</strong>, choose an emulated Wii Remote, or connect a real one.</p>
+    </li>
+  </ol>
+  <p>After each new build, repeat steps 2 and 3. An unchanged build plays just like the original. To see that your own code is running, change something visible first.</p>
+
+  <h2>If something goes wrong</h2>
+  <h3>Python is not found, or the Microsoft Store opens</h3>
+  <p>Open a new terminal window. If it still happens, use <code>py</code> instead of <code>python</code>.</p>
+  <h3>A download fails with <code>SSL: WRONG_VERSION_NUMBER</code></h3>
+  <p>A security filter from your internet provider or antivirus is probably blocking <code>files.decomp.dev</code>, where the compilers come from. Allow that address, then run <code>ninja</code> again.</p>
+  <h3>The build says the file or hash does not match</h3>
+  <p>Your disc is probably another version. Only US Revision 1 builds completely.</p>
+  <h3>Dolphin shows an error or a black screen</h3>
+  <p>Check that you opened <code>main.dol</code> inside <code>DATA\sys</code>, and that the folder still has its other files, such as <code>boot.bin</code>. Then put the original <code>main.dol</code> back. If the original works, the problem is in your build.</p>
+  <h3>Something else</h3>
+  <p>Open an <a href="https://github.com/EliteDro2003/wii-sports-decompilation/issues">issue on GitHub</a> with the last lines of the output. The <a href="https://github.com/EliteDro2003/wii-sports-decompilation/blob/master/docs/getting_started.md">full build guide</a> also covers comparing your own code with the original.</p>
+</main>
+<footer>
+  <p>This is an unofficial fan project. It is not affiliated with or endorsed by Nintendo. Wii and Wii Sports are trademarks of Nintendo. No game files are included.</p>
+</footer>
+</body>
+</html>
