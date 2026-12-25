@@ -40,8 +40,12 @@ const u32 RPBoxEffect::TAIL_FLAGS[SIDE_MAX][TAIL_MAX] = {{1 << 6, 1 << 7},
                                                          {1 << 8, 1 << 9}};
 
 //! Sounds of a moving arm for RPBoxSound::HoldSwing, by RPBoxPunch::EKind
-static const int SWING_SES[] = {0, 1, 0, 3, 2, 0};
-//! Effect (EHit) by strength of the hit, see RPBoxArm::GetHitStrength
+static const int SWING_SES[] = {
+    RPBoxSound::ESwingSe_Jab,  RPBoxSound::ESwingSe_Straight,
+    RPBoxSound::ESwingSe_Jab,  RPBoxSound::ESwingSe_Upper,
+    RPBoxSound::ESwingSe_Hook, RPBoxSound::ESwingSe_Jab,
+};
+//! Effect (EHit) by RPBoxHitStrength
 static const int HIT_EFFECTS[] = {0, 0, 1, 2, 2};
 
 //! Distance from the body to the life ring in the own view, X is not used
@@ -57,38 +61,8 @@ enum {
 //! The rings stay in the fight when this health or less is left
 static const f32 RING_STAY_HEALTH = 0.3f;
 
-/**
- * @brief Sounds of RPBoxSound::PlayGroupSe
- */
-enum {
-    SE_DODGE = 4,
-    SE_FALL = 5,
-    SE_TRAINER_HIT = 6,    //!< The trainer was hit
-    SE_TRAINER_FOUL = 7,   //!< A mitt was hit that was not held out
-    SE_TRAINER_PRAISE = 8, //!< A mitt was hit that was held out
-};
 //! Time from the hit to the voice of the trainer (in frames)
 static const int SE_DELAY = 2;
-
-//! Sound of RPBoxSound::HoldSwing for a counter after a dodge
-static const int SE_SWING_COUNTER = 4;
-
-/**
- * @brief Sounds of RPBoxSound::PlayHit
- */
-enum {
-    SE_HIT_GUARD,
-    SE_HIT_SMALL,
-    SE_HIT_MIDDLE,
-    SE_HIT_BIG,
-    SE_HIT_COUNTER,
-    SE_HIT_BODY,
-    SE_HIT_MITT,
-    SE_HIT_MITT_FOUL, //!< Mitt that was not held out
-    SE_HIT_TRAINER,
-    SE_HIT_SANDBAG,
-    SE_HIT_SANDBAG_CRASH,
-};
 
 //! Trails by color of the glove
 static const char* sTailNames[][2] = {
@@ -225,7 +199,8 @@ void RPBoxEffect::CalcRing() {
         } else if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_GetUpStart)) {
             // The rings fill again, and the audience cheers
             isShow = TRUE;
-            RPBoxScene::GetInstance()->GetSound()->PlayCheer(8);
+            RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                RPBoxSound::ECheer_GetUp);
         } else {
             if (mpBoxer->mActionMgr.GetState() == RPBoxBoxer::EAction_GetUp) {
                 if (!mIsRingBusy) {
@@ -567,7 +542,7 @@ void RPBoxEffect::Calc() {
 
     if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit)) {
         if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
-            mSe = SE_TRAINER_HIT;
+            mSe = RPBoxSound::EGroupSe_TrainerHit;
             mSeTimer = SE_DELAY;
         } else {
             frame.flags |= EFlag_Sweat;
@@ -595,12 +570,13 @@ void RPBoxEffect::Calc() {
 
     // Moves of the body
     if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_DodgeStart)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(SE_DODGE,
-                                                           mpBoxer->mSlot);
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+            RPBoxSound::EGroupSe_Dodge, mpBoxer->mSlot);
     }
     if (mpBoxer->mpWeave->mMoveLength > 0.0f) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
-            0, mpBoxer->mSlot, mpBoxer->mpWeave->mMoveLength);
+        RPBoxScene::GetInstance()->GetSound()->PlayRateSe(
+            RPBoxSound::ERateSe_BodyMove, mpBoxer->mSlot,
+            mpBoxer->mpWeave->mMoveLength);
     }
     if (!RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4() &&
         mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_OnFloor)) {
@@ -615,8 +591,8 @@ void RPBoxEffect::Calc() {
         }
     }
     if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_FloorFirst)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(SE_FALL,
-                                                           mpBoxer->mSlot);
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+            RPBoxSound::EGroupSe_Fall, mpBoxer->mSlot);
     }
 
     // Trails, swings and hits of the arms
@@ -631,12 +607,12 @@ void RPBoxEffect::Calc() {
         RPBoxArm* pArm = mpBoxer->GetSideArm(i);
 
         if (pArm->IsState(RPBoxArm::EIs_PunchStart) && isFight) {
-            if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
+            if (pArm->GetPunchKind() == RPBoxPunch::EKind_Jab) {
                 frame.flags |= TAIL_START_FLAGS[i][0];
-            } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
+            } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_Hook ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_Uppercut ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_Straight ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_BodyBlow) {
                 frame.flags |= TAIL_START_FLAGS[i][1];
             }
         }
@@ -644,20 +620,20 @@ void RPBoxEffect::Calc() {
         if (pArm->IsState(RPBoxArm::EIs_Punch)) {
             int se = SWING_SES[pArm->GetPunchKind()];
             // Counter after a dodge
-            if (pArm->mPunch.mFlags & RPBoxPunch::EFlag_7) {
-                se = SE_SWING_COUNTER;
+            if (pArm->mPunch.mFlags & RPBoxPunch::EFlag_DodgeCounter) {
+                se = RPBoxSound::ESwingSe_Counter;
             }
             RPBoxScene::GetInstance()->GetSound()->HoldSwing(
                 mpBoxer->mSlot, i, se, mpBoxer->IsTraining(),
                 Clamp(pArm->mPunch.mPower));
 
             if (isFight) {
-                if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
+                if (pArm->GetPunchKind() == RPBoxPunch::EKind_Jab) {
                     frame.flags |= TAIL_FLAGS[i][0];
-                } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
+                } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_Hook ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_Uppercut ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_Straight ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_BodyBlow) {
                     frame.flags |= TAIL_FLAGS[i][1];
                 }
             }
@@ -666,7 +642,7 @@ void RPBoxEffect::Calc() {
         // What the punch met in this frame
         int hit = EHit_None;
         if (pArm->IsFlag2(RPBoxArm::EFlag2_Result)) {
-            int strength = pArm->mPunch.unk114;
+            int strength = pArm->mPunch.mStrength;
             f32 power = pArm->mPunch.mPower * pArm->mPunch.mHitPower;
 
             switch (pArm->mPunch.mResult) {
@@ -676,18 +652,18 @@ void RPBoxEffect::Calc() {
                     mpBoxer->mpOpponent->mNo ==
                         RPBoxObjManager::BOXER_TRAINER) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, SE_HIT_TRAINER, power);
+                        mpBoxer->mSlot, i, RPBoxSound::EHitSe_Trainer, power);
                 } else {
-                    int se = SE_HIT_SMALL;
-                    if (strength == 4) {
-                        se = SE_HIT_COUNTER;
+                    int se = RPBoxSound::EHitSe_Small;
+                    if (strength == RPBoxHitStrength_Counter) {
+                        se = RPBoxSound::EHitSe_Counter;
                     } else if (pArm->mPunch.mResult ==
                                RPBoxPunch::EResult_Body) {
-                        se = SE_HIT_BODY;
-                    } else if (strength == 2) {
-                        se = SE_HIT_MIDDLE;
-                    } else if (strength == 3) {
-                        se = SE_HIT_BIG;
+                        se = RPBoxSound::EHitSe_Body;
+                    } else if (strength == RPBoxHitStrength_Middle) {
+                        se = RPBoxSound::EHitSe_Middle;
+                    } else if (strength == RPBoxHitStrength_Hard) {
+                        se = RPBoxSound::EHitSe_Big;
                     }
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
                         mpBoxer->mSlot, i, se, power);
@@ -695,14 +671,14 @@ void RPBoxEffect::Calc() {
                 break;
 
             case RPBoxPunch::EResult_Glove:
-            case RPBoxPunch::EResult_Block:
+            case RPBoxPunch::EResult_MeetPunch:
                 if (pArm->IsFlag2(RPBoxArm::EFlag2_Exhausted)) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, SE_HIT_GUARD, power);
+                        mpBoxer->mSlot, i, RPBoxSound::EHitSe_Guard, power);
                     hit = EHit_Paling;
                 } else {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, SE_HIT_GUARD, power);
+                        mpBoxer->mSlot, i, RPBoxSound::EHitSe_Guard, power);
                     hit = EHit_Guard;
                 }
                 break;
@@ -711,34 +687,35 @@ void RPBoxEffect::Calc() {
                 BOOL isCrash = pArm->IsCrash();
                 hit = EHit_Sandbag + isCrash;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, SE_HIT_SANDBAG, power);
+                    mpBoxer->mSlot, i, RPBoxSound::EHitSe_Sandbag, power);
                 if (isCrash) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, SE_HIT_SANDBAG_CRASH, power);
+                        mpBoxer->mSlot, i, RPBoxSound::EHitSe_SandbagBreak,
+                        power);
                 }
                 break;
             }
 
             // Mitt that is held out
-            case RPBoxPunch::EResult_7:
-                mSe = SE_TRAINER_PRAISE;
+            case RPBoxPunch::EResult_Mitt:
+                mSe = RPBoxSound::EGroupSe_TrainerPraise;
                 mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, SE_HIT_MITT, power);
+                    mpBoxer->mSlot, i, RPBoxSound::EHitSe_Mitt, power);
                 break;
 
             // Mitt that is not held out
-            case RPBoxPunch::EResult_8:
-                mSe = SE_TRAINER_FOUL;
+            case RPBoxPunch::EResult_MittFoul:
+                mSe = RPBoxSound::EGroupSe_TrainerFoul;
                 mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, SE_HIT_MITT_FOUL, power);
+                    mpBoxer->mSlot, i, RPBoxSound::EHitSe_MittFoul, power);
                 break;
             }
 
             if (pArm->mPunch.mResult == RPBoxPunch::EResult_Head ||
                 pArm->mPunch.mResult == RPBoxPunch::EResult_Body ||
-                pArm->mPunch.mResult == RPBoxPunch::EResult_8) {
+                pArm->mPunch.mResult == RPBoxPunch::EResult_MittFoul) {
                 hit = HIT_EFFECTS[strength];
             }
         }
@@ -816,7 +793,7 @@ void RPBoxEffect::Calc() {
         }
     } else if (RPBoxScene::GetInstance()->getEffectCreator()->isSlowEffect()) {
         RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
-        if (pReplay->IsPlay() && !pReplay->IsFlag(RPBoxReplay::EFlag_Loop)) {
+        if (pReplay->IsPlay() && !pReplay->IsFlag(RPBoxReplay::EFlag_KeepEnd)) {
             Frame replay = mpReplay[static_cast<int>(pReplay->mPlayIndex)];
             replay.flags |= EFlag_Replay;
             CalcEffect(replay);

@@ -26,24 +26,6 @@ enum {
 };
 
 /**
- * @brief Numbers for RPBoxSound::PlayRingSe
- *
- * L, R and C are left, right and center. "Own" is the ring of a boxer in its
- * own view, on the left of its point.
- */
-enum ERingSe {
-    ERingSe_DownL,
-    ERingSe_DownR,
-    ERingSe_DownC,
-    ERingSe_DownOwnL,
-    ERingSe_DownOwnR,
-    ERingSe_DownOwnC,
-    ERingSe_UpL,
-    ERingSe_UpR,
-    ERingSe_UpC,
-};
-
-/**
  * @brief Names of the two effects of a light
  */
 struct EffectNames {
@@ -175,18 +157,18 @@ inline void RPBoxLifeRing::PlayDownSound() {
         if (mSide == 0) {
             if (mIsRight) {
                 RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
-                    ERingSe_DownR);
+                    RPBoxSound::ERingSe_DownR);
             } else {
                 RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
-                    ERingSe_DownOwnL);
+                    RPBoxSound::ERingSe_DownOwnL);
             }
         } else {
             if (mIsRight) {
                 RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
-                    ERingSe_DownL);
+                    RPBoxSound::ERingSe_DownL);
             } else {
                 RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
-                    ERingSe_DownOwnR);
+                    RPBoxSound::ERingSe_DownOwnR);
             }
         }
         break;
@@ -194,10 +176,11 @@ inline void RPBoxLifeRing::PlayDownSound() {
 
     case ESound_Center: {
         if (mIsRight) {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownC);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                RPBoxSound::ERingSe_DownC);
         } else {
             RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
-                ERingSe_DownOwnC);
+                RPBoxSound::ERingSe_DownOwnC);
         }
         break;
     }
@@ -207,12 +190,14 @@ inline void RPBoxLifeRing::PlayDownSound() {
     }
 
     case ESound_Left: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownL);
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+            RPBoxSound::ERingSe_DownL);
         break;
     }
 
     case ESound_Right: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownR);
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+            RPBoxSound::ERingSe_DownR);
         break;
     }
     }
@@ -383,15 +368,18 @@ void RPBoxLifeRing::CalcUp() {
         // 0 have their sides swapped. The two rings of a boxer fill at the same
         // time, so both sounds play in any case.
         if (mIsRight) {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpL);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                RPBoxSound::ERingSe_UpL);
         } else {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpR);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                RPBoxSound::ERingSe_UpR);
         }
         break;
     }
 
     case ESound_Center: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpC);
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+            RPBoxSound::ERingSe_UpC);
         break;
     }
 
@@ -400,12 +388,14 @@ void RPBoxLifeRing::CalcUp() {
     }
 
     case ESound_Left: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpL);
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+            RPBoxSound::ERingSe_UpL);
         break;
     }
 
     case ESound_Right: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpR);
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+            RPBoxSound::ERingSe_UpR);
         break;
     }
     }

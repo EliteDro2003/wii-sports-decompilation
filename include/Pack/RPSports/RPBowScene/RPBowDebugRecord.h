@@ -46,17 +46,24 @@ struct RPBowBallHistoryEntry {
 
 /**
  * @brief One contact of the ball with something other than a pin
- * @details Has the layout of RPSportsUtlModelRigidContact, and the lanes pass
- * it to the ball as one. The constructor and the destructor are implicit.
+ * @details The same as RPSportsUtlModelRigidContact, and the lanes pass it to
+ * the ball as one.
+ *
+ * MATCH: the copy of the first member must be an integer, so it is a union. A
+ * float copies with a float register.
  */
-struct ThrowPosState_A {
+struct RPBowBallContact {
     // total size: 0x20
-    u32 field_00;         // offset 0x0, size 0x4, f32 restitution
-    f32 field_04;         // offset 0x4, size 0x4, static friction
-    f32 field_08;         // offset 0x8, size 0x4, kinetic friction
+    union {
+        f32 restitution;     // offset 0x0, size 0x4
+        u32 restitutionBits; // offset 0x0, size 0x4
+    };
+    f32 staticFriction;   // offset 0x4, size 0x4
+    f32 kineticFriction;  // offset 0x8, size 0x4
     EGG::Vector3f normal; // offset 0xC, size 0xC
-    f32 field_18;         // offset 0x18, size 0x4, depth
-    f32 field_1C;         // offset 0x1C, size 0x4, spin friction
+    f32 depth;            // offset 0x18, size 0x4
+    // Spin around the normal that a step takes away
+    f32 spinFriction;     // offset 0x1C, size 0x4
 };
 
 /**
@@ -93,7 +100,7 @@ class RPBowDebugRecord {
 public:
     // total size: 0x2C
     u32 unk00;                           // offset 0x0, size 0x4
-    ThrowPosState_A* pContacts;          // offset 0x4, size 0x4
+    RPBowBallContact* pContacts;         // offset 0x4, size 0x4
     u32 maxCount;                        // offset 0x8, size 0x4, of pEntries
     RPBowBallHistoryEntry* pEntries;     // offset 0xC, size 0x4
     u32 currentIndex;                    // offset 0x10, size 0x4, next entry
@@ -110,7 +117,7 @@ public:
     void setPinContact(nw4r::math::VEC3* pPosChange,
                        nw4r::math::VEC3* pVelocityChange,
                        nw4r::math::VEC3* pSpinChange);
-    void addContacts(ThrowPosState_A* pSrcArr, int count);
+    void addContacts(RPBowBallContact* pSrcArr, int count);
     void addEvent(u8 type, nw4r::math::VEC3* pVec1, nw4r::math::VEC3* pVec2);
 };
 

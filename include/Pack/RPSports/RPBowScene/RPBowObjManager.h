@@ -24,7 +24,7 @@ class RPGrpShadowTexture;
 
 /**
  * @brief Every object of the Bowling scene
- * @details All of them are RPBowDebugObjects. RPBowObjManager also goes through
+ * @details All of them are RPBowSceneObjects. RPBowObjManager also goes through
  * them as one array of 120.
  */
 struct SceneEntities {

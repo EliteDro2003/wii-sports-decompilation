@@ -9,7 +9,9 @@
 // lives here rather than in RPSysLoadScene.cpp.
 
 /**
- * @brief Displays the game's build date timestamp
+ * @brief Displays the build time of the game at the bottom of the screen
+ * @details The file has the form "yyyy/mm/dd \r\nhh:mm". The text on the screen
+ * is "mm dd yyyy hh:mm".
  *
  * @param color Text color
  */

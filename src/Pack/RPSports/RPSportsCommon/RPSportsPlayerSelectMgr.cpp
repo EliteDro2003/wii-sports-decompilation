@@ -119,7 +119,8 @@ inline bool RPSportsPlayerSelectMgr::IsLastPage() {
 }
 
 /**
- * @brief Tests whether another player uses the Mii of the selected button
+ * @brief Tests whether a player before this one uses the Mii of the selected
+ * button
  *
  * @param button Selected button. The Mii itself comes from mButton
  */
@@ -338,7 +339,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
                 mpKokeshiMgr->SetVisible(false);
 
                 // Hide the arrows. The second call was probably meant for the
-                // left one
+                // left one, which now hides with its animation, not at once
                 if (mpGroups[GetGroup()].pageNum == 1) {
                     mpLayout->ShowArrow(1, false, true);
                 }
@@ -1294,8 +1295,8 @@ int RPSportsPlayerSelectMgr::GetMiiIndex(int group) {
 
 /**
  * @brief Gets the first button whose Mii is not in use
- * @details Looks only at the first four Miis of the page. The other players
- * use at most three.
+ * @details Looks only at the first four Miis of the page. The players before
+ * this one use at most three.
  *
  * @return Button, or the first Mii button if none of them is free
  */
@@ -1326,8 +1327,11 @@ int RPSportsPlayerSelectMgr::GetFreeButton() {
  * @brief Gets the button to select after the page has slid
  * @details It is on the side where the new page came in: the last button of a
  * row after the left arrow, the first after the right arrow. The row stays the
- * same if it has Miis. Only the last lower button (14) goes to the upper row
- * after the left arrow.
+ * same if it has Miis.
+ *
+ * @bug The test for the left arrow leaves out the last lower button (14). If it
+ * was selected last, the cursor goes to the upper row. This needs the pointer
+ * on the arrow, because the +Control Pad reaches it only from buttons 5 and 10.
  */
 int RPSportsPlayerSelectMgr::GetSlideButton() {
     if (mButton == RPSportsLytPlayerSelect::EButton_ArrowL) {

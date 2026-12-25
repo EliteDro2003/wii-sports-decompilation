@@ -11,8 +11,8 @@ const nw4r::math::MTX34 RPGolMath2::MTX34_IDENTITY(1.0f, 0.0f, 0.0f, 0.0f,
                                                    0.0f, 1.0f, 0.0f, 0.0f,
                                                    0.0f, 0.0f, 1.0f, 0.0f);
 
-// NOTE: The original has 0x88 bytes here that no code uses, like RPGolSwing.cpp.
-// The type is a guess.
+// NOTE: The original has 0x88 bytes here that no code uses, like
+// RPGolSwing.cpp. The type is a guess.
 static f32 sUnused[2][17];
 
 /**

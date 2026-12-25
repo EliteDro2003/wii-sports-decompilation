@@ -5,7 +5,7 @@
 #include <Pack/RPKernel/IRPSysHostIOSocket.h>
 #include <Pack/RPKernel/RPSysKokeshi.h>
 #include <nw4r/math.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
 //! @addtogroup rp_bow
@@ -32,7 +32,7 @@ struct BackgroundNpcMovement {
  * is gone once it has walked out. RPBowSequenceStandard resets them and turns
  * them on and off.
  */
-class RPBowAudience : public RPBowDebugObject, public IRPSysHostIOSocket {
+class RPBowAudience : public RPBowSceneObject, public IRPSysHostIOSocket {
 public:
     enum EBehavior {
         EBehavior_Away, // Out of view, comes back after a random time

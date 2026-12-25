@@ -260,7 +260,7 @@ bool RPSportsPhysicalMgr::IsSaveFinish() {
  * @brief Converts the sum of the three statistics to a fitness age
  * @details Divides the sum by the average scale of the 15 training games (about
  * 1.63). The age is 20 from a result of 1800 and 80 below 300. Between them it
- * follows straight lines through 30 at 1200 and 40 at 900.
+ * follows straight lines through 30 at 1200 and 40 at 900, rounded down.
  *
  * @param sum Sum of the statistics
  */
@@ -334,9 +334,10 @@ RPTime16 RPSportsPhysicalMgr::GetEndLastDate() {
 }
 
 /**
- * @brief Gets the date when the test in progress was started
+ * @brief Gets the date when the last test was started, if it is not finished
+ * @details A test that the player quit keeps its date.
  *
- * @return Date, or 0 if no test is in progress
+ * @return Date, or 0 if the last test was finished or there was none
  */
 RPTime16 RPSportsPhysicalMgr::GetBeginLastDate() {
     return GetPlayerData()->getPhysicalBeginLastDate();

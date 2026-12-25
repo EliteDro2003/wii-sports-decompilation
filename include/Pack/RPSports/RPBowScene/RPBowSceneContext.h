@@ -16,12 +16,13 @@
  */
 struct SceneContext {
     // total size: 0xC68
-    s32 currentPlayer;    // offset 0x0, size 0x4 (not read by the layouts)
+    s32 currentPlayer;    // offset 0x0, size 0x4
     u32 playerNum;        // offset 0x4, size 0x4
     s32 mTotals[4];       // offset 0x8, size 0x10
     bool mIsNewBest[4];   // offset 0x18, size 0x4
     u8 pad_0x1C[0x14];    // offset 0x1C, size 0x14
-    s32 mCounter;         // offset 0x30, size 0x4 (not read by the layouts)
+    s32 mCounter;         // offset 0x30, size 0x4 (the sound of
+                          // RPSportsLytPlayerChange waits until it is above 30)
     u8 showAllFrames;     // offset 0x34, size 0x1 (else the card has three)
     u8 pad_0x35[0x3];     // offset 0x35, size 0x3
     s32 mCurrentRound;    // offset 0x38, size 0x4
@@ -43,10 +44,10 @@ struct SceneContext {
     u8 pad_0xC56[0x2];    // offset 0xC56, size 0x2
     s32 consecutiveStrikes; // offset 0xC58, size 0x4
     u8 showScorecard;     // offset 0xC5C, size 0x1
-    u8 isCameraNear;      // offset 0xC5D, size 0x1 (guess)
+    u8 isAimZoomed;       // offset 0xC5D, size 0x1 (looks close at the pins)
     u8 pad_0xC5E[0x2];    // offset 0xC5E, size 0x2
     s32 ballType;         // offset 0xC60, size 0x4 (the color is ballType % 4)
-    bool isSwingReady;    // offset 0xC64, size 0x1 (not read by the layouts)
+    bool isSwingReady;    // offset 0xC64, size 0x1 (the player may swing now)
 };
 
 //! @}

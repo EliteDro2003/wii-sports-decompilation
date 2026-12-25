@@ -6,6 +6,7 @@
 #include <Pack/RPGraphics/RPGrpScreen.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytBackButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
@@ -105,7 +106,7 @@ void RPGolCourseSelectScene::Reset() {
 
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
     pStaticMem->Reset();
-    pStaticMem->mMode = 2;
+    pStaticMem->mMode = RPSportsBaseScene::EMode_Normal;
 
     mpLayout->reset();
     mIsHide = false;

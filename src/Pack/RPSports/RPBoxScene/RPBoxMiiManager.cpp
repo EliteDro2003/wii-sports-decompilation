@@ -36,15 +36,15 @@ static const char* sPunchAnmNames[] = {
 static const int AVATAR_ANM_NUM = ARRAY_SIZE(sAvatarAnmNames);
 static const int ANM_NUM = AVATAR_ANM_NUM + ARRAY_SIZE(sPunchAnmNames);
 
-//! Skill level that meets the best opponent
+//! Skill level that meets the champion
 static u16 sMaxLevel = 1500;
-//! Skill level that meets the champion again (guess)
+//! Skill level that meets any opponent, after the champion is beaten
 static u16 sChampionLevel = 1600;
 //! Largest random addition to the skill level
 static u16 sLevelRange = 50;
 
-// The linker strips this function. Its place in the file sets the order of the
-// constants. Its name and its body are guesses.
+// MATCH: The linker strips this function. Its place in the file sets the order
+// of the constants. Its name and its body are guesses.
 f32 RPBoxMiiManager_GetLevelRange() {
     return static_cast<f32>(sLevelRange) / sMaxLevel;
 }
@@ -53,6 +53,9 @@ bool RPBoxMiiManager::IsChampion(u8 i) {
     return mEntries[i].cpu == CPU_CHAMPION;
 }
 
+/**
+ * @brief Tests whether the left hand is the main hand of a character
+ */
 BOOL RPBoxMiiManager::IsLeftHanded(u8 i) {
     s16 cpu = mEntries[i].cpu;
     if (cpu == -1) {
@@ -64,6 +67,12 @@ BOOL RPBoxMiiManager::IsLeftHanded(u8 i) {
                ->GetBoxHand() == 1;
 }
 
+/**
+ * @brief Gets the Boxing number of a CPU character
+ *
+ * @param i Index of the character
+ * @return Number, from 0 for the best one, or -1 for a player
+ */
 s16 RPBoxMiiManager::GetBoxId(u8 i) {
     if (mEntries[i].cpu != -1) {
         return RPBoxScene::GetInstance()
@@ -74,6 +83,12 @@ s16 RPBoxMiiManager::GetBoxId(u8 i) {
     return -1;
 }
 
+/**
+ * @brief Gets the index of a CPU character in RPSportsCpuData
+ *
+ * @param i Index of the character
+ * @return Index, or -1 for a player
+ */
 s16 RPBoxMiiManager::GetCpu(u8 i) {
     return mEntries[i].cpu;
 }
@@ -88,6 +103,9 @@ const wchar_t* RPBoxMiiManager::GetName(u8 i) {
         ->GetName();
 }
 
+/**
+ * @brief Gets the skill level that the skill graph shows for a player
+ */
 f32 RPBoxMiiManager::GetSkillLevel(int player) {
     RPSportsLytSkillGraph* pGraph =
         RPBoxScene::GetInstance()->GetLytSkillGraph();
@@ -97,28 +115,42 @@ f32 RPBoxMiiManager::GetSkillLevel(int player) {
     return pGraph->GetSkillLevel(player);
 }
 
+/**
+ * @brief Gives the models of a character to a boxer
+ * @details The body gets one of the two records, in turn.
+ *
+ * @param i Index of the character
+ * @param[out] ppModels RPBoxGlove::EModel. Only the head, the body and the two
+ * hands are set.
+ */
 void RPBoxMiiManager::GetModels(u8 i, RPGrpModel** ppModels) {
     ppModels[0] = mEntries[i].pKokeshi->GetHeadModel();
     ppModels[1] = mEntries[i].pKokeshi->GetBodyModel();
     ppModels[4] = mEntries[i].pKokeshi->GetLeftHandModel();
     ppModels[5] = mEntries[i].pKokeshi->GetRightHandModel();
 
-    ppModels[1]->SetRecord(mpRecords[unk7C]);
-    mpRecords[unk7C]->Clear();
+    ppModels[1]->SetRecord(mpRecords[mRecordIndex]);
+    mpRecords[mRecordIndex]->Clear();
 
-    unk7C++;
-    if (unk7C >= 2) {
-        unk7C = 0;
+    mRecordIndex++;
+    if (mRecordIndex >= 2) {
+        mRecordIndex = 0;
     }
 }
 
+/**
+ * @brief Clears the records of the bodies
+ */
 void RPBoxMiiManager::VF_0x14() {
-    unk7C = 0;
+    mRecordIndex = 0;
     for (int i = 0; i < 2; i++) {
         mpRecords[i]->Clear();
     }
 }
 
+/**
+ * @brief Loads the models and the animations, and creates the records
+ */
 void RPBoxMiiManager::VF_0x10() {
     for (int i = 0; i < ENTRY_MAX; i++) {
         if (mEntries[i].flags & EFlag_Used) {
@@ -167,10 +199,14 @@ void RPBoxMiiManager::VF_0x10() {
     }
 }
 
+/**
+ * @brief Chooses the characters, and creates them with their icons
+ */
 void RPBoxMiiManager::VF_0xC() {
     RPSportsCpuData* pCpuData = RPBoxScene::GetInstance()->GetCpuData();
     int playerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
+    // Open the Miis of the CPU characters
     RPSysMiddleDBGenInfo dbInfo;
     RPSysAppMiiManager* pMiiManager =
         RP_GET_INSTANCE(RPSysResourceManager)->GetAppMiiManager();
@@ -193,38 +229,43 @@ void RPBoxMiiManager::VF_0xC() {
         info.SetExpressionFlag(RFLExpFlag_Normal | RFLExpFlag_Blink);
         info.SetBodyType(7);
 
+        // Entries that are neither a player nor the CPU stay unused
         if (i < playerNum) {
             info.SetGenType(RPSysKokeshiManager::cGenType_Player);
             info.SetPlayerNo(i);
             mEntries[i].flags |= EFlag_Player | EFlag_Used;
         } else if (i == ENTRY_OPPONENT) {
-            unk80 = GetSkillLevel(0) / sMaxLevel;
-            if (unk80 > 1.0f) {
-                unk80 = 1.0f;
+            // The opponent is as good as the player, or a little better
+            mOpponentSkill = GetSkillLevel(0) / sMaxLevel;
+            if (mOpponentSkill > 1.0f) {
+                mOpponentSkill = 1.0f;
             }
 
-            if (0.0f < unk80 && unk80 < 1.0f) {
+            if (0.0f < mOpponentSkill && mOpponentSkill < 1.0f) {
                 f32 skill = 0.0f;
                 while (skill <= 0.0f || skill >= 1.0f) {
                     f32 range = static_cast<f32>(sLevelRange) / sMaxLevel;
                     f32 bonus = range * RPUtlRandom::getF32();
-                    skill = unk80 + bonus;
+                    skill = mOpponentSkill + bonus;
                 }
-                unk80 = skill;
+                mOpponentSkill = skill;
             }
 
-            unk84 = 38.0f * (1.0f - unk80);
-            if (1.0f != unk80 && unk84 == 0) {
-                unk84 = 1;
+            // The numbers go from 38 for the worst to 0 for the champion, who
+            // needs the full skill
+            mOpponentBoxId = 38.0f * (1.0f - mOpponentSkill);
+            if (1.0f != mOpponentSkill && mOpponentBoxId == 0) {
+                mOpponentBoxId = 1;
             }
 
-            if (unk84 == 0 && GetSkillLevel(0) >= sChampionLevel &&
+            // Above that, a player that has beaten the champion meets anybody
+            if (mOpponentBoxId == 0 && GetSkillLevel(0) >= sChampionLevel &&
                 RPBoxScene::GetInstance()->GetMain()->IsDefeatChampion(0)) {
-                unk84 = 39.0f * RPUtlRandom::getF32();
+                mOpponentBoxId = 39.0f * RPUtlRandom::getF32();
             }
 
             mEntries[i].cpu =
-                pCpuData->FindBox(static_cast<s16>(unk84))->GetIndex();
+                pCpuData->FindBox(static_cast<s16>(mOpponentBoxId))->GetIndex();
             mpMiddleDB->SetCurrentIndex(mEntries[i].cpu);
             info.SetGenType(RPSysKokeshiManager::cGenType_Friend);
             info.SetLocation(location);
@@ -238,6 +279,7 @@ void RPBoxMiiManager::VF_0xC() {
             mEntries[i].flags |= EFlag_Used;
         }
 
+        // The icon has the same Mii
         if (mEntries[i].flags & EFlag_Used) {
             mEntries[i].pKokeshi = new RPSysKokeshi(&info);
 
@@ -252,7 +294,7 @@ void RPBoxMiiManager::VF_0xC() {
         }
     }
 
-    unk7C = 0;
+    mRecordIndex = 0;
 }
 
 RPBoxMiiManager::~RPBoxMiiManager() {}

@@ -71,7 +71,7 @@ static const s32 PARTY_ROOT_SCENE = 26;
 //! Seconds until the players are told to take a break
 static const u32 ADVICE_INTERVAL = 15 * 60;
 
-//! Frames from the loss of a remote to the window about it
+//! The window about a lost remote opens after more than this many frames
 static const u32 DISCONNECT_WAIT = 30;
 
 //! Time from which ADVICE_INTERVAL counts, in seconds. It is the time of the

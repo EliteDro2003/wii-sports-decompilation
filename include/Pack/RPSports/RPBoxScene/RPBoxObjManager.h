@@ -22,7 +22,14 @@ class RPBoxTraining;
 // guesses.
 
 /**
- * @brief Creates and updates everything in the ring
+ * @brief Creates, updates and draws the objects of the scene
+ * @details RPBoxScene owns it and calls it in every frame. The base class keeps
+ * a list of the objects and updates the active ones. This class decides which
+ * objects a mode needs, tells the boxers what to do in each state of RPBoxMain,
+ * and runs the collision.
+ *
+ * In a match the opponents are boxers 0 and 1. In a training boxer 0 is the
+ * player and boxer 1 is the trainer.
  */
 class RPBoxObjManager : public RP_DEBUG_STUB_7 {
 public:
@@ -46,11 +53,6 @@ public:
     virtual void VF_0x30(); // at 0x30
     virtual void VF_0x34(); // at 0x34
 
-    /**
-     * @brief Gets the object that runs a training mode
-     *
-     * @param mode See RPBoxMain::EMode
-     */
     RPBoxTraining* GetTraining(u8 mode);
 
     RPBoxBoxer* GetBoxer(u8 i) const {
@@ -79,26 +81,20 @@ public:
     }
 
 private:
-    /**
-     * @brief Sets what the boxers do in a match
-     */
     void CalcMatch();
-    /**
-     * @brief Sets what the boxers do in a training
-     */
     void CalcTraining();
     void UserDraw();
 
 public:
-    RPBoxField* mpField;                   // at 0x40C
-    RPBoxAudience* mpAudience;             // at 0x410
-    RPBoxBoxer* mpBoxers[BOXER_MAX];       // at 0x414
+    RPBoxField* mpField;                    // at 0x40C
+    RPBoxAudience* mpAudience;              // at 0x410
+    RPBoxBoxer* mpBoxers[BOXER_MAX];        // at 0x414, the ones of this mode
     RPBoxBoxer* mpAllBoxers[BOXER_ALL_MAX]; // at 0x41C
-    RPBoxCameraManager* mpCameraManager;   // at 0x428
-    RPBoxBallManager* mpBallManager;       // at 0x42C
-    RPBoxSandbag* mpSandbag;               // at 0x430
-    RPBoxPosition* mpPosition;             // at 0x434
-    RPBoxMiiManager* mpMiiManager;         // at 0x438
+    RPBoxCameraManager* mpCameraManager;    // at 0x428
+    RPBoxBallManager* mpBallManager;        // at 0x42C
+    RPBoxSandbag* mpSandbag;                // at 0x430
+    RPBoxPosition* mpPosition;              // at 0x434
+    RPBoxMiiManager* mpMiiManager;          // at 0x438
 };
 
 //! @}

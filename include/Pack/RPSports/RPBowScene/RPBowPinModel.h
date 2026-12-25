@@ -4,7 +4,7 @@
 
 #include <Pack/RPKernel.h>
 #include <Pack/RPGraphics.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -16,7 +16,7 @@
  * many lanes. One model has all ten pins as joints. The matrices are set each
  * frame, and EditWorldMtx copies them to the joints.
  */
-class RPBowPinModel : public RPBowDebugObject, public IRPGrpModelCallback {
+class RPBowPinModel : public RPBowSceneObject, public IRPGrpModelCallback {
 public:
     // total size: 0x3D8
     virtual ~RPBowPinModel();

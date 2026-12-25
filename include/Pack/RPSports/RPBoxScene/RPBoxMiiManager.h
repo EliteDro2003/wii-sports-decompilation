@@ -19,12 +19,16 @@ class RPSysMiddleDB;
 
 /**
  * @brief Owns the Mii characters of the scene
+ * @details RPBoxObjManager owns it. When the scene starts, it picks the
+ * characters: the Miis of the players, the opponent for one player, and the
+ * trainer. The better the player, the better the opponent. RPBoxGlove takes the
+ * models of its boxer from here.
  */
 class RPBoxMiiManager : public RP_DEBUG_STUB_6 {
 public:
-    //! Number of characters
+    //! Number of characters, the first ones are the players
     static const int ENTRY_MAX = 6;
-    //! CPU opponent of a single player
+    //! CPU opponent of a single player, created in all modes
     static const int ENTRY_OPPONENT = 4;
     //! Character of the trainer
     static const int ENTRY_TRAINER = 5;
@@ -48,70 +52,18 @@ public:
 
 public:
     RPBoxMiiManager();
-    // Implicit destructor, at 0x8
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPBoxMiiManager(); // at 0x8
-    /**
-     * @brief Chooses the characters and creates their models and icons
-     */
-    virtual void VF_0xC(); // at 0xC
-    /**
-     * @brief Loads the models and the animations
-     */
-    virtual void VF_0x10(); // at 0x10
-    /**
-     * @brief Clears the records of the bodies
-     */
-    virtual void VF_0x14(); // at 0x14
+    virtual void VF_0xC();      // at 0xC
+    virtual void VF_0x10();     // at 0x10
+    virtual void VF_0x14();     // at 0x14
 
-    /**
-     * @brief Tests whether a character is the champion
-     */
     bool IsChampion(u8 i);
-
-    /**
-     * @brief Gets the Boxing number of a CPU character
-     * @details Looks up the CPU player of GetCpu in RPSportsCpuData and
-     * returns its Boxing number.
-     *
-     * @param i Index of the character
-     * @return Number, or -1 for a player
-     */
     s16 GetBoxId(u8 i);
-
-    /**
-     * @brief Gets the index of a CPU character in RPSportsCpuData
-     * @details This is the raw value of the entry. GetBoxId turns it into the
-     * Boxing number.
-     *
-     * @param i Index of the character
-     * @return Index, or -1 for a player
-     */
     s16 GetCpu(u8 i);
-
-    /**
-     * @brief Gets the name of a character
-     */
     const wchar_t* GetName(u8 i);
-
-    /**
-     * @brief Gets the skill level that the skill graph shows for a player
-     */
     f32 GetSkillLevel(int player);
-
-    /**
-     * @brief Tests whether a character uses the left hand (guess)
-     */
     BOOL IsLeftHanded(u8 i);
-    /**
-     * @brief Gets the models of a character
-     *
-     * @param i Index of the character
-     * @param[out] ppModels Models: head, body, two gloves or mitts, two hands
-     */
     void GetModels(u8 i, RPGrpModel** ppModels);
 
     RPSysKokeshi* GetKokeshi(u8 i) const {
@@ -122,12 +74,13 @@ public:
     }
 
 public:
-    RPSysMiddleDB* mpMiddleDB;     // at 0x10, Miis of the CPU characters
-    Entry mEntries[ENTRY_MAX];     // at 0x14
-    RPGrpModelRecord* mpRecords[2]; // at 0x74, guess
-    u8 unk7C;                      // at 0x7C, next entry of mpRecords
-    f32 unk80; // at 0x80, skill of the opponent, from 0 to 1
-    u16 unk84; // at 0x84, Boxing number of the opponent, 0 is the best
+    RPSysMiddleDB* mpMiddleDB; // at 0x10, Miis of the CPU characters
+    Entry mEntries[ENTRY_MAX]; // at 0x14
+    //! Motion of two bodies for the replay
+    RPGrpModelRecord* mpRecords[2]; // at 0x74
+    u8 mRecordIndex;                // at 0x7C, next one for GetModels
+    f32 mOpponentSkill;             // at 0x80, from 0 to 1, for RPBoxCtrlCpu
+    u16 mOpponentBoxId;             // at 0x84, see GetBoxId, 0 is the champion
 };
 
 //! @}

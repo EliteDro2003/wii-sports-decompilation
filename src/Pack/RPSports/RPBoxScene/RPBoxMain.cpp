@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Box_sound.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
@@ -7,6 +8,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxDirector.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxGlove.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxLayoutManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxLytJudge.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMain.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMiiManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxObjManager.h>
@@ -31,58 +33,37 @@
 #include <egg/gfxe.h>
 
 // NOTE: The names in this file are guesses.
-// NOTE: Built with -inline deferred (see configure.py) and in natural order.
-// The tables in .rodata are in the opposite order of the code, which only this
-// setting gives.
+// MATCH: Built with -inline deferred (see configure.py). Only this setting puts
+// the tables in .rodata in the opposite order of the code.
 
-//! View that the fades color
+//! View of the common layouts, its screen effect fades the whole picture
 static const int VIEW_FADE = 28;
 
-//! Buttons that skip the replay (A and B)
-static const u32 BUTTON_SKIP = 0xC00;
+//! Buttons that skip the replay
+static const u32 BUTTON_SKIP = EGG::cCORE_BUTTON_A | EGG::cCORE_BUTTON_B;
 
 //! Replays after a knockout, in order
-static const RPBoxReplay::EKind sReplayKinds[] = {RPBoxReplay::EKind_Down,
+static const RPBoxReplay::EKind REPLAY_KINDS[] = {RPBoxReplay::EKind_Down,
                                                   RPBoxReplay::EKind_Finish};
 
-//! Text for each result, with one player and with two
-static const u8 sResultTexts[2][4] = {
+//! Text for each EResult, with one player and with two
+static const u8 RESULT_TEXTS[2][4] = {
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
      RPSportsText3D::EType_Lose, RPSportsText3D::EType_Tie},
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
      RPSportsText3D::EType_Win, RPSportsText3D::EType_Tie}};
 
 /**
- * @brief Kind of the layouts, see RPBoxLayoutArg::playMode (guess)
- */
-enum EGauge {
-    EGauge_Versus = 1,
-    EGauge_Single,
-};
-
-/**
- * @brief First pages of the explanation for the two main hands
+ * @brief First page of the explanation, for the right and the left main hand
  */
 enum EPage {
-    EPage_Right,
-    EPage_Left = 12,
-};
-
-/**
- * @brief Sounds of the audience at the end of a round
- */
-enum ECheer {
-    ECheer_Round = 5,
-    ECheer_Last,
+    EPage_Right = RPBoxLayoutArg::EExplainCommand_OpenRight,
+    EPage_Left = RPBoxLayoutArg::EExplainCommand_OpenLeft,
 };
 
 static void SetFadeColor(f32 ratio, BOOL isBlack,
                          RPGrpView::ScreenEffect* pEffect);
 static f32 GetFrameRatio(int frame, f32 start, f32 end);
-
-static inline GXColor GetWhite() {
-    return (GXColor){255, 255, 255, 255};
-}
 
 static inline RPBoxObjManager* GetObjManager() {
     return RPBoxScene::GetInstance()->GetObjManager();
@@ -95,7 +76,7 @@ static inline RPBoxSound* GetSound() {
 }
 
 /**
- * @brief Gets the length of the mode in frames
+ * @brief Gets the length of a round or of a training in game frames
  */
 inline f32 RPBoxMain::GetTimeMax() const {
     switch (mMode) {
@@ -123,7 +104,7 @@ inline f32 RPBoxMain::GetTimeMax() const {
 }
 
 /**
- * @brief Tests whether there is only one player
+ * @brief Tests whether the mode is a match with one player
  */
 inline BOOL RPBoxMain::IsSingle() const {
     return mMode == EMode_Single || mMode == EMode_Demo;
@@ -131,8 +112,10 @@ inline BOOL RPBoxMain::IsSingle() const {
 
 /**
  * @brief Tests whether the first round starts with the explanation
+ * @details It does when the skill level of every player is 0, but not again
+ * after a knockdown.
  */
-inline BOOL RPBoxMain::IsExplain() const {
+inline BOOL RPBoxMain::IsExplainRound() const {
     BOOL isExplain = FALSE;
     if (mRound == 0 &&
         (mState.GetPrevState() == EMatchState_RoundStart ||
@@ -151,7 +134,8 @@ inline BOOL RPBoxMain::IsExplain() const {
  * @brief Tests whether the mode is a match
  */
 inline BOOL RPBoxMain::IsMatch() const {
-    return mMode == EMode_Single || mMode == EMode_Versus || mMode == EMode_Demo;
+    return mMode == EMode_Single || mMode == EMode_Versus ||
+           mMode == EMode_Demo;
 }
 
 /**
@@ -180,16 +164,6 @@ static inline void SetCommand(RPBoxLayoutArg* pArg, int layout, int command) {
 }
 
 /**
- * @brief Chooses a page of the explanation for the main hand
- */
-static inline int GetPage(BOOL isRight, int right, int left) {
-    if (isRight) {
-        return right;
-    }
-    return left;
-}
-
-/**
  * @brief Gets the number of frames until a replay ends
  */
 static inline f32 GetRemain(f32 length, f32 frame, f32 speed) {
@@ -206,13 +180,13 @@ static inline void SetIcons(RPBoxLayoutArg* pArg, RPSysKokeshiIcon* pIcon0,
 }
 
 /**
- * @brief Result of a training
+ * @brief Result of a training, see the members of RPBoxTraining
  */
 struct TrainingScore {
-    f32 score; // at 0x0
-    u16 unk4;  // at 0x4
-    u16 unk6;  // at 0x6
-    u16 unk8;  // at 0x8
+    f32 score;   // at 0x0
+    u16 points;  // at 0x4
+    u16 penalty; // at 0x6
+    u16 count;   // at 0x8
 };
 
 RPBoxMain::RPBoxMain() : mMode(EMode_None) {
@@ -228,6 +202,9 @@ void RPBoxMain::LoadResource() {
     RPBoxLayoutManager::GetInstance()->LoadResource();
 }
 
+/**
+ * @brief Clears the match and starts the first state, but keeps the mode
+ */
 void RPBoxMain::Reset() {
     RPGrpView::ScreenEffect* pEffect =
         RPGrpRenderer::GetCurrent()->GetView(VIEW_FADE)->GetScreenEffect();
@@ -241,9 +218,14 @@ void RPBoxMain::Reset() {
     mFlags = 0;
 
     RPBoxLayoutManager::GetInstance()->Reset();
-    GetSound()->SetMode(RPBoxSound::EMode_2);
+    GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 }
 
+/**
+ * @brief Runs the state of the match or of the training
+ * @details The mode is unknown at first. In the second frame this picks it from
+ * the settings of the scene and the number of players, and resets the scene.
+ */
 void RPBoxMain::Calc() {
     //! Mode for each level of the training
     static const EMode sTrainingModes[] = {EMode_Sandbag, EMode_Ball,
@@ -316,6 +298,10 @@ void RPBoxMain::Calc() {
     }
 }
 
+/**
+ * @brief Does nothing. RPBoxScene calls it between the two updates of the
+ * objects.
+ */
 void RPBoxMain::VF_0x1C() {}
 
 void RPBoxMain::CalcLayout() {
@@ -329,6 +315,9 @@ void RPBoxMain::Exit() {
     RPBoxLayoutManager::DestroyInstance();
 }
 
+/**
+ * @brief Draws the 2D layouts, and a line between the two halves of the screen
+ */
 void RPBoxMain::UserDraw() {
     if (RPGrpRenderer::GetDrawPass() != RPGrpRenderer::RENDERPASS_DRAW2D) {
         return;
@@ -355,10 +344,10 @@ void RPBoxMain::UserDraw() {
                 EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                            EGG::DrawGX::ZMODE_ALWAYS);
                 nw4r::math::VEC3 points[2];
-points[0].z = points[1].z = 0.0f;
-points[0].x = points[1].x = 0.0f;
-points[0].y = EGG::Screen::GetSizeYMax() / 2;
-points[1].y = -EGG::Screen::GetSizeYMax() / 2;
+                points[0].z = points[1].z = 0.0f;
+                points[0].x = points[1].x = 0.0f;
+                points[0].y = EGG::Screen::GetSizeYMax() / 2;
+                points[1].y = -EGG::Screen::GetSizeYMax() / 2;
                 EGG::DrawGX::DrawLine(points, 2, EGG::DrawGX::BLACK, 8);
             }
             break;
@@ -382,9 +371,15 @@ points[1].y = -EGG::Screen::GetSizeYMax() / 2;
     }
 }
 
-// NOTE: The const locals and the order of the first two pick the registers.
+/**
+ * @brief Runs a match: three rounds, and the end by a knockout or by the judges
+ */
+// MATCH: The const locals and the order of the first two pick the registers.
 void RPBoxMain::CalcMatch() {
-    static const int sRoundBells[] = {0, 1, 2};
+    //! Voice for each round
+    static const int sRoundVoices[] = {RPBoxSound::EVoice_Round1,
+                                       RPBoxSound::EVoice_Round2,
+                                       RPBoxSound::EVoice_FinalRound};
     const int frame = mState.GetFrame();
     RPBoxPosition* const pPosition = GetObjManager()->GetPosition();
 
@@ -393,22 +388,27 @@ void RPBoxMain::CalcMatch() {
         if (frame == 0) {
             RPBoxScene::GetInstance()->Stub_802CAD10();
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 
             const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo;
             const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo;
 
+            // Give the names and the faces to the gauge
             {
                 RPBoxLayoutArg arg;
-                SetCommand(&arg, RPBoxLayoutArg::ELayout_Gauge, 2);
+                SetCommand(&arg, RPBoxLayoutArg::ELayout_Gauge,
+                           RPBoxLayoutArg::EGaugeCommand_SetNames);
                 SetIcons(&arg, GetObjManager()->GetMiiManager()->GetIcon(mii0),
                          GetObjManager()->GetMiiManager()->GetIcon(mii1));
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
-                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus
+                                   ? RPBoxLayoutArg::EPlay_Versus
+                                   : RPBoxLayoutArg::EPlay_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
             }
 
+            // Open the "VS" screen
             if (mMode == EMode_Demo) {
                 mState.ChangeState(EMatchState_Ready);
             } else {
@@ -416,9 +416,11 @@ void RPBoxMain::CalcMatch() {
                     RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                         RPBoxCameraChanger::EState_Intro);
                 }
-                GetWipe()->StartSlide(2, RPBoxScene::EView_Left,
+                GetWipe()->StartSlide(RPBoxScene::EView_Main,
+                                      RPBoxScene::EView_Left,
                                       RPBoxScene::EView_Right);
-                GetWipe()->StartText(2, RPSportsText3D::EType_Vs, false, 0.0f,
+                GetWipe()->StartText(RPBoxScene::EView_Main,
+                                     RPSportsText3D::EType_Vs, false, 0.0f,
                                      0.0f);
                 if (GetObjManager()->GetMiiManager()->GetCpu(mii1) != -1) {
                     RPBoxScene::GetInstance()->GetLytVsPlayer()->SetCpu(
@@ -433,7 +435,7 @@ void RPBoxMain::CalcMatch() {
         }
 
         if (frame == 20) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_7);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Versus);
         }
         pPosition->SetIntro();
         break;
@@ -445,29 +447,34 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                 RPBoxCameraChanger::EState_RoundStart);
-            GetSound()->SetMode(RPBoxSound::EMode_1);
-            // The original reads the scene once more here and does nothing with
-            // it, probably for a member function that is empty in this build
+            GetSound()->SetMode(RPBoxSound::EMode_NoPunch);
+            // MATCH: The original reads the scene once more here and does
+            // nothing with it
             GetSound();
         }
         if (frame == 0) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_8);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Round);
         }
+
+        // Show and say the number of the round
         if (frame == 80) {
-            GetWipe()->StartNumber(2, RPSportsText3DNumber::EType_Round, mRound,
+            GetWipe()->StartNumber(RPBoxScene::EView_Main,
+                                   RPSportsText3DNumber::EType_Round, mRound,
                                    0.0f, 0.0f);
         }
         if (frame == 130) {
-            GetSound()->PlayBell(sRoundBells[mRound], 15);
+            GetSound()->PlayVoice(sRoundVoices[mRound], 15);
         }
+
+        // The boxers walk to the center
         pPosition->CalcIntro();
 
         if (frame == 320) {
             mState.ChangeState(EMatchState_Ready);
-            if (!IsExplain()) {
-                GetSound()->PlayMainSe(0);
+            if (!IsExplainRound()) {
+                GetSound()->PlayGong(RPBoxSound::EGong_Round);
             }
-            GetWipe()->StartFade(7, 0);
+            GetWipe()->StartFade(RPBoxScene::EView_2D, 0);
         }
         RPBoxScene::GetInstance()->GetReplay()->SetFlag(
             RPBoxReplay::EFlag_Record);
@@ -484,18 +491,20 @@ void RPBoxMain::CalcMatch() {
             GetSound()->SetMode(RPBoxSound::EMode_Normal);
         }
 
-        if (!IsExplain()) {
+        // Without the explanation, "Fight" comes now
+        if (!IsExplainRound()) {
             if (frame == 30) {
-                GetWipe()->StartText(2, RPSportsText3D::EType_Fight, false,
-                                     0.0f, 0.0f);
+                GetWipe()->StartText(RPBoxScene::EView_Main,
+                                     RPSportsText3D::EType_Fight, false, 0.0f,
+                                     0.0f);
             }
             if (frame == 52) {
-                GetSound()->PlayBell(3, 15);
+                GetSound()->PlayVoice(RPBoxSound::EVoice_Fight, 15);
             }
         }
 
         if (frame >= 80) {
-            if (IsExplain()) {
+            if (IsExplainRound()) {
                 mState.ChangeState(EMatchState_Explain);
             } else {
                 mState.ChangeState(EMatchState_Fight);
@@ -528,6 +537,7 @@ void RPBoxMain::CalcMatch() {
         RPBoxScene::GetInstance()->GetReplay()->SetFlag(
             RPBoxReplay::EFlag_Record);
 
+        // When the time is over, wait until nothing happens in the ring
         BOOL isPlay = TRUE;
         if (mTime <= 0.0f) {
             mTime = 0.0f;
@@ -545,20 +555,24 @@ void RPBoxMain::CalcMatch() {
 
     case EMatchState_RoundEnd: {
         if (frame == 0) {
+            // Keep the damage for the judges
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
                 mDamages[i][mRound] =
                     GetObjManager()->GetBoxer(i)->mpCondition->mRoundDamage;
             }
         }
         if (frame == 10) {
-            GetSound()->PlayMainSe(0);
+            GetSound()->PlayGong(RPBoxSound::EGong_Round);
         }
         if (frame == 10) {
-            GetSound()->PlayCheer(mRound == 2 ? ECheer_Last : ECheer_Round);
+            GetSound()->PlayCheer(mRound == 2 ? RPBoxSound::ECheer_MatchEnd
+                                               : RPBoxSound::ECheer_RoundEnd);
         }
         if (frame == 60) {
             ShowGauge(FALSE);
         }
+
+        // Go on with the next round, or with the judges after the third
         if (frame >= 120) {
             mRound++;
             if (mRound >= 3) {
@@ -567,7 +581,7 @@ void RPBoxMain::CalcMatch() {
             } else {
                 mState.ChangeState(EMatchState_NextRound);
             }
-            GetWipe()->StartFade(7, 0);
+            GetWipe()->StartFade(RPBoxScene::EView_2D, 0);
         }
         pPosition->Stub_802E8098();
         break;
@@ -590,7 +604,7 @@ void RPBoxMain::CalcMatch() {
 
     case EMatchState_Judge: {
         CalcJudge();
-        pPosition->SetRoundEnd();
+        pPosition->SetJudge();
         break;
     }
 
@@ -610,40 +624,70 @@ inline BOOL RPBoxMain::IsSkipAny() const {
     return IsSkipExplain(0) || (mMode == EMode_Versus && IsSkipExplain(1));
 }
 
+/**
+ * @brief Explains the controls page by page, then starts the first round
+ * @details Each page stays for 600 frames. A player can skip all of them with
+ * the Minus button.
+ */
 void RPBoxMain::CalcExplain() {
     switch (mPhase.GetState()) {
     case 0: {
         int frame = mPhase.GetFrame();
         BOOL isEnd = FALSE;
 
+        // The step of the phase counts the pages. Open the next one when the
+        // last one has closed. A command is the one for the first page
+        // (RPBoxLayoutArg::EExplainCommand) plus the number of the page.
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
-            int commands[6] = {isRight ? 5 : 17, isRight ? EPage_Right : EPage_Left, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
+            int commands[6] = {
+                isRight ? 5 : 17,                   // Stance
+                isRight ? EPage_Right : EPage_Left, // Guard the face
+                isRight ? 1 : 13,                   // Punch the face
+                isRight ? 2 : 14,                   // Guard the body
+                isRight ? 3 : 15,                   // Punch the body
+                isRight ? 4 : 16,                   // Dodge
+            };
 
             if (mPhase.GetStep() >= 6) {
                 mPhase.ChangeState(1);
             } else {
                 RPBoxLayoutArg arg;
-                SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep()]);
+                SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain,
+                           commands[mPhase.GetStep()]);
                 arg.frame = 600;
-                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus
+                                   ? RPBoxLayoutArg::EPlay_Versus
+                                   : RPBoxLayoutArg::EPlay_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
         } else if (IsSkipAny()) {
+            // Close the open page and go on
             BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
-            int commands[6] = {isRight ? 11 : 23, isRight ? 6 : 18, isRight ? 7 : 19, isRight ? 8 : 20, isRight ? 9 : 21, isRight ? 10 : 22};
+            int commands[6] = {
+                isRight ? 11 : 23,                  // Stance
+                isRight ? 6 : 18,                   // Guard the face
+                isRight ? 7 : 19,                   // Punch the face
+                isRight ? 8 : 20,                   // Guard the body
+                isRight ? 9 : 21,                   // Punch the body
+                isRight ? 10 : 22,                  // Dodge
+            };
 
             RPBoxLayoutArg arg;
-            SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep() - 1]);
-            arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+            SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain,
+                       commands[mPhase.GetStep() - 1]);
+            arg.playMode = mMode == EMode_Versus
+                               ? RPBoxLayoutArg::EPlay_Versus
+                               : RPBoxLayoutArg::EPlay_Single;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
             GetSound()->StopWaveBgm(60);
             isEnd = TRUE;
         }
 
+        // The music fades out just before the last page closes
         if (!isEnd) {
             if (frame == 75) {
                 GetSound()->PlayBgm(RPBoxSound::EBgm_Tutorial);
@@ -655,22 +699,25 @@ void RPBoxMain::CalcExplain() {
         break;
     }
 
+    // Wait, then ring the bell
     case 1: {
         if (static_cast<int>(mPhase.GetFrame()) > 80) {
             mPhase.ChangeState(2);
-            GetSound()->PlayMainSe(0);
+            GetSound()->PlayGong(RPBoxSound::EGong_Round);
         }
         break;
     }
 
+    // "Fight"
     case 2: {
         int frame = mPhase.GetFrame();
         if (frame == 30) {
-            GetWipe()->StartText(2, RPSportsText3D::EType_Fight, false, 0.0f,
+            GetWipe()->StartText(RPBoxScene::EView_Main,
+                                 RPSportsText3D::EType_Fight, false, 0.0f,
                                  0.0f);
         }
         if (frame == 52) {
-            GetSound()->PlayBell(3, 15);
+            GetSound()->PlayVoice(RPBoxSound::EVoice_Fight, 15);
         }
         if (static_cast<u32>(mPhase.GetFrame()) >= 120) {
             mState.ChangeState(EMatchState_Fight);
@@ -680,17 +727,28 @@ void RPBoxMain::CalcExplain() {
     }
 }
 
-BOOL RPBoxMain::IsIntro() const {
+/**
+ * @brief Tests whether a match shows the explanation of the controls
+ */
+BOOL RPBoxMain::IsExplaining() const {
     return (mMode == EMode_Single || mMode == EMode_Versus) &&
            mState.GetState() == EMatchState_Explain && mPhase.GetState() == 0;
 }
 
+/**
+ * @brief Tests whether a match shows a replay, or fades out after it
+ */
 BOOL RPBoxMain::IsReplay() const {
     return IsMatch() && mState.GetState() == EMatchState_Down &&
            (mPhase.GetState() == EDownPhase_Replay ||
             mPhase.GetState() == EDownPhase_End);
 }
 
+/**
+ * @brief Runs the time of the round, and leaves the fight at a knockdown
+ * @details The rest shows hints for three events of the director. Nothing
+ * starts these events, so the phase stays 0.
+ */
 void RPBoxMain::CalcFight() {
     mTime -= RP_DEBUG_STUB_7::GetFrameStep();
     int frame = mPhase.GetFrame();
@@ -757,6 +815,9 @@ void RPBoxMain::CalcFight() {
     RPBoxLayoutManager::GetInstance()->SetGaugeTime(mTime);
 }
 
+/**
+ * @brief Counts after a knockdown, and shows the replays after a knockout
+ */
 void RPBoxMain::CalcDown() {
     int frame = mPhase.GetFrame();
 
@@ -769,8 +830,10 @@ void RPBoxMain::CalcDown() {
             ShowGauge(FALSE);
         }
         if (frame == 10) {
-            GetSound()->PlayCheer(7);
+            GetSound()->PlayCheer(RPBoxSound::ECheer_Down);
         }
+
+        // Wait until a boxer that is down lies on the floor
         if (frame >= 10) {
             const RPBoxDirector::Actions& rActions =
                 RPBoxScene::GetInstance()->GetDirector()->GetActions();
@@ -784,18 +847,20 @@ void RPBoxMain::CalcDown() {
     }
 
     case EDownPhase_Text: {
+        // Back to normal speed
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetSlowManager()->Start(1.0f, 20, 0, 0);
         }
         if (frame == 8) {
-            GetSound()->PlayBell(5, RPBoxScene::GetInstance()
-                                        ->GetDirector()
-                                        ->GetActions()
-                                        .down);
+            GetSound()->PlayVoice(RPBoxSound::EVoice_Down,
+                                  RPBoxScene::GetInstance()
+                                      ->GetDirector()
+                                      ->GetActions()
+                                      .down);
         }
         if (frame == 8) {
-            GetWipe()->StartText(2, RPSportsText3D::EType_Down, false, 0.0f,
-                                 0.0f);
+            GetWipe()->StartText(RPBoxScene::EView_Main,
+                                 RPSportsText3D::EType_Down, false, 0.0f, 0.0f);
         } else if (frame > 8 &&
                    GetWipe()->IsTextEnd(RPSportsText3D::EType_Down)) {
             mPhase.ChangeState(EDownPhase_Count);
@@ -808,11 +873,14 @@ void RPBoxMain::CalcDown() {
     }
 
     case EDownPhase_Count: {
+        // 50 frames for each number. RPBoxCondition gets the boxer up when
+        // mDownFrame is high enough
         f32 ratio = frame / 50.0f;
         mDownFrame = mDownCount + ratio;
 
         if (frame == 0) {
-            GetWipe()->StartNumber(2, RPSportsText3DNumber::EType_Count10,
+            GetWipe()->StartNumber(RPBoxScene::EView_Main,
+                                   RPSportsText3DNumber::EType_Count10,
                                    mDownCount, 0.0f, 0.0f);
         }
         if (frame == 2) {
@@ -822,13 +890,14 @@ void RPBoxMain::CalcDown() {
                                                   .down);
         }
 
+        // The next number, or the end of the count when nobody is down any more
         if (ratio >= 1.0f &&
             GetWipe()->IsNumberEnd(RPSportsText3DNumber::EType_Count10)) {
             if (RPBoxScene::GetInstance()
                     ->GetDirector()
                     ->GetActions()
                     .down) {
-mDownFrame = mDownCount + 1.0f;
+                mDownFrame = mDownCount + 1.0f;
                 mPhase.ChangeState(EDownPhase_NextCount);
             } else {
                 RPBoxScene::GetInstance()->GetReplay()->SetFlag(
@@ -853,6 +922,7 @@ mDownFrame = mDownCount + 1.0f;
     }
 
     case EDownPhase_GetUp: {
+        // The fight goes on
         if (frame == 2) {
         } else if (frame > 22) {
             if (RPBoxScene::GetInstance()->GetDirector()->IsFreeBoth()) {
@@ -871,6 +941,7 @@ mDownFrame = mDownCount + 1.0f;
                           ->GetDirector()
                           ->GetActions()
                           .down;
+            // The boxer that still stands wins
             if ((down & 1) && (down & 2)) {
                 mResult = EResult_Draw;
             } else if (down & 2) {
@@ -880,17 +951,17 @@ mDownFrame = mDownCount + 1.0f;
             }
         }
         if (frame == 2) {
-            GetSound()->PlayMainSe(1);
+            GetSound()->PlayGong(RPBoxSound::EGong_KnockOut);
         }
         if (frame == 8) {
-            GetSound()->PlayCheer(4);
+            GetSound()->PlayCheer(RPBoxSound::ECheer_KnockOut);
         }
         if (frame == 40) {
-            GetSound()->PlayBell(4, 3);
+            GetSound()->PlayVoice(RPBoxSound::EVoice_KnockOut, 3);
         }
         if (frame == 20) {
-            GetWipe()->StartText(2, RPSportsText3D::EType_Ko, false, 0.0f,
-                                 0.0f);
+            GetWipe()->StartText(RPBoxScene::EView_Main,
+                                 RPSportsText3D::EType_Ko, false, 0.0f, 0.0f);
         } else if (frame > 20 &&
                    GetWipe()->IsTextEnd(RPSportsText3D::EType_Ko)) {
             mPhase.ChangeState(EDownPhase_Replay);
@@ -900,16 +971,18 @@ mDownFrame = mDownCount + 1.0f;
 
     case EDownPhase_Replay: {
         if (frame == 0) {
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             mReplayIndex = 0;
         }
 
         switch (mPhase.GetStep()) {
+        // Start a replay, the first one when the wipe covers the screen
         case 0: {
             BOOL isReady = FALSE;
             if (mReplayIndex == 0) {
                 if (frame == 0) {
-                    GetWipe()->StartScene(2, RPSportsWipeScene::EType_Replay);
+                    GetWipe()->StartScene(RPBoxScene::EView_Main,
+                                          RPSportsWipeScene::EType_Replay);
                 } else if (GetWipe()->IsSceneCovered()) {
                     isReady = TRUE;
                 }
@@ -919,7 +992,7 @@ mDownFrame = mDownCount + 1.0f;
 
             if (isReady) {
                 RPBoxScene::GetInstance()->GetReplay()->Play(
-                    sReplayKinds[mReplayIndex]);
+                    REPLAY_KINDS[mReplayIndex]);
                 RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                     RPBoxCameraChanger::EState_Replay);
                 if (mReplayIndex == 0) {
@@ -931,18 +1004,20 @@ mDownFrame = mDownCount + 1.0f;
             break;
         }
 
+        // Play. After the first one comes the second. The end of the second one
+        // runs during the fade
         case 1: {
             RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
             f32 remain = GetRemain(pReplay->mLength, pReplay->mPlayFrame,
                                    pReplay->mSpeed);
 
-            if (sReplayKinds[mReplayIndex] == RPBoxReplay::EKind_Finish) {
+            if (REPLAY_KINDS[mReplayIndex] == RPBoxReplay::EKind_Finish) {
                 if (remain <= 135.0f) {
                     mPhase.ChangeState(EDownPhase_End);
                 }
             } else if (remain <= 8.0f) {
                 mReplayIndex++;
-                GetWipe()->StartFade(7, 0);
+                GetWipe()->StartFade(RPBoxScene::EView_2D, 0);
                 mPhase.SetStep(0);
             }
 
@@ -953,10 +1028,11 @@ mDownFrame = mDownCount + 1.0f;
             break;
         }
 
+        // Wait for the end of the wipe
         case 2: {
             if (mReplayIndex == 0 && GetWipe()->IsSceneEnd()) {
                 RPBoxScene::GetInstance()->GetLytReplay()->Show();
-                GetSound()->PlayBgm(RPBoxSound::EBgm_2);
+                GetSound()->PlayBgm(RPBoxSound::EBgm_Replay);
                 mReplayFrame = 0;
                 mPhase.SetStep(1);
             }
@@ -973,6 +1049,8 @@ mDownFrame = mDownCount + 1.0f;
             GetSound()->StopCheer();
         }
 
+        // Fade to black when the player lost against the CPU or nobody won,
+        // else to white
         SetFadeColor(1.0f - GetFrameRatio(frame, 0.0f, 80.0f),
                      (mResult == EResult_Win1 && mMode != EMode_Versus) ||
                          mResult == EResult_Draw,
@@ -986,7 +1064,7 @@ mDownFrame = mDownCount + 1.0f;
             mState.ChangeState(EMatchState_Result);
         } else {
             RPBoxScene::GetInstance()->GetReplay()->SetFlag(
-                RPBoxReplay::EFlag_Loop);
+                RPBoxReplay::EFlag_KeepEnd);
         }
         break;
     }
@@ -1001,93 +1079,103 @@ static inline void SetResult(RPBoxLayoutArg* pArg, int round, int result) {
     pArg->results[round] = result;
 }
 
+/**
+ * @brief Shows who won each round after three rounds without a knockout
+ */
 void RPBoxMain::CalcJudge() {
     int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
+    // Find the winner, and open the layout after the camera has moved
     case 0: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                 RPBoxCameraChanger::EState_Judge);
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             Judge();
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Judge;
-            arg.command = 0;
+            arg.command = RPBoxLayoutArg::EJudgeCommand_Start;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
         }
 
         if (frame == 8) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_9);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Judge);
         }
         break;
     }
 
+    // Send the results once the layout is open
     case 1: {
         if (frame != 0 &&
-            RPBoxLayoutManager::GetInstance()->GetJudgeState() != 1 &&
-            RPBoxLayoutManager::GetInstance()->GetJudgeState() == 2) {
+            RPBoxLayoutManager::GetInstance()->GetJudgeState() !=
+                RPBoxLytJudge::cState_In &&
+            RPBoxLayoutManager::GetInstance()->GetJudgeState() ==
+                RPBoxLytJudge::cState_Open) {
             RPBoxLayoutArg arg;
             for (int i = 0; i < 3; i++) {
                 SetResult(&arg, i, mScores[i]);
             }
             arg.layout = RPBoxLayoutArg::ELayout_Judge;
-            arg.command = 1;
+            arg.command = RPBoxLayoutArg::EJudgeCommand_SetResult;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(2);
         }
         break;
     }
 
+    // Follow the layout and play the sounds. Each step belongs to a round: the
+    // layout goes to the next state when it lights the lamp of the winner
     case 2: {
         switch (RPBoxLayoutManager::GetInstance()->GetJudgeState()) {
-        case 4: {
+        case RPBoxLytJudge::cState_Round1: {
             if (mPhase.GetStep() == 0) {
                 mPhase.SetStep(1);
-                GetSound()->PlaySe(2);
+                GetSound()->PlaySe(RPBoxSound::ESe_Judge);
             }
             break;
         }
 
-        case 5: {
+        case RPBoxLytJudge::cState_Round2: {
             if (mPhase.GetStep() == 1) {
                 mPhase.SetStep(2);
-                GetSound()->PlaySe(2);
+                GetSound()->PlaySe(RPBoxSound::ESe_Judge);
                 if (mLastRound == 1) {
-                    GetSound()->PlayCheer(3);
+                    GetSound()->PlayCheer(RPBoxSound::ECheer_Judge);
                 }
             }
             break;
         }
 
-        case 6: {
+        case RPBoxLytJudge::cState_Point: {
             if (mPhase.GetStep() == 2) {
                 mPhase.SetStep(3);
-                GetSound()->PlaySe(2);
+                GetSound()->PlaySe(RPBoxSound::ESe_Judge);
                 if (mLastRound == 2) {
-                    GetSound()->PlayCheer(3);
+                    GetSound()->PlayCheer(RPBoxSound::ECheer_Judge);
                 }
             }
             break;
         }
 
-        case 8: {
+        case RPBoxLytJudge::cState_Finish: {
             if (mPhase.GetStep() == 3) {
                 mPhase.ChangeState(3);
             }
             break;
         }
 
-        case 9: {
+        // Not reached, only the next phase closes the layout
+        case RPBoxLytJudge::cState_Out: {
             if (mPhase.GetStep() != 5) {
                 mPhase.SetStep(5);
             }
             break;
         }
 
-        case 0: {
+        case RPBoxLytJudge::cState_None: {
             if (mPhase.GetStep() == 5) {
                 mPhase.ChangeState(4);
             }
@@ -1097,20 +1185,22 @@ void RPBoxMain::CalcJudge() {
         break;
     }
 
+    // Show the points for a while, then close the layout
     case 3: {
         if (frame == 4) {
-            GetSound()->PlaySe(2);
+            GetSound()->PlaySe(RPBoxSound::ESe_Judge);
         }
         if (frame >= 120) {
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Judge;
-            arg.command = 2;
+            arg.command = RPBoxLayoutArg::EJudgeCommand_End;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(4);
         }
         break;
     }
 
+    // Fade out like after a knockout, but not after a draw
     case 4: {
         if (mResult == EResult_Draw) {
             mState.ChangeState(EMatchState_Result);
@@ -1130,10 +1220,14 @@ void RPBoxMain::CalcJudge() {
     }
 }
 
+/**
+ * @brief Shows the winner, then hands over to the result screen
+ */
 void RPBoxMain::CalcResult() {
     int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
+    // Place the boxers. After a draw by the judges the camera does not change
     case 0: {
         if (frame == 0) {
             RPBoxPosition* pPosition = GetObjManager()->GetPosition();
@@ -1149,13 +1243,14 @@ void RPBoxMain::CalcResult() {
                     RPBoxCameraChanger::EState_Result);
             }
 
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             ShowGauge(FALSE);
         }
         mPhase.ChangeState(1);
         break;
     }
 
+    // Fade in and show the text with the result
     case 1: {
         if (RPGrpRenderer::GetCurrent()
                 ->GetView(VIEW_FADE)
@@ -1171,18 +1266,19 @@ void RPBoxMain::CalcResult() {
 
         u8 type = !IsSingle();
         if (frame == 60) {
-            GetWipe()->StartText(2, sResultTexts[type][mResult], true, 0.0f,
-                                 0.0f);
+            GetWipe()->StartText(RPBoxScene::EView_Main,
+                                 RESULT_TEXTS[type][mResult], true, 0.0f, 0.0f);
         }
-        if (frame >= 60 && GetWipe()->IsTextEnd(sResultTexts[type][mResult])) {
+        if (frame >= 60 && GetWipe()->IsTextEnd(RESULT_TEXTS[type][mResult])) {
             mPhase.ChangeState(2);
         }
         if (frame == 290) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_0);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Result);
         }
         break;
     }
 
+    // Show the winner
     case 2: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
@@ -1193,14 +1289,16 @@ void RPBoxMain::CalcResult() {
         break;
     }
 
+    // Wait a moment
     case 3: {
         if (frame >= 90) {
-            GetWipe()->StartFade(7, 0);
+            GetWipe()->StartFade(RPBoxScene::EView_2D, 0);
             mPhase.ChangeState(4);
         }
         break;
     }
 
+    // Open the result screen with the new skill level
     case 4: {
         if (frame == 0) {
             CalcSkillLevel();
@@ -1215,12 +1313,21 @@ void RPBoxMain::CalcResult() {
     }
 }
 
+/**
+ * @brief Introduces a training and shows "Start"
+ * @details The fitness test leaves out the introduction.
+ */
 void RPBoxMain::CalcTrainingReady() {
-    static const u32 sBgms[] = {142, 144, 143};
-    static const int sCommands[] = {0, 2, 4};
+    //! Music for each training, from EMode_Mitt on
+    static const u32 sBgms[] = {BGM_Training_Mituchi, BGM_Training_Tamayoke,
+                                BGM_Training_Sandbag};
+    static const int sCommands[] = {RPBoxLayoutArg::EFTestCommand_OpenMitt,
+                                    RPBoxLayoutArg::EFTestCommand_OpenBall,
+                                    RPBoxLayoutArg::EFTestCommand_OpenSandbag};
     int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
+    // Clear the score, and introduce the player
     case 0: {
         if (frame == 0) {
             mTime = GetTimeMax();
@@ -1228,11 +1335,11 @@ void RPBoxMain::CalcTrainingReady() {
             RPBoxTraining* pTraining = GetObjManager()->GetTraining(mMode);
             TrainingScore score = {0.0f, 0, 0, 0};
             pTraining->mScore = score.score;
-            pTraining->mPoints = score.unk4;
-            pTraining->mPenalty = score.unk6;
-            pTraining->mCount = score.unk8;
+            pTraining->mPoints = score.points;
+            pTraining->mPenalty = score.penalty;
+            pTraining->mCount = score.count;
 
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 
             if (RPBoxScene::GetInstance()->GetMode() ==
                 RPSportsBaseScene::EMode_Physical) {
@@ -1257,6 +1364,7 @@ void RPBoxMain::CalcTrainingReady() {
         break;
     }
 
+    // Wait for the end of the introduction
     case 1: {
         if (RPBoxScene::GetInstance()->GetLytPlayerIntro()->IsClosed() &&
             frame >= 30) {
@@ -1267,6 +1375,7 @@ void RPBoxMain::CalcTrainingReady() {
         break;
     }
 
+    // "Start"
     case 2: {
         if (frame == 30) {
             RPBoxScene::GetInstance()->GetLytGameStart()->Start(
@@ -1278,6 +1387,7 @@ void RPBoxMain::CalcTrainingReady() {
         break;
     }
 
+    // Open the layout with the time and the score
     case 3: {
         if (frame == 10) {
             RPBoxLayoutArg arg;
@@ -1300,6 +1410,9 @@ void RPBoxMain::CalcTrainingReady() {
     }
 }
 
+/**
+ * @brief Runs the time of a training and shows the score
+ */
 void RPBoxMain::CalcTrainingPlay() {
     if (static_cast<int>(mState.GetFrame()) == 0) {
         GetSound()->SetMode(RPBoxSound::EMode_Normal);
@@ -1313,29 +1426,29 @@ void RPBoxMain::CalcTrainingPlay() {
 
     RPBoxScene::GetInstance()->GetDirector()->SetTraining();
 
-    int score = 0;
-    int miss = -1;
+    int points = 0;
+    int penalty = -1; // The sandbags have none
     RPBoxTraining* pTraining = GetObjManager()->GetTraining(mMode);
     mTrainingScore = static_cast<int>(pTraining->mScore);
 
     switch (mMode) {
     case EMode_Mitt: {
         pPosition->Stub_802E7B90();
-        score = pTraining->mPoints;
-        miss = pTraining->mPenalty;
+        points = pTraining->mPoints;
+        penalty = pTraining->mPenalty;
         break;
     }
 
     case EMode_Ball: {
         pPosition->Stub_802E7B8C();
-        score = pTraining->mPoints;
-        miss = pTraining->mPenalty;
+        points = pTraining->mPoints;
+        penalty = pTraining->mPenalty;
         break;
     }
 
     case EMode_Sandbag: {
         pPosition->Stub_802E7B88();
-        score = pTraining->mPoints;
+        points = pTraining->mPoints;
         break;
     }
     }
@@ -1345,18 +1458,24 @@ void RPBoxMain::CalcTrainingPlay() {
         mState.ChangeState(ETrainingState_End);
     }
 
-    CalcFTest(score, miss);
+    CalcFTest(points, penalty);
 }
 
+/**
+ * @brief Shows "Finish" and hands the score over
+ */
 void RPBoxMain::CalcTrainingEnd() {
-    static const int sCommands[] = {1, 3, 5};
+    static const int sCommands[] = {RPBoxLayoutArg::EFTestCommand_CloseMitt,
+                                    RPBoxLayoutArg::EFTestCommand_CloseBall,
+                                    RPBoxLayoutArg::EFTestCommand_CloseSandbag};
     int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
+    // "Finish"
     case 0: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetLytGameStart()->End();
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             GetSound()->StopStreamBgm(5);
         } else if (!RPBoxScene::GetInstance()->GetLytGameStart()->IsPlaying()) {
             mPhase.ChangeState(1);
@@ -1364,6 +1483,8 @@ void RPBoxMain::CalcTrainingEnd() {
         break;
     }
 
+    // Wait a moment. The phase ends at frame 10, so the command to close the
+    // layout is never sent and it stays open
     case 1: {
         if (frame == 40) {
             RPBoxLayoutArg arg;
@@ -1376,6 +1497,8 @@ void RPBoxMain::CalcTrainingEnd() {
         break;
     }
 
+    // Give the points to the result screen, or a score of 0 to 1000 to the
+    // fitness test
     case 2: {
         if (frame == 0) {
             RPBoxTraining* pTraining = GetObjManager()->GetTraining(mMode);
@@ -1394,7 +1517,8 @@ void RPBoxMain::CalcTrainingEnd() {
 
             case EMode_Sandbag: {
                 if (pTraining->mScore < 15.0f) {
-                    ratio = 0.3f * RPBoxGetRatio(pTraining->mScore, 0.0f, 15.0f);
+                    ratio =
+                        0.3f * RPBoxGetRatio(pTraining->mScore, 0.0f, 15.0f);
                 } else {
                     ratio =
                         0.7f * RPBoxGetRatio(pTraining->mScore, 15.0f, 35.0f) +
@@ -1431,6 +1555,9 @@ void RPBoxMain::CalcTrainingEnd() {
     }
 }
 
+/**
+ * @brief Forgets the time, the rounds and the results of the last match
+ */
 void RPBoxMain::ClearScore() {
     mTime = 0.0f;
     mTimeRatio = 0.0f;
@@ -1465,6 +1592,14 @@ static f32 GetFrameRatio(int frame, f32 start, f32 end) {
     return (frame - start) / (end - start);
 }
 
+/**
+ * @brief Decides who won each round and the match
+ * @details The boxer that took less damage wins a round. Up to 0.1 more or less
+ * is a draw, a full health is 1. The one with more rounds wins the match.
+ *
+ * mLastRound becomes the second round only for a boxer that wins all three. For
+ * all other results it is the third.
+ */
 void RPBoxMain::Judge() {
     int wins[2] = {0, 0};
 
@@ -1498,24 +1633,30 @@ void RPBoxMain::Judge() {
 }
 
 /**
- * @brief Multiplies two numbers, a call keeps the product out of an fmadds
+ * @brief Multiplies two numbers
  */
+// MATCH: A call keeps the product out of an fmadds.
 static inline f32 Mul(f32 a, f32 b) {
     return a * b;
 }
 
+/**
+ * @brief Gives the player the new skill level after a match against the CPU
+ * @details The level loses 4%. Then it gains up to 50 points for the skill of
+ * the opponent. A win adds up to 75 to them, and a defeat takes up to 75 away,
+ * but not below 0. A draw is in between and depends on the damage of both.
+ */
 void RPBoxMain::CalcSkillLevel() {
     if (mMode != EMode_Single) {
         return;
     }
 
     f32 level = GetObjManager()->GetMiiManager()->GetSkillLevel(0);
-    f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax());
+    f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax()); // Not used
 
-    f32 damage0 =
-        GetObjManager()->GetBoxer(0)->mpCondition->mMatchDamage;
-    f32 damage1 =
-        GetObjManager()->GetBoxer(1)->mpCondition->mMatchDamage;
+    // The damage that each boxer took, without the first full health
+    f32 damage0 = GetObjManager()->GetBoxer(0)->mpCondition->mMatchDamage;
+    f32 damage1 = GetObjManager()->GetBoxer(1)->mpCondition->mMatchDamage;
     damage0 -= 1.0f;
     damage1 -= 1.0f;
     if (damage0 < 0.0f) {
@@ -1525,7 +1666,9 @@ void RPBoxMain::CalcSkillLevel() {
         damage1 = 0.0f;
     }
 
-    f32 round = mRound;
+    // How clear a win is: 1 for little damage, 0 for two more healths. How bad
+    // a defeat is depends on the damage of the opponent in the same way.
+    f32 round = mRound; // Not used
     f32 win = 1.0f - 0.5f * damage0;
     f32 lose = 1.0f - 0.5f * damage1;
     f32 gain = 0.0f;
@@ -1559,7 +1702,7 @@ void RPBoxMain::CalcSkillLevel() {
     }
     }
 
-    gain = gain + Mul(50.0f, GetObjManager()->GetMiiManager()->unk80);
+    gain = gain + Mul(50.0f, GetObjManager()->GetMiiManager()->mOpponentSkill);
     if (gain < 0.0f) {
         gain = 0.0f;
     }
@@ -1578,9 +1721,11 @@ void RPBoxMain::CalcSkillLevel() {
 }
 
 /**
- * @brief Fades the screen to its normal color
+ * @brief Colors the screen for a fade
  *
- * @param ratio 0 for black or white, 1 for the normal color
+ * @param ratio 0 for black or white, 1 for the normal picture
+ * @param isBlack Whether to use black, else white
+ * @param pEffect Effect of the view
  */
 static void SetFadeColor(f32 ratio, BOOL isBlack,
                          RPGrpView::ScreenEffect* pEffect) {
@@ -1597,14 +1742,17 @@ static void SetFadeColor(f32 ratio, BOOL isBlack,
     }
 }
 
+/**
+ * @brief Tests whether a player skips the replay with the A or B button
+ * @details With two players only the winner can do it, or both after a draw.
+ */
 bool RPBoxMain::IsSkipReplay() const {
     bool isSkip = false;
 
     if (mMode == EMode_Single || mMode == EMode_Demo) {
         int chan = GetObjManager()->GetBoxer(0)->mpCtrl->GetChannel();
         isSkip = EGG::CoreControllerMgr::instance()
-                     ->getNthController(
-                         chan)
+                     ->getNthController(chan)
                      ->downTrigger(BUTTON_SKIP);
     } else if (mMode == EMode_Versus) {
         for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
@@ -1632,7 +1780,18 @@ static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
     pArg->pos[1] = pos.y;
 }
 
+/**
+ * @brief Shows or hides a hint for a player
+ * @details It has no effect: the command goes to no layout. Also, nothing
+ * starts the events that lead here, see CalcFight.
+ *
+ * @param kind 0 for the boxer that dodged. 1 for its opponent or for a tired
+ * boxer, this one follows the head. The text of the hints is unknown.
+ * @param boxer Boxer of the player
+ * @param show Whether to show the hint
+ */
 void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
+    //! Commands to show and to hide each kind
     static const int sSingleCommands[2][2] = {{0, 1}, {6, 7}};
     static const int sVersusCommands[2][2][2] = {{{2, 3}, {8, 9}},
                                                  {{4, 5}, {10, 11}}};
@@ -1655,8 +1814,9 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
 
     if (kind == 1 && pBoxer->mView3D != -1) {
         nw4r::math::VEC3 pos;
-        RPBoxScene::GetInstance()->GetView(static_cast<u8>(pBoxer->mView3D))->GetWorldToScreen(
-            &pos, pBoxer->mpHead->mpRigidBody->mPos);
+        RPBoxScene::GetInstance()
+            ->GetView(static_cast<u8>(pBoxer->mView3D))
+            ->GetWorldToScreen(&pos, pBoxer->mpHead->mpRigidBody->mPos);
         nw4r::math::VEC2 pos2D;
         pos2D.x = pos.x;
         pos2D.y = pos.y;
@@ -1666,16 +1826,19 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
     RPBoxLayoutManager::GetInstance()->Send(arg);
 }
 
+/**
+ * @brief Shows or hides the gauge with the time and the round
+ */
 void RPBoxMain::ShowGauge(BOOL show) {
     if (show) {
         if (!(mFlags & EFlag_Gauge)) {
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Gauge;
-            arg.command = 0;
+            arg.command = RPBoxLayoutArg::EGaugeCommand_Show;
             RPBoxLayoutManager::GetInstance()->Send(arg);
 
             arg.layout = RPBoxLayoutArg::ELayout_Gauge;
-            arg.command = 1;
+            arg.command = RPBoxLayoutArg::EGaugeCommand_SetRound;
             arg.round = mRound;
             RPBoxLayoutManager::GetInstance()->Send(arg);
 
@@ -1685,7 +1848,7 @@ void RPBoxMain::ShowGauge(BOOL show) {
         if (mFlags & EFlag_Gauge) {
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Gauge;
-            arg.command = 3;
+            arg.command = RPBoxLayoutArg::EGaugeCommand_Hide;
             RPBoxLayoutManager::GetInstance()->Send(arg);
 
             mFlags &= ~EFlag_Gauge;
@@ -1693,32 +1856,47 @@ void RPBoxMain::ShowGauge(BOOL show) {
     }
 }
 
-void RPBoxMain::CalcFTest(int score, int miss) {
-    RPBoxLayoutManager::GetInstance()->SetFTestScale(mTime / GetTimeMax());
+/**
+ * @brief Updates the time and the score of a training
+ *
+ * @param points Points that the player won
+ * @param penalty Points that the player lost, or -1 to leave them out
+ */
+void RPBoxMain::CalcFTest(int points, int penalty) {
+    RPBoxLayoutManager::GetInstance()->SetFTestTimeRatio(mTime /
+                                                         GetTimeMax());
 
     {
         RPBoxLayoutArg arg;
-        arg.score = score;
-        arg.scoreKind = 0;
-        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
+        arg.score = points;
+        arg.scoreKind = RPBoxLayoutArg::EScore_Won;
+        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest,
+                   RPBoxLayoutArg::EFTestCommand_SetScore);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
 
-    if (miss != -1) {
+    if (penalty != -1) {
         RPBoxLayoutArg arg;
-        arg.score = -miss;
-        arg.scoreKind = 1;
-        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
+        arg.score = -penalty;
+        arg.scoreKind = RPBoxLayoutArg::EScore_Lost;
+        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest,
+                   RPBoxLayoutArg::EFTestCommand_SetScore);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
 }
 
+/**
+ * @brief Tests whether a player has beaten the champion
+ */
 bool RPBoxMain::IsDefeatChampion(int player) const {
     return RPSportsPlayerMgr::GetInstance()
         ->GetPlayer(player)
         ->IsDefeatChampion();
 }
 
+/**
+ * @brief Always FALSE. What it tested is unknown.
+ */
 BOOL RPBoxMain::Stub_802CB9C4() const {
     return FALSE;
 }
