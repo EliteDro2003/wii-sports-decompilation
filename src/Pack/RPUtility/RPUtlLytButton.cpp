@@ -253,6 +253,6 @@ void RPUtlLytButton::SetVisible(bool visible) {
 }
 
 /**
- * @brief Does nothing. The course selection of Golf calls it for its back button
+ * @brief Does nothing. No call is known
  */
 void RPUtlLytButton::VF_0x18() {}

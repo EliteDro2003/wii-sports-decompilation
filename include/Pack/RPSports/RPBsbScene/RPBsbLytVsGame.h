@@ -34,7 +34,7 @@ public:
     virtual BOOL OnCalculate();    // at 0x18
     virtual BOOL OnUserDraw();     // at 0x1C
     virtual void OnExit();         // at 0x24
-    virtual void FindPanes();        // at 0x28
+    virtual void FindPanes();      // at 0x28
     virtual void VF_0x2C();        // at 0x2C, the purpose is unknown
 
     void SetBallNum(int num);
