@@ -353,6 +353,9 @@ Checked on 2026-12-24. The older lists of near-misses and the table of matched u
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-24 (search wording)**
+  - The repository is public now. The README and the GitHub description say "Wii Sports decomp" and "100% complete", because people search for those words. New FAQ entry about downloading.
+  - Google had not indexed the repository yet.
 - **2026-12-24 (credits before going public)**
   - The README credits Forecast Channel, Wii Play and Pokémon Rumble for the forms and notes this fork used.
   - The README no longer says that a person reviewed every result before each merge. The agents list also names Opus 5.5 and Opus 5.6, which are in the commit messages.

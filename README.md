@@ -1,6 +1,6 @@
-# Wii Sports decompilation (finished, 100% matching)
+# Wii Sports decomp: 100% complete matching decompilation
 
-The finished, complete matching decompilation of **Wii Sports** (US Revision 1), the 2006 Nintendo Wii game.
+This Wii Sports decomp is a finished, 100% complete matching decompilation of **Wii Sports** (US Revision 1), the 2006 Nintendo Wii game.
 It turns the game's PowerPC machine code back into readable C and C++ source code that compiles to the original game, byte for byte.
 
 This is an independent, AI-assisted spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws).
@@ -120,7 +120,12 @@ Many names of functions, classes and variables are guesses.
 
 No. You need a disc image dumped from your own copy of Wii Sports. The build reads what it needs from there.
 
-### Is the Wii Sports decompilation finished?
+### Where can I download the Wii Sports decomp?
+
+Clone this repository, or use **Code > Download ZIP** on GitHub. You get source code, not a playable game.
+To build the game's executable, you need your own copy of Wii Sports. See [Getting started](#getting-started).
+
+### Is the Wii Sports decomp finished?
 
 Yes. All of the code in the US Revision 1 executable is decompiled, 100% matched and 100% linked.
 It is tested by rebuilding the executable and comparing its SHA-1 hash with the original, and by playing the build in Dolphin.
