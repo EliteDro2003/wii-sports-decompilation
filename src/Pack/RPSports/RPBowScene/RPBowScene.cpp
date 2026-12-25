@@ -262,7 +262,7 @@ enum EView {
 void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 extern "C" {
-void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+void RPUtlDrawText(f32 x, f32 y, const char* pText, u32 color, BOOL centerH,
                    f32 scale);
 void RPBowObjManagerLoadResource(RPBowObjManager* pMgr);
 void RPBowObjManagerCreate(RPBowObjManager* pMgr, RPBowScene* pScene,
