@@ -133,7 +133,7 @@ extern "C" RPBowMtxPtr RPBowLaneGetMtxPtr(RPBowMtxPtr p);
 
 // Multiplies a vector by a matrix (in RPUtility)
 extern "C" EGG::Vector3f RPUtlMathLibRotate(const nw4r::math::MTX34* pMtx,
-                                           const nw4r::math::VEC3* pVec);
+                                            const nw4r::math::VEC3* pVec);
 
 extern "C" void RPBowLaneSetAllPinBits(RPBowPinBits* p, int count);
 extern "C" bool RPBowLaneIsPinActive(PinPhysicsBody* pBody);

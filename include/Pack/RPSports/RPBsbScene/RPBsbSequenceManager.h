@@ -32,7 +32,7 @@ public:
 
     virtual void CalcInit(); // at 0x14
 
-    virtual void OnConfigure() {} // at 0x40
+    virtual void OnConfigure() {}  // at 0x40
     virtual void OnLoadResource(); // at 0x44
     virtual void OnReset();        // at 0x48
     virtual BOOL OnCalculate();    // at 0x4C

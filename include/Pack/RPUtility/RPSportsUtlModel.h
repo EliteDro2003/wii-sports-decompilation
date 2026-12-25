@@ -31,7 +31,7 @@ public:
 
     virtual nw4r::math::VEC3& GetPos();          // at 0x34
     virtual void SetPos(const nw4r::math::VEC3& rPos); // at 0x38
-    virtual nw4r::math::VEC3& GetVelocity();        // at 0x3C
+    virtual nw4r::math::VEC3& GetVelocity();     // at 0x3C
     virtual void SetVelocity(const nw4r::math::VEC3& rVec); // at 0x40
     virtual nw4r::math::VEC3& GetVec28();        // at 0x44
     virtual void SetVec28(const nw4r::math::VEC3& rVec); // at 0x48
@@ -51,14 +51,14 @@ public:
     void ResetAxisX();
 
 protected:
-    nw4r::math::VEC3 mPos;   // at 0x10
+    nw4r::math::VEC3 mPos;      // at 0x10
     nw4r::math::VEC3 mVelocity; // at 0x1C, distance per physics step
-    nw4r::math::VEC3 mVec28; // at 0x28, zero, nothing reads it
-    nw4r::math::VEC3 mAxisZ; // at 0x34
-    nw4r::math::VEC3 mAxisY; // at 0x40
-    nw4r::math::VEC3 mAxisX; // at 0x4C
-    f32 mScale;              // at 0x58
-    RPGrpModel* mpModel;     // at 0x5C
+    nw4r::math::VEC3 mVec28;    // at 0x28, zero, nothing reads it
+    nw4r::math::VEC3 mAxisZ;    // at 0x34
+    nw4r::math::VEC3 mAxisY;    // at 0x40
+    nw4r::math::VEC3 mAxisX;    // at 0x4C
+    f32 mScale;                 // at 0x58
+    RPGrpModel* mpModel;        // at 0x5C
 };
 
 //! @}

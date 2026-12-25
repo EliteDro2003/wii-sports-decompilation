@@ -27,7 +27,7 @@ struct RPUtlColliderHit {
     nw4r::math::VEC3 diff; // at 0x4
     //! Push that moves the first collider out, not a unit vector
     nw4r::math::VEC3 normal; // at 0x10
-    //! Contact point relative to the position of the own collider
+    //! Contact point relative to the center of the own sphere, 0 for a plane
     nw4r::math::VEC3* pContactPos; // at 0x1C
 };
 
@@ -189,7 +189,7 @@ inline RPUtlCollider::~RPUtlCollider() {}
 /**
  * @brief Rigid body with a set of collision spheres
  * @details The body moves the spheres with UpdateSpheres. After the tests,
- * CalcPush gives the push of all of them together. Arms, legs, bodies and
+ * CalcPush gives the push of all of them together. The legs, bodies and
  * sandbags of Boxing use it.
  */
 class RPUtlRigidCollider : public RPUtlRigid {

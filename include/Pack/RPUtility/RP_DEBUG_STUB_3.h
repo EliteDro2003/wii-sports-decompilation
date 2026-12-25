@@ -10,9 +10,10 @@
 
 /**
  * @brief State number with a frame timer
- * @details Boxing uses it for the modes and actions of its scene, cameras,
- * boxers and CPU players. The owner asks for a state with ChangeState and calls
- * Calc once per frame. The new state starts there, with the timer at 0.
+ * @details Boxing uses it for the states and phases of RPBoxMain and for the
+ * steps of the CPU players. Its other classes use RPBoxStateMgr. The owner asks
+ * for a state with ChangeState and calls Calc once per frame. The new state
+ * starts there, with the timer at 0.
  */
 class RP_DEBUG_STUB_3 {
 private:

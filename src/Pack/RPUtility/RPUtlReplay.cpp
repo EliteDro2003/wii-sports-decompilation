@@ -191,7 +191,8 @@ void RPUtlMotionRecorder::SetSpeed(f32 speed) {
 
 /**
  * @brief Moves the playback and applies every frame that it leaves
- * @details It stops at the newest or the oldest frame, which it does not apply.
+ * @details It stops at the newest or the oldest frame. It does not apply the
+ * newest one.
  *
  * @param delta Frames to move, negative to go backward
  */

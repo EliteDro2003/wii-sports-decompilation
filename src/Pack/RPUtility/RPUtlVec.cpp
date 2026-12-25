@@ -161,9 +161,9 @@ void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
 /**
  * @brief Blends two places: slerp for the rotation, linear for the position
  *
- * @param[out] pOut Result, without the scale of the inputs. It must not be one
- * of them.
- * @param rFrom Place at t = 0
+ * @param[out] pOut Result. It must not be one of the inputs.
+ * @param rFrom Place at t = 0. Both must be without a scale, which would change
+ * the rotation.
  * @param rTo Place at t = 1
  * @param t Ratio
  */

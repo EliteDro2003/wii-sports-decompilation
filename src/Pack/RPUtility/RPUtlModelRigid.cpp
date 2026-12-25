@@ -261,7 +261,7 @@ void RPSportsUtlModelRigid::Collide(
     for (int i = 0; i < num; i++) {
         mpPair0->Extend(pContact->normal * pContact->depth);
 
-        // Only a body that moves against the plane reacts
+        // The velocity only changes if the body moves against the plane
         // MATCH: Not AsVec, which makes MWCC test num before it enters the loop
         if (static_cast<EGG::Vector3f&>(mVelocity).dot(pContact->normal) <
             zero) {

@@ -16,7 +16,7 @@ class RPUtlDir;
 
 /**
  * @brief Flat shadow: a square with a texture
- * @details The ball and the training wall of Tennis use it.
+ * @details The ball of Tennis uses it. The training wall only calls GetViewMtx.
  */
 class RPUtlSimpleShadow {
 public:

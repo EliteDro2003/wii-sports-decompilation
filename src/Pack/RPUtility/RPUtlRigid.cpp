@@ -183,7 +183,8 @@ void RPUtlRigid::integrate(f32 step) {
  *
  * @param[out] pSpin Quaternion for a small angle, not normalized
  * @bug In the rows for Y and Z, the first factor should be the X component of
- * the momentum. They use Y and Z instead.
+ * the momentum. They use Y and Z instead. So a body whose inertia differs
+ * between its axes gets a wrong rotation once it has turned. A sphere does not.
  */
 void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
     const nw4r::math::MTX33& rI = mWorldInvInertia;
@@ -374,7 +375,7 @@ void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
 
     f32 dot = nw4r::math::VEC3Dot(&normal, &mVel);
     if (dot < 0.0f) {
-        // MATCH: The parameter holds the new speed
+        // MATCH: The parameter holds the change of the speed
         restitution = -dot * (1.0f + restitution);
         AddScaled(&delta, normal, restitution);
     }
@@ -388,7 +389,9 @@ void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
  *
  * @param rNormal Normal, only its direction matters
  * @param rPoint Contact point in world space
- * @param restitution 0 to stop at the surface, 1 to bounce back at full speed
+ * @param restitution The force is the speed toward the surface times 1 plus
+ * this. Only with the mass 1 and a step of a whole frame, 0 stops the body and
+ * 1 sends it back at full speed. Boxing has 8 steps per frame.
  * @param linFriction Friction that slows the movement
  * @param angFriction Friction that turns the body
  * @param spinLinRate How much the spin moves the body along the surface
