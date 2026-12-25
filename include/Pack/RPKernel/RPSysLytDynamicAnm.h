@@ -105,7 +105,7 @@ public:
     NW4R_UT_LIST_LINK_DECL(); // at 0x30
 
 private:
-    // The names are guesses
+    // The names are guesses, after the text in the data
     static const u32* spFeelMie;
     static const u32 cFeelMie[];
 };

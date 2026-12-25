@@ -18,6 +18,13 @@ class RPSysMessage;
 
 /**
  * @brief Sports Pack title screen scene
+ * @details The background and the logo move in, then the prompt for the A and B
+ * buttons. After the player has held both, the base class checks and loads the
+ * save data (EState values below EState_WaitFade), and the scene changes to the
+ * main menu.
+ *
+ * While the prompt waits, the scene also checks the batteries of the Wii
+ * Remotes and opens a window when one of them is low.
  */
 class RPSportsPackTitleScene : public RPUtlLoadSaveDataScene {
 public:
@@ -31,9 +38,6 @@ public:
     virtual void Calculate();    // at 0x50
     virtual void Exit();         // at 0x54
 
-    /**
-     * @brief Changes to the main menu once the save data is ready
-     */
     virtual void CalcReady(); // at 0xB4
 
     /**
@@ -63,15 +67,15 @@ private:
      */
     enum EState {
         EState_WaitFade = 17, //!< Waiting for the scene to appear
-        EState_BgAnm,         //!< Playing the background's intro
-        EState_LytAnm,        //!< Playing the layout's intro
+        EState_BgAnm,         //!< The background and the logo appear
+        EState_LytAnm,        //!< The prompt for the buttons appears
         EState_BatteryWindow, //!< Showing the low battery window
         EState_WaitButton,    //!< Waiting for the A and B buttons
-        EState_End,           //!< Short delay before loading the save data
+        EState_End,           //!< Short delay, then the base class goes on
     };
 
     /**
-     * @brief Reads one controller's battery level
+     * @brief Reads the battery level of one controller
      */
     class BatteryChecker {
     public:
@@ -83,13 +87,8 @@ private:
         };
 
     public:
-        BatteryChecker() : mChannel(0), mState(0), mTimer(0) {}
+        BatteryChecker() : mControllerNo(0), mState(0), mTimer(0) {}
 
-        /**
-         * @brief Updates the request
-         *
-         * @return Result, or the current state while there is none
-         */
         s32 Calc() DECOMP_DONT_INLINE;
 
         void Reset() {
@@ -97,28 +96,24 @@ private:
             mTimer = 0;
         }
 
-        void SetChannel(s32 channel) {
-            mChannel = channel;
+        void SetControllerNo(s32 controllerNo) {
+            mControllerNo = controllerNo;
         }
 
     private:
-        s32 mChannel; // at 0x0
-        s32 mState;   // at 0x4
-        s32 mTimer;   // at 0x8
+        //! Index of the controller
+        s32 mControllerNo; // at 0x0
+        //! EState_Request or EState_Wait. The results are only returned
+        s32 mState; // at 0x4
+        //! Time since the request (frames)
+        s32 mTimer; // at 0x8
     };
 
     //! Number of controllers to check
     static const int CHECKER_NUM = 4;
 
 private:
-    /**
-     * @brief Checks the batteries and waits for the A and B buttons
-     */
     void CalcWait();
-
-    /**
-     * @brief Fades from white after the boot scene, otherwise from black
-     */
     inline void InitFadeColor();
 
     void ResetCheckers() {
@@ -141,7 +136,8 @@ private:
     RPSportsTitleBgCamera* mpBgCamera; // at 0x90
     //! Title layout
     RPSportsLytTitle* mpLytTitle; // at 0x94
-    //! Frames until the next battery check or the end of the scene
+    //! Frames until the batteries are checked (EState_WaitButton), or until the
+    //! save data is loaded (EState_End)
     s32 mTimer; // at 0x98
     //! Build time display
     RPSportsBuildTimeViewer* mpBuildTimeViewer; // at 0x9C

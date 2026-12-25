@@ -12,9 +12,17 @@
 // name). The rest are guesses.
 
 /**
- * @brief Phases of the training against the wall
+ * @brief Phases of the wall training ("Target Practice")
+ *
  * @details RPTnsSequenceManager creates the sequence and puts its phases, in
  * order, in its own list.
+ *
+ * Start leads to Intro or, in the fitness test, to PhysicalStart. These phases
+ * of RPTnsSequenceSelect lead to GameStart.
+ * After Play, a training game goes on with Result, the fitness test with
+ * PhysicalResult.
+ * In the fitness test, PhysicalResult goes back to Play until all targets are
+ * hit.
  */
 class RPTnsSequenceKabeuchi : public RP_DEBUG_STUB_2 {
 public:
@@ -46,7 +54,7 @@ public:
     };
 
     /**
-     * @brief Waits for the end of the training
+     * @brief Shows the score until the rule ends the game
      */
     class Play : public RPTnsPhaseBase {
     public:
@@ -62,7 +70,7 @@ public:
     };
 
     /**
-     * @brief Ends this event of the fitness test
+     * @brief Starts the next ball or ends this event of the fitness test
      */
     class PhysicalResult : public RPTnsPhaseBase {
     public:

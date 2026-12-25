@@ -20,6 +20,9 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 
+//! View of RPBsbDrawManager
+enum { EView_Layout2 = 5 };
+
 // NOTE: The names of the static variables are guesses. All are in frames.
 
 //! From the start of the change of sides to the text "Change"
@@ -401,7 +404,7 @@ void RPBsbJudgeSequence::CalcCount() {
     flags = pJudge->mFlags;
 
     if (flags & RPBsbJudge::cFlag_Foul) {
-        pGameText->Show(7, false);
+        pGameText->Show(RPBsbGameText2D::EText_Foul, false);
         pSequence->StartSound(VOICE_TR_Faul);
         mTimer = sResultLength;
         mEndDelay = 60.0f;
@@ -411,7 +414,7 @@ void RPBsbJudgeSequence::CalcCount() {
 
         if (isStrike || (flags & RPBsbJudge::cFlag_Ball)) {
             if (isStrike) {
-                pGameText->Show(13, false);
+                pGameText->Show(RPBsbGameText2D::EText_Strike, false);
                 pSequence->StartSound(VOICE_TR_Strike);
 
                 if (flags & RPBsbJudge::cFlag_StrikeOut) {
@@ -422,7 +425,7 @@ void RPBsbJudgeSequence::CalcCount() {
                     SetNextState(&mEndPlayState);
                 }
             } else if (flags & RPBsbJudge::cFlag_Ball) {
-                pGameText->Show(14, false);
+                pGameText->Show(RPBsbGameText2D::EText_Ball, false);
                 pSequence->StartSound(VOICE_TR_Ball);
 
                 if (flags & RPBsbJudge::cFlag_Walk) {
@@ -472,7 +475,7 @@ void RPBsbJudgeSequence::EnterResult() {
         pField->mCheerVolume = 1.0f;
         pCamera0->mIsBallOutside = true;
         pCamera1->mIsBallOutside = true;
-        pSequence->StartTextHomerun0();
+        pSequence->StartTextHomerun();
         pSequence->StartHomerunSound(FALSE);
         pSequence->StartSound(SE_TR_KanseiFun);
         pJudge->AddHitPoints(pSequence->mBatTeam, 4);
@@ -481,35 +484,35 @@ void RPBsbJudgeSequence::EnterResult() {
         pField->mCheerVolume = 1.0f;
         pCamera0->mIsBallOutside = true;
         pCamera1->mIsBallOutside = true;
-        pSequence->StartTextHomerun1();
+        pSequence->StartTextBigHomerun();
         pDrawManager->SetScreenEnable(true, false);
         pSequence->StartHomerunSound(TRUE);
         pSequence->StartSound(SE_TR_KanseiFun);
         pJudge->AddHitPoints(pSequence->mBatTeam, 5);
         mTimer = 180.0f;
     } else if (flags & RPBsbJudge::cFlag_GroundRuleDouble) {
-        pGameText->Show(9, false);
+        pGameText->Show(RPBsbGameText2D::EText_Double, false);
         pSequence->StartFanfare(FANFARE_TwoBaseHit);
         pSequence->StartSound(VOICE_TR_EntitledTwoBase);
         pJudge->AddHitPoints(pSequence->mBatTeam, 2);
     } else if (flags & RPBsbJudge::cFlag_Hit1) {
-        pGameText->Show(8, false);
+        pGameText->Show(RPBsbGameText2D::EText_Single, false);
         pSequence->StartFanfare(FANFARE_SingleHit);
-        pSequence->StartOutSound(1);
+        pSequence->StartHitSound(1);
         pJudge->AddHitPoints(pSequence->mBatTeam, 1);
     } else if (flags & RPBsbJudge::cFlag_Hit2) {
-        pGameText->Show(9, false);
+        pGameText->Show(RPBsbGameText2D::EText_Double, false);
         pSequence->StartFanfare(FANFARE_TwoBaseHit);
-        pSequence->StartOutSound(2);
+        pSequence->StartHitSound(2);
         pJudge->AddHitPoints(pSequence->mBatTeam, 2);
     } else if (flags & RPBsbJudge::cFlag_Hit3) {
-        pGameText->Show(10, false);
+        pGameText->Show(RPBsbGameText2D::EText_Triple, false);
         pSequence->StartFanfare(FANFARE_ThreeBaseHit);
-        pSequence->StartOutSound(3);
+        pSequence->StartHitSound(3);
         pJudge->AddHitPoints(pSequence->mBatTeam, 3);
     } else if (flags & RPBsbJudge::cFlag_Walk) {
         pSequence->IsNoCpu();
-        pGameText->Show(15, false);
+        pGameText->Show(RPBsbGameText2D::EText_Walk, false);
         pJudge->AddHitPoints(pSequence->mBatTeam, 1);
         mTimer = 60.0f;
     }
@@ -641,7 +644,7 @@ void RPBsbJudgeSequence::EnterOut() {
     flags = pSequence->mpJudge->mFlags;
 
     if (flags & RPBsbJudge::cFlag_StrikeOut) {
-        pGameText->Show(16, false);
+        pGameText->Show(RPBsbGameText2D::EText_StrikeOut, false);
         pBatter->AddHistory(RPBsbBatter::EHistory_StrikeOut);
         mStep = 0;
         mTimer = 90.0f;
@@ -691,7 +694,7 @@ void RPBsbJudgeSequence::CalcOut() {
     // Out by the fielders
     case 1: {
         if (mTimer < 0.0f) {
-            pGameText->Show(17, false);
+            pGameText->Show(RPBsbGameText2D::EText_Out, false);
             pBatter->AddHistory(RPBsbBatter::EHistory_Out);
             pSequence->StartSound(VOICE_TR_Out);
             mStep = 10;
@@ -765,7 +768,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
     case 0: {
         if (mTimer < 0.0f) {
             pSequence->StartSound(VOICE_TR_Change);
-            pGameText->Show(20, false);
+            pGameText->Show(RPBsbGameText2D::EText_Change, false);
             mTimer = sChangeFadeDelay;
             mStep++;
         }
@@ -775,7 +778,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
     // Start the fade
     case 1: {
         if (mTimer < 0.0f) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(EView_Layout2, 1, GetWhite());
             mStep++;
         }
         break;

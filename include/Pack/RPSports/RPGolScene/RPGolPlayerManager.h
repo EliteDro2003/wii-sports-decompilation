@@ -17,6 +17,14 @@ class RPGolModel;
 
 /**
  * @brief Owner of the golf players
+ *
+ * RPGolMain creates it. It selects whose turn it is, reads the buttons of that
+ * player and lets the ball fly when the club hits it. On the green it also
+ * draws the line of the shot on the ground.
+ *
+ * The sequence of the game decides when a player may hit the ball
+ * (EnableShot). A swing is only for practice if the club gets to the ball
+ * without the address, or too early in it.
  */
 class RPGolPlayerManager : public RPGolDebugObject {
 public:
@@ -30,23 +38,9 @@ public:
     void Reset();
     void PreCalc();
     void Calc();
-    /**
-     * @brief Updates the models (also while the game is stopped)
-     */
     void CalcModel();
-    /**
-     * @brief Moves the players to the start of a shot
-     *
-     * @param retry Whether the last shot does not count
-     */
     void SetupShot(BOOL retry);
-    /**
-     * @brief Draws in the opaque pass of the main view
-     */
     void DrawOpa();
-    /**
-     * @brief Updates the current player after a change of the club
-     */
     void OnChangeClub();
 
     RPGolPlayer* GetCurrentPlayer() const {
@@ -64,20 +58,23 @@ public:
 
     /**
      * @brief Tests whether the ball of a player is on the course
+     *
+     * There is no ball before the first stroke. A ball in the hole and a lost
+     * ball only count during the shot of the current player.
      */
     BOOL IsBallVisible(int i) const {
-        // Reading the instance again keeps the address of the player in its own
-        // register, next to the address of the array
+        // MATCH: The player is read through the instance, and its address has
+        // two forms below. Otherwise the registers change.
         const RPGolPlayer* pPlayer = &GetInstance()->mPlayers[i];
         if (pPlayer->mScore <= 0) {
             return FALSE;
         }
 
         const RPGolPlayer* pPlayers = mPlayers;
-        if (i == mpCurrentPlayer - pPlayers && !unk33C) {
+        if (i == mpCurrentPlayer - pPlayers && !mIsReady) {
             return TRUE;
         }
-        if (pPlayer->mIsHoleOut || pPlayers[i].IsGiveUp()) {
+        if (pPlayer->mIsHoleOut || pPlayers[i].HasPenalty()) {
             return FALSE;
         }
         return TRUE;
@@ -88,110 +85,93 @@ public:
      * @brief Tests whether the player has not hit the ball yet
      */
     bool IsReady() const {
-        return unk33C;
+        return mIsReady;
     }
     /**
-     * @brief Lets the player hit the ball
+     * @brief Lets the player address and hit the ball
      */
     void EnableShot() {
         mpCurrentPlayer->EndStance(false);
-        unk33D = true;
+        mIsShotEnabled = true;
     }
     /**
      * @brief Keeps the player from hitting the ball
      */
     void DisableShot() {
-        unk33D = false;
+        mIsShotEnabled = false;
     }
     /**
      * @brief Shows the gauge of the shot
      */
     void ShowGauge() {
-        unk344 = true;
+        mIsGaugeVisible = true;
     }
     int GetPracticeNum() const {
         return mPracticeNum;
     }
 
-    // NOTE: Name is a guess (RPGolFieldManager)
+    /**
+     * @brief Tests whether the explanation of the controls is on
+     */
     bool IsExplain() const {
-        return unk4F0;
+        return mIsExplain;
     }
 
     int GetScore(int player) const {
         return mPlayers[player].mScore;
     }
 
-    /**
-     * @brief Blocks the address for half a second
-     */
     void StartWait();
-    /**
-     * @brief Stops the explanation of the controls
-     */
     void EndExplain();
-    /**
-     * @brief Decides whether to explain the controls
-     */
     void SetupExplain();
-    /**
-     * @brief Ends the hole for the current player
-     */
     static void SetHoleOut();
-    /**
-     * @brief Tests whether every player has finished the hole
-     */
     BOOL IsAllHoleOut() const;
-    /**
-     * @brief Shows the state of the shot in the layout
-     */
     void UpdateLayout();
-    /**
-     * @brief Tests whether the gauge of the shot is hidden
-     */
     static BOOL IsGaugeHidden();
 
 private:
+    enum {
+        PLAYER_MAX = 4,
+
+        LINE_STEP = 8,                //!< Points for a quarter of the line
+        LINE_NUM = 4 * LINE_STEP + 1, //!< Points of the line
+    };
+
     virtual ~RPGolPlayerManager(); // at 0x8
 
-    /**
-     * @brief Sorts the players by their scores on the holes before one
-     */
     void SetupOrder(int hole);
-    /**
-     * @brief Selects the player that is farthest from the pin
-     */
     void SelectPlayer();
 
     /**
-     * @brief Tests whether the current player aims on the green
+     * @brief Tests whether the current player aims on the green, before the
+     * address
      */
     BOOL IsAimGreen() const {
-        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsUnk74();
+        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsAddress();
     }
     /**
      * @brief Tests whether the line of the shot is shown
      */
     BOOL IsLineVisible() const {
-        return IsAimGreen() && unk33D;
+        return IsAimGreen() && mIsShotEnabled;
     }
 
     RPGolPlayerManager();
 
-    RPGolPlayer mPlayers[4];      // at 0x4
-    RPGolPlayer* mpCurrentPlayer; // at 0x334
-    int mPlayerNum;               // at 0x338
-    bool unk33C;                  // at 0x33C
-    bool unk33D;                  // at 0x33D
-    int mAddressTimer;            // at 0x340, frames the address is held
-    bool unk344;                  // at 0x344
-    int mPracticeNum;             // at 0x348, practice swings
-    int mOrder[4];                // at 0x34C, players in the order of the tee
-    RPGolVec3 mLine[33];          // at 0x35C, line of the shot on the ground
-    RPGolModel* mpLineModels;     // at 0x4E8, array of three
-    RPGolModel* mpSquareModel;    // at 0x4EC, end of the line
-    bool unk4F0;                  // at 0x4F0, whether to explain the controls
-    int unk4F4;                   // at 0x4F4
+    RPGolPlayer mPlayers[PLAYER_MAX]; // at 0x4
+    RPGolPlayer* mpCurrentPlayer;     // at 0x334
+    int mPlayerNum;                   // at 0x338
+    bool mIsReady;                    // at 0x33C, the ball is not hit yet
+    bool mIsShotEnabled;              // at 0x33D, player may hit the ball
+    int mAddressTimer;                // at 0x340, frames the address is held
+    bool mIsGaugeVisible;             // at 0x344
+    int mPracticeNum;                 // at 0x348, practice swings since Reset
+    int mOrder[PLAYER_MAX];           // at 0x34C, player numbers in tee order
+    RPGolVec3 mLine[LINE_NUM];        // at 0x35C, line of the shot
+    RPGolModel* mpLineModels;         // at 0x4E8, array of three
+    RPGolModel* mpSquareModel;        // at 0x4EC, end of the line
+    bool mIsExplain;                  // at 0x4F0, the controls are explained
+    int mWaitTimer;                   // at 0x4F4, until A works again
 
     static RPGolPlayerManager* spInstance;
 };

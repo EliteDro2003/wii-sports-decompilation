@@ -20,10 +20,10 @@
 
 #include <egg/core/eggController.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
- * @brief Constructor
+ * @brief Creates the sequences and the rules of every game mode
  */
 RPTnsSequenceManager::RPTnsSequenceManager() {
     mpSequenceSelect = new RPTnsSequenceSelect();
@@ -32,6 +32,7 @@ RPTnsSequenceManager::RPTnsSequenceManager() {
     mpSequenceNeraiuchi = new RPTnsSequenceNeraiuchi();
     mpSequenceKabeuchi = new RPTnsSequenceKabeuchi();
 
+    // Phases before a game
     mpPhases[RPTnsSequenceSelect::EPhase_PosSelect] =
         &mpSequenceSelect->mPosSelect;
     mpPhases[RPTnsSequenceSelect::EPhase_Vs] =
@@ -42,9 +43,10 @@ RPTnsSequenceManager::RPTnsSequenceManager() {
         &mpSequenceSelect->mIntro;
     mpPhases[RPTnsSequenceSelect::EPhase_IntroEnd] =
         &mpSequenceSelect->mIntroEnd;
-    mpPhases[RPTnsSequenceSelect::EPhase_Retry] =
-        &mpSequenceSelect->mRetry;
+    mpPhases[RPTnsSequenceSelect::EPhase_PhysicalStart] =
+        &mpSequenceSelect->mPhysicalStart;
 
+    // Phases of a match
     mpPhases[RPTnsSequenceVs::EPhase_Start] =
         &mpSequenceVs->mStart;
     mpPhases[RPTnsSequenceVs::EPhase_GameStart] =
@@ -62,6 +64,7 @@ RPTnsSequenceManager::RPTnsSequenceManager() {
     mpPhases[RPTnsSequenceVs::EPhase_Result] =
         &mpSequenceVs->mResult;
 
+    // Phases of the training games
     mpPhases[RPTnsSequenceRenzoku::EPhase_Start] =
         &mpSequenceRenzoku->mStart;
     mpPhases[RPTnsSequenceRenzoku::EPhase_GameStart] =
@@ -100,6 +103,7 @@ RPTnsSequenceManager::RPTnsSequenceManager() {
     mpRuleNeraiuchi = new RPTnsRuleNeraiuchi();
     mpRuleKabeuchi = new RPTnsRuleKabeuchi();
 
+    // Reset picks the rule of the game mode
     mpRules[RPTnsConfig::ERule_Vs] = mpRuleMatch;
     mpRules[RPTnsConfig::ERule_Renzoku] = mpRuleRenzoku;
     mpRules[RPTnsConfig::ERule_Neraiuchi] = mpRuleNeraiuchi;
@@ -131,6 +135,7 @@ void RPTnsSequenceManager::Reset() {
         pObjMgr->Enable(RPTnsObjManager::EObj_Net0);
         pObjMgr->Enable(RPTnsObjManager::EObj_DemoCameraCtrl);
 
+        // The players point at the position select with their remotes
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->startDpdCheck();
         int i = RPTnsConfig::GetInstance()->GetPlayerNum() - 1;
         do {
@@ -186,9 +191,6 @@ void RPTnsSequenceManager::Calc() {
     mpPhase->Calc();
 }
 
-/**
- * @brief Updates the rule
- */
 void RPTnsSequenceManager::CalcRule() {
     mpRule->Update();
 }
@@ -196,8 +198,10 @@ void RPTnsSequenceManager::CalcRule() {
 /**
  * @brief Tests whether the current phase still has to wait
  *
+ * @details It counts down by one in each call after the first.
+ *
  * @param key Unique key
- * @param value Length of the wait
+ * @param value Number of calls that return TRUE, so a value of 0 never waits
  */
 BOOL RPTnsSequenceManager::Wait(int key, int value) {
     Counter* pNew = mpCounterEnd;
@@ -240,7 +244,7 @@ BOOL RPTnsSequenceManager::IsFirst(int key) {
 }
 
 /**
- * @brief Tests whether a counter is above zero
+ * @brief Tests whether a counter is above zero. A new one starts at one
  *
  * @param key Unique key
  */
@@ -261,7 +265,7 @@ BOOL RPTnsSequenceManager::IsCounterOn(int key) {
 }
 
 /**
- * @brief Changes the value of a counter
+ * @brief Changes the value of a counter that exists
  *
  * @param key Unique key
  * @param value New value
@@ -276,15 +280,12 @@ void RPTnsSequenceManager::SetCounter(int key, int value) {
     }
 }
 
-/**
- * @brief Changes the phase on the next frame
- */
 void RPTnsSequenceManager::SetNextPhase(int phase) {
     mNextPhase = phase;
 }
 
 /**
- * @brief Tests whether both teams have a player that isn't a CPU
+ * @brief Tests whether a human plays in each team. Then the screen is split
  */
 BOOL RPTnsSequenceManager::IsVersus() {
     RPTnsPlayerManager* pPlayerMgr =
@@ -307,8 +308,9 @@ BOOL RPTnsSequenceManager::IsVersus() {
 BOOL RPTnsSequenceManager::IsSkip() {
     int i = RPTnsConfig::GetInstance()->GetPlayerNum();
     while (--i >= 0) {
-        if (EGG::CoreControllerMgr::instance()->getNthController(i)->downTrigger(
-                EGG::cCORE_BUTTON_A | EGG::cCORE_BUTTON_B)) {
+        if (EGG::CoreControllerMgr::instance()
+                ->getNthController(i)
+                ->downTrigger(EGG::cCORE_BUTTON_A | EGG::cCORE_BUTTON_B)) {
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
                 "SE_TR_Common_Sports_DemoSkipButton", 1 << i);
             RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
@@ -324,7 +326,8 @@ BOOL RPTnsSequenceManager::IsSkip() {
  * @brief Tests whether a player pressed one of the buttons
  *
  * @param buttons Button mask
- * @param[out] pPlayer Player that pressed it (may be NULL)
+ * @param[out] pPlayer Player that pressed it (may be NULL). When several did,
+ * the one with the highest number
  */
 BOOL RPTnsSequenceManager::IsTrigger(u32 buttons, int* pPlayer) {
     int i = RPTnsConfig::GetInstance()->GetPlayerNum();

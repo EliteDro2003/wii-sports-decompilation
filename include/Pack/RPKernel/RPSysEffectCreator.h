@@ -20,9 +20,10 @@
  * group (bits 4-6) and the creator type (from bit 7).
  *
  * A creator can also have a second effect system for slow motion, which only
- * Boxing uses. Effects with cUserDataFlag_Slow run in it. It calculates a step
- * only every few frames. In each frame, its effects are drawn between their
- * last two steps, so their movement stays smooth.
+ * Boxing uses. Effects with cUserDataFlag_Slow run in it. The slower the
+ * motion, the fewer frames calculate a step (setFrameRate). In each frame, its
+ * effects are drawn between their last two steps, so their movement stays
+ * smooth.
  */
 class RPSysEffectCreator : public EGG::Disposer {
 public:

@@ -32,8 +32,8 @@ enum {
     EPane_Root,
     EPane_Base,
     EPane_FirstBat,
-    EPane_Score,
-    EPane_Led,
+    EPane_Score, //!< Parent of the three results
+    EPane_Led, //!< Parent of the four LEDs
     EPane_Led1,
     EPane_Led2,
     EPane_Led3,
@@ -41,21 +41,30 @@ enum {
     EPane_BattingNo0,
     EPane_BattingNo1,
     EPane_Name,
-    EPane_Score0,
+    EPane_Score0, //!< Result of the oldest time at bat
     EPane_Score1,
     EPane_Score2,
     EPane_Max
 };
+
+//! Results of a time at bat, in the order of RPBsbBatter::EHistory
+static const int MESSAGE_HISTORY = 0x56C2;
 
 RPBsbLytPlayerInfo::RPBsbLytPlayerInfo()
     : mTimer(0.0f), mStep(0), mPlayer(0), mIsCpu(false), mIsFirstBat(true) {}
 
 RPBsbLytPlayerInfo::~RPBsbLytPlayerInfo() {}
 
+/**
+ * @brief Creates the tables
+ */
 void RPBsbLytPlayerInfo::VF_0xC() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
+/**
+ * @brief Loads the layout and the animations
+ */
 void RPBsbLytPlayerInfo::VF_0x10() {
     Load(ARC_NAME, LYT_NAME);
 
@@ -69,24 +78,33 @@ void RPBsbLytPlayerInfo::VF_0x10() {
     VF_0x28();
 }
 
+/**
+ * @brief Goes back to the start
+ */
 void RPBsbLytPlayerInfo::VF_0x14() {
-    mStep = 0;
+    mStep = EStep_In;
     mpLayout->unbindAllAnmObj();
     RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Closes the layout after its time and updates it
+ * @details An object that Remove took out of the list is not updated any more.
+ * So the steps after EStep_Show are not reached, and the layout disappears at
+ * once. The animation ANM_OUT is not used.
+ */
 BOOL RPBsbLytPlayerInfo::VF_0x18() {
     CalcLed();
 
     switch (mStep) {
-    case 0: {
+    case EStep_In: {
         if (GetAnm(EAnm_In)->mpAnmObj->isFinished()) {
             mStep++;
         }
         break;
     }
 
-    case 1: {
+    case EStep_Show: {
         if (mTimer < 0.0f) {
             Remove();
             mStep++;
@@ -94,7 +112,7 @@ BOOL RPBsbLytPlayerInfo::VF_0x18() {
         break;
     }
 
-    case 2: {
+    case EStep_Out: {
         if (GetAnm(EAnm_Out)->mpAnmObj->isFinished()) {
             Remove();
             mStep++;
@@ -102,7 +120,7 @@ BOOL RPBsbLytPlayerInfo::VF_0x18() {
         break;
     }
 
-    case 3: {
+    case EStep_End: {
         break;
     }
     }
@@ -111,24 +129,37 @@ BOOL RPBsbLytPlayerInfo::VF_0x18() {
     return RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Draws the layout
+ */
 BOOL RPBsbLytPlayerInfo::VF_0x1C() {
     return RPUtlLyt::VF_0x1C();
 }
 
+/**
+ * @brief Takes the layout out of the list
+ */
 void RPBsbLytPlayerInfo::VF_0x24() {
     Remove();
 }
 
+/**
+ * @brief Shows a batter
+ *
+ * @param pBatter Batter
+ * @param time Frames until the layout closes, with the animation at the start
+ */
 void RPBsbLytPlayerInfo::Show(RPBsbBatter* pBatter, f32 time) {
     VF_0x14();
 
     mTimer = time;
-    mStep = 0;
+    mStep = EStep_In;
     SetBatter(pBatter);
 
     mpLayout->unbindAllAnmObj();
     GetAnm(EAnm_In)->Bind(GetPane(EPane_Root));
 
+    // The window is smaller when there are no results
     if (mIsFirstBat) {
         GetAnm(EAnm_FirstBat)->Bind(GetPane(EPane_Base));
         GetAnm(EAnm_FirstBat)->Bind(GetPane(EPane_FirstBat));
@@ -148,6 +179,9 @@ void RPBsbLytPlayerInfo::Show(RPBsbBatter* pBatter, f32 time) {
     }
 }
 
+/**
+ * @brief Sets the texts and the color for a batter
+ */
 void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 
@@ -164,7 +198,7 @@ void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
 
     mIsFirstBat = true;
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < RPBsbBatter::HISTORY_MAX; i++) {
         int result = pBatter->GetHistory(i);
         RPSysLytTextBox* pTextBox =
             static_cast<RPSysLytTextBox*>(GetPane(EPane_Score0 + i));
@@ -172,7 +206,7 @@ void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
         if (result < 0) {
             pTextBox->setText(L"");
         } else {
-            pTextBox->setMessage(pMessage, 0x56C2, result);
+            pTextBox->setMessage(pMessage, MESSAGE_HISTORY, result);
             mIsFirstBat = false;
         }
     }
@@ -188,6 +222,10 @@ void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
     }
 }
 
+/**
+ * @brief Lights the LED of the remote that the batter uses
+ * @details A batter of the CPU team has no LEDs.
+ */
 void RPBsbLytPlayerInfo::CalcLed() {
     if (mIsCpu) {
         GetPane(EPane_Led)->SetVisible(false);
@@ -215,6 +253,9 @@ void RPBsbLytPlayerInfo::CalcLed() {
     }
 }
 
+/**
+ * @brief Finds the panes and the text boxes
+ */
 void RPBsbLytPlayerInfo::VF_0x28() {
     SetPane(EPane_Root, mpLayout->findPane("N_pI_00"));
     SetPane(EPane_Base, mpLayout->findPane("W_base_00"));

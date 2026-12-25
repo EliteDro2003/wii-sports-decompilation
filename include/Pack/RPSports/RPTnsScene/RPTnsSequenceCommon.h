@@ -8,6 +8,8 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraIntro.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraNormal.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCameraReplay.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsDemoCameraCtrl.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
@@ -25,41 +27,11 @@
 // NOTE: Shared helpers for the phases of the tennis sequences. All names are
 // guesses.
 //
-// The original keys are the line numbers of the calls (they fall as the
-// address rises, like the source order does), so they were macros with
-// __LINE__. Here the keys are written out.
-
-class RPTnsBall;
-class RPTnsPlayer;
-
-// TODO: Replace these views with the headers of the classes
-
-class RPTnsCameraReplay {
-public:
-    u8 _00[0x60];
-    RPTnsBall* mpBall; // at 0x60
-};
-
-class RPTnsCtrlCpuTrainer {
-public:
-    enum EParam { EParam_Renzoku, EParam_Neraiuchi, EParam_Max };
-
-    /**
-     * @brief How the trainer serves
-     */
-    struct Param {
-        f32 unk0; // at 0x0
-        f32 unk4; // at 0x4
-        f32 unk8; // at 0x8
-        f32 unkC; // at 0xC
-    };
-
-    static Param sParams[EParam_Max];
-    /**
-     * @brief Parameters of the current training, set by its sequence
-     */
-    static Param* spParam;
-};
+// The Calc function of a phase runs from its first line in every frame. The
+// helpers with a key make a part of it run only once, or stop there for a
+// while. See RPTnsSequenceManager for the counters behind them. Each call in a
+// phase needs its own key. The keys are the line numbers of the calls in the
+// original source, so the original helpers were macros with __LINE__.
 
 /**
  * @brief Tests whether the current phase passes this key for the first time
@@ -72,7 +44,7 @@ static inline BOOL IsFirst(int key) {
  * @brief Tests whether the current phase still has to wait
  *
  * @param key Unique key
- * @param frames Length of the wait
+ * @param frames Length of the wait, 0 to go on at once
  */
 static inline BOOL Wait(int key, int frames) {
     return RPTnsMain::GetInstance()->GetSequenceManager()->Wait(key, frames);
@@ -86,18 +58,27 @@ static inline void SetNextPhase(int phase) {
 }
 
 /**
- * @brief Gets the color of the fades
- * @details A literal returned by value gives every fade its own constant,
- * placed with the constants of the function that uses it.
+ * @brief Gets the color for StartCrossFade
  */
+// MATCH: A literal returned by value gives every fade its own constant, placed
+// with the constants of the function that uses it.
 static inline GXColor GetWhite() {
     return (GXColor){255, 255, 255, 255};
 }
 
 /**
- * @brief Starts a fade from the current picture through white
+ * @brief Starts a cross fade: the picture of this frame disappears slowly over
+ * the new one
+ *
+ * @details The color tints the old picture, and white leaves it as it is. The
+ * callers wait one frame before they change the scene, because the old picture
+ * is captured when this frame is drawn.
+ *
+ * @param pWipe Wipe of the scene
+ * @param target View number, 7 is the view of the layouts
+ * @param speed Index of the length. Both lengths (0 and 1) are 30 frames
  */
-static inline void StartWhiteFade(RPSportsWipeText3D* pWipe, u8 target,
+static inline void StartCrossFade(RPSportsWipeText3D* pWipe, u8 target,
                                   int speed) {
     pWipe->StartFade(target, speed, GetWhite());
 }
@@ -110,9 +91,9 @@ static inline int Round(f32 x) {
 }
 
 /**
- * @brief Ends an event of the fitness test
+ * @brief Saves the result of an event of the fitness test and leaves the scene
  *
- * @param score Score (0-1)
+ * @param score Score (0-1), saved as 0-1000
  */
 static inline void FinishPhysical(f32 score) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();

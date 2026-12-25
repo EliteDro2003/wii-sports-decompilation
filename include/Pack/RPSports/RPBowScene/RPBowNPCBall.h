@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowSceneObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowModelPair.h>
 
 //! @addtogroup rp_bow
@@ -39,7 +39,7 @@ struct BallReturnBall {
  * The ball on the lane is not one of these but an RPBowBallModel, which gets
  * the color of the ball that the player took.
  */
-class RPBowNPCBall : public RPBowDebugObject, public IRPSysHostIOSocket {
+class RPBowNPCBall : public RPBowSceneObject, public IRPSysHostIOSocket {
 public:
     // total size: 0xDC
 

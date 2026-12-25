@@ -19,175 +19,205 @@
 // and RPBowSequenceChallenge) share these types. No official symbols exist for
 // them, so all names are guesses.
 
+//! Views of the scene that the game flows draw into. RPBowScene creates them
+enum {
+    VIEW_SCENE = 1, //!< 3D view of the alley
+    VIEW_DEBUG = 4  //!< Debug text
+};
+
+//! Counts of a game flow's idleCount, in frames
+enum {
+    //! The guidance shows after this time without an input
+    GUIDANCE_DELAY = 300,
+    //! An input hides it again only after this count
+    GUIDANCE_MIN_COUNT = 390,
+    //! Same as GUIDANCE_DELAY, for a player with a skill level below 1. Only
+    //! the zoomed aim restarts this one
+    GUIDANCE_DELAY_BEGINNER = 40
+};
+
 /**
- * @brief Which layouts are shown. Closing a layout sets the done flag.
+ * @brief What a game flow asks the director (RPBowDirector) to show
+ * @details The same memory as RPBowGameModeState, which describes each request.
+ * RPBowScene owns it. Every setter clears the done flag. The director sets the
+ * flag when the current layout or caption is over.
  */
 struct RPBowSequenceUi {
-    bool introHint; // at 0x0
-    bool nextHint;  // at 0x1
-    bool turnMark;  // at 0x2
-    bool aimHint;   // at 0x3
-    bool field_0x4; // at 0x4
-    bool field_0x5; // at 0x5
-    u8 idleHint;    // at 0x6
-    bool scoreHint; // at 0x7
-    bool failHint;  // at 0x8
-    bool field_0x9; // at 0x9
-    bool field_0xA; // at 0xA
-    bool field_0xB; // at 0xB
-    bool startHint; // at 0xC
-    bool throwHint; // at 0xD
-    u8 field_0xE;   // at 0xE
-    bool endHint;   // at 0xF
+    bool showPlayerRecord;    // at 0x0
+    bool showFullScore;       // at 0x1
+    bool showShortScore;      // at 0x2
+    bool showPins;            // at 0x3
+    bool showPlayerChange;    // at 0x4
+    bool field_0x5;           // at 0x5, set with showPlayerChange, not read
+    u8 showGuidance;          // at 0x6
+    bool isThrowResult;       // at 0x7, the training games set it, not read
+    bool showTutorial;        // at 0x8
+    bool showScorecard;       // at 0x9
+    bool startResult;         // at 0xA
+    bool showGameOver;        // at 0xB
+    bool showNagitaoshiIntro; // at 0xC
+    bool showNagitaoshi;      // at 0xD
+    u8 showDebugNagitaoshi;   // at 0xE
+    bool isNagitaoshiEnd;     // at 0xF, not read
     u8 _10;
-    bool stageHint; // at 0x11
-    u8 visible;     // at 0x12
-    bool turnHint;  // at 0x13
-    bool nextLaneHint;     // at 0x14
+    bool showNagitaoshiStage; // at 0x11
+    u8 showChallengeIntro;    // at 0x12
+    bool showCount;           // at 0x13
+    bool showChallengeStage;  // at 0x14
     u8 _15;
-    bool trainingEndHint;  // at 0x16
-    bool field_0x17;  // at 0x17
+    bool isChallengeEnd;      // at 0x16, not read
+    bool showNiceThrow;       // at 0x17
     u8 _18;
-    bool field_0x19;  // at 0x19
-    bool perfectHint; // at 0x1A
-    bool completeHint; // at 0x1B
-    u8 waitHint;      // at 0x1C
-    bool resultHint;  // at 0x1D
-    bool strikeHint;  // at 0x1E
-    bool field_0x1F;  // at 0x1F
-    bool replayHint;  // at 0x20
-    u8 modeHint;      // at 0x21
-    u8 done;          // at 0x22
-    bool field_0x23;  // at 0x23
+    bool showPerfect;         // at 0x19
+    bool showMiss;            // at 0x1A
+    bool showChallengeClear;  // at 0x1B
+    u8 showStartCaption;      // at 0x1C
+    bool showFinishCaption;   // at 0x1D
+    bool playStrike;          // at 0x1E
+    bool showSpare;           // at 0x1F
+    bool showDownNum;         // at 0x20
+    u8 showMoveExplain;       // at 0x21
+    u8 done;                  // at 0x22
+    bool skipAnm;             // at 0x23
     u8 _24;
-    bool turnMode; // at 0x25
-    bool strikeWipe; // at 0x26
+    bool isTurnMode;          // at 0x25
+    bool showStrike;          // at 0x26
     u8 _27[0x5];
-    u8 fast; // at 0x2C
+    u8 isAimZoomed;           // at 0x2C
     u8 _2D[0x2];
-    u8 ready; // at 0x2F
+    u8 isSwingReady;          // at 0x2F
     u8 _30[0x4C];
-    int remote; // at 0x7C
+    int channelFlag;          // at 0x7C, from RPBowRemoteGetChannelFlag
 
-    void SetTurnMark(bool value) {
-        turnMark = value;
+    void SetShowShortScore(bool value) {
+        showShortScore = value;
         done = 0;
     }
-    void SetAimHint(bool value) {
-        aimHint = value;
+    void SetShowPins(bool value) {
+        showPins = value;
         done = 0;
     }
-    void SetIdleHint(bool value) {
-        idleHint = value;
+    void SetShowGuidance(bool value) {
+        showGuidance = value;
         done = 0;
     }
-    void SetScoreHint(bool value) {
-        scoreHint = value;
+    void SetThrowResult(bool value) {
+        isThrowResult = value;
         done = 0;
     }
-    void SetFailHint(bool value) {
-        failHint = value;
+    void SetShowTutorial(bool value) {
+        showTutorial = value;
         done = 0;
     }
-    void SetStartHint(bool value) {
-        startHint = value;
+    void SetShowNagitaoshiIntro(bool value) {
+        showNagitaoshiIntro = value;
         done = 0;
     }
-    void SetThrowHint(bool value) {
-        throwHint = value;
+    void SetShowNagitaoshi(bool value) {
+        showNagitaoshi = value;
         done = 0;
     }
-    void SetEndHint(bool value) {
-        endHint = value;
+    void SetNagitaoshiEnd(bool value) {
+        isNagitaoshiEnd = value;
         done = 0;
     }
-    void SetStageHint(bool value) {
-        stageHint = value;
+    void SetShowNagitaoshiStage(bool value) {
+        showNagitaoshiStage = value;
         done = 0;
     }
-    void SetTurnHint(bool value) {
-        turnHint = value;
+    void SetShowCount(bool value) {
+        showCount = value;
         done = 0;
     }
-    void SetWaitHint(bool value) {
-        waitHint = value;
+    void SetShowStartCaption(bool value) {
+        showStartCaption = value;
         done = 0;
     }
-    void SetResultHint(bool value) {
-        resultHint = value;
+    void SetShowFinishCaption(bool value) {
+        showFinishCaption = value;
         done = 0;
     }
-    void SetNextLaneHint(bool value) {
-        nextLaneHint = value;
+    void SetShowChallengeStage(bool value) {
+        showChallengeStage = value;
         done = 0;
     }
-    void SetTrainingEndHint(bool value) {
-        trainingEndHint = value;
+    void SetChallengeEnd(bool value) {
+        isChallengeEnd = value;
         done = 0;
     }
-    void SetCompleteHint(bool value) {
-        completeHint = value;
+    void SetShowChallengeClear(bool value) {
+        showChallengeClear = value;
         done = 0;
     }
-    void SetClearHint(bool value) {
-        field_0x17 = value;
+    void SetShowNiceThrow(bool value) {
+        showNiceThrow = value;
         done = 0;
     }
-    void SetUnusedHint(bool value) {
-        field_0x19 = value;
+    void SetShowPerfect(bool value) {
+        showPerfect = value;
         done = 0;
     }
-    void SetMissHint(bool value) {
-        perfectHint = value;
+    void SetShowMiss(bool value) {
+        showMiss = value;
         done = 0;
     }
-    void SetNextHint(bool value) {
-        nextHint = value;
+    void SetShowFullScore(bool value) {
+        showFullScore = value;
         done = 0;
     }
-    void SetField4(bool value) {
-        field_0x4 = value;
+    void SetShowPlayerChange(bool value) {
+        showPlayerChange = value;
         done = 0;
     }
     void SetField5(bool value) {
         field_0x5 = value;
         done = 0;
     }
-    void SetStrikeWipe(bool value) {
-        strikeWipe = value;
+    void SetShowStrike(bool value) {
+        showStrike = value;
         done = 0;
     }
-    void SetModeHint(bool value, bool mode) {
-        modeHint = value;
-        turnMode = mode;
+    /**
+     * @brief Shows or hides the controls for moving and turning
+     *
+     * @param value Whether to show them
+     * @param turning Whether the D-pad turns the player and does not move them
+     */
+    void SetShowMoveExplain(bool value, bool turning) {
+        showMoveExplain = value;
+        isTurnMode = turning;
         done = 0;
     }
 };
 
 /**
- * @brief The controllers of all players
+ * @brief The Wii Remote of the current player, as the game flows use it
+ * @details The same memory as RPBowRemote in RPBowRemote.cpp. RPBowScene owns
+ * it.
  */
 struct RPBowSequenceControllers {
     u8 _00[0x8];
-    u8 enabled; // at 0x8
+    u8 enabled; // at 0x8, off: no button counts
     u8 _09[0x3];
-    s32 directions[4]; // at 0xC
+    s32 ballTypes[4]; // at 0xC, ball model of each player
 };
 
 /**
- * @brief The aim state (BowlerContext) as the game flows use it
+ * @brief The aim of the current player, as the game flows use it
+ * @details The same memory as RPBowAimState in RPBowCtrl.cpp. RPBowScene owns
+ * it.
  */
 struct RPBowSequenceAim {
     u8 _00[0x4E8];
-    f32 ballSize; // at 0x4E8
-    f32 rotation; // at 0x4EC
-    f32 position; // at 0x4F0
-    int turnMode; // at 0x4F4
-    u8 locked;    // at 0x4F8
-    u8 thrown;    // at 0x4F9
-    u8 released;  // at 0x4FA
+    f32 startZ;        // at 0x4E8, Z of the player
+    f32 rotation;      // at 0x4EC, in radians, positive to the right
+    f32 position;      // at 0x4F0, X of the player
+    int turnMode;      // at 0x4F4, the D-pad turns (1) or moves (0)
+    u8 isSwingStarted; // at 0x4F8, B was pressed, no more aiming
+    u8 isThrown;       // at 0x4F9, also after a failed throw
+    u8 isMisthrown;    // at 0x4FA, thrown backward or dropped
     u8 _4FB[0x11];
-    u8 fast; // at 0x50C
+    u8 isZoomed; // at 0x50C, aims with a closer view of the pins
 
     void SetPose(f32 pos, f32 rot) {
         position = pos;
@@ -200,28 +230,34 @@ struct RPBowSequenceAim {
     f32 GetRotation() const {
         return rotation;
     }
-    u8 IsFast() const {
-        return fast;
+    u8 IsZoomed() const {
+        return isZoomed;
     }
 };
 
 /**
- * @brief Fields of the camera that the game flows write
+ * @brief The fields of RPBowCamera that the game flows write
+ * @details RPBowCamera has them in ctSub, except the last one.
  */
 struct RPBowSequenceCamera {
     u8 _00[0x194];
-    f32 blend;    // at 0x194
-    f32 position; // at 0x198
-    f32 rotation; // at 0x19C
-    s32 target;   // at 0x1A0
+    f32 thrown;         // at 0x194, 1.0 once the ball rolls, else 0.0
+    f32 aimPosition;    // at 0x198, X of the player from the middle of the lane
+    f32 aimRotation;    // at 0x19C, in radians
+    s32 followFovStage; // at 0x1A0, stage of Power Throws, else -1
     u8 _1A4[0x4];
-    u8 fast; // at 0x1A8
+    u8 isZoomed; // at 0x1A8
     u8 _1A9[0x8B];
-    int field_0x234; // at 0x234
+    int shakeFrame; // at 0x234, 0 while there is no shake, 1 starts it
     u8 _238[0x110];
-    u8 follow; // at 0x348
+    u8 followBallBehind; // at 0x348, look back after a throw to the back
 };
 
+/**
+ * @brief Changes what the camera shows, unless it shows that already
+ *
+ * @param state One of BowlingCameraStates
+ */
 static inline void SetCamState(RPBowCamera* pCam, int state) {
     if (pCam->state != state) {
         pCam->state = (BowlingCameraStates)state;
@@ -234,9 +270,6 @@ static inline RPBowSequenceCamera* CamFields(RPBowCamera* pCam) {
     return reinterpret_cast<RPBowSequenceCamera*>(pCam);
 }
 
-/**
- * @brief Gets a ball model
- */
 static inline RPBowBallModel* GetBall(RPBowObjManager* pObjMgr, int idx) {
     return pObjMgr->entities.balls[idx];
 }
@@ -258,13 +291,23 @@ bool RPBowRemoteIsTriggerAimMode(RPBowSequenceControllers* pCtrl);
 
 /**
  * @brief Points the throw line along the current aim
+ *
+ * @param x X of the player
+ * @param angle Direction of the throw, in radians
+ * @param turning Whether the D-pad turns the player and does not move them. The
+ * line starts with a different arrow for each
+ * @param isZoomed Whether the aim is zoomed. The line does not use it
+ * @param center X of the middle of the lane
+ * @param width Half the width in which the line shows. Its part close to the
+ * player always shows
  */
 static inline void SetGuideAim(RPBowThrowLine* pGuide, f32 x, f32 angle,
-                               bool turning, u8 fast, f32 center, f32 width) {
+                               bool turning, u8 isZoomed, f32 center,
+                               f32 width) {
     pGuide->mStartX = x;
     pGuide->mAngle = angle;
     pGuide->mActiveModelIndex = !turning;
-    *reinterpret_cast<u8*>(&pGuide->unk_0x5C) = fast;
+    pGuide->mIsAimZoomed = isZoomed;
     pGuide->mLimitCenter = center;
     pGuide->mLimitWidth = width;
 }
@@ -291,6 +334,8 @@ static inline void SetPinMtx(nw4r::math::MTX34& m, f32 _00, f32 _01, f32 _02,
 
 /**
  * @brief Fills pOut with pin i's pose, or the identity if there is no such pin
+ *
+ * @param num Number of pins on the lane
  */
 static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
                                            int num,
@@ -309,7 +354,9 @@ static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
 }
 
 /**
- * @brief Tells whether the player touched the controller
+ * @brief Tests whether the player does something, which keeps the guidance away
+ * @details It is always true for a player with a skill level above 250, so they
+ * do not get the guidance.
  */
 static inline bool HasInput(RPBowSequenceControllers* pCtrl) {
     if (RPBowRemoteGetSkillLevel(pCtrl) > 250.0f) {

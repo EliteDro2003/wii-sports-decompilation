@@ -73,7 +73,7 @@ public:
     };
 
     /**
-     * @brief Starts the next point, or ends the match
+     * @brief Starts the next point or the next game, or ends the match
      */
     class Next : public RPTnsPhaseBase {
     public:
@@ -99,13 +99,7 @@ public:
 public:
     RPTnsSequenceVs() {}
 
-    /**
-     * @brief Plays the voice that calls the score
-     */
     static void PlayScoreVoice();
-    /**
-     * @brief Updates the skill and the difficulty of the players after a game
-     */
     static void UpdateSkill();
 
 public:

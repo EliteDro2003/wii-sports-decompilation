@@ -170,7 +170,7 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
 
     // Update the "Back" hint
     // MATCH: numbers, because the EBackAnm names change the registers
-    s32 backAnmIdx = (pContext->isCameraNear == 0) ? 1 : 0;
+    s32 backAnmIdx = (pContext->isAimZoomed == 0) ? 1 : 0;
     if (mBackAnmIdx != backAnmIdx) {
         RPSysLayout::unbindAnmObjToPane(mpBackAnm[EBackAnm_On][0],
                                         mpBackPanes[0], true);

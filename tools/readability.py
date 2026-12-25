@@ -42,6 +42,9 @@ VAGUE = re.compile(r"^(?:On|Do)?(?:Calc|Update|Init|Initialize|Exec|Execute|Proc
 FUNCTION = re.compile(r"^(?![#/*\s}])(?!(?:typedef|struct|class|enum|union|namespace|using|extern\s+\"C\")\b[^(]*\{)"
                       r"(?:[^;{}()=]*?[\s*&])?((?:\w+(?:<[^<>;{}]*>)?::)*(?:operator[^\s(]+|~?\w+))\s*"
                       r"\((?:[^(){};]|\([^()]*\))*\)\s*(?:const\b\s*)?(?::[^;{]*)?\{", re.M)
+# What the pattern above also finds in macros and wrapped conditions
+NOT_FUNCTION = {"if", "for", "while", "switch", "catch", "return"}
+ACCESS = re.compile(r"\b(?:public|protected|private)\s*:")
 
 
 class Finding(NamedTuple):
@@ -70,6 +73,12 @@ def body_end(code: str, start: int) -> int:
     return len(code)
 
 
+def declaration(code: str, m: "re.Match[str]") -> int:
+    """The offset where the declaration of a match begins: after an access label and a (blanked) comment."""
+    start = max([m.start()] + [x.end() for x in ACCESS.finditer(code, m.start(), m.start(1))])
+    return start + len(code[start:]) - len(code[start:].lstrip())
+
+
 def has_comment(text: str, start: int) -> bool:
     above = text[:start].rstrip()
     return above.endswith("*/") or above.rsplit("\n", 1)[-1].lstrip().startswith("//")
@@ -92,10 +101,12 @@ def findings(path: str, text: str) -> Iterator[Finding]:
     code = blank(text)
     line = lambda offset: text.count("\n", 0, offset) + 1
     for m in FUNCTION.finditer(code):
+        if m[1] in NOT_FUNCTION:
+            continue
         end = body_end(code, m.end())
         lines = sum(bool(x.strip()) for x in code[m.end():end - 1].split("\n"))
         name = re.sub(r"\s+", "", m[1])
-        if needs_comment(name, lines) and not has_comment(text, m.start()):
+        if needs_comment(name, lines) and not has_comment(text, declaration(code, m)):
             yield Finding(path, line(m.start(1)), "comment", f"{name} ({lines} lines)")
         if lines >= LONG_BODY and not re.search(r"//|/\*", text[m.end():end]):
             yield Finding(path, line(m.start(1)), "long-body", f"{name} ({lines} lines)")

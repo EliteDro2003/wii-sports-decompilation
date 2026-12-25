@@ -163,8 +163,8 @@ struct RPBowPinLane {
  *
  ******************************************************************************/
 
-extern "C" f32 lbl_804BF9A0;
-extern "C" u8 lbl_804BF9A4;
+extern "C" f32 gBowSoundLastPinStrength;
+extern "C" u8 gBowSoundIsMuted;
 
 // The class between TRPSndObject<4> and RPBowSoundObject. Its vtable is in
 // another unit.
@@ -189,9 +189,9 @@ public:
     RPBowSoundObject();
     virtual ~RPBowSoundObject();
 
-    int word84; // at 0x84
-    int word88; // at 0x88
-    int word8C; // at 0x8C
+    int stepCount;      // at 0x84
+    BOOL isOddStepAlt;  // at 0x88
+    BOOL isEvenStepAlt; // at 0x8C
 };
 
 // Sets up a pin at its start position (in RPBowPin.cpp)
@@ -292,7 +292,7 @@ struct RPBowPinCopy : public PhysicsBody {
     int pSphereRadii;          // at 0x258
     int pWideSphereRadii;      // at 0x25C
     int pSphereSpacings;       // at 0x260
-    int isHit;                 // at 0x264
+    int hasLeftBoards;         // at 0x264
     u8 byte268;                // at 0x268
     u8 hasBallSound;           // at 0x269
     u8 hasLaneSound;           // at 0x26A
@@ -309,7 +309,7 @@ struct RPBowPinCopy : public PhysicsBody {
     int pEffect;               // at 0x2A0
     int settleFrames;          // at 0x2A4
     u8 isSettled;              // at 0x2A8
-    int hitSteps;              // at 0x2AC
+    int offBoardsSteps;        // at 0x2AC
     int enlargeSteps;          // at 0x2B0
 };
 
@@ -728,11 +728,11 @@ inline RPBowSoundObject::RPBowSoundObject()
                       0x6B8),
                   0)),
           0xF) {
-    word84 = 0;
-    word88 = 0;
-    word8C = 0;
-    lbl_804BF9A0 = 0.0f;
-    lbl_804BF9A4 = 0;
+    stepCount = 0;
+    isOddStepAlt = FALSE;
+    isEvenStepAlt = FALSE;
+    gBowSoundLastPinStrength = 0.0f;
+    gBowSoundIsMuted = 0;
 }
 
 /**
@@ -2147,8 +2147,8 @@ void RPBowLane::ApplyTuning() {
     throwContext.ballRadius = (*pData).ballRadius;
     throwContext.ballRestSpeed = (*pData).ballRestSpeed;
     throwContext.ballDrag = (*pData).ballDrag;
-    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).ballBounce;
-    throwContext.contact.field_1C = (*pData).ballSpinFriction;
+    throwContext.contact.restitution = (*pData).ballBounce;
+    throwContext.contact.spinFriction = (*pData).ballSpinFriction;
 
     for (int i = 0; i < pinCount; i++) {
         RPBowLaneSetPinLinearDamping(

@@ -38,6 +38,32 @@ static const char* sModelNames[] = {"box_avatarC", "box_avatarB",
                                     "box_avatarA"};
 static const char* sAnmNames[] = {"box_avatarA", "box_avatarB", "box_avatarC"};
 
+//! Fall of the excitement per frame
+static const f32 LEVEL_FALL = 0.001f;
+//! Excitement of EAnm_Excited
+static const f32 EXCITED_LEVEL = 0.3f;
+//! Excitement of EAnm_Wild
+static const f32 WILD_LEVEL = 0.8f;
+//! Frames between two cheers
+static const u16 CHEER_WAIT = 120;
+//! Size of the back of the head in the corner of an icon, in pixels
+static const u16 BACK_ICON_SIZE = 8;
+
+/**
+ * @brief Values of RPBoxDirector::Actions::hitStrength, as in RPBoxCtrl
+ */
+enum {
+    EHitStrength_Light = 1,
+    EHitStrength_Middle,
+    EHitStrength_Hard,
+    EHitStrength_Counter,
+};
+
+/**
+ * @brief Sounds of RPBoxSound::PlayCheer
+ */
+enum { ECheer_Hit, ECheer_HitMid, ECheer_Boo };
+
 /**
  * @brief Limits a value to the range from 0 to 1
  */
@@ -50,8 +76,13 @@ static inline f32 Clamp(f32 x) {
     return x;
 }
 
+/**
+ * @brief Draws the texture of the spectators and captures it
+ * @details Each icon also gets the back of its head in the lower left corner
+ * and its favorite color in the lower right corner.
+ */
 void RPBoxAudience::UserDrawDemo() {
-    if (RPGrpRenderer::GetCurrentViewID() == 0 &&
+    if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_0 &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW) {
         RPGrpScreen* pScreen = RPGrpRenderer::GetCurrentScreen();
 
@@ -74,6 +105,7 @@ void RPBoxAudience::UserDrawDemo() {
                     RPGrpTexture front(pIcons[icon].pFront->GetResTIMG());
                     RPGrpTexture back(pIcons[icon].pBack->GetResTIMG());
 
+                    // Face
                     GXLoadTexObj(&front.GetTexObj(), GX_TEXMAP0);
                     EGG::StateGX::GXSetAlphaUpdate_(true);
                     EGG::DrawGX::BeginDrawScreen(false, true, false);
@@ -82,6 +114,7 @@ void RPBoxAudience::UserDrawDemo() {
                                         EGG::DrawGX::WHITE);
                     EGG::StateGX::GXSetAlphaUpdate_(false);
 
+                    // Back of the head
                     f32 backSize = 8.0f;
                     PSMTXScale(mtx, backSize, backSize, 1.0f);
                     PSMTXTransApply(mtx, mtx, x, y, 0.0f);
@@ -90,6 +123,7 @@ void RPBoxAudience::UserDrawDemo() {
                     EGG::DrawGX::DrawDL(EGG::DrawGX::DL_SCREEN_TEXTURE, mtx,
                                         backColor);
 
+                    // Favorite color
                     f32 colorSize = 4.0f;
                     PSMTXScale(mtx, colorSize, colorSize, 1.0f);
                     PSMTXTransApply(mtx, mtx, x + size - colorSize, y, 0.0f);
@@ -105,78 +139,97 @@ void RPBoxAudience::UserDrawDemo() {
     }
 }
 
+/**
+ * @brief Hides the spectators in the picture of the big screen
+ */
 void RPBoxAudience::UserDraw() {
     if (IsActive() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
-        mpModels[mModel]->SetVisible(RPGrpRenderer::GetCurrentViewID() != 1);
+        mpModels[mModel]->SetVisible(RPGrpRenderer::GetCurrentViewID() !=
+                                     RPBoxScene::EView_1);
     }
 }
 
+/**
+ * @brief Does nothing at the end of the scene
+ */
 void RPBoxAudience::VF_0x24() {}
 
+/**
+ * @brief Updates the excitement, the animation and the sound
+ * @bug The arguments of StartBlend are the wrong way around. The length of a
+ * blend is the current frame of the animation (mFrame), and not 8. At frame 0
+ * there is no blend.
+ * @note The audience never boos, see RPBoxDirector::CalcActions.
+ */
 void RPBoxAudience::VF_0x20() {
-    unk2B0 -= 0.001f;
-    unk2B8 -= 0.001f;
-    unk2BC *= 0.9f;
-    if (unk2B0 < 0.0f) {
-        unk2B0 = 0.0f;
+    // Calm down
+    mSoundLevel -= LEVEL_FALL;
+    mAnmLevel -= LEVEL_FALL;
+    mAnmBurst *= 0.9f;
+    if (mSoundLevel < 0.0f) {
+        mSoundLevel = 0.0f;
     }
-    if (unk2B8 < 0.0f) {
-        unk2B8 = 0.0f;
+    if (mAnmLevel < 0.0f) {
+        mAnmLevel = 0.0f;
     }
-    if (unk2BC < 0.0f) {
-        unk2BC = 0.0f;
+    if (mAnmBurst < 0.0f) {
+        mAnmBurst = 0.0f;
     }
 
     if (mVoiceTimer != 0) {
         mVoiceTimer--;
     }
 
+    // Hits
     if (RPBoxScene::GetInstance()->GetDirector()->mActions.hit != 0 &&
         (RPBoxScene::GetInstance()->GetDirector()->mStatus &
          RPBoxDirector::EStatus_Fight)) {
-        u8 kind =
+        u8 strength =
             RPBoxScene::GetInstance()->GetDirector()->mActions.hitStrength;
 
         if (mVoiceTimer == 0) {
-            if (kind == 2) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(1);
-                mVoiceTimer = 120;
-            } else if (kind == 3 || kind == 4) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(0);
-                mVoiceTimer = 120;
+            if (strength == EHitStrength_Middle) {
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_HitMid);
+                mVoiceTimer = CHEER_WAIT;
+            } else if (strength == EHitStrength_Hard ||
+                       strength == EHitStrength_Counter) {
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Hit);
+                mVoiceTimer = CHEER_WAIT;
             }
         }
 
-        if (kind == 1) {
-            unk2B0 += 0.04f;
-            unk2B8 += 0.04f;
-            unk2BC += 0.32f;
-        } else if (kind == 2) {
-            unk2B0 += 0.05f;
-            unk2B8 += 0.05f;
-            unk2BC += 0.4f;
-        } else if (kind == 3) {
-            unk2B0 += 0.1f;
-            unk2B8 += 0.1f;
-            unk2BC += 0.8f;
-        } else if (kind == 4) {
-            unk2B0 += 0.2f;
-            unk2B8 += 0.2f;
-            unk2BC += 1.6f;
+        if (strength == EHitStrength_Light) {
+            mSoundLevel += 0.04f;
+            mAnmLevel += 0.04f;
+            mAnmBurst += 0.32f;
+        } else if (strength == EHitStrength_Middle) {
+            mSoundLevel += 0.05f;
+            mAnmLevel += 0.05f;
+            mAnmBurst += 0.4f;
+        } else if (strength == EHitStrength_Hard) {
+            mSoundLevel += 0.1f;
+            mAnmLevel += 0.1f;
+            mAnmBurst += 0.8f;
+        } else if (strength == EHitStrength_Counter) {
+            mSoundLevel += 0.2f;
+            mAnmLevel += 0.2f;
+            mAnmBurst += 1.6f;
         }
     }
 
+    // Knockdowns and blocks. The bonus is always 0
     f32 bonus = 0.0f;
     if (RPBoxScene::GetInstance()->GetDirector()->mActions.down != 0) {
-        unk2B0 = 1.0f;
-        unk2B8 = 1.0f;
+        mSoundLevel = 1.0f;
+        mAnmLevel = 1.0f;
     }
     if (RPBoxScene::GetInstance()->GetDirector()->mActions.block != 0) {
-        unk2B0 += 0.02f;
-        unk2B8 += 0.02f;
+        mSoundLevel += 0.02f;
+        mAnmLevel += 0.02f;
     }
 
+    // Without a punch for 600 frames, boo after 500 to 1000 more
     if (static_cast<u32>(RPBoxScene::GetInstance()
                              ->GetDirector()
                              ->mActions.noPunchFrame) >= 600) {
@@ -187,15 +240,17 @@ void RPBoxAudience::VF_0x20() {
 
         mBooTimer--;
         if (mBooTimer == 0) {
-            RPBoxScene::GetInstance()->GetSound()->PlayCheer(2);
+            RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Boo);
             mBooTimer = -1;
         }
     } else {
         mBooTimer = -1;
     }
 
+    // Volume and excitement. Both rise at once and fall slowly. Later rounds
+    // and knockdowns make the audience louder
     f32 target =
-        Clamp(unk2B0 + bonus +
+        Clamp(mSoundLevel + bonus +
               0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
               0.05f * RPBoxScene::GetInstance()
                           ->GetDirector()
@@ -206,7 +261,7 @@ void RPBoxAudience::VF_0x20() {
         mVolume = target;
     }
 
-    target = Clamp(bonus + (unk2B8 + unk2BC) +
+    target = Clamp(bonus + (mAnmLevel + mAnmBurst) +
                    0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
                    0.05f * RPBoxScene::GetInstance()
                                ->GetDirector()
@@ -217,7 +272,8 @@ void RPBoxAudience::VF_0x20() {
         mExcitement = target;
     }
 
-    if (RPBoxScene::GetInstance()->GetMain()->mState.GetState() == 9) {
+    if (RPBoxScene::GetInstance()->GetMain()->mState.GetState() ==
+        RPBoxMain::EMatchState_Result) {
         mVolume = mExcitement = 1.0f;
     }
     if (RPBoxScene::GetInstance()->GetCameraChanger()->GetState() ==
@@ -225,37 +281,40 @@ void RPBoxAudience::VF_0x20() {
         mExcitement = mVolume = 1.0f;
     }
 
+    // Choose the animation
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
     switch (mStateMgr.GetState()) {
     case EAnm_Calm:
-        if (mExcitement >= 0.3f) {
+        if (mExcitement >= EXCITED_LEVEL) {
             mStateMgr.ChangeState(EAnm_Excited);
         }
         break;
     case EAnm_Excited:
-        if (mExcitement >= 0.8f) {
+        if (mExcitement >= WILD_LEVEL) {
             mStateMgr.ChangeState(EAnm_Wild);
-        } else if (mExcitement < 0.3f) {
+        } else if (mExcitement < EXCITED_LEVEL) {
             mStateMgr.ChangeState(EAnm_Calm);
         }
         break;
     case EAnm_Wild:
-        if (mExcitement < 0.8f) {
+        if (mExcitement < WILD_LEVEL) {
             mStateMgr.ChangeState(EAnm_Excited);
         }
         break;
     }
 
+    // Blend to it, once the state has lasted for the length of a blend
     u16 blend = 8;
     if (mStateMgr.GetFrame() >= blend && mAnm != mStateMgr.GetState()) {
-        // The original really passes the two values in this order, although
-        // the length of the blend comes first in the other games
+        // The length of the blend should come before the start frame. The start
+        // frame does not matter, because SetFrame follows
         mpModels[mModel]->GetModelAnm()->StartBlend(
             RPGrpModelAnm::Anm_Chr, mStateMgr.GetState(), mFrame, blend);
         mAnm = mStateMgr.GetState();
     }
 
+    // All animations run at the same frame
     mFrame += RPBoxScene::GetInstance()->GetFrameStep();
     if (mFrame >= mpModels[mModel]->GetModelAnm()->GetNumFrame(
                       RPGrpModelAnm::Anm_Chr, EAnm_Calm)) {
@@ -275,8 +334,14 @@ void RPBoxAudience::VF_0x20() {
     RPBoxScene::GetInstance()->GetSound()->HoldCheer(mModel, mVolume);
 }
 
+/**
+ * @brief Does nothing, the spectators have no forces
+ */
 void RPBoxAudience::VF_0x1C() {}
 
+/**
+ * @brief Clears the timers of the voices when the fight starts
+ */
 void RPBoxAudience::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetDirector()->mStatus &
         RPBoxDirector::EStatus_FightStart) {
@@ -285,6 +350,11 @@ void RPBoxAudience::VF_0x18() {
     }
 }
 
+/**
+ * @brief Chooses the size of the audience and starts over
+ * @details It depends on the skill level of the player. With two players it is
+ * always the largest one.
+ */
 void RPBoxAudience::VF_0x14() {
     mModel = EModel_Small;
 
@@ -308,14 +378,18 @@ void RPBoxAudience::VF_0x14() {
         mModel = EModel_Large;
     }
 
+    // Another animation than the state, so that VF_0x20 starts the right one
     mStateMgr.Reset(EAnm_Calm);
     mAnm = EAnm_Wild;
-    unk2B0 = mVolume = 0.0f;
-    unk2B8 = unk2BC = mExcitement = 0.0f;
+    mSoundLevel = mVolume = 0.0f;
+    mAnmLevel = mAnmBurst = mExcitement = 0.0f;
     mFrame = 0.0f;
     mpModels[mModel]->GetModelAnm()->Start(RPGrpModelAnm::Anm_Chr, EAnm_Calm);
 }
 
+/**
+ * @brief Loads the models, the animations and the icons
+ */
 void RPBoxAudience::VF_0x10() {
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
@@ -346,6 +420,9 @@ void RPBoxAudience::VF_0x10() {
     }
 }
 
+/**
+ * @brief Creates the Miis, their icons and the texture
+ */
 void RPBoxAudience::VF_0xC() {
     RPSysMiddleDBGenInfo dbInfo;
     dbInfo.SetType(RFLMiddleDBType_HiddenNewer);
@@ -357,14 +434,15 @@ void RPBoxAudience::VF_0xC() {
     location.SetMiddleDB(mpMiddleDB);
 
     mIconSizes[EGroup_Large] =
-        RPBoxScene::GetInstance()->GetScreen(0)->GetWidth() /
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
         8;
     mIconSizes[EGroup_Small] =
-        RPBoxScene::GetInstance()->GetScreen(0)->GetWidth() /
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
         16;
 
-    mpTexture = new RPGrpCaptureTexture(RPBoxScene::GetInstance()->GetScreen(0),
-                                        GX_TF_RGB5A3);
+    mpTexture = new RPGrpCaptureTexture(
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0),
+        GX_TF_RGB5A3);
     mpTexture->GetCapTexture()->setWrapS(GX_REPEAT);
     mpTexture->GetCapTexture()->setWrapT(GX_REPEAT);
 
@@ -372,6 +450,8 @@ void RPBoxAudience::VF_0xC() {
     info.SetGenType(RPSysKokeshiManager::cGenType_Friend);
     info.SetLocation(location);
 
+    // The next Mii of the database for each icon (players are skipped), and the
+    // same Mii again from the back
     for (int i = 0; i < EGroup_Max; i++) {
         Icon* pIcons = i == EGroup_Large ? mLargeIcons : mSmallIcons;
 
@@ -387,8 +467,8 @@ void RPBoxAudience::VF_0xC() {
 
             RPSysKokeshiGenInfo backInfo = pIcons[j].pFront->GetGenInfo();
             backInfo.SetGenType(RPSysKokeshiManager::cGenType_Direct);
-            backInfo.SetWidth(8);
-            backInfo.SetHeight(8);
+            backInfo.SetWidth(BACK_ICON_SIZE);
+            backInfo.SetHeight(BACK_ICON_SIZE);
             backInfo.SetOverSampling(true);
             backInfo.SetIconBGType(RFLIconBG_Direct);
             GXColor backColor = {128, 128, 128, 0};

@@ -22,7 +22,16 @@ class Archive;
 // other names are guesses.
 
 /**
- * @brief Mii selection logic of the player select screen
+ * @brief Lets one player select a Mii on the player select screen
+ * @details RPSysPlayerSelectScene owns the object. It calls Reset for each
+ * player and waits for EState_DecideEnd or EState_BackEnd.
+ *
+ * The screen has three tabs: the Miis of the console, the guests and the Miis
+ * of the player's remote. A page shows up to ten Miis in two rows. Only the
+ * console tab can have more than one page, with an arrow on each side.
+ *
+ * The player moves with the pointer or with the +Control Pad. The last one used
+ * counts: the frame cursor (mpCursor) is only enabled for the +Control Pad.
  */
 class RPSportsPlayerSelectMgr {
 public:
@@ -38,7 +47,7 @@ public:
         EState_ArrowPush,     //!< Arrow is pushed
         EState_Slide,         //!< Page is sliding
         EState_TabPush,       //!< Button of the current tab is pushed
-        EState_TabChange,     //!< Button of another tab is pushed
+        EState_TabChange,     //!< Button of the tab to open is pushed
         EState_TabFadeOut,    //!< Miis of the old tab are fading out
         EState_LoadTextIn,    //!< Remote loading text is appearing
         EState_Load,          //!< Miis are loading from the remote
@@ -60,8 +69,8 @@ public:
      * @brief Result of the selection
      */
     struct Selection {
-        int group; // at 0x0
-        s32 index; // at 0x4
+        int group; // at 0x0, RPSportsKokeshiMgr::EGroup
+        s32 index; // at 0x4, Mii in the group
     };
 
 public:
@@ -84,24 +93,29 @@ public:
 
 private:
     /**
-     * @brief Mii source. The first is the Wii, the second holds the guests and
-     * the others are the controllers
+     * @brief Pages of one group of Miis (RPSportsKokeshiMgr::EGroup)
      */
     struct Group {
-        bool isValid; // at 0x0
-        s32 first;    // at 0x4
-        s32 num;      // at 0x8
-        s32 page;     // at 0xC
-        s32 pageNum;  // at 0x10
-        s32 dispNum;  // at 0x14
+        bool isValid; // at 0x0, false until the Miis of a remote are loaded
+        s32 first;    // at 0x4, first Mii of the page
+        s32 num;      // at 0x8, number of Miis
+        s32 page;     // at 0xC, current page
+        s32 pageNum;  // at 0x10, number of pages
+        s32 dispNum;  // at 0x14, number of Miis on the page
     };
 
+    /**
+     * @brief Tab. The tab buttons of the layout have the same numbers
+     */
     enum ETab {
-        ETab_Wii,
-        ETab_Guest,
-        ETab_Remote,
+        ETab_Wii,    //!< Miis of the console
+        ETab_Guest,  //!< Guest Miis
+        ETab_Remote, //!< Miis of the player's remote
     };
 
+    /**
+     * @brief System window that the manager opened
+     */
     enum EWindow {
         EWindow_None,
         EWindow_Guest,       //!< Confirms the use of a guest Mii
@@ -110,7 +124,9 @@ private:
         EWindow_LoadError    //!< Failed to load from the remote
     };
 
+    //! Number of Mii groups
     static const int GROUP_NUM = 6;
+    //! Number of Miis on a full page
     static const int PAGE_SIZE = 10;
 
 private:
@@ -144,6 +160,9 @@ private:
     void PlaceWii(int direction);
     u32 GetSpeakerFlag();
     int GetGroup();
+    /**
+     * @brief Gets the number of Miis in a group
+     */
     s32 GetMiiNum(int group) const {
         return mpGroups[group].num;
     }
@@ -154,20 +173,25 @@ private:
     void UpdateName(bool hide);
 
 private:
-    s32 mButton;                               // at 0x0
-    s32 mTab;                                  // at 0x4
-    s32 mCursorButton;                         // at 0x8
-    s32 mState;                                // at 0xC
-    s32 mWindow;                               // at 0x10
-    s32 mPointButton;                          // at 0x14
-    s32 mPlayer;                               // at 0x18
-    s32 mChannel;                              // at 0x1C
-    Group* mpGroups;                           // at 0x20
+    // Buttons are RPSportsLytPlayerSelect::EButton
+    s32 mButton; // at 0x0, selected button
+    s32 mTab;    // at 0x4, open tab (ETab)
+    //! Last selected button that is not an arrow. The frame cursor is on it
+    s32 mCursorButton; // at 0x8
+    s32 mState;        // at 0xC, EState
+    s32 mWindow;       // at 0x10, last opened window (EWindow)
+    //! Button that the pointer was on in the last frame. EButton_Max is the
+    //! back button, -1 is none
+    s32 mPointButton; // at 0x14
+    s32 mPlayer;      // at 0x18, player who selects
+    s32 mChannel;     // at 0x1C, channel of the player's remote
+    Group* mpGroups;  // at 0x20, GROUP_NUM entries
+
     RPSportsKokeshiMgr* mpKokeshiMgr;          // at 0x24
-    RPSysMessage* mpMessage;                   // at 0x28
+    RPSysMessage* mpMessage;                   // at 0x28, common messages
     RPSportsLytMenuFrame* mpMenuFrame;         // at 0x2C
     RPUtlLytFrameCursor* mpCursor;             // at 0x30
-    RPUtlLytFrameCursorCircle* mpCursorCircle; // at 0x34
+    RPUtlLytFrameCursorCircle* mpCursorCircle; // at 0x34, for the tab buttons
     RPSportsLytPlayerSelect* mpLayout;         // at 0x38
 };
 

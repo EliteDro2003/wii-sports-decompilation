@@ -15,9 +15,11 @@
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 
-
 RPSportsPhysicalPreviewScene::~RPSportsPhysicalPreviewScene() {}
 
+/**
+ * @brief Creates the objects of the scene and selects the next event
+ */
 void RPSportsPhysicalPreviewScene::Configure() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();
 
@@ -38,6 +40,9 @@ void RPSportsPhysicalPreviewScene::Configure() {
     mEventNo = RPSportsStaticMem::instance()->StartPhysicalEvent();
 }
 
+/**
+ * @brief Loads the explanation, the background model and the background layout
+ */
 void RPSportsPhysicalPreviewScene::LoadResource() {
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
 
@@ -53,6 +58,11 @@ void RPSportsPhysicalPreviewScene::LoadResource() {
     mpBgLayout = RPSysLayout::create(NULL, pAccessor, "menuBg_00.brlyt");
 }
 
+/**
+ * @brief Shows the explanation of the event and starts the music
+ * @details The first event of the test has its own music. The others have the
+ * music of their sport.
+ */
 void RPSportsPhysicalPreviewScene::Reset() {
     mpExplainLyt->Reset();
     mpBgModel->initCamera();
@@ -98,10 +108,17 @@ void RPSportsPhysicalPreviewScene::Reset() {
     }
 }
 
+/**
+ * @brief Gets the index of the current event in the tables of
+ * RPSportsLytPhysicalExplain
+ *
+ * @return 3 times the sport, plus the number of the training game (0 to 2). The
+ * sports are in the order of the music in Reset
+ */
 int RPSportsPhysicalPreviewScene::GetEventIndex() {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
     int sport = 0;
-    int level = 0;
+    int game = 0;
 
     if (pStaticMem->mUnk4 == RPSysSceneCreator::ESportID_Bsb) {
         sport = 1;
@@ -116,14 +133,14 @@ int RPSportsPhysicalPreviewScene::GetEventIndex() {
     }
 
     if (pStaticMem->mUnkC == 0) {
-        level = 0;
+        game = 0;
     } else if (pStaticMem->mUnkC == 1) {
-        level = 1;
+        game = 1;
     } else if (pStaticMem->mUnkC == 2) {
-        level = 2;
+        game = 2;
     }
 
-    int event = level + sport * 3;
+    int event = game + sport * 3;
     if (event < 0 || event >= 15) {
         event = 0;
     }
@@ -131,6 +148,12 @@ int RPSportsPhysicalPreviewScene::GetEventIndex() {
     return event;
 }
 
+/**
+ * @brief Updates the explanation until the player presses the A button, then
+ * changes to the Nunchuk check
+ * @details The Nunchuk check goes on to the scene of the sport. The state is
+ * always EState_Explain, so the change to the sport from here is not used.
+ */
 void RPSportsPhysicalPreviewScene::Calculate() {
     mpBgModel->calcView();
     mpBgLayout->calc();
@@ -159,6 +182,10 @@ void RPSportsPhysicalPreviewScene::Calculate() {
     }
 }
 
+/**
+ * @brief Draws the background layout and the explanation
+ * @details The renderer draws the background model, in view 0.
+ */
 void RPSportsPhysicalPreviewScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 1 &&
         RPSportsRenderUtility::GetDrawPass() ==

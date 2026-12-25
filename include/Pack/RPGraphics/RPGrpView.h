@@ -50,8 +50,8 @@ public:
      * camera
      *
      * All views share one instance. Its planes belong to the perspective view
-     * that ran Calc or PrepareDraw last, so while a view is drawn they are its
-     * own.
+     * that ran Calc or PrepareDraw last. So a perspective view has its own
+     * planes from its PrepareDraw until the next view.
      */
     class Clipper {
     private:
@@ -207,7 +207,7 @@ private:
     //! Clipper of all views
     static Clipper sClipper;
 
-    //! Highest model scene ID. Set by the renderer, but not read.
+    //! Number of model scene IDs. Set by the renderer, but not read.
     static u8 sDrawSceneMax;
 
 public:
@@ -400,7 +400,7 @@ public:
     }
 
     /**
-     * @brief Sets the highest model scene ID, which nothing reads
+     * @brief Sets the number of model scene IDs, which nothing reads
      */
     static void SetDrawSceneMax(u8 max) {
         sDrawSceneMax = max;

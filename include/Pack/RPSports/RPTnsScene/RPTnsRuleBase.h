@@ -100,7 +100,7 @@ public:
     // Half of the court that the server stands in: 0 right, 1 left. Only a
     // match changes it, the trainings keep 0
     int mServeSide;      // at 0xC
-    int unk10;           // at 0x10, team that has to hit next
+    int mTurnTeam;       // at 0x10, team that has to hit next
     int mIsCourtChanged; // at 0x14, the teams changed ends. Always 0
     int mPositions[cPositionNum]; // at 0x18, by player
     int mPlayers[cPositionNum];   // at 0x28, by position

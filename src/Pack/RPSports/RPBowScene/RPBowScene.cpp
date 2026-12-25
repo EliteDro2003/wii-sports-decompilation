@@ -121,7 +121,7 @@ public:
         return playerNum;
     }
     virtual int GetCurrentPlayer() { // at 0xC
-        return player;
+        return playerNo;
     }
     virtual BOOL IsStrike() { // at 0x10
         return isStrike;
@@ -133,40 +133,40 @@ public:
         return downNum;
     }
 
-    int playerNum;             // at 0x4, always set to 4
-    int frame;                 // at 0x8, index in frames
-    RPBowStageFrame frames[4]; // at 0xC
-    PinStatus pins;            // at 0x38C
-    PinStatus lastPins;        // at 0x3A0
-    PinStatus prevPins;        // at 0x3B4
-    bool isGameOver;           // at 0x3C8
-    bool isNextStage;          // at 0x3C9
-    u8 isAllStrike;            // at 0x3CA, debug setting
-    int fixedStage;            // at 0x3CC, debug setting, or -1
-    u8 isStrike;               // at 0x3D0
-    u8 isSpare;                // at 0x3D1, always cleared
-    int downNum;               // at 0x3D4
-    int player;                // at 0x3D8
-    int direction;             // at 0x3DC, kind of ball
-    f32 fitness;               // at 0x3E0, score of the fitness test
+    int playerNum;              // at 0x4, always 4
+    int recordNo;               // at 0x8, goes up when the game ends
+    RPBowStageFrame records[4]; // at 0xC, only the first is used
+    PinStatus pins;             // at 0x38C, pins of the next throw
+    PinStatus lastPins;         // at 0x3A0, pins that the last throw left
+    PinStatus prevPins;         // at 0x3B4, same as pins
+    bool isGameOver;            // at 0x3C8
+    bool isNextStage;           // at 0x3C9
+    u8 isAllStrike;             // at 0x3CA, debug: every throw is a strike
+    int fixedStage;             // at 0x3CC, debug: stage to play, or -1
+    u8 isStrike;                // at 0x3D0
+    u8 isSpare;                 // at 0x3D1, only cleared
+    int downNum;                // at 0x3D4, pins that fell
+    int playerNo;               // at 0x3D8
+    int ballType;               // at 0x3DC, ball model of the player
+    f32 fitnessScore;           // at 0x3E0, points for the fitness test
 };
 
 /**
  * @brief Base of the score state of Spin Control and Picking Up Spares
  * @details RPBowSequenceChallenge.cpp has the whole layout, as
- * RPBowLaneStatusView. MATCH: the pins must be in a base class.
+ * RPBowChallengeScoreView. MATCH: the pins must be in a base class.
  */
 class RPBowChallengeScoreBase : public IRPBowScore {
 public:
-    int playerNum;      // at 0x4, always set to 4
-    int index;          // at 0x8, of the record of the current game
+    int playerNum;      // at 0x4, always 4
+    int recordNo;       // at 0x8, goes up when the game ends
     u8 _0C[0xB0];       // at 0xC
     PinStatus pins;     // at 0xBC
-    int stage;          // at 0xD0
+    int stage;          // at 0xD0, stage in use
     bool isSpinControl; // at 0xD4
     int playerNo;       // at 0xD8
-    f32 fitness;        // at 0xDC, score of the fitness test
-    int direction;      // at 0xE0, kind of ball
+    f32 fitnessScore;   // at 0xDC, points for the fitness test
+    int ballType;       // at 0xE0, ball model of the player
 };
 
 /**
@@ -275,35 +275,39 @@ void RPBowResourceManagerLoad(RPBowResourceManager* pMgr);
 void RPBowCtrlInit(RPBowAim* pMgr);
 void RPBowLaneResetBuffer();
 void RPBowScoreCalcInit(RPBowGameScore* pScore);
-void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowGameScore* pScore, RPBowAim* pAim,
-                 RPBowLaneManager* pLanes, RPBowAccAnalyzer* pSwing,
-                 RPBowNPCManager* pNpcs);
+void RPBowSequenceStandardInit(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
+                               RPBowSequenceControllers* pControllers,
+                               RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
+                               RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+                               RPBowGameScore* pScore, RPBowAim* pAim,
+                               RPBowLaneManager* pLanes,
+                               RPBowAccAnalyzer* pSwing,
+                               RPBowNPCManager* pNpcs);
 void RPBowDirectorReset(RPBowSequenceUi* pUi);
 void RPBowDirectorSetMessage(RPBowSequenceUi* pUi, RPSysMessage* pMessage);
 void fn_8033082C();
-void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowStageScore* pScore, RPBowAim* pAim,
-                 RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
+void RPBowSequenceNagitaoshiInit(IRPBowSequence* pSeq,
+                                 RPSportsBaseScene* pScene,
+                                 RPBowSequenceControllers* pControllers,
+                                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
+                                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+                                 RPBowStageScore* pScore, RPBowAim* pAim,
+                                 RPBowLaneNagitaoshi* pLane,
+                                 RPBowAccAnalyzer* pSwing);
 void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
                              RPBowPinsetter* pPinSetter);
 int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
 void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane,
                             RPBowPinsetter* pPinSetter);
-void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowChallengeScore* pScore, RPBowAim* pAim,
-                 RPBowLaneChallenge* pLane, RPBowAccAnalyzer* pSwing,
-                 RPBowObstacleMgr* pObstacleMgr, bool special);
+void RPBowSequenceChallengeInit(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
+                                RPBowSequenceControllers* pControllers,
+                                RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
+                                RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+                                RPBowChallengeScore* pScore, RPBowAim* pAim,
+                                RPBowLaneChallenge* pLane,
+                                RPBowAccAnalyzer* pSwing,
+                                RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
 void RPBowIdleAnmInit();
@@ -599,24 +603,25 @@ void RPBowScene::OnLoadResource() {
     }
 
     // Give each game flow the parts that it uses
-    fn_8032F2B8(mpSequences[ESequence_Standard], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
-                mpGameScore, mpAim, mpLaneManager, mpAccAnalyzer, mpNpcManager);
-    fn_803380DC(mpSequences[ESequence_Nagitaoshi], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
-                mpStageScore, mpAim, mpLaneNagitaoshi, mpAccAnalyzer);
-    fn_80346440(mpSequences[ESequence_Challenge], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
-                mpChallengeScore, mpAim, mpLaneChallenge, mpAccAnalyzer,
-                mpObstacleMgrs[0], true);
-    fn_80346440(mpSequences[ESequence_Trial], this, mpControllers, mpObjManager,
-                mpUi, mpObjManager->entities.pPlayer, mpCamera, mpTrialScore,
-                mpAim, mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[1],
-                false);
+    RPBowSequenceStandardInit(
+        mpSequences[ESequence_Standard], this, mpControllers, mpObjManager,
+        mpUi, mpObjManager->entities.pPlayer, mpCamera, mpGameScore, mpAim,
+        mpLaneManager, mpAccAnalyzer, mpNpcManager);
+    RPBowSequenceNagitaoshiInit(
+        mpSequences[ESequence_Nagitaoshi], this, mpControllers, mpObjManager,
+        mpUi, mpObjManager->entities.pPlayer, mpCamera, mpStageScore, mpAim,
+        mpLaneNagitaoshi, mpAccAnalyzer);
+    RPBowSequenceChallengeInit(
+        mpSequences[ESequence_Challenge], this, mpControllers, mpObjManager,
+        mpUi, mpObjManager->entities.pPlayer, mpCamera, mpChallengeScore, mpAim,
+        mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[0], true);
+    RPBowSequenceChallengeInit(
+        mpSequences[ESequence_Trial], this, mpControllers, mpObjManager, mpUi,
+        mpObjManager->entities.pPlayer, mpCamera, mpTrialScore, mpAim,
+        mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[1], false);
     static_cast<RPBowSequenceEditor*>(mpSequences[ESequence_Editor])
-        ->fn_8034C8D4(mpObjManager, mpCameraData, mpCamera,
-                      mpCamera->projection, mpObjManager->entities.pPlayer,
-                      mpLaneNagitaoshi);
+        ->Init(mpObjManager, mpCameraData, mpCamera, mpCamera->projection,
+               mpObjManager->entities.pPlayer, mpLaneNagitaoshi);
 
     RPBowIdleAnmInit();
 
@@ -1102,7 +1107,7 @@ void RPBowScene::OnUserDraw() {
     if (mpSequence != NULL) {
         s32 pass = RPSportsRenderUtility::GetDrawPass();
         u8 view = RPSportsRenderUtility::GetCurrentViewID();
-        mpSequence->DebugAction(view, pass);
+        mpSequence->UserDraw(view, pass);
     }
 
     if (RPSportsRenderUtility::GetDrawPass() ==

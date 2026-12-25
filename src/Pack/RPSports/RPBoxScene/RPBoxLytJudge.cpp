@@ -4,7 +4,8 @@
 
 // NOTE: The names of the static variables are guesses.
 
-//! Group and index of the messages in sports_message.bmg
+//! Group and index of the messages in sports_message.bmg: the title, its
+//! shadow, and the names of the rounds
 static const u32 MESSAGES[][2] = {
     {0x61B2, 0}, {0x61B3, 0}, {0x61C6, 0}, {0x61C6, 1}, {0x61C6, 2}};
 
@@ -29,6 +30,12 @@ static const char* MESSAGE_NAMES[] = {"T_judgeBnr_00", "T_judgeBnr_01",
 static const char* TEXT_BOX_NAMES[] = {"T_pointL_00", "T_pointL_01",
                                        "T_pointR_00", "T_pointR_01"};
 
+/**
+ * @brief Shows the points of a boxer, with an animation
+ *
+ * @param pane cPane_Point0 or cPane_Point1
+ * @param number Points
+ */
 void RPBoxLytJudge::SetNumber(int pane, int number) {
     int anm;
 
@@ -39,15 +46,15 @@ void RPBoxLytJudge::SetNumber(int pane, int number) {
     switch (pane) {
     case cPane_Point0: {
         anm = cAnm_Point0;
-        mppTextBoxes[0]->setText(mText);
-        mppTextBoxes[1]->setText(mText);
+        mppTextBoxes[cText_Point0]->setText(mText);
+        mppTextBoxes[cText_PointShadow0]->setText(mText);
         break;
     }
 
     case cPane_Point1: {
         anm = cAnm_Point1;
-        mppTextBoxes[2]->setText(mText);
-        mppTextBoxes[3]->setText(mText);
+        mppTextBoxes[cText_Point1]->setText(mText);
+        mppTextBoxes[cText_PointShadow1]->setText(mText);
         break;
     }
     }
@@ -55,20 +62,35 @@ void RPBoxLytJudge::SetNumber(int pane, int number) {
     PlayAnmForce(anm, pane);
 }
 
-void RPBoxLytJudge::StopLamp(int pane, int anm) {
+/**
+ * @brief Gives a lamp a color
+ *
+ * @param pane Lamp
+ * @param anm Animation with the color. It stands still.
+ */
+void RPBoxLytJudge::SetLamp(int pane, int anm) {
     StopAnm(anm, pane);
 }
 
+/**
+ * @brief Closes the layout
+ */
 void RPBoxLytJudge::End() {
     PlayAnm(cAnm_Out, cPane_Judge);
     mState = cState_Out;
     mTimer = mLength;
 
+    // The animation also makes the first lamp gray, so light it again
     if (mIsFirstWon) {
         StopAnm(cAnm_LampB0, cPane_Lamp00);
     }
 }
 
+/**
+ * @brief Starts to show who won each round, one after the other
+ *
+ * @param arg Command with the results, and the last round
+ */
 void RPBoxLytJudge::SetResult(RPBoxLayoutArg arg) {
     mState = cState_Round0;
     mArg = arg;
@@ -78,6 +100,9 @@ void RPBoxLytJudge::SetResult(RPBoxLayoutArg arg) {
     mTimer = 60;
 }
 
+/**
+ * @brief Opens the layout with all lamps off and without points
+ */
 void RPBoxLytJudge::Start() {
     mppPanes[cPane_Judge]->SetVisible(true);
     mpLayout->unbindAllAnmObj();
@@ -103,9 +128,10 @@ void RPBoxLytJudge::Start() {
 
 void RPBoxLytJudge::Exit() {}
 
-
-
-
+/**
+ * @brief Goes on to the next state when the timer is over, and updates the
+ * layout
+ */
 void RPBoxLytJudge::Calc() {
     if (!mIsActive) {
         return;
@@ -121,32 +147,35 @@ void RPBoxLytJudge::Calc() {
         case cState_Round0:
         case cState_Round1:
         case cState_Round2: {
+            // Light the lamp of the winner, or both after a draw. The results
+            // are RPBoxMain::EResult.
             switch (mArg.results[mRound]) {
-            case 1: {
+            case 1: { // EResult_Win0
                 mPoint0++;
                 u16 anm = mRound + cAnm_LampB0;
-                StopLamp(mRound + cPane_Lamp00, anm);
+                SetLamp(mRound + cPane_Lamp00, anm);
                 break;
             }
 
-            case 2: {
+            case 2: { // EResult_Win1
                 mPoint1++;
                 u16 anm = mRound + cAnm_LampR0;
-                StopLamp(mRound + cPane_Lamp10, anm);
+                SetLamp(mRound + cPane_Lamp10, anm);
                 break;
             }
 
-            case 3: {
+            case 3: { // EResult_Draw
                 mPoint0++;
                 u16 anm0 = mRound + cAnm_LampB0;
-                StopLamp(mRound + cPane_Lamp00, anm0);
+                SetLamp(mRound + cPane_Lamp00, anm0);
                 mPoint1++;
                 u16 anm1 = mRound + cAnm_LampR0;
-                StopLamp(mRound + cPane_Lamp10, anm1);
+                SetLamp(mRound + cPane_Lamp10, anm1);
                 break;
             }
             }
 
+            // Remember the first lamp for End
             if (mRound == 0) {
                 if (mPoint0 > 0) {
                     mIsFirstWon = true;
@@ -155,6 +184,7 @@ void RPBoxLytJudge::Calc() {
                 }
             }
 
+            // Go on, with a shorter pause before the points
             mRound++;
 
             if (mRound > mArg.round) {
@@ -204,6 +234,9 @@ void RPBoxLytJudge::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Hides the layout and turns all lamps off
+ */
 void RPBoxLytJudge::Reset() {
     mState = cState_None;
     mppPanes[cPane_Judge]->SetVisible(false);
@@ -220,6 +253,12 @@ void RPBoxLytJudge::Reset() {
     StopAnm(cAnm_LampOff5, cPane_Lamp12);
 }
 
+/**
+ * @brief Loads the layout and its animations, finds the panes and sets the
+ * messages
+ *
+ * @param pName Name of the layout file
+ */
 void RPBoxLytJudge::LoadResource(const char* pName) {
     mpLayout = RPSysLayout::create(
         NULL, RPBoxLayoutManager::GetInstance()->GetAccessor(), pName);
@@ -248,6 +287,9 @@ void RPBoxLytJudge::LoadResource(const char* pName) {
     }
 }
 
+/**
+ * @brief Creates the tables that LoadResource fills
+ */
 void RPBoxLytJudge::Create() {
     mppAnms = new RPSysLytAnmObj*[cAnmNum];
     mppPanes = new nw4r::lyt::Pane*[cPaneNum];

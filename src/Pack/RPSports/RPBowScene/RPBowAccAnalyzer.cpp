@@ -283,12 +283,12 @@ void RPBowAccAnalyzerResetThrow(RPBowAccAnalyzer* pThis) {
  * @param count Number of samples
  * @param held Whether the ball is held (button down)
  * @param scale Largest acceleration that counts, on each axis
- * @param leftHanded Whether the player is left-handed
+ * @param isRightHanded Whether the player is right-handed
  * @return Pointer to the active flag. The only caller ignores it.
  */
 void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
                              nw4r::math::VEC3* pPoints, int count, bool held,
-                             f32 scale, bool leftHanded) {
+                             f32 scale, bool isRightHanded) {
     RPBowSwingTrack* pTrack = &pThis->track;
 
     // The average of the samples, or the last value if there are none
@@ -786,7 +786,7 @@ void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
 
             pTrack->side = RPBowSwingTrack::ESide_None;
             if (len > GetParam()->minSideAcc) {
-                if (!leftHanded) {
+                if (!isRightHanded) {
                     degrees = -degrees;
                 }
                 if (pThis->checkTurned && degrees >= GetParam()->turnedMin &&
@@ -794,7 +794,7 @@ void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
                     pTrack->side = RPBowSwingTrack::ESide_Turned;
                 }
                 // No effect: the side is never A or B here
-                if (!leftHanded) {
+                if (!isRightHanded) {
                     if (pTrack->side == RPBowSwingTrack::ESide_A) {
                         pTrack->side = RPBowSwingTrack::ESide_B;
                     } else if (pTrack->side == RPBowSwingTrack::ESide_B) {

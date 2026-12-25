@@ -20,6 +20,14 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
+//! Yards in one unit of the course, which is 10 cm
+static const f32 UNIT_TO_YARD = 0.1093613f;
+
+//! Frames until the shot ends for a ball out of bounds or in a valley
+static const int LOST_FRAME = 120;
+//! Frames until the shot ends for a ball in the water
+static const int WATER_FRAME = 90;
+
 static inline RPGolSequenceDebug* GetSequence() {
     return RPGolSequenceManager::GetInstance()->GetDebug();
 }
@@ -41,10 +49,13 @@ static inline f32 Round(f32 x) {
  * @brief Converts a distance to yards, rounded to the nearest
  */
 static inline s16 ToYard(f32 dist) {
-    f32 yard = 0.1093613f * dist;
+    f32 yard = UNIT_TO_YARD * dist;
     return nw4r::math::F32ToS16(Round(yard));
 }
 
+/**
+ * @brief Sets up the shot and writes the name of the course for a moment
+ */
 void RPGolSequenceDebug::Start::Calc() {
     BeginStep();
 
@@ -53,6 +64,7 @@ void RPGolSequenceDebug::Start::Calc() {
     }
 
     if (IsStep()) {
+        // "Course %s"
         RPGolString::GetInstance()->FormatFixed(0, "コース %s",
                                                 RPGolConfig::GetCourseName());
     }
@@ -67,6 +79,11 @@ void RPGolSequenceDebug::Start::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Lets the player shoot and waits until the ball stops
+ *
+ * A ball that left the course goes to Retry, any other to CupIn or Distance.
+ */
 void RPGolSequenceDebug::Shot::Calc() {
     BeginStep();
 
@@ -87,6 +104,7 @@ void RPGolSequenceDebug::Shot::Calc() {
         return;
     }
 
+    // Show the layout and enable the shot
     if (Step() && NextStep()) {
         RPGolLayoutManager::GetInstance()->Show(
             RPGolLayoutManager::ELayout_ShotInfo, true);
@@ -104,6 +122,7 @@ void RPGolSequenceDebug::Shot::Calc() {
         RPGolPlayerManager::GetInstance()->EnableShot();
     }
 
+    // Wait for the shot. The two distances are not used.
     if (IsStep()) {
         ToYard(pPlayer->GetPinDistance());
         RPGolClubManager::GetInstance()->GetClub()->GetMaxDistance();
@@ -114,18 +133,19 @@ void RPGolSequenceDebug::Shot::Calc() {
         return;
     }
 
+    // Wait for the ball. The wait is limited for one that left the course.
     bool moving = pBall->IsMoving();
     if (IsStep()) {
         if (pBall->mState == RPGolBall::EState_OB &&
-            pBall->mStateCount / RPGolBall::STEP_NUM > 120) {
+            pBall->mStateCount / RPGolBall::STEP_NUM > LOST_FRAME) {
             moving = false;
         }
         if (pBall->mState == RPGolBall::EState_Valley &&
-            pBall->mStateCount / RPGolBall::STEP_NUM > 120) {
+            pBall->mStateCount / RPGolBall::STEP_NUM > LOST_FRAME) {
             moving = false;
         }
         if (pBall->mState == RPGolBall::EState_Water &&
-            pBall->mStateCount / RPGolBall::STEP_NUM > 90) {
+            pBall->mStateCount / RPGolBall::STEP_NUM > WATER_FRAME) {
             moving = false;
         }
     }
@@ -133,6 +153,7 @@ void RPGolSequenceDebug::Shot::Calc() {
         return;
     }
 
+    // Select the next phase
     if (Step() && NextStep()) {
         RPGolLayoutManager::GetInstance()->Show(
             RPGolLayoutManager::ELayout_ShotInfo, false);
@@ -150,6 +171,9 @@ void RPGolSequenceDebug::Shot::Calc() {
     }
 }
 
+/**
+ * @brief Writes the length of the shot, and sets up the next one
+ */
 void RPGolSequenceDebug::CupIn::Calc() {
     BeginStep();
 
@@ -159,6 +183,7 @@ void RPGolSequenceDebug::CupIn::Calc() {
 
     if (IsStep()) {
         s16 yard = ToYard(GetDistance(pPlayer->mBallPos, pBall->GetPos()));
+        // "%d yards, in the cup!"
         RPGolString::GetInstance()->FormatFixed(
             0, "%dヤード カップイン！", yard);
     }
@@ -174,6 +199,10 @@ void RPGolSequenceDebug::CupIn::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Writes the length of the shot and the distance to the pin, and sets up
+ * the next shot
+ */
 void RPGolSequenceDebug::Distance::Calc() {
     BeginStep();
 
@@ -187,6 +216,7 @@ void RPGolSequenceDebug::Distance::Calc() {
 
     if (IsStep()) {
         s16 yard = ToYard(GetDistance(pPlayer->mBallPos, pBall->GetPos()));
+        // "Distance %d yards"
         RPGolString::GetInstance()->FormatFixed(0, "飛距離%dヤード", yard);
     }
 
@@ -200,6 +230,7 @@ void RPGolSequenceDebug::Distance::Calc() {
             const RPGolVec3& rPin =
                 RPGolFieldManager::GetInstance()->GetPinPos();
             s16 yard = ToYard(GetDistance(rPos, rPin));
+            // "%d yards left"
             RPGolString::GetInstance()->FormatFixed(0, "残り%dヤード", yard);
         }
 
@@ -215,6 +246,9 @@ void RPGolSequenceDebug::Distance::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
+/**
+ * @brief Stops the ball and sets up the next shot
+ */
 void RPGolSequenceDebug::Retry::Calc() {
     BeginStep();
 
