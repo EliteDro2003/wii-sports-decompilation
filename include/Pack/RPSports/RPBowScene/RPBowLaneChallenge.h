@@ -14,9 +14,9 @@
  * and obstacles that the ball must curve around
  *
  * The two games share one lane object. RPBowSequenceChallenge runs both and
- * places the pins and obstacles of each stage through mpObstacleMgr. The ball can push them away. After the first
- * touch it slowly loses the spin around the vertical axis, which the lane alone
- * does not take away.
+ * places the pins and obstacles of each stage through mpObstacleMgr. The ball
+ * can push the obstacles away. After the first touch it slowly loses the spin
+ * around the vertical axis, which the lane alone does not take away.
  *
  * The obstacles are bodies like the pins, with a box of 12 triangles as their
  * shape. "Width" below is ObstacleInstance::baseScale, half the width of the
