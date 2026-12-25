@@ -618,7 +618,7 @@ void RPBsbSequenceBase::CreatePitcher() {
     mpPitcher->mCpuID = id;
     mpPitcher->mIsCpu = TRUE;
     mpPitcher->SetTeam(1, -1);
-    mpPitcher->mPosition = 1; // RPBsbFielder::EPosition_Pitcher
+    mpPitcher->mPosition = RPBsbFielder::EPosition_Pitcher;
     mpPitcher->InitCpuHand();
     mpPitcher->LoadResource();
     mpPitcher->SetCtrl(mpCtrls[1]);

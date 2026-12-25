@@ -3,6 +3,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbCamera.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbCameraData.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbField.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbFielder.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbFielderManager.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceVs.h>
@@ -781,11 +782,13 @@ void RPBsbCamera::CalcFly() {
 
     // Turn to the ball, rise and zoom
     case 1: {
-        // Stop at the point where the ball touches one of these attributes.
-        // Their meaning is unknown, but the ball does not bounce off them.
+        // Stop at the point where the ball reaches the seats, the wall around
+        // them or the edge of the foul territory
         if (mpBall->mpPhysics->mIsTouching) {
             int attribute = mpBall->mpHit->attribute;
-            if (attribute == 9 || attribute == 12 || attribute == 10) {
+            if (attribute == RPBsbField::EAttribute_Stand ||
+                attribute == RPBsbField::EAttribute_FoulEdge ||
+                attribute == RPBsbField::EAttribute_OuterWall) {
                 mIsBallFollowed = false;
             }
         }

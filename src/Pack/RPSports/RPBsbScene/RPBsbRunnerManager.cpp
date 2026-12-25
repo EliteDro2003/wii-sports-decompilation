@@ -9,8 +9,8 @@
 // guess.
 static nw4r::math::VEC3 sUnused[2] = {nw4r::math::VEC3(), nw4r::math::VEC3()};
 
-//! Frames until the end of the play, once IsRunning is false for all runners. It
-//! is still true for a moment after a runner reaches his base.
+//! Frames until the end of the play, once IsRunning is false for all runners.
+//! It is still true for a moment after a runner reaches his base.
 static f32 END_DELAY = 50.0f;
 
 RPBsbRunnerManager::RPBsbRunnerManager()
