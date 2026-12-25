@@ -133,6 +133,8 @@ public:
     virtual void LoadResource(); // at 0x10
     virtual void Reset();        // at 0x14
     virtual void Calc();         // at 0x18
+    //! Empty, its purpose is unknown. Runs between Calc and CalcPhysics of the
+    //! objects
     virtual void VF_0x1C();      // at 0x1C
     virtual void CalcLayout();   // at 0x20
     virtual void Exit();         // at 0x24

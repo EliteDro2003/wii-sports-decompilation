@@ -153,7 +153,8 @@ public:
     virtual void Reset(); // at 0x10
     virtual void Calc();  // at 0x14
 
-    //! Runs once after the constructor, empty in every class
+    //! Runs once after the constructor. It is empty in every class, so its
+    //! purpose is unknown
     virtual void VF_0x18();                        // at 0x18
     virtual void CalcScene(u16 no, f32 frame) = 0; // at 0x1C
     //! Gets a different number for each class, not called

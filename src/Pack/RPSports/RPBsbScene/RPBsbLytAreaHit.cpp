@@ -76,7 +76,7 @@ void RPBsbLytAreaHit::OnLoadResource() {
         CreateAnm(i + EAnm_Off, ANM_OFF, -1);
     }
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -169,7 +169,7 @@ void RPBsbLytAreaHit::PlayHit(int idx, int type) {
 /**
  * @brief Finds the pane of each ball
  */
-void RPBsbLytAreaHit::VF_0x28() {
+void RPBsbLytAreaHit::FindPanes() {
     char name[64];
 
     for (int i = 0; i < BALL_NUM; i++) {

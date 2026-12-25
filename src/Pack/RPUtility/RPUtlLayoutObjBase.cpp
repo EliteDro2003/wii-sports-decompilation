@@ -125,9 +125,10 @@ RPUtlLytAnm* RPUtlLyt::CreateAnm(int idx, const char* pName, int entryNum) {
 }
 
 /**
- * @brief Does nothing. No call is known
+ * @brief Hook of the derived class: finds the panes in the layout
+ * @details The derived class calls it itself, after Load.
  */
-void RPUtlLyt::VF_0x28() {}
+void RPUtlLyt::FindPanes() {}
 
 void RPUtlLyt::SetPane(int idx, nw4r::lyt::Pane* pPane) {
     mppPanes[idx] = pPane;

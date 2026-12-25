@@ -585,7 +585,7 @@ BOOL RPBoxField::IsDrawCapture() const {
 /**
  * @brief Called when the scene ends, does nothing
  */
-void RPBoxField::VF_0x24() {}
+void RPBoxField::Exit() {}
 
 /**
  * @brief Takes the ropes from the replay buffers
@@ -615,7 +615,7 @@ void RPBoxField::StoreReplay(u16 index) {
  * @brief Updates the models of the place and adds them for drawing
  * @details In the gym it also holds the noise of the gym.
  */
-void RPBoxField::VF_0x20() {
+void RPBoxField::Entry() {
     switch (mType) {
     case EType_Ring: {
         for (int i = 0; i < EModel_Gym; i++) {
@@ -764,7 +764,7 @@ end:
 /**
  * @brief Moves the floor to the height of the first boxer
  */
-void RPBoxField::VF_0x1C() {
+void RPBoxField::CalcPhysics() {
     nw4r::math::VEC3 pos(
         0.0f, RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0)->mMtx._13,
         0.0f);
@@ -774,7 +774,7 @@ void RPBoxField::VF_0x1C() {
 /**
  * @brief Updates the big screen, does nothing in the gym
  */
-void RPBoxField::VF_0x18() {
+void RPBoxField::Calc() {
     switch (mType) {
     case EType_Ring: {
         break;
@@ -790,7 +790,7 @@ void RPBoxField::VF_0x18() {
 /**
  * @brief Sets the place for the mode, with its light, fog and colliders
  */
-void RPBoxField::VF_0x14() {
+void RPBoxField::Reset() {
     RPBoxMain::EMode mode = RPBoxScene::GetInstance()->GetMain()->GetMode();
     mType = IsTraining(mode) ? EType_Gym : EType_Ring;
 
@@ -845,7 +845,7 @@ void RPBoxField::VF_0x14() {
 /**
  * @brief Loads the models and animations of both places
  */
-void RPBoxField::VF_0x10() {
+void RPBoxField::LoadResource() {
     RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
 
     RPGrpHandle handle = pResManager->CreateData(
@@ -907,7 +907,7 @@ void RPBoxField::VF_0x10() {
 /**
  * @brief Creates the colliders and the texture of the big screen
  */
-void RPBoxField::VF_0xC() {
+void RPBoxField::Create() {
     mpFloor = new Collider(this, 0);
     mpFloor->VF_0xC();
 

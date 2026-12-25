@@ -135,9 +135,9 @@ struct RPBoxPose {
  * - the animation of the model, faded in by BlendMgr,
  * - a rigid body, which takes over after a hit and in a fall (mPhysicsMgr).
  *
- * A frame runs VF_0x18 (input and actions), VF_0x1C (poses), then for each
+ * A frame runs Calc (input and actions), CalcPhysics (poses), then for each
  * simulation step CalcCollision, ClearHits, the collision tests and
- * ApplyCollision, and last VF_0x20 (matrices, camera, model and effects).
+ * ApplyCollision, and last Entry (matrices, camera, model and effects).
  */
 class RPBoxBoxer : public RP_DEBUG_STUB_6, public RPBoxHitTarget {
 public:
@@ -287,13 +287,13 @@ public:
     RPBoxBoxer(int no);
     virtual ~RPBoxBoxer(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual void VF_0x18(); // at 0x18
-    virtual void VF_0x1C(); // at 0x1C
-    virtual void VF_0x20(); // at 0x20
-    virtual void VF_0x24(); // at 0x24
+    virtual void Create();       // at 0xC
+    virtual void LoadResource(); // at 0x10
+    virtual void Reset();        // at 0x14
+    virtual void Calc();         // at 0x18
+    virtual void CalcPhysics();  // at 0x1C
+    virtual void Entry();        // at 0x20
+    virtual void Exit();         // at 0x24
 
     virtual BOOL Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate);
     virtual void GetTarget(nw4r::math::VEC3* pOffset,
@@ -496,7 +496,7 @@ public:
     nw4r::math::VEC3 unk1AC;          // at 0x1AC, never read
     f32 mHitPower;                    // at 0x1B8, power of the last hit it took
 
-    // Settings, the same for every boxer (VF_0xC). Those without a name are
+    // Settings, the same for every boxer (Create). Those without a name are
     // never read. A rate is the part of the way to the target in one frame.
     u16 unk1BC;                       // at 0x1BC
     u16 unk1BE;                       // at 0x1BE

@@ -49,7 +49,7 @@ void RPBsbLytGameResult::OnLoadResource() {
     CreateAnm(EAnm_InOut, ANM_INOUT, -1);
     CreateAnm(EAnm_ColdGame, ANM_COLD_GAME, -1);
 
-    VF_0x28();
+    FindPanes();
 }
 
 /**
@@ -278,7 +278,7 @@ void RPBsbLytGameResult::SetScores(RPBsbJudge* pJudge) {
 /**
  * @brief Finds the panes
  */
-void RPBsbLytGameResult::VF_0x28() {
+void RPBsbLytGameResult::FindPanes() {
     SetPane(EPane_Scene, mpLayout->findPane("N_scene_00"));
     SetPane(EPane_Icon0, mpLayout->findPane("N_face_00"));
     SetPane(EPane_Icon1, mpLayout->findPane("N_face_01"));

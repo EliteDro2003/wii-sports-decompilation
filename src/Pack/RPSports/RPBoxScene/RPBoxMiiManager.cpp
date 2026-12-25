@@ -141,7 +141,7 @@ void RPBoxMiiManager::GetModels(u8 i, RPGrpModel** ppModels) {
 /**
  * @brief Clears the records of the bodies
  */
-void RPBoxMiiManager::VF_0x14() {
+void RPBoxMiiManager::Reset() {
     mRecordIndex = 0;
     for (int i = 0; i < 2; i++) {
         mpRecords[i]->Clear();
@@ -151,7 +151,7 @@ void RPBoxMiiManager::VF_0x14() {
 /**
  * @brief Loads the models and the animations, and creates the records
  */
-void RPBoxMiiManager::VF_0x10() {
+void RPBoxMiiManager::LoadResource() {
     for (int i = 0; i < ENTRY_MAX; i++) {
         if (mEntries[i].flags & EFlag_Used) {
             RPSysKokeshiOverloadInfo info;
@@ -202,7 +202,7 @@ void RPBoxMiiManager::VF_0x10() {
 /**
  * @brief Chooses the characters, and creates them with their icons
  */
-void RPBoxMiiManager::VF_0xC() {
+void RPBoxMiiManager::Create() {
     RPSportsCpuData* pCpuData = RPBoxScene::GetInstance()->GetCpuData();
     int playerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 

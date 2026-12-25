@@ -30,7 +30,7 @@ public:
     virtual BOOL OnCalculate();    // at 0x18
     virtual BOOL OnUserDraw();     // at 0x1C
     virtual void OnExit();         // at 0x24
-    virtual void VF_0x28();        // at 0x28
+    virtual void FindPanes();        // at 0x28
 
     void Show(RPBsbBatter* pBatter, f32 time);
 

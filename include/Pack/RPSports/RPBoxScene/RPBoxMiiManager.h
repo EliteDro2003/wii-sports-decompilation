@@ -43,7 +43,7 @@ public:
     /**
      * @brief One character
      */
-    struct Entry {
+    struct Character {
         RPSysKokeshi* pKokeshi;  // at 0x0
         RPSysKokeshiIcon* pIcon; // at 0x4
         u32 flags;               // at 0x8
@@ -53,10 +53,10 @@ public:
 public:
     RPBoxMiiManager();
 
-    virtual ~RPBoxMiiManager(); // at 0x8
-    virtual void VF_0xC();      // at 0xC
-    virtual void VF_0x10();     // at 0x10
-    virtual void VF_0x14();     // at 0x14
+    virtual ~RPBoxMiiManager();  // at 0x8
+    virtual void Create();       // at 0xC
+    virtual void LoadResource(); // at 0x10
+    virtual void Reset();        // at 0x14
 
     bool IsChampion(u8 i);
     s16 GetBoxId(u8 i);
@@ -75,7 +75,7 @@ public:
 
 public:
     RPSysMiddleDB* mpMiddleDB; // at 0x10, Miis of the CPU characters
-    Entry mEntries[ENTRY_MAX]; // at 0x14
+    Character mEntries[ENTRY_MAX]; // at 0x14
     //! Motion of two bodies for the replay
     RPGrpModelRecord* mpRecords[2]; // at 0x74
     u8 mRecordIndex;                // at 0x7C, next one for GetModels
