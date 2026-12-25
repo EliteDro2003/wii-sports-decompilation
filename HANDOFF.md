@@ -15,13 +15,13 @@ Written on 2026-12-24, after round 8. Start here.
 - **What is left:** nothing to match. Open work is review: guessed names and forms ("To review" below), merging upstream, and US Rev 0, which this repository does not build completely.
 - **What the 100% rests on.** A few forms are not proven to be the original source. The owner accepted `#pragma optimization_level 0` around `DBInitInterrupts`, an unused local in `LoadResourceTraining`, a dead store in `RPSportsText3DScore::Calc` and a cast in `BlendMgr::Calc`. `RPTnsTarget` links because five plain source changes, chosen by the size they add, take one function one unit over the inline limit. Earlier rounds accepted more forms like these: see "To review" below and the REVIEW marks in the source. Five files hold a pragma: `DebuggerDriver.c`, `hidd_conn.c` and `RPBowCtrl.cpp` (`dont_inline`), `g3d_resanmchr.cpp` (`fp_contract`) and `HBMGUIManager.cpp` (`opt_propagation off`). Some low-level library files hold hand-written assembly.
 - **What solved the last functions (round 8):** array entries bound to references at the top of the loop (`CreateVs`), a byte read back through the value pointer (the three curves, with help from `revvmp/pokemon-rumble-decomp`, MIT), and the inliner's own sizes (`tools/mwcc_trace.py --inline`, for `RPTnsTarget`).
-- **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `fn_80320EFC`, `RPBoxCtrlCpu::Think`, `fn_80318EB0` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
-- **What solved functions in round 6:** a written model of how the compiler numbers and colours registers and schedules instructions, from the notes of the Wii Play decompilation (`tools/LEVERS.md` and `tools/MATCHING.md` in `Nikman800/wiiplay`). With it an agent first derives which value is coloured too early or too late, and then picks the form that moves exactly that value. It matched `RPSportsLytBwgGlfScorecard::Calc`, `RPBowLytCountNagitaoshi::Calc`, `RPBowBallModel::Draw` and `RPBoxArm::Calc` within an hour each, and took `fn_80320EFC` from 282 differing lines to 10. The habits are in [docs/matching.md](docs/matching.md) under "The colouring model".
+- **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `RPBowCtrlDrawDebug`, `RPBoxCtrlCpu::Think`, `RPBowObjManagerCreate` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
+- **What solved functions in round 6:** a written model of how the compiler numbers and colours registers and schedules instructions, from the notes of the Wii Play decompilation (`tools/LEVERS.md` and `tools/MATCHING.md` in `Nikman800/wiiplay`). With it an agent first derives which value is coloured too early or too late, and then picks the form that moves exactly that value. It matched `RPSportsLytBwgGlfScorecard::Calc`, `RPBowLytCountNagitaoshi::Calc`, `RPBowBallModel::Draw` and `RPBoxArm::Calc` within an hour each, and took `RPBowCtrlDrawDebug` from 282 differing lines to 10. The habits are in [docs/matching.md](docs/matching.md) under "The colouring model".
 - **What solved functions in round 5:** other public matching decompilations. `doldecomp/forecast` (Forecast Channel) and `Nikman800/wiiplay` (Wii Play) are CC0 and use the same compiler, GC/3.0a5.2. They gave `strtold`, `ef_disc`, `ef_cylinder`, `lyt_window`, `eggModelBoundingInfo` and most of `ef_animcurve`. Wii Play has the same RP engine and the same versions of NW4R and EGG as this game. Forecast has later library versions, so only some files fit. See "Look at other matching decompilations" in [docs/matching.md](docs/matching.md). The other new habits: a getter that returns a named local (`RPTnsPole::CollideBall`), a static of the function instead of the class (`RPGrpModelRfl::DrawGX`), and a named `int` local for a row index (`RPBowField::Draw`).
 - **Memory limits the searches.** `match.py permute` stops when less than 6 GB of memory is free. With ten agents and other sessions open, every search of round 5 stopped after 10 to 60 seconds. Run searches when the PC is quiet.
 - **What solved the last functions:** plainer source without leftovers of register tries, the right parameter order of a callee, and code moved into an inline member. The guide has them under "Try these first" and "Arguments of a call".
 - **Branches named `t2/<name>`** are only on this machine and are merged. Look at `git worktree list` and `git status` in each worktree before you remove anything.
-- **Unattended search:** `tools/permute_batch.py` runs a list of functions for hours. It compiles many variants in one file now, which is 1.6 to 4.6 times faster. A match from it must be turned into natural code before it is committed. `fn_80320EFC` cannot be searched at the moment: the cut unit gives other code than the real one.
+- **Unattended search:** `tools/permute_batch.py` runs a list of functions for hours. It compiles many variants in one file now, which is 1.6 to 4.6 times faster. A match from it must be turned into natural code before it is committed. `RPBowCtrlDrawDebug` cannot be searched at the moment: the cut unit gives other code than the real one.
 
 To pick up again:
 
@@ -123,67 +123,7 @@ Local build on 2026-12-24: 100.00% matched overall, 100.00% fully linked (1,181 
 
 Nothing. Every unit links since 2026-12-24.
 
-## Matched in this repo
-
-This table stops at 2026-12-21, and some rows use older unit names and counts. For the units from 2026-12-22, `build/RSPE01_01/report.json` and `configure.py` are the reference.
-
-| Unit | Branch | Notes |
-| --- | --- | --- |
-| `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `master` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
-| `Pack/RPUtility/RPUtlRigid.cpp` | `master` | 10/13 functions match; still `NonMatching`. Rigid-body physics (inertia, forces, collision response). `getSpinQuat`, `collide` and `collideVelocity` differ only in register allocation. `getSpinQuat` keeps an original bug: its Y and Z rows read the wrong momentum components. |
-| `Pack/RPUtility/RP_DEBUG_STUB_2.cpp` | `master` | 2/2, linked. Release-stubbed debug base class (derives `RP_DEBUG_STUB_1`). |
-| `Pack/RPUtility/RPUtlDebugStub3.cpp` | `master` | 1/1, linked. Release-stubbed class with only a virtual destructor; `RP_DEBUG_STUB_3` is a placeholder name. Boxing embeds it. |
-| `Pack/RPUtility/RPUtlGameResourceMgr.cpp` | `master` | 5/5, linked. Singleton holding a sport scene's archives. |
-| `Pack/RPUtility/RPUtlResourceManager.cpp` | `master` | 8/8, linked. Near twin of the above without the debug base. Baseball uses it. |
-| `Pack/RPUtility/RPUtlModelDebug.cpp` | `master` | 8/8, linked. Model wrapper loading through `RPUtlResourceManager`. |
-| `Pack/RPUtility/RPUtlDirMath.cpp` | `master` | 13/14; still `NonMatching`. Basis (`RPUtlDir`) and matrix helpers plus constant globals. `Hermite` differs in register allocation. |
-| `Pack/RPUtility/RPUtlModel.cpp` | `master` | 6/6, linked. Model with a position, an `RPUtlDir` orientation and a scale. |
-| `Pack/RPUtility/RPUtlKokeshi.cpp` | `master` | 7/7, linked. `RPSysKokeshi` subclass with bounding info and reverse-culling helpers. |
-| `Pack/RPUtility/RPUtl_801C4828.cpp` | `master` | 7/7, linked. `RP_DEBUG_STUB_4` (stubbed Bowling singleton). `RP_DEBUG_STUB_5` turned out to be `RPUtlBaseSequence` (2026-12-22). |
-| `Pack/RPUtility/RPUtlDebugStub1.cpp` | `master` | 11/11, linked. `RP_DEBUG_STUB_6`: stubbed objects kept in an all-objects list and an active list. |
-| `Pack/RPUtility/RPUtlDebugStub2.cpp` | `master` | 13/13, linked. `RP_DEBUG_STUB_7`: Boxing debug manager that drives the `RP_DEBUG_STUB_6` lists. |
-| `Pack/RPUtility/RPUtlBaseSequence.cpp` | `master` | 11/11, linked. State-driven base class; states call owner member functions through pointers to members. |
-| `Pack/RPUtility/RPUtlRand.cpp` | `master` | Data only, linked. LCG and LFSR state that Tennis advances inline. |
-| `Pack/RPUtility/RPUtl_801C4704.cpp` | `master` | 5/5, linked. `RPUtlLytAnmSocket`: host I/O socket that rewinds a layout animation. |
-| `Pack/RPUtility/RPUtlViewClipper.cpp` | `master` | 4/4, linked. Incremental sphere-versus-frustum test for Baseball. |
-| `Pack/RPUtility/RPUtlObject.cpp` | `master` | 21/21, linked. Priority-sorted object list with per-frame hooks, used by Baseball. |
-| `Pack/RPUtility/RPUtl_801C0D90.cpp` | `master` | 11/11, linked. `RPUtlRigidCollider`, a rigid body with collision spheres. |
-| `Pack/RPUtility/RPUtlMath.cpp` | `master` | 15/21, not linked. Vector, matrix and random helpers. |
-| `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 4/4, linked. Relocatable map file with objects, paths and points. |
-| `Pack/RPUtility/RPUtlLyt.cpp` | `master` | 30/30, linked. Layout object with an animation table (`RPUtlLytAnm`) and a pane table. |
-| `Pack/RPUtility/RPUtl_801C3250.cpp`, `RPUtl_801C3374.cpp`, `RPUtlLytBase.cpp`, `RPUtlLytFrameBase.cpp` | `master` | All matched and linked (2026-12-21). The old `RPUtlLytBase` split was four files: its `.sdata2` constant pool starts over three times. Debug draw, easing, color, frustum and clip helpers with unknown owners, mostly `extern "C"`; `RPUtlLytBase.cpp` keeps an empty static initializer; `RPUtlLytFrameBase` has its own header now. |
-| `Pack/RPUtility/RPUtlLytFrameCursor.cpp` | `master` | 12/13, not linked. Cursor that moves between three screen targets. `SetTarget` (was `fn_801C8A08`) is at 91.1%. |
-| `Pack/RPUtility/RPUtl_801BFEA8.cpp` | `master` | 5/7, not linked. `RPUtlCollider` with KCL collision. `Collide` is at 97.6% (float colouring), `TestPrism` at 94.6%. |
-| `Pack/RPUtility/RPUtlLytFrameCursorCircle.cpp` | `master` | 9/10, not linked. Was `RPUtl_801C9E7C`. One-pane sibling of the frame cursor (`cCursorCircle.arc`). `SetTarget` is at 91.0%, the same difference as the cursor's. |
-| `Pack/RPUtility/RPUtlDohGraphSun.cpp` | `master` | 7/9, not linked. Sun billboard and lens flare for Baseball and Golf. `Calc` 99.9% and `Draw` 98.8%, registers only. |
-| `Pack/RPUtility/RPUtl_801CB500.cpp` | `master` | 18/18, linked. `RPUtlLytButton` (guessed name): a pane with 8 animations. |
-| `Pack/RPUtility/RPUtl_801CBB98.cpp` | `master` | 2/3, not linked. Oriented box helpers; `fn_801CBB98` is at 62.5% (float registers). |
-| `Pack/RPUtility/RPUtlLoadSaveDataScene.cpp` | `master` | 40/40, linked. Save-data scene state machine on `RPSysScene`. |
-| `Pack/RPUtility/RPUtlCollisionModel.cpp` | `master` | 0/3, not linked. KCL model; `Init` 99.6%, `TestPrism` 98.6%, `CheckSphere` 93.0%. |
-| `Pack/RPUtility/RPUtlCollisionChecker.cpp` | `master` | 10/10, linked. KCL shape checker that Tennis creates. |
-| `Pack/RPUtility/RPUtl_801C67B8.cpp` | `master` | 3/5, not linked. Accelerometer history for Bowling and Boxing; `fn_801C6B64` scores 100.0% but one register pair is swapped, `fn_801C67B8` 97.1%. |
-| `Pack/RPUtility/RPUtl_801C72E8.cpp`, `RPUtl_801C734C.cpp` | `master` | 1/1 and 2/2, linked. Boxing history setup and a value smoother. |
-| `Pack/RPUtility/RPUtl_801C73B0.cpp` | `master` | 20/21, not linked. `RPUtlMotionRecorder` for Tennis; `Advance` is at 97.9%. |
-| `Pack/RPSports/RPSportsCommon/RPSportsAppMiiManager.cpp`, `RPSysKokeshiHead.cpp`, `RPSportsBodyManager.cpp`, `RPSports_801CE7F8.cpp` (`RPSportsChallengeLyt`), `RPSportsNWC24Manager.cpp`, `RPSportsStaticMem.cpp`, `RPSportsMenuBgModel.cpp`, `RPPartyMenuBgModel.cpp`, `RPSysBootScene.cpp`, `RPSports_801CDD90.cpp` | `master` | All functions match, all linked (2026-12-20). |
-| `Pack/RPSports/RPSportsCommon/RPSports_801CCB70.cpp` | `master` | 13/14, not linked. `RPSportsPlayerIntroLyt`; `Calc` 98.8%, registers only. |
-| `Pack/RPSports/RPSportsCommon/RPSports_801CD384.cpp` | `master` | 5/5, linked (2026-12-21). `RPSportsRecordLyt`. |
-| `Pack/RPSports/RPSportsCommon/RPSportsKokeshiLyt.cpp` | `master` | 7/8, not linked. Bowling and Golf scorecard (`BwgGlfScorecard_00.brlyt`). `Calc` 98.0%, registers. |
-| `Pack/RPSports/RPSportsCommon/RPSportsKokeshiLytDebug.cpp` | `master` | 1/1, not linked: the original's vtable is stripped. |
-| `Pack/RPSports/RPSportsCommon/RPSportsButtonA.cpp` | `master` | 4 functions match (`Open`, `Close`, `IsWait`, `IsClosed`), not linked. |
-| `Pack/RPUtility/RPUtlSimpleShadow.cpp` | `master` | 4/4, linked. Blob shadow drawn as a translucent textured quad. Named `RPGrpRenderer::sViewMtx`, the current view matrix. Tennis uses it. |
-| `Pack/RPGraphics/RPGrpTexture.cpp` | `master` | Upstream unit, now 4/4 and linked. The by-name constructor matched once the `ResFile` was a named local: `ResFile file = mgr->GetData<Type_ResFile>(handle);` then `file.GetResTex(pName)`. |
-| `Pack/RPGraphics/RPGrpShadowTexture.cpp` | `master` | Upstream unit, now 3/3 and linked. `Replace`'s buffer must not be a multiple of 8 bytes, or MWCC 8-aligns it. 255 is a guess; 257 and 260 also match. |
-| `Pack/RPGraphics/RPGrpModelResManager.cpp` | `master` | Upstream unit, now 14/14 and linked. Upstream's source called `GetResAnmShp` in three places where the original calls `GetResAnmScn`, and looped with a `u32` where the original passes `int`. objdiff still scored those functions 100%, but the linker pulled in the wrong `ResFile` overloads. `CreateData`'s free-slot search checks `type == Type_None` in `while (handle > 0 && mpResList[--handle].type != Type_None)`. |
-| `Pack/RPSports/RPBowScene/RPBowMotionBlur.cpp` | `master` | Upstream unit, now 6/6 and linked. Needed the `RPBowDebugObject` intermediate base and `extern "C"` on `fn_801C3490`. |
-| `Pack/RPSystem/RP_80186D30.cpp` | `master` | 3/3, linked. Was `RP_80186E40.cpp`. Holds `RPSysScene::drawTimeStamp` (moved out of `RPSysLoadScene`), an unreferenced `EGG::Vector3f lbl_804A3DB0[4]`, its static init and array destructor. On its own the array was dropped at link time; with `drawTimeStamp` in the same object it links. |
-| `Pack/RPSystem/RPSysLoadScene.cpp` | `master` | Upstream unit, now 11/11 and linked once `drawTimeStamp` moved to the next unit (see below). |
-| `Pack/RPSystem/RPSysTagParms.cpp` | `master` | Upstream unit, now linked. `RPSysTagParameters::add` and the `RPSysTagParm` accessors are inline in the header; `RPSysTagParm::read/write/dump` are defined at the end of the `.cpp`. |
-| `Pack/RPUtility/RPSportsUtlModel.cpp` | `master` | 21/21, linked. Renamed from `RPSportsUtlModel_unsplit.cpp`. Model with a position, two unknown vectors, an X/Y/Z basis, a uniform scale and an `RPGrpModel*`, behind virtual getters and setters. Bases: `RP_DEBUG_STUB_1`, `IRPSysHostIOSocket`, `IRPGrpDrawObject`. |
-| `Pack/RPUtility/RPSportsUtlModelRigid.cpp` | `master` | 98.8%, not linked. Merged with the old `RPUtl_801C4B7C` split, which belongs to the same source file. Left: the `Collide` loop entry (98.2%) and `GetSpinVelocity` (83.0%, scheduling only). The `.sdata2` order is right now. |
-| `Pack/RPSystem/RPSysFontManager.cpp` | `master` | Upstream unit, now 5/5 and linked. `LoadResFont` is inline-only (no symbol in the original) and assigns `mpResFontData[idx]` directly from `GetFileFromArchive`. |
-| `Pack/RPSports/RPBowScene/RPBowTrajectoryGuide.cpp` | `master` | Upstream unit, now 8/8 and linked. Needed the `RPBowDebugObject` base, the slot 0x14 stub and the split fix. |
-
-### Matching tips learned
+## Matching tips learned
 
 - MWCC puts the vtable pointer where the class declares it relative to data members. If the original has it after the members, declare the data members before the first virtual function.
 - Weak template function order in `.text` depends on which members are defined inside the class body and which out of line. Try the combinations when only the order is off.
@@ -278,17 +218,17 @@ Added in round 8 (2026-12-24):
 Added in round 7 (2026-12-24). Decided by the session while the owner was away:
 
 - `BlendMgr::Calc`: settled. The owner accepted the cast on 2026-12-24. It matches with `static_cast<BlendMgr*>(this)->mpBoxer->unk3CC`, and the cast does nothing in C++. It has a REVIEW comment. This yes is for this function only.
-- `fn_80320EFC`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `7a7ff671` and `4764ce16`.
+- `RPBowCtrlDrawDebug`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `7a7ff671` and `4764ce16`.
 - `RPBoxCtrlCpu::Think` reads the two leans in place instead of through the getters used elsewhere in the unit.
 - `RPGolKCol::VisitColumn`: the name of the local `childShift` is a guess.
 - `RPBoxPosition::CalcMove` reads the frame step a second time after its loop. The original has no second load. The read is inferred from the order and the registers. It is plain code with a comment.
-- `fn_80318EB0`: the three Mii databases are held in a local array, `pDBs[MII_SOURCE_NUM]`. The array is a guess.
+- `RPBowObjManagerCreate`: the three Mii databases are held in a local array, `pDBs[MII_SOURCE_NUM]`. The array is a guess.
 
 Added in round 6 (2026-12-24). The owner was away and told the session to decide by its own recommendations; these are the decisions to check:
 
 - `RPSportsText3DScore::Calc`: the owner accepted the store of NULL before the store of the tens model. It is in the source with a REVIEW comment, and `RPSportsWipeText3D` is linked.
 - `RPBowBallModel::Draw`: matches with a table of one point and a loop over it (`VEC3 points[] = {VEC3(0, 0, 0)};`). The table is a guess, but it is plain source, so it was kept and the unit is linked. To undo it, revert "Match RPBowBallModel::Draw" and "Link RPBowBallModel".
-- `RPUtlRandom::getRandU32(u32)`: settled. Round 6 added a named local as a guess. Round 7 removed it again, and `fn_80318EB0` matches without it.
+- `RPUtlRandom::getRandU32(u32)`: settled. Round 6 added a named local as a guess. Round 7 removed it again, and `RPBowObjManagerCreate` matches without it.
 - The boxing sides are an enum now: `RPBoxSide` in `RPBoxUtl.h`, returned by `GetMainSide()` and the two `GetSide()`. `RPBoxCombination::Add` and `Clear` still take `int`, to keep their symbol names.
 - `RPBowCtrl`: `GetStraightRateAt(int idx, f32 frac)` is a guessed split of `GetStraightRate`. Other splits give the same code. The pair `(f32)std::cos(...)` and `sinf(...)` in one call looks odd, but `cosf` for both does not match.
 - `ef_animcurve`: `FindKeySectionF32` is a copy of the key search for the F32 function only, with `lo` declared before `exact`. `GetKeyValues` and `GetKeyHead` are guessed getters. About half of the statement orders of the key block match in F32 and Rotate, so the order is not proven.
@@ -303,7 +243,7 @@ Added in round 5 (2026-12-23, evening):
 - `EGG::ModelBoundingInfo`: `rotateAABB` is a static inline file function now (form from Wii Play's `calcAABB`).
 - `RPGrpModelRfl`: `spDrawModel` is a static of `DrawGX`. Its symbol is `lbl_804BF638` with `scope:local`: check the name.
 - `RPTnsPole`: `GetRule` and `GetBallPos` are guessed names for getters that return a named local. The originals may be class getters with a stripped assertion.
-- `RPBowField`: `RPBowFieldModel` is a guessed struct. The members are `mSlotModels[2][4]`, `mModels[4]` and `mBumperModels[2][2]`, and the `setModels` parameter names are guesses. `bowling.h` still has the old layout.
+- `RPBowField`: `RPBowFieldModel` is a guessed struct. The members are `mSlotModels[2][4]`, `mModels[4]` and `mBumperModels[2][2]`, and the `setModels` parameter names are guesses.
 - `ef_animcurve`: `const u8& interp` in `InterpolateU8` and `const int& rangeSize` in the U8 function come from Wii Play and are marked REVIEW in the source.
 
 Added later on 2026-12-23:
@@ -324,74 +264,19 @@ Added later on 2026-12-23:
 - `ef_animcurve`: `const f32& ratio` is valid, but the original wording is unknown.
 - `RPGrpDrawPathManager`: the members are public for `RPBoxGlove`. `804BF978` is a static member of `RPBoxSandbag`.
 
-### Collected before 2026-12-23
+### Older points that are still open
 
-Many of these are solved since. [What is left](#what-is-left) shows which units are still open; use the notes below for what was already tried.
+Checked on 2026-12-24. The older lists of near-misses and the table of matched units are gone, because every unit matches and links now. Commit `673f10f7` still has them.
 
-Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
-
-- Three copies of the state machine template (RPSportsStateMachine.h, RPSportsMgrStateMachine.h, RPSportsFrameStateMachine.h) differ only in member declaration order. Look for the original cause and merge them.
-- Near-misses: RPSportsPlayer::SetTrainingMedal (28 lines, saved registers), RPSportsScore::Compare (91 lines).
-- RPPartyPackTitleScene.h: UserDraw rename is untested (no source yet).
-- RPSportsWipeText3D near-misses (all 96-99.9%): Slide::Reset, Slide::CalcModel, Text3D::GetScale, Score constructor, Score::Calc; then its data sections (.sdata2 order, lbl_804C2044..47 merge, 0x14 bytes after the jump table).
-- Habit conflict: does a vptr go first or last when members are declared before the first virtual? The two notes in docs/matching.md disagree.
-- Near-misses: RPSportsLytTrainingRanking Load and Item::Update (1 register), RPSportsLytTrainingResult::EnterMedal (r30/r31 swap; last blocker for that unit).
-- Fakematch marked in RPSportsTrainingMenuScene CalcSlideIn/CalcSlideOut (dead int-to-float assignment). Find the real source.
-- Near-misses: RPSportsRimoconEntryMgr::Calc (99.93%, one register), RPSysNunchukCheckScene::UpdateStart (98.87%, registers), RPSportsKokeshiMgr::CalcMtx (80.6%). Each is the last function in its unit.
-- RPSportsPlayerSelectMgr::PlaceMiis (20 lines, r27/r29 swap), RPSysPlayerSelectScene::StartHandSelect (12 lines, MWCC folds equal branches). Each is the last function in its unit.
-- RPSportsPTMenuBgModel::LoadResource() most likely takes an unused EGG::Archive*.
-- RPSysPauseMenu::createLayout (99.55%): two loops step their pointers in a different order. Last function in its unit.
-- RPSndAudioMgr is 47/47 but doesn't link: the getFanfareLength strings must come before the setCameraCount strings.
-- Near-misses: RPSysHomeMenuMgr BanIcon::draw (20 lines), RPUtlDohGraphSun::Draw (17-22 lines), RPUtlRigid collideVelocity (36) and collide (155), RPUtlKCol CheckSphere (18) and TestPrism (180), RPUtlModelRigid Collide (21) and GetSpinVelocity (8).
-- Every new source for the Tns, Gol, GolCourseSelect, Bsb, Box, PlayerSelect, NunchukCheck and TrainingMenu scenes must define the scene's destructor. NunchukCheck: the symbol is scope:weak in symbols.txt but ours is global; check when flipping it.
-- RPSysSceneCreatorStripped() in RPSysSceneCreator.cpp is an invented stand-in for a stripped function (marked in the file).
-- Near-misses: RPSportsLytSkillGraph::Open (28 lines, registers; its .data/.sdata2 also differ), RPSportsPhysicalGraph::MergeMonths (4 lines, scheduling) and CalcMonth (70 lines).
-- RPSysSystem keeps the string "gameConfig.ini" with DECOMP_FORCEACTIVE; its real source is unknown. isStable and checkPauseStart (RPSysPauseMgr) are guessed names.
-- src/Pack/RPGraphics/RPGrpModelMisc.cpp duplicates code that belongs to RPGrpModelManager. It has no split; its configure.py entry can probably go.
-- RPUtlMotionKeyBuffer (RPUtlReplay.cpp) has the same shape as RPGrpModelRecorder<T>; they may be one shared template.
-- Possible fakematch in RPBowDirector fn_8032F514: a dead `f32 y` computation in the showDebugB branch. A removed debug text call is the guess.
-- `RPSportsLytVsPlayer::SetLevel` near-miss (6 instructions, registers).
-- Deferred by the owner: `RPBowLytCountNagitaoshi::Calc`, `RPBowField::Draw`, `RPBowBallModel::Draw`, `RPSportsLytBwgGlfScorecard::Calc`.
-- Retype needed: RPBowThrowLine::mIsVisible to bool (RPBowSequenceStandard has a cast for it).
-- Still one function short after the Bowling round: RPBowSequenceStandard fn_8032BA7C (7 lines), RPBowSequenceChallenge fn_80344650 (4 lines), RPBowCamera fn_8031A0E0 (110 lines).
-- RPBowKCol fn_803349E0: 150 lines, float registers only; about 300 variants tried.
-- RPUtlVec: LerpBasis 156 lines, SlerpMtx 18 lines, .sdata2 order differs.
-- Quick win: RPUtlKCol CheckSphere matches once CheckSphere and TestPrism in RPUtlCollisionModel.h are const methods (rename both symbols). TestPrism stays unmatched.
-- RPBowPlayer 17/18: reset, 18 lines (the original sets r3 and r4 for setAnimation before the branch that picks r5). Link blockers: THROW_FRAMES must fall between -1.0f and 1.0f/180.0f in .sdata2; TRPSndObject (shared header) needs its full virtual list because RPBowSoundObject's vtable is in this unit.
-- RPBowObjManager 15/17: fn_80318EB0 34 lines (r16/r17 swapped), fn_80316C7C 300 lines (saved registers in the four Mii loops, data address naming).
-- fn_8031F28C's second argument is f32 time; some units still declare it as int.
-- RPBowLaneChallenge 9/10: fn_803415D8, 6 lines (the original loads field_74 before field_78; about 85 variants).
-- RPBowLane: fn_80323F30 13 lines.
-- RPBowScene 42/44: OnReset 10 lines (mode in r0 instead of r3; testing mode 1 in the else branch fixes the register but adds 2 instructions, and scores lower), OnUserDraw 6 lines (scheduling).
-- Shared code: AccHistory needs a header (copied in RPUtlAccComplementer, RPUtl_801C72A0, RPBowAccAnalyzer); fn_801C67B8 arguments are probably (history, f32, f32, int); eggAudio3DMgr.h needs a camera count getter (0x850); RPUtlLytAnmSocket (4 bytes) should be split from RPUtlLayoutSimpleAnm; RPGrpDrawPathLightMap needs a texture manager getter.
-- RPBowCtrl 7/10: fn_8032212C 50 lines and fn_80320EFC 348 lines (registers only; the inlined GetStraightRate and GetSpeedValue put index and table in the wrong registers), fn_80321FB0 26 lines (the original steps two row pointers). Notes in the source.
-- RPBowLane::fn_80324DD0 most likely takes its VEC3 by value (RPBowNPC and RPBowCtrl use local by-value helpers for it).
-
-### Tennis (first round, 2026-12-22)
-
-- RPTnsSequenceVs 8/10: Result::Calc (58 lines) and UpdateSkill (68 lines), registers only.
-- RPTnsPole 22/24: CheckGoal (4 lines; the original allocates the stack frame first and stores pos.z last, about 45 variants) and CollideBall (26 lines, registers only, about 60 variants).
-- RPTnsMiiManager 16/19: CreateVs (263 lines; only the loop that fills the CPU pairs differs, best form uses `even += 2, num += 2` counters and a local `odd`, 173 lines), GetNextCpu (37 instructions, load and store order), LoadResourceTraining (9 instructions, registers).
-- RPTnsAvatarBase::unk8 is an `RPTnsRacket*`. RPTnsAvatar casts it in GetRacket(); retype the member.
-- RPSndActor2D in RPBowSequenceActor.h could become TRPSndActor2D<4, 4>. The Baseball copies at 0x80254BD8-0x802564AC have nearly the same sizes, so the template probably matches them too.
-- RPTnsLytBase::OnDebugDraw(u32) is really the pause event; OnPause would be a better name. RPTnsLytBase.cpp is a guessed file name.
-- RPTnsObjManager.cpp still declares Audience, Wall, Target and DemoCameraCtrl locally, and RPTnsPlayerMoveWalkBase.cpp has a local RPTnsSwingView. Replace them with the real headers.
-- RPTnsRuleNeraiuchi 7/8: Calc, 6 instructions (the RPSndAudioMgr instance in the last block is in r29, the original uses r28; about 45 variants).
-- RPTnsRuleMatch 10/11: AddPoint, 8 instructions (`setNum` and the loop pointer swap r4 and r5). Not tried yet: a const getter for `RPTnsConfig::unkC` or `mGameNum`; const getters fixed the sequences.
-- Names to check: RPTnsBall::EState_Practice (4) looks like "already counted", and in RPTnsLytVsScore the names for score values 4 and 5 look swapped (the match rule shows 5 when a game is won).
-- The rule sources have local views of RPTnsWall, RPTnsTarget and RPTnsCtrlCpuTrainer, marked TODO.
-- RPTnsPlayer 100/101: RemoveBall has the right size, but the queue pointer and the end/tail pointer swap r5 and r6 (60 instructions, about 45 variants). The code is `RPTnsQueue::Remove`.
-- RPTnsPlayerManager (23 functions, 3,944 bytes) is not started.
-- RPTnsBall 33/34: CollideBall (13-16 lines; the original keeps `&mpManager->mDiameter` and `&mDiameterSq` in registers, ours folds them), and the `.data` order (`__vt__17RPTnsBallRecorder` must follow `__vt__9RPTnsBall`).
-- RPTnsSwing 16/17: IsHit (9 instructions; f1 and f3 swapped, `mAngle` should load last, over 40 variants).
-- RPTnsCtrlCpuTrainer 10/11: StateToss (6 instructions). Next idea, not run: `high = toss; high += 0.15f;` with `toss` or `min` declared first.
-- To review: `RPTnsCtrlCpu::RandomRare` and `RPTnsCtrlCpuTrainer::RandomRate` are invented stand-ins for stripped functions (they explain unused constants in `.sdata2`). RPTnsCtrlCpu links only with its one.
-- RPTnsTarget 25/28: PlaceNext, OnReset and RPTnsTargetBoard::Break, 5 instructions each, all from the inlined RPTnsTargetModel::CalcEffectMtx (r28 and r29 swapped, about 25 variants).
-- RPTnsWall 17/26, a first draft with no variants tried yet. Quickest: the block constructor (assign `mpOwner = NULL` in the body) and GetCell (`fmuls` operand order), then the colour blend shared by DrawFixed and DrawFlying. The weak function order is also wrong. It needs a real header for RPUtlCollisionBox (`fn_801CBE70`, `fn_801CBB98`, `fn_801CBE74`).
-- RPTnsCameraGameSet 6/7: OnEnter, 24 lines (the mirror block). Not tried: an inline reflect helper.
-- RPTnsCameraManager (0/8) and RPTnsDemoCameraCtrl (0/8) have no source yet. Every camera header they need exists. The manager creates Normal, Select, Place, Replay, Intro, Result, Demo, GameSet in that order; 0x40/0x44/0x48 are the slide offset, its target and its speed; CalcView needs a setter for `Frustum::mOffset.x`. DemoCameraCtrl holds four 8-byte objects at 0x8 (`{int channel; parent*}`), flags 0x18 (1 demo, 2 control, 4 active), yaw 0x1C, pitch 0x20 and their speeds.
-- RPTnsServerIcon2D 15/18, RPTnsMiss2D 15/18 and RPTnsAudience 20/23: the manager constructor, the pool's FreeAll and the list constructor. The original calls these helpers and ours inlines them. `#pragma inline_max_size(N)` makes them match, but see Open decisions. Next idea: define each manager's destructor inside its class, as RPTnsPole does.
-- RPTnsReplay 3/4: ApplyKey, 16 lines (the original copies the effect position one load and store at a time through f0; about 28 forms).
+- Three copies of the state machine template (`RPSportsStateMachine.h`, `RPSportsMgrStateMachine.h`, `RPSportsFrameStateMachine.h`) differ only in the order of their members. Look for the original cause and merge them.
+- `RPSportsTrainingMenuScene`: `CalcSlideIn` and `CalcSlideOut` have a value that is never used (marked in the source). Find the real source.
+- `RPBowDirectorDrawDebug` has a dead `f32 y`. A removed debug text call is the guess.
+- Invented stand-ins for stripped functions: `RPSysSceneCreatorStripped`, `RPTnsCtrlCpu::RandomRare`, `RPTnsCtrlCpuTrainer::RandomRate`.
+- `RPSysSystem` keeps the string "gameConfig.ini" with `DECOMP_FORCEACTIVE`. Its real source is unknown.
+- `RPUtlMotionKeyBuffer` has the same shape as `RPGrpModelRecorder<T>`. They may be one shared template.
+- `AccHistory` is declared in several units. It needs one header.
+- `RPUtlLytAnmSocket` is declared in its header and again in `RPBowScene.cpp`.
+- Every scene of a sport must define its destructor in its own source file.
 
 ## Open decisions
 
