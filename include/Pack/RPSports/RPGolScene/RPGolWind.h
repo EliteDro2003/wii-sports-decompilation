@@ -18,6 +18,12 @@ class RPSysEffect;
 
 /**
  * @brief Wind of the hole, with its arrow in the small view
+ * @details RPGolFieldManager owns it. The wind stays the same until the next
+ * Set. It moves the ball (GetVelocity), the flags and an effect in front of the
+ * camera, and it has a sound. On the green it does not move the ball, and the
+ * arrow and the effect are off.
+ *
+ * Angles are the direction that the wind blows to, from +Z towards +X.
  */
 class RPGolWind : public RPGolDebugObject {
 public:
@@ -25,26 +31,11 @@ public:
     virtual ~RPGolWind(); // at 0x8
 
     void LoadResource();
-    /**
-     * @brief Draws the models
-     */
     void CalcModel();
     void Calc();
 
-    /**
-     * @brief Sets the wind of a hole
-     *
-     * @param dir Direction (0-7)
-     * @param speed Speed (0-15)
-     */
     void Set(int dir, int speed);
-    /**
-     * @brief Gets the velocity of the wind at a height
-     */
     void GetVelocity(RPGolVec3* pOut, f32 height);
-    /**
-     * @brief Plays the sound of the wind for one frame
-     */
     void PlaySound();
 
     /**
@@ -61,12 +52,12 @@ public:
     }
 
 private:
-    f32 mBaseAngle;     // at 0x4, in radians
-    f32 mAngle;         // at 0x8, in radians
-    f32 mSpeedF;        // at 0xC
-    int mSpeed;         // at 0x10
-    RPGolModel mGround; // at 0x14
-    RPGolModel mArrow;  // at 0x64
+    f32 mBaseAngle;            // at 0x4, in radians, same as mAngle, not used
+    f32 mAngle;                // at 0x8, in radians
+    f32 mSpeedF;               // at 0xC, same as mSpeed
+    int mSpeed;                // at 0x10, 0-15
+    RPGolModel mGround;        // at 0x14, base of the arrow
+    RPGolModel mArrow;         // at 0x64
     RPSysEffect* mpEffect;     // at 0xB4
     RPGolSystemSound* mpSound; // at 0xB8
 };

@@ -336,7 +336,7 @@ void RPGolPlayerManager::PreCalc() {
             RPGolClubManager::GetInstance()->StartShotEffect(
                 mpCurrentPlayer->mpSwing->mPower, mpCurrentPlayer->mGroundAttr,
                 FALSE, FALSE);
-            mpCurrentPlayer->ResetSwing();
+            mpCurrentPlayer->OnHit();
         } else {
             // Practice swing. The putter makes the sound of the ground.
             if (mpCurrentPlayer->IsPutt() &&

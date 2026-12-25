@@ -9,16 +9,18 @@
 // guesses.
 
 /**
- * @brief Ratio that moves between zero and one, base of the matrix blends
+ * @brief Ratio that moves between 0 and 1, base of the matrix blends
+ * @details The derived classes in RPBoxMtxBlendParts.h turn the ratio into a
+ * matrix.
  */
 class RPBoxMtxBlend {
 public:
     /**
-     * @brief What to do outside zero to one
+     * @brief What to do when the ratio leaves the range
      */
     enum EMode {
-        EMode_Clamp,
-        EMode_Loop,
+        EMode_Clamp, //!< Stop at 0 and 1
+        EMode_Loop,  //!< Start again at the other end
     };
 
 protected:

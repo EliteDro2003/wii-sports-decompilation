@@ -14,7 +14,7 @@
 extern "C" {
 
 // Limits a value to a range (RPGolTree.cpp)
-f32 fn_8029683C(f32 x, f32 min, f32 max);
+f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 }
 
 //! Most steps that FindSlope takes, both passes together
@@ -783,7 +783,7 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
 inside:
     // Lean the normal towards the hole. The curve is steep: the rate is above
     // 0.1 only when the center is within about a fifth of the radius of the rim
-    f32 rate = fn_8029683C(
+    f32 rate = RPGolTreeClamp(
         RPGolUtlInline::MapBias(0.01f, 0.0f, 0.5f, -radius, 0.0f, distSide),
         0.0f, 0.5f);
     if (rate > 0.1f) {

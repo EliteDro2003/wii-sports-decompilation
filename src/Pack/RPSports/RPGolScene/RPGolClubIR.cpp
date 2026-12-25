@@ -10,7 +10,7 @@
 
 extern "C" {
 void fn_802AA6B0(); // Does nothing
-f32 fn_8029683C(f32 x, f32 min, f32 max); // Clamps a value
+f32 RPGolTreeClamp(f32 x, f32 min, f32 max); // Clamps a value
 }
 
 //! Bias of the power curve above LOW_SWING_POWER
@@ -120,11 +120,11 @@ f32 RPGolClubIR::ToShotPower(f32 power, u16 attr) {
     }
 
     if (attr == RPGolKColManager::EAttribute_Rough) {
-        return fn_8029683C(shot, RPGolSwing::MIN_POWER, 1.0f);
+        return RPGolTreeClamp(shot, RPGolSwing::MIN_POWER, 1.0f);
     }
 
     if (attr == RPGolKColManager::EAttribute_Bunker) {
-        return fn_8029683C(shot, RPGolSwing::MIN_POWER, 0.75f);
+        return RPGolTreeClamp(shot, RPGolSwing::MIN_POWER, 0.75f);
     }
 
     return nw4r::ut::Max(shot, RPGolSwing::MIN_POWER);
