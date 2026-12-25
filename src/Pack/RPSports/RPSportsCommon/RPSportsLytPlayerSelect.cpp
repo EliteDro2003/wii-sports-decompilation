@@ -376,17 +376,19 @@ void RPSportsLytPlayerSelect::ShowArrow(int side, bool show, bool force) {
 }
 
 /**
- * @brief Shows or hides the message text
+ * @brief Fades the message text in or out
+ * @details The animation is the one that hides the text. It plays backwards to
+ * show it.
  *
- * @param out Whether to hide the text
+ * @param in Whether to show the text
  */
-void RPSportsLytPlayerSelect::StartText(bool out) {
+void RPSportsLytPlayerSelect::StartText(bool in) {
     nw4r::lyt::Pane* pPane = mpLayout->findPane("N_message_00");
     RPSysLayout::unbindAnmObjToPane(mpAnms[EAnm_InOutText], pPane);
     RPSysLayout::unbindAnmObjToPane(mpAnms[EAnm_MoveText], pPane);
     RPSysLayout::bindAnmObjToPane(mpAnms[EAnm_InOutText], pPane);
 
-    if (out) {
+    if (in) {
         mpAnms[EAnm_InOutText]->playFromEnd();
         mpAnms[EAnm_InOutText]->setRate(-1.0f);
     } else {
@@ -528,7 +530,7 @@ void RPSportsLytPlayerSelect::SetFaceButtonState(int button, int state) {
 }
 
 /**
- * @brief Changes the state of one of the bottom buttons
+ * @brief Changes the state of one of the three tab buttons
  *
  * @param button Button index
  * @param state New state

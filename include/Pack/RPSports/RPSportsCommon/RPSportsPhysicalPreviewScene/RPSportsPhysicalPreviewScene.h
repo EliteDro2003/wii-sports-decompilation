@@ -35,14 +35,16 @@ public:
 private:
     /**
      * @brief Scene state
+     * @details The scene stays in EState_Explain. Nothing sets states 2 to 5,
+     * so it does not reach EState_ChangeScene either.
      */
     enum EState {
         EState_Explain = 1, //!< Showing the explanation
-        EState_2,
-        EState_3,
-        EState_4,
-        EState_5,
-        EState_ChangeScene, //!< Changing to the sport's scene
+        EState_2,           //!< Goes on to EState_ChangeScene (not used)
+        EState_3,           //!< Does nothing (not used)
+        EState_4,           //!< Does nothing (not used)
+        EState_5,           //!< Does nothing (not used)
+        EState_ChangeScene, //!< Changing to the sport's scene (not used)
     };
 
 private:
